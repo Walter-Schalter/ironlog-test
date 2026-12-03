@@ -26,7 +26,7 @@ import {
 } from './workout-math.js';
 import { VIZ_COLORS, vizColor, renderLineChart } from './charts.js';
 import { computeMuscleHeatmap, renderHeatmapCard } from './heatmap.js';
-import { RECAP_STYLES, buildRecapData, renderRecapCanvas, exportRecapPng } from './recap.js';
+import { RECAP_STYLES, buildRecapData, renderRecapCanvas, exportRecapPng, recapAccent } from './recap.js';
 import { normMealTemplate, normTemplateList, templateTotals, matchRemainingMacros } from './macro-matcher.js';
 import { animateNumbers, animateRings, triggerPrBurst } from './ui-motion.js';
 
@@ -2148,8 +2148,9 @@ async function factoryReset() {
   const next = { exercises: clone(INITIAL_EXERCISES), machines: clone(INITIAL_MACHINES), splits: clone(INITIAL_SPLITS) };
   next.splits.forEach((sp, i) => { sp.order = i + 1; });
   const targets = { ...DEFAULT_VOLUME_TARGETS };
-  await Storage.replaceStores({ ...next, sessions: [] }, { volumeTargets: targets, draftsMap: {}, activeDraft: null, nutriFoods: [], nutriLog: [], nutriGoals: [], bodyWeights: [], bodyProfile: null, weightGoals: null, netAnalysisDraft: null, seenChangelogV2: false });
-  Nutri.netDraft = null; Nutri.foods = []; Nutri.log = []; Nutri.goals = []; Nutri.weights = []; Nutri.profile = normBodyProfile(null); Nutri.loaded = true; Nutri.touch();
+  await Storage.replaceStores({ ...next, sessions: [] }, { volumeTargets: targets, draftsMap: {}, activeDraft: null, nutriFoods: [], nutriLog: [], nutriGoals: [], bodyWeights: [], bodyProfile: null, weightGoals: null, netAnalysisDraft: null, nutriTemplates: [], seenChangelogV2: false });
+  Nutri.netDraft = null; Nutri.foods = []; Nutri.log = []; Nutri.goals = []; Nutri.weights = []; Nutri.profile = normBodyProfile(null);
+  Nutri.templates = []; Nutri.weightGoals = normWeightGoals(null); Nutri.loaded = true; Nutri.touch();
   S.exercises = next.exercises;
   S.machines = next.machines;
   S.splits = next.splits;
@@ -3256,13 +3257,15 @@ function workoutMarkup() {
         <button type="button" class="btn btn--sm btn--soft" data-act="discard-edits">Verwerfen</button>
       </div>` : ''}
 
-    ${saved && !rest && counts.total > 0 ? html`
+    ${saved && !rest && savedWorkSets(d) > 0 ? html`
       <div class="recap-banner" data-key="recap-banner">
-        <div class="recap-banner-text">
+        <div class="recap-banner-text">${d.editDirty ? html`
+          <b>Recap nach dem Speichern</b>
+          <span>Die Karte zeigt die gespeicherte Fassung – speichere zuerst deine Änderungen.</span>` : html`
           <b>Workout-Recap bereit</b>
-          <span>Teile deine Leistungsdaten als Telemetrie-Karte</span>
+          <span>Teile deine Leistungsdaten als Telemetrie-Karte</span>`}
         </div>
-        <button type="button" class="btn btn--tonal btn--sm" data-act="open-recap">${icon('image')}Recap-Karte</button>
+        <button type="button" class="btn btn--tonal btn--sm" data-act="open-recap" ${d.editDirty ? raw('disabled') : ''}>${icon('image')}Recap-Karte</button>
       </div>` : ''}
 
     ${rest ? restCard(d, saved) : (d.entries.length === 0
@@ -3429,6 +3432,34 @@ function exerciseCard(entry, i, d) {
     </article>`;
 }
 
+/**
+ * Bestwert-Vergleich für die laufende (oder bearbeitete) Einheit: nur Einheiten bis zu ihrem Datum (am selben Tag nur
+ * vorher gespeicherte), die bearbeitete Einheit tritt nicht gegen sich selbst an.
+ */
+function draftPrScope() {
+  const d = S.draft || {};
+  const own = d.editingSessionId ? S.sessions.find((x) => x.id === d.editingSessionId) : null;
+  return { excludeSessionId: d.editingSessionId || null, untilDate: d.date || null, untilTs: own ? (own.timestamp || 0) : null };
+}
+/**
+ * Abgehakte Sätze derselben Übung am selben Gerät in der laufenden Einheit, die vor diesem Eintrag stehen (dieselbe
+ * Übung kann zweimal im Plan stehen) – mit all = true alle übrigen, für „wurde das heute schon gefeiert?“.
+ */
+function draftSiblingSets(entry, all = false) {
+  const out = [];
+  for (const e of (S.draft && S.draft.entries) || []) {
+    if (e === entry) { if (all) { out.push(...e.sets); continue; } break; }
+    if (e.exerciseId === entry.exerciseId && e.machineId === entry.machineId) out.push(...e.sets);
+  }
+  return out;
+}
+/** Marke am Satz: „Gewichts-PR · 70 kg“ zeigt die Last des Satzes, „e1RM-PR · 84 kg“ das geschätzte Maximum. Pin-Geräte ohne e1RM. */
+function prChipLabel(pr, unit) {
+  if (!pr || !pr.isPR) return '';
+  if (pr.isWeightPR) return `${unit === 'pin' ? 'Stufen-PR' : 'Gewichts-PR'} · ${fmtLoad(pr.weight, unit)}`;
+  return unit === 'pin' ? `Bestwert · ${fmtLoad(pr.weight, unit)} × ${pr.reps}` : `e1RM-PR · ${fmtLoad(pr.e1rm, unit)}`;
+}
+
 function setRow(entry, s, j, chipText, unit) {
   const ghost = ghostSet(entry, j);
   const explicitP = s.partials !== null && s.partials !== undefined;
@@ -3442,7 +3473,8 @@ function setRow(entry, s, j, chipText, unit) {
     exerciseId: entry.exerciseId,
     machineId: entry.machineId,
     set: s,
-    excludeSessionId: (S.draft && S.draft.editingSessionId) || null
+    ...draftPrScope(),
+    earlierSets: draftSiblingSets(entry).concat(entry.sets.slice(0, j))
   }) : null;
 
   return html`
@@ -3462,7 +3494,7 @@ function setRow(entry, s, j, chipText, unit) {
         <button type="button" class="set-check" data-act="set-toggle" aria-pressed="${s.completed ? 'true' : 'false'}"
                 aria-label="${s.completed ? `Satz ${n} wieder öffnen` : `Satz ${n} abhaken`}">${icon('check')}</button>
       </div>
-      ${prInfo && prInfo.isPR ? html`<div style="margin-top:4px;padding-left:34px"><span class="pr-badge">${icon('trophy')}${prInfo.isWeightPR ? 'Gewichts-PR' : 'e1RM-PR'} · ${fmtNum(prInfo.e1rm, 1)} ${unitLabel(unit)}</span></div>` : ''}
+      ${prInfo && prInfo.isPR ? html`<div style="margin-top:4px;padding-left:34px"><span class="pr-badge">${icon('trophy')}${prChipLabel(prInfo, unit)}</span></div>` : ''}
       ${s.type === 'dropset' ? html`
         <div class="drops">
           ${(s.drops || []).map((dr, k) => {
@@ -3826,6 +3858,7 @@ function toggleSet(el) {
   const wasAllDone = workSetsOf(entry).length > 0 && workSetsOf(entry).every((s) => s.completed);
 
   let checkedPr = null;
+  let tapPoint = null;
   if (!set.completed) {
     const res = completeSet(entry, j);
     if (!res.ok) {
@@ -3844,13 +3877,16 @@ function toggleSet(el) {
       d.timerStartedAt = Date.now();
       syncTimerInterval();
     }
+    // gefeiert wird nur, was heute noch kein anderer abgehakter Satz dieser Übung geschafft hat (egal in welcher Reihenfolge)
     checkedPr = detectSetPR({
       sessions: S.sessions,
       exerciseId: entry.exerciseId,
       machineId: entry.machineId,
       set,
-      excludeSessionId: d.editingSessionId || null
+      ...draftPrScope(),
+      earlierSets: draftSiblingSets(entry, true)
     });
+    if (checkedPr && checkedPr.isPR) { const r = el.getBoundingClientRect(); tapPoint = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
     haptic(checkedPr && checkedPr.isPR ? 'success' : 'tap');
   } else {
     uncompleteSet(set);
@@ -3868,8 +3904,13 @@ function toggleSet(el) {
 
   if (checkedPr && checkedPr.isPR) {
     const checkBtn = document.querySelector(`#entry-${CSS.escape(entry.entryId)} [data-set="${j}"] .set-check`);
-    triggerPrBurst(checkBtn || el, checkedPr.isWeightPR ? 'GEWICHTS-PR!' : 'NEUER e1RM-PR!');
-    toast(`Neuer PR bei ${exerciseName(entry.exerciseId, entry)}: ${fmtNum(checkedPr.e1rm, 1)} ${unitLabel(unitOf(entry.machineId, entry))} e1RM`, { type: 'success', duration: 3200 });
+    const unit = unitOf(entry.machineId, entry);
+    triggerPrBurst(checkBtn, checkedPr.isWeightPR ? (unit === 'pin' ? 'STUFEN-PR!' : 'GEWICHTS-PR!') : (unit === 'pin' ? 'NEUER BESTWERT!' : 'NEUER e1RM-PR!'), tapPoint);
+    toast(checkedPr.isWeightPR
+      ? `Neuer PR bei ${exerciseName(entry.exerciseId, entry)}: ${fmtLoad(checkedPr.weight, unit)} (bisher ${fmtLoad(checkedPr.prevBestWeight, unit)})`
+      : (unit === 'pin'
+        ? `Neuer PR bei ${exerciseName(entry.exerciseId, entry)}: ${fmtLoad(checkedPr.weight, unit)} × ${checkedPr.reps}`
+        : `Neuer PR bei ${exerciseName(entry.exerciseId, entry)}: ${fmtNum(checkedPr.e1rm, 1)} kg e1RM (bisher ${fmtNum(checkedPr.prevBestE1rm, 1)} kg)`), { type: 'success', duration: 3200 });
   }
 
   if (advance) {
@@ -4979,6 +5020,7 @@ function logRow(sess) {
 /** Details eines Eintrags – werden erst beim Aufklappen aufgebaut (hält den Verlauf auch bei Jahren an Daten schnell). */
 function logBody(sess) {
   const isWorkout = isWorkoutSession(sess);
+  const hasRecap = isWorkout && sessionSummary(sess).sets > 0;
   return html`
     ${isWorkout && sess.duration > 0 ? html`<p class="hint num">Trainingsdauer: ${fmtDurationText(sess.duration)}</p>` : ''}
     ${sess.entries.map((e) => {
@@ -4997,8 +5039,11 @@ function logBody(sess) {
     })}
     <div class="btn-row" style="gap:6px">
       <button type="button" class="btn btn--tonal" style="padding:0 12px;font-size:0.875rem" data-act="log-open" data-id="${sess.id}">${icon('pencil')}${isWorkout ? 'Bearbeiten' : 'Öffnen'}</button>
-      ${isWorkout ? html`<button type="button" class="btn btn--soft" style="padding:0 12px;font-size:0.875rem" data-act="log-recap" data-id="${sess.id}">${icon('image')}Recap</button>` : ''}
-      <button type="button" class="btn btn--ghost" style="flex:0 0 auto;padding:0 10px;font-size:0.875rem;color:var(--danger)" data-act="log-delete" data-id="${sess.id}">${icon('trash')}Löschen</button>
+      ${hasRecap ? html`<button type="button" class="btn btn--soft" style="padding:0 12px;font-size:0.875rem" data-act="log-recap" data-id="${sess.id}">${icon('image')}Recap</button>` : ''}
+      ${hasRecap
+        // drei Knöpfe: „Löschen“ nur als Symbol, damit „Bearbeiten“ und „Recap“ auch auf kleinen iPhones ganz lesbar bleiben
+        ? html`<button type="button" class="btn btn--ghost log-del" style="flex:0 0 48px;padding:0;color:var(--danger)" data-act="log-delete" data-id="${sess.id}" aria-label="Einheit löschen">${icon('trash')}</button>`
+        : html`<button type="button" class="btn btn--ghost" style="flex:0 0 auto;padding:0 10px;font-size:0.875rem;color:var(--danger)" data-act="log-delete" data-id="${sess.id}">${icon('trash')}Löschen</button>`}
     </div>`;
 }
 
@@ -6480,12 +6525,16 @@ const WEIGHT_MAX = 400;
 const CM_MIN = 10;
 const CM_MAX = 300;
 /**
- * Umfänge: Hals ein Wert; Brust, Schultern, Taille, Hüfte, Oberarm, Oberschenkel entspannt (_r) und
- * angespannt (_t). Ältere Check-ins mit nur einem Taillen-/Hüftwert zählen als entspannt (waist → waist_r). Oberarm/Oberschenkel wahlweise für beide Seiten zusammen oder links/rechts getrennt (L/R).
+ * Umfänge: Hals ein Wert; Brust, Schultern, Taille, Hüfte, Oberarm, Unterarm, Oberschenkel, Unterschenkel entspannt (_r)
+ * und angespannt (_t). Ältere Check-ins mit nur einem Taillen-/Hüftwert zählen als entspannt (waist → waist_r).
+ * Arme und Beine wahlweise für beide Seiten zusammen oder links/rechts getrennt (L/R).
  */
 const BODY_SINGLE = [['neck', 'Hals']];
-const BODY_PAIRS = [['chest', 'Brust', false], ['shoulders', 'Schultern', false], ['waist', 'Taille', false], ['hip', 'Hüfte', false], ['arm', 'Oberarm', true], ['thigh', 'Oberschenkel', true]];
+const BODY_PAIRS = [['chest', 'Brust', false], ['shoulders', 'Schultern', false], ['waist', 'Taille', false], ['hip', 'Hüfte', false], ['arm', 'Oberarm', true], ['forearm', 'Unterarm', true], ['thigh', 'Oberschenkel', true], ['calf', 'Unterschenkel', true]];
 const BODY_LEGACY = { waist: 'waist_r', hip: 'hip_r' };   // bis 2.7: ein Wert → entspannt
+/** Schlüssel eines Seitenwerts („armL_r“, „calfR_t“ …) – aus BODY_PAIRS abgeleitet, damit neue Umfänge nicht vergessen werden. */
+const BODY_SIDED_KEY = new RegExp(`^(${BODY_PAIRS.filter((p) => p[2]).map((p) => p[0]).join('|')})[LR]_`);
+const hasSidedMeasures = (m) => Object.keys(m || {}).some((k) => BODY_SIDED_KEY.test(k));
 const BODY_KEYS = (() => {
   const out = BODY_SINGLE.map(([k, label]) => ({ key: k, label, short: label }));
   for (const [base, label, sided] of BODY_PAIRS) {
@@ -6682,8 +6731,12 @@ function withWeightTarget(goals, kg, weights, today) {
   if (kg === null) return { target: null, milestones: [] };
   const next = Math.round(kg * 10) / 10;
   const st = g.target ? weightGoalStatus(g, weights, today) : null;
-  const keep = Boolean(st && st.startKg !== null && !st.reached && Math.sign(next - st.startKg) === st.dir);
-  if (keep) return normWeightGoals({ target: { ...g.target, kg: next, startKg: st.startKg, startDate: st.startDate }, milestones: g.milestones });
+  if (st && st.startKg !== null && !st.reached && Math.sign(next - st.startKg) === st.dir) {
+    const kept = normWeightGoals({ target: { ...g.target, kg: next, startKg: st.startKg, startDate: st.startDate }, milestones: g.milestones });
+    // Liegt das neue Ziel schon hinter dem bisherigen Weg (z. B. von „zunehmen auf 80“ bei 76 kg auf 74), wäre es mit
+    // dem alten Start sofort „erreicht“ – dann beginnt die Zählung beim aktuellen Gewicht neu.
+    if (!weightGoalStatus(kept, weights, today).reached) return kept;
+  }
   const list = kgList(weights).filter((w) => w.date <= today);
   const latest = list.length ? list[list.length - 1] : null;
   return normWeightGoals({ target: { kg: next, setAt: today, startKg: latest ? latest.kg : null, startDate: today }, milestones: g.milestones });
@@ -6780,22 +6833,27 @@ function weightTrend(weights, today) {
   const q = Math.pow(WG.keepPerDay, step);
   const lag = (step * q) / (1 - q);                         // Nachlauf des Mittelwerts in Tagen
   let t = (rawFit.intercept - rawFit.slope * step) - lag * rawFit.slope;
+  // Der Mittelwert „gehört“ nicht zum Tag des Check-ins, sondern zu einem früheren Zeitpunkt – wie weit früher, hängt von
+  // den Abständen ab. tx führt diesen Zeitpunkt mit (derselbe Mittelwert über die Tage). Auf einer Geraden liegt (tx, t)
+  // dann bei jedem Wiege-Rhythmus exakt; vorher waren Rate und Prognose nach Wiegepausen verzerrt.
+  let tx = -step - lag;
   let prevX = -step;
   const smoothed = [];
   for (const p of pts) {
     const x = p.x - x0;
     const keep = Math.pow(WG.keepPerDay, x - prevX);
     t = keep * t + (1 - keep) * p.y;
+    tx = keep * tx + (1 - keep) * x;
     prevX = x;
-    smoothed.push({ date: p.date, x, y: t });
+    smoothed.push({ date: p.date, x: tx, at: x, y: t });
   }
   const fit = linFit(smoothed);
   const rate = fit.slope * 7;
   out.ok = true;
-  out.smoothed = smoothed.map((s) => ({ date: s.date, kg: s.y }));
+  out.smoothed = smoothed.map((s) => ({ date: s.date, kg: s.y + fit.slope * (s.at - s.x) }));
   out.ratePerWeek = rate;
   out.seRatePerWeek = Math.max(rawFit.se !== null ? rawFit.se * 7 : 0, Math.abs(rate) * 0.1, 0.03);
-  out.trendKg = t + lag * fit.slope;
+  out.trendKg = t + fit.slope * (prevX - tx);
   out.kcalPerDay = (rate / 7) * WG.kcalPerKg;
   return out;
 }
@@ -6871,11 +6929,11 @@ const fmtKgRate = (v) => `${v > 0.004 ? '+' : v < -0.004 ? '−' : '±'}${Math.a
 function forecastHint(fc, trend) {
   switch (fc.status) {
     case 'few': return {
-      short: 'Prognose ab 5 Check-ins',
+      short: trend && trend.n >= WG.minCheckins ? `Prognose ab ${WG.minSpanDays} Tagen` : `Prognose ab ${WG.minCheckins} Check-ins`,
       long: `Für eine Prognose braucht es mindestens ${WG.minCheckins} Gewichts-Check-ins über ${WG.minSpanDays} Tage. In den letzten ${WG.windowDays} Tagen: ${plural(trend ? trend.n : 0, 'Check-in', 'Check-ins')}${trend && trend.n > 1 ? ` über ${plural(trend.spanDays, 'Tag', 'Tage')}` : ''}.` };
     case 'stall': return {
       short: 'aktuell kein Fortschritt',
-      long: `Aktuell kein Fortschritt Richtung Ziel – dein Gewicht ist seit vier Wochen praktisch stabil (${fmtKgRate(trend.ratePerWeek)}).` };
+      long: `Aktuell kein Fortschritt Richtung Ziel – dein Gewicht ist über die letzten ${plural(trend.spanDays, 'Tag', 'Tage')} praktisch stabil (${fmtKgRate(trend.ratePerWeek)}).` };
     case 'wrong': return {
       short: 'Trend geht vom Ziel weg',
       long: `Aktuell kein Fortschritt Richtung Ziel – der Trend geht gerade in die andere Richtung (${fmtKgRate(trend.ratePerWeek)}).` };
@@ -6989,10 +7047,15 @@ const FIGURE_PARTS = [
   ['shoulders', 'Schultern', ['shoulders_r']],
   ['chest', 'Brust', ['chest_r']],
   ['arm', 'Oberarm', ['arm_r', 'armL_r', 'armR_r']],
+  ['forearm', 'Unterarm', ['forearm_r', 'forearmL_r', 'forearmR_r']],
   ['waist', 'Taille', ['waist_r']],
   ['hip', 'Hüfte', ['hip_r']],
-  ['thigh', 'Oberschenkel', ['thigh_r', 'thighL_r', 'thighR_r']]
+  ['thigh', 'Oberschenkel', ['thigh_r', 'thighL_r', 'thighR_r']],
+  ['calf', 'Unterschenkel', ['calf_r', 'calfL_r', 'calfR_r']]
 ];
+const FIGURE_LIMBS = ['arm', 'forearm', 'thigh', 'calf'];   // je Seite (L/R) geführt
+// Ohne eigenen Messwert folgt der Unterarm dem Oberarm und der Unterschenkel dem Oberschenkel (übliche Proportion)
+const FIGURE_FOLLOW = { forearm: ['arm', 0.82], calf: ['thigh', 0.66] };
 
 /** Wert eines Körperteils aus einem Werte-Objekt (L/R gemittelt, sonst der gemeinsame Wert). */
 function figurePartValue(m, keys) {
@@ -7050,20 +7113,26 @@ function bodyFigureModel(all, profile) {
       ? { label, value: Math.round(last.value * 10) / 10, date: last.date, delta: first.date < last.date ? Math.round((last.value - first.value) * 10) / 10 : null, measured: true, draw: last.value, start: first.value }
       : { label, value: null, date: null, delta: null, measured: false, draw: ref[id], start: ref[id] };
   }
+  for (const [id, [parent, f]] of Object.entries(FIGURE_FOLLOW)) {
+    if (!parts[id].measured) { parts[id].draw = parts[parent].draw * f; parts[id].start = parts[parent].start * f; }
+  }
   // Arme/Beine je Seite (L = linke Körperseite)
   const sides = {};
-  for (const base of ['arm', 'thigh']) {
+  for (const base of FIGURE_LIMBS) {
     sides[base] = { sided: false };
+    const follow = FIGURE_FOLLOW[base];
     for (const side of ['L', 'R']) {
       const v = sideValue(all, base, side);
       const t = sideValue(all, base, side, 't');
       if (v.sided) sides[base].sided = true;
+      // nie gemessen: Unterarm/Unterschenkel folgen dem Ober-Teil derselben Seite
+      const fallback = (use) => (follow && !parts[base].measured ? sides[follow[0]][side][use] * follow[1] : parts[base][use]);
       sides[base][side] = {
         value: v.last ? Math.round(v.last.value * 10) / 10 : null,
         tensed: t.last && v.last && t.last.date === v.last.date ? t.last.value : null,   // nur aus demselben Check-in vergleichbar
         delta: v.last && v.first && v.first.date < v.last.date ? Math.round((v.last.value - v.first.value) * 10) / 10 : null,
-        draw: v.last ? v.last.value : parts[base].draw,
-        start: v.first ? v.first.value : parts[base].start
+        draw: v.last ? v.last.value : fallback('draw'),
+        start: v.first ? v.first.value : fallback('start')
       };
     }
   }
@@ -7076,14 +7145,14 @@ function bodyFigureModel(all, profile) {
     since: kgs[0].date
   } : null;
   const changed = Object.values(parts).some((x) => x.delta !== null && Math.abs(x.delta) >= 0.5)
-    || ['arm', 'thigh'].some((b) => ['L', 'R'].some((sd) => sides[b][sd].delta !== null && Math.abs(sides[b][sd].delta) >= 0.5));
+    || FIGURE_LIMBS.some((b) => ['L', 'R'].some((sd) => sides[b][sd].delta !== null && Math.abs(sides[b][sd].delta) >= 0.5));
   return { sex, sexKnown: !!p.sex, heightKnown: !!p.heightCm, heightCm: p.heightCm || ref.heightCm, parts, sides, tensed, kg, changed, measuredCount: Object.values(parts).filter((x) => x.measured).length };
 }
 
 /**
  * Farb-Einordnung der Zonen – grobe Einschätzung aus Maßband-Werten, keine Messung:
  *   Fett (Bauch & Hüfte): Taille ÷ Größe (Waist-to-Height-Ratio) – unter 0,5 schlank, ab 0,6 hoch.
- *   Muskel (Arme, Brust, Beine): Unterschied angespannt − entspannt; Schultern: Schulter- zu Taillenumfang.
+ *   Muskel (Ober-/Unterarme, Brust, Ober-/Unterschenkel): Unterschied angespannt − entspannt; Schultern: Schulter- zu Taillenumfang.
  */
 const FIGURE_CLASSES = {
   'mus-high': { color: '#15803d', label: 'Überdurchschnittlich Muskel', group: 'mus' },
@@ -7096,8 +7165,8 @@ const FIGURE_CLASSES = {
   none: { color: null, label: 'Keine Einschätzung (Wert fehlt)', group: 'none' }
 };
 const FIGURE_PUMP = {                                    // cm Unterschied angespannt − entspannt: [viel, durchschnittlich]
-  m: { arm: [3, 1.5], thigh: [2.5, 1.2], chest: [3, 1.5] },
-  w: { arm: [2, 1], thigh: [2, 1], chest: [2, 1] }
+  m: { arm: [3, 1.5], forearm: [1.5, 0.7], thigh: [2.5, 1.2], calf: [1.5, 0.7], chest: [3, 1.5] },
+  w: { arm: [2, 1], forearm: [1, 0.5], thigh: [2, 1], calf: [1.2, 0.6], chest: [2, 1] }
 };
 
 function classifyPump(relaxed, tensed, [hi, mid]) {
@@ -7125,7 +7194,7 @@ function bodyFigureZones(model) {
     z.shoulders = r >= hi ? 'mus-high' : r >= mid ? 'mus-mid' : 'mus-low';
   } else z.shoulders = 'none';
   z.chest = classifyPump(P.chest.measured ? P.chest.value : null, model.tensed.chest, pump.chest);
-  for (const base of ['arm', 'thigh']) {
+  for (const base of FIGURE_LIMBS) {
     for (const side of ['L', 'R']) {
       const sv = model.sides[base][side];
       z[`${base}${side}`] = classifyPump(sv.value, sv.tensed, pump[base]);
@@ -7169,16 +7238,18 @@ function bodyFigureGeometry(model, { cx = 170, top = 14, size = 270, use = 'draw
   };
   const side = (base, sd) => model.sides[base][sd][use] / Math.PI / 2;
   const arm = { L: side('arm', 'L'), R: side('arm', 'R') };
+  const forearm = { L: side('forearm', 'L'), R: side('forearm', 'R') };
   const thigh = { L: side('thigh', 'L'), R: side('thigh', 'R') };
+  const calfW = { L: side('calf', 'L'), R: side('calf', 'R') };
   const Y = (frac) => top + frac * size;
   const yWaist = fem ? 0.39 : 0.4;
   const yHip = fem ? 0.495 : 0.5;
   // eine Körperhälfte (sgn +1 = Bild rechts = linke Körperseite)
-  const half = (sgn, th) => {
+  // Knie und Knöchel folgen Ober- bzw. Unterschenkel; ohne Unterschenkel-Maß ist calf = 0,66 × Oberschenkel (wie bisher)
+  const half = (sgn, th, calf) => {
     const legC = Math.max(w.hip - th, th * 0.55);
-    const knee = th * 0.62;
-    const calf = th * 0.66;
-    const ankle = th * 0.36;
+    const knee = Math.max(th * 0.62, calf * 0.85);
+    const ankle = calf * (0.36 / 0.66);
     const inner = (hw) => Math.max(0.6, legC - hw);
     const pts = [
       [w.neck, 0.142], [w.neck * 1.02, 0.163],
@@ -7198,25 +7269,26 @@ function bodyFigureGeometry(model, { cx = 170, top = 14, size = 270, use = 'draw
       [inner(knee), 0.725],
       [inner(th), 0.575]
     ];
-    return { pts: pts.map(([x, y]) => [cx + sgn * x * k, Y(y)]), legC };
+    return { pts: pts.map(([x, y]) => [cx + sgn * x * k, Y(y)]), legC, calf };
   };
-  const hl = half(1, thigh.L);
-  const hr = half(-1, thigh.R);
+  const hl = half(1, thigh.L, calfW.L);
+  const hr = half(-1, thigh.R, calfW.R);
   const pts = [...hl.pts, [cx, Y(0.525)], ...hr.pts.slice().reverse()];
   // Arme: hängen leicht schräg neben dem Rumpf
-  const armGeo = (sgn, aw) => {
+  // Ellbogen, Handgelenk und Hand folgen Ober- bzw. Unterarm; ohne Unterarm-Maß ist fw = 0,82 × Oberarm (wie bisher)
+  const armGeo = (sgn, aw, fw) => {
     const x0 = w.shoulders - aw * 0.55;
     const out = Math.max(x0 + aw * 0.3, w.waist + aw * 0.9) - x0;
     const seg = [
-      [x0, 0.19, aw * 0.95], [x0 + out * 0.35, 0.265, aw], [x0 + out * 0.6, 0.33, aw * 0.78],
-      [x0 + out * 0.8, 0.39, aw * 0.82], [x0 + out, 0.455, aw * 0.5], [x0 + out * 1.04, 0.51, aw * 0.62]
+      [x0, 0.19, aw * 0.95], [x0 + out * 0.35, 0.265, aw], [x0 + out * 0.6, 0.33, Math.max(aw * 0.78, fw * 0.9)],
+      [x0 + out * 0.8, 0.39, fw], [x0 + out, 0.455, fw * (0.5 / 0.82)], [x0 + out * 1.04, 0.51, fw * (0.62 / 0.82)]
     ];
     const outer = seg.map(([x, y, r]) => [cx + sgn * (x + r) * k, Y(y)]);
     const innerS = seg.slice().reverse().map(([x, y, r]) => [cx + sgn * (x - r) * k, Y(y)]);
-    return { d: smoothPath([...outer, [cx + sgn * (x0 + out * 1.04) * k, Y(0.535)], ...innerS], true), x: x0 + out * 0.35, w: aw };
+    return { d: smoothPath([...outer, [cx + sgn * (x0 + out * 1.04) * k, Y(0.535)], ...innerS], true), x: x0 + out * 0.35, w: aw, fx: x0 + out * 0.8, fw };
   };
-  const aL = armGeo(1, arm.L);
-  const aR = armGeo(-1, arm.R);
+  const aL = armGeo(1, arm.L, forearm.L);
+  const aR = armGeo(-1, arm.R, forearm.R);
   const headRx = (fem ? 7.2 : 7.8) * k;
   const headRy = 11.5 * k;
   const anchors = {                                     // Andockpunkte der Beschriftungen
@@ -7224,9 +7296,11 @@ function bodyFigureGeometry(model, { cx = 170, top = 14, size = 270, use = 'draw
     shoulders: [cx - (w.shoulders + arm.R * 0.4) * k, Y(0.198)],
     chest: [cx + w.chest * 0.6 * k, Y(0.275)],
     arm: [cx + (aL.x + aL.w) * k, Y(0.265)],
+    forearm: [cx + (aL.fx + aL.fw) * k, Y(0.39)],
     waist: [cx - w.waist * k, Y(yWaist)],
     hip: [cx - w.hip * k, Y(yHip)],
-    thigh: [cx + (hl.legC + thigh.L) * k, Y(0.6)]
+    thigh: [cx + (hl.legC + thigh.L) * k, Y(0.6)],
+    calf: [cx - (hr.legC + hr.calf) * k, Y(0.81)]          // links im Bild = rechte Körperseite
   };
   // Farbzonen (Pixel-Rechtecke, werden auf die Silhouette zugeschnitten)
   const band = (y0, y1, x0 = cx - 80, x1 = cx + 80) => ({ x: x0, y: Y(y0), w: x1 - x0, h: Y(y1) - Y(y0) });
@@ -7237,8 +7311,12 @@ function bodyFigureGeometry(model, { cx = 170, top = 14, size = 270, use = 'draw
     hip: band((yWaist + yHip) / 2, 0.545),
     thighL: band(0.545, 0.72, cx, cx + 80),
     thighR: band(0.545, 0.72, cx - 80, cx),
+    calfL: band(0.745, 0.925, cx, cx + 80),
+    calfR: band(0.745, 0.925, cx - 80, cx),
     armL: band(0.18, 0.35, cx, cx + 120),
-    armR: band(0.18, 0.35, cx - 120, cx)
+    armR: band(0.18, 0.35, cx - 120, cx),
+    forearmL: band(0.35, 0.465, cx, cx + 130),
+    forearmR: band(0.35, 0.465, cx - 130, cx)
   };
   return {
     body: smoothPath(pts, true),
@@ -7248,7 +7326,7 @@ function bodyFigureGeometry(model, { cx = 170, top = 14, size = 270, use = 'draw
     bun: fem ? { cx, cy: Y(0.068) - headRy * 0.95, r: headRx * 0.55 } : null,
     anchors,
     zones,
-    widths: { ...w, armL: arm.L, armR: arm.R, thighL: thigh.L, thighR: thigh.R }
+    widths: { ...w, armL: arm.L, armR: arm.R, forearmL: forearm.L, forearmR: forearm.R, thighL: thigh.L, thighR: thigh.R, calfL: calfW.L, calfR: calfW.R }
   };
 }
 
@@ -9439,8 +9517,11 @@ function openScanner({ mode = 'track', date = nutriDate(), onPick = null } = {})
               const curId = cur && cur.getSettings ? cur.getSettings().deviceId : '';
               const macro = cams.find((x) => /dual[\s-]*wi?de|dual[\s-]*weit|triple|dreifach/i.test(x.label || ''));
               if (macro && macro.deviceId && macro.deviceId !== curId && !stopped) {
+                const first = stream;
                 const next = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: macro.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-                stream.getTracks().forEach((t) => t.stop());
+                // Wurde der Scanner inzwischen geschlossen, hat stop() die erste Kamera schon beendet – die zweite muss auch aus
+                if (first) first.getTracks().forEach((tr) => { try { tr.stop(); } catch (_) { /* egal */ } });
+                if (stopped) { next.getTracks().forEach((tr) => { try { tr.stop(); } catch (_) { /* egal */ } }); return; }
                 stream = next;
               }
             } catch (_) { /* bei der ersten Kamera bleiben */ }
@@ -10107,8 +10188,8 @@ const fmtDelta = (v, unit) => {
   const sign = r === 0 ? '±' : v > 0 ? '+' : '−';
   return `${sign}${r.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${unit}`;
 };
-const MUSCLE_BASES = ['shoulders', 'chest', 'arm', 'thigh'];
-/** 'muscle' für Schultern/Brust/Oberarm/Oberschenkel (auch L/R, entspannt/angespannt), sonst 'fat'. */
+const MUSCLE_BASES = ['shoulders', 'chest', 'arm', 'forearm', 'thigh', 'calf'];
+/** 'muscle' für Schultern/Brust/Arme/Beine (auch L/R, entspannt/angespannt), sonst 'fat'. */
 const deltaKind = (key) => (MUSCLE_BASES.some((b) => String(key).startsWith(b)) ? 'muscle' : 'fat');
 /** Delta-Klasse: fat → Abnahme grün, Zunahme gelb · muscle → Zunahme grün, Abnahme gedämpft */
 const deltaClass = (v, kind = 'fat') => (v > 0.04 ? (kind === 'muscle' ? 'is-good' : 'is-up') : v < -0.04 ? (kind === 'muscle' ? 'is-muted' : 'is-down') : '');
@@ -10158,7 +10239,7 @@ function bodyMeasureRows(values, deltas) {
       const kr = `${base}${side}_r`;
       const kt = `${base}${side}_t`;
       if (values[kr] === undefined && values[kt] === undefined) continue;
-      rows.push(html`<div class="bm-row"><span class="bm-name">${label}${side ? html`<small>${side === 'L' ? 'links' : 'rechts'}</small>` : ''}</span>${cell(kr)}${cell(kt)}</div>`);
+      rows.push(html`<div class="bm-row"><span class="bm-name">${label.replace(/schenkel$/, '\u00ADschenkel')}${side ? html`<small>${side === 'L' ? 'links' : 'rechts'}</small>` : ''}</span>${cell(kr)}${cell(kt)}</div>`);
     }
   }
   if (!rows.length) return '';
@@ -10543,13 +10624,14 @@ Actions['goto-body'] = () => { S.ui.statsTab = 'body'; switchTab('stats'); };
 function openCheckinSheet({ checkin = null }) {
   const today = todayIso();
   const list = Nutri.weights;
-  const lastSided = list.slice().reverse().find((c) => c.m && Object.keys(c.m).some((k) => /^(arm|thigh)[LR]_/.test(k)));
+  const lastSided = list.slice().reverse().find((c) => c.m && hasSidedMeasures(c.m));
   const st = {
     date: checkin ? checkin.date : today,
     kg: checkin && checkin.kg !== undefined ? numToInput(checkin.kg) : '',
     note: checkin ? checkin.note || '' : '',
     m: Object.fromEntries(Object.entries((checkin && checkin.m) || {}).map(([k, v]) => [k, numToInput(v)])),
-    sided: checkin ? Object.keys(checkin.m || {}).some((k) => /^(arm|thigh)[LR]_/.test(k)) : Boolean(lastSided),
+    sided: checkin ? hasSidedMeasures(checkin.m) : Boolean(lastSided),
+    sidedToggled: false,
     showMeasures: Boolean(checkin && checkin.m)
   };
   const prevOf = (key) => prevBodyValue(Nutri.weights, st.date, key);
@@ -10649,7 +10731,7 @@ function openCheckinSheet({ checkin = null }) {
       el.addEventListener('change', (e) => {
         const t = e.target;
         if (t.dataset.nInput === 'date' && isValidIso(t.value)) { st.date = t.value > today ? today : t.value; rerender(); }
-        else if (t.dataset.nInput === 'sided') { st.sided = t.checked; rerender(); }
+        else if (t.dataset.nInput === 'sided') { st.sided = t.checked; st.sidedToggled = true; rerender(); }
       });
       el.addEventListener('click', (e) => {
         const b = e.target.closest('[data-n]');
@@ -10688,7 +10770,10 @@ function openCheckinSheet({ checkin = null }) {
         if (kg === null && !Object.keys(m).length) return fail('Bitte mindestens das Gewicht oder ein Maß eintragen.', '#bc-kg');
         const date = isValidIso(st.date) && st.date <= today ? st.date : today;
         // Bearbeiten: ausgeblendete Felder des alten Check-ins bleiben erhalten, wenn die Maße gar nicht geöffnet wurden
-        const keepM = checkin && !st.showMeasures ? (checkin.m || {}) : {};
+        // Bearbeiten: Was das Formular nicht zeigt, bleibt erhalten – außer der Schalter „links/rechts“ wurde bewusst
+        // umgelegt (dann ersetzt die neue Ansicht die alte).
+        const keepM = checkin && !(st.showMeasures && st.sidedToggled)
+          ? Object.fromEntries(Object.entries(checkin.m || {}).filter(([k]) => !visible.has(k))) : {};
         Nutri.saveWeight({ id: checkin ? checkin.id : uid('bw'), date, kg: kg === null ? undefined : kg, m: { ...keepM, ...m }, note: st.note, createdAt: Date.now() });
         haptic('success');
         handle.close();
@@ -10752,7 +10837,8 @@ function bodyFigureMarkup({ inStats = false } = {}) {
     return `<rect x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" width="${r.w.toFixed(1)}" height="${r.h.toFixed(1)}" fill="${c.color}"/>`;
   };
   const VW = 340;
-  const order = { r: ['neck', 'chest', 'arm', 'thigh'], l: ['shoulders', 'waist', 'hip'] };
+  const order = { r: ['neck', 'chest', 'arm', 'forearm', 'thigh'], l: ['shoulders', 'waist', 'hip', 'calf'] };
+  const limbDot = { arm: 'armL', forearm: 'forearmL', thigh: 'thighL', calf: 'calfR' };   // Seite, an der die Beschriftung andockt
   const dotZone = { neck: null, shoulders: 'shoulders', chest: 'chest', waist: 'waist', hip: 'hip' };
   const sgnTxt = (v) => (v > 0.04 ? '+' : v < -0.04 ? '−' : '±');
   const dSpan = (d, id) => (d === null ? '' : `<tspan class="bfig-d ${deltaClass(d, deltaKind(id))}" dx="4">${esc(`${sgnTxt(d)}${fmtNum(Math.abs(d), 1)}`)}</tspan>`);
@@ -10760,12 +10846,14 @@ function bodyFigureMarkup({ inStats = false } = {}) {
   const labels = [];
   for (const side of ['r', 'l']) {
     let lastY = -99;
+    let prevSided = false;
     for (const id of order[side]) {
       const part = model.parts[id];
-      const sided = (id === 'arm' || id === 'thigh') && model.sides[id].sided;
+      const sided = FIGURE_LIMBS.includes(id) && model.sides[id].sided;
       const [ax, ay] = g.anchors[id];
-      const y = Math.max(ay, lastY + (sided ? 40 : 30));
+      const y = Math.max(ay, lastY + (prevSided ? 40 : 30));   // nach einer zweizeiligen L/R-Angabe mehr Abstand
       lastY = y;
+      prevSided = sided;
       const tx = side === 'r' ? VW - 6 : 6;
       const anchor = side === 'r' ? 'end' : 'start';
       const lineEnd = side === 'r' ? VW - 76 : 76;
@@ -10777,7 +10865,7 @@ function bodyFigureMarkup({ inStats = false } = {}) {
       } else {
         valueLines = `<text class="bfig-val${part.measured ? '' : ' is-empty'}" x="${tx}" y="${(y + 9).toFixed(1)}" text-anchor="${anchor}">${esc(part.measured ? `${fmtNum(part.value, 1)} cm` : '–')}${dSpan(part.delta, id)}</text>`;
       }
-      const col = id === 'arm' || id === 'thigh' ? dotColor(`${id}L`) : dotColor(dotZone[id]);
+      const col = limbDot[id] ? dotColor(limbDot[id]) : dotColor(dotZone[id]);
       labels.push(`
         <path class="bfig-lead" d="M${ax.toFixed(1)} ${ay.toFixed(1)} L${lineEnd} ${y.toFixed(1)}"/>
         <circle class="bfig-dot${part.measured ? '' : ' is-ref'}" cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="2.4"${col ? ` style="fill:${col}"` : ''}/>
@@ -10785,8 +10873,9 @@ function bodyFigureMarkup({ inStats = false } = {}) {
         ${valueLines}`);
     }
   }
-  const zoneIds = ['shoulders', 'chest', 'waist', 'hip', 'thighL', 'thighR'];
-  const anyZone = [...zoneIds, 'armL', 'armR'].some((id) => FIGURE_CLASSES[zones[id]].color);
+  const zoneIds = ['shoulders', 'chest', 'waist', 'hip', 'thighL', 'thighR', 'calfL', 'calfR'];
+  const armZoneIds = ['armL', 'armR', 'forearmL', 'forearmR'];
+  const anyZone = [...zoneIds, ...armZoneIds].some((id) => FIGURE_CLASSES[zones[id]].color);
   const svg = `
     <svg class="bfig-svg" viewBox="0 0 ${VW} 300" role="img" aria-label="Körperfigur nach deinen Maßen">
       <defs>
@@ -10797,7 +10886,7 @@ function bodyFigureMarkup({ inStats = false } = {}) {
       </defs>
       <g class="bfig-stroke">${shapes(g)}</g><g class="bfig-mask">${shapes(g)}</g><g class="bfig-fill">${shapes(g)}</g>
       ${anyZone ? `<g class="bfig-zones" clip-path="url(#bfigClipBody)"><g filter="url(#bfigSoft)">${zoneIds.map(zoneRect).join('')}</g></g>
-      <g class="bfig-zones" clip-path="url(#bfigClipArms)"><g filter="url(#bfigSoft)">${zoneRect('armL')}${zoneRect('armR')}</g></g>` : ''}
+      <g class="bfig-zones" clip-path="url(#bfigClipArms)"><g filter="url(#bfigSoft)">${armZoneIds.map(zoneRect).join('')}</g></g>` : ''}
       ${g0 ? `<g class="bfig-start"><path d="${g0.body}"/></g>` : ''}
       ${labels.join('')}
     </svg>`;
@@ -11425,6 +11514,15 @@ async function maybeShowChangelogV2() {
    15 · IRONLOG 4.0 POWER FEATURES (Heatmap, Recap, Vorlagen, Matcher)
    ========================================================================== */
 
+/** Bild-Datei fürs Teilen-Menü des iPhones („Bild sichern“ legt die Karte in die Fotos) – null, wo das nicht geht. */
+function recapShareFile(blob, filename) {
+  if (!blob || !App.isIos || !(navigator.canShare && navigator.share)) return null;
+  try {
+    const file = new File([blob], filename, { type: 'image/png' });
+    return navigator.canShare({ files: [file] }) ? file : null;
+  } catch (_) { return null; }
+}
+
 function openRecapStudio(session) {
   if (!session) return;
   let style = 'oled';
@@ -11436,7 +11534,13 @@ function openRecapStudio(session) {
     machines: S.machines,
     kcal: energy.kcal
   });
-  const accent = (window.getComputedStyle && getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()) || '#3ddc97';
+  // Die Karte ist immer dunkel: Akzente der hellen Farbschemata werden dafür aufgehellt
+  const accent = recapAccent(window.getComputedStyle ? getComputedStyle(document.documentElement).getPropertyValue('--accent') : '');
+  const filename = `ironlog-recap-${session.date}.png`;
+  // iPhone: Teilen-Menü (zuverlässig auch in der Home-Bildschirm-App). Android-App (WebView) und iPhone ohne Bild-Teilen:
+  // das fertige Bild anzeigen – dort bewirkt ein Download nichts. Sonst wie bisher als PNG herunterladen.
+  const canShare = Boolean(recapShareFile(new Blob(['x'], { type: 'image/png' }), filename));
+  const inlineOnly = !canShare && (App.isIos || /;\s*wv\)/.test(navigator.userAgent));
 
   Sheets.open({
     title: 'Workout-Recap',
@@ -11450,11 +11554,44 @@ function openRecapStudio(session) {
         <div class="recap-preview-wrap">
           <canvas class="recap-canvas" id="recap-canvas"></canvas>
         </div>
+        <p class="recap-hint" role="status" hidden></p>
       </div>`,
-    footer: html`<button type="button" class="btn btn--primary btn--lg btn--block" data-recap-export>${icon('download')}Recap als PNG speichern</button>`,
+    footer: html`<button type="button" class="btn btn--primary btn--lg btn--block" data-recap-export>${canShare
+      ? html`${icon('share')}Recap teilen oder sichern`
+      : inlineOnly ? html`${icon('image')}Recap als Bild anzeigen` : html`${icon('download')}Recap als PNG speichern`}</button>`,
     onMount(el) {
       const canvas = el.querySelector('#recap-canvas');
-      const draw = () => renderRecapCanvas(canvas, data, { style, accent });
+      const hint = el.querySelector('.recap-hint');
+      let blob = null;                                  // fertiges Bild liegt bereit – Teilen muss direkt auf das Antippen folgen
+      let shown = null;                                 // angezeigtes Bild (Gedrückt-halten-Weg)
+      let busy = false;                                 // ein Export zur Zeit – ein Doppeltipp startet keinen zweiten
+      const hideImage = () => { if (shown) { shown.remove(); shown = null; } canvas.hidden = false; hint.hidden = true; hint.textContent = ''; };
+      const showImage = (png) => new Promise((res) => {
+        const fr = new FileReader();
+        fr.onload = () => {
+          hideImage();
+          const img = document.createElement('img');
+          img.className = 'recap-canvas recap-img';
+          img.alt = `Recap-Karte: ${data.splitTitle}`;
+          img.src = String(fr.result);                  // data:-Adresse: lässt sich auf dem iPhone in die Fotos sichern
+          canvas.hidden = true;
+          canvas.after(img);
+          shown = img;
+          hint.textContent = App.isIos
+            ? 'Bild gedrückt halten und „In Fotos sichern“ wählen.'
+            : 'Diese App kann hier keine Bilder speichern – mach ein Bildschirmfoto der Karte oder öffne IRONLOG im Browser.';
+          hint.hidden = false;
+          res();
+        };
+        fr.onerror = () => res();
+        fr.readAsDataURL(png);
+      });
+      const draw = () => {
+        hideImage();
+        renderRecapCanvas(canvas, data, { style, accent });
+        blob = null;
+        try { canvas.toBlob((b) => { blob = b; }, 'image/png'); } catch (_) { /* Export meldet den Fehler */ }
+      };
       draw();
       el.addEventListener('click', async (e) => {
         const sb = e.target.closest('[data-recap-style]');
@@ -11468,23 +11605,46 @@ function openRecapStudio(session) {
           haptic();
           return;
         }
-        if (e.target.closest('[data-recap-export]')) {
-          try {
-            await exportRecapPng(canvas, `ironlog-recap-${session.date}.png`);
-            haptic('success');
-            toast('Recap-PNG heruntergeladen', { type: 'success' });
-          } catch (_) {
-            toast('Export nicht möglich', { type: 'warn' });
+        if (!e.target.closest('[data-recap-export]') || busy) return;
+        busy = true;
+        try {
+          if (canShare || inlineOnly) {
+            const png = blob || await new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('PNG-Erzeugung fehlgeschlagen'))), 'image/png'));
+            if (inlineOnly) { await showImage(png); return; }
+            try {
+              await navigator.share({ files: [recapShareFile(png, filename)], title: 'IRONLOG Workout-Recap' });
+              haptic('success');
+              toast('Recap geteilt', { type: 'success' });
+            } catch (err) {
+              // Abbrechen im Teilen-Menü: nichts tun. Jeder andere Fehler (z. B. Safari lässt das Teilen nicht zu):
+              // kein stiller Download, sondern das Bild zum Gedrückt-halten.
+              if (!err || err.name !== 'AbortError') await showImage(png);
+            }
+            return;
           }
+          await exportRecapPng(canvas, filename);
+          haptic('success');
+          toast('Recap-PNG heruntergeladen', { type: 'success' });
+        } catch (_) {
+          toast('Export nicht möglich', { type: 'warn' });
+        } finally {
+          busy = false;
         }
       });
     }
   });
 }
 
+/** Arbeitssätze der gespeicherten Fassung der geöffneten Einheit (Recap nur, wenn es etwas zu zeigen gibt). */
+function savedWorkSets(d) {
+  const sess = d && d.editingSessionId ? S.sessions.find((s) => s.id === d.editingSessionId) : null;
+  return sess ? sessionSummary(sess).sets : 0;
+}
+
 Actions['open-recap'] = () => {
   const d = S.draft;
   const sess = d && d.editingSessionId ? S.sessions.find((s) => s.id === d.editingSessionId) : null;
+  if (d && d.editDirty) { toast('Speichere zuerst deine Änderungen – der Recap zeigt die gespeicherte Einheit.', { type: 'warn' }); return; }
   if (sess) openRecapStudio(sess);
 };
 
@@ -11583,7 +11743,7 @@ Actions['nutri-templates'] = () => {
         if (logBtn) {
           const tpl = Nutri.templates.find((x) => x.id === logBtn.dataset.tplLog);
           if (!tpl) return;
-          const time = nowTimeStr();
+          const time = nowHHMM();
           const newEntries = tpl.items.map((it) => normNutriEntry({
             id: uid('ne'),
             date,
@@ -11661,7 +11821,7 @@ Actions['nutri-matcher'] = () => {
         if (!btn) return;
         const m = matches[Number(btn.dataset.matchIdx)];
         if (!m) return;
-        const time = nowTimeStr();
+        const time = nowHHMM();
         const add = m.items.map((it) => normNutriEntry({
           id: uid('ne'),
           date,
@@ -11723,7 +11883,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     finishDraft, calendarMonth, upsertSession,
     html, raw, esc, sessionSummary, searchFoods, numToInput, fmtNum, RECIPE_MAX_GRAMS, normPortion,
     normMealTemplate, normTemplateList, templateTotals, matchRemainingMacros,
-    detectSetPR, computeMuscleHeatmap
+    detectSetPR, computeMuscleHeatmap, hasSidedMeasures, draftSiblingSets, draftPrScope, prChipLabel, factoryReset, savedWorkSets
   });
 } else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
