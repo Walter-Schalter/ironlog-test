@@ -1925,3 +1925,50 @@ describe('Sekundäre Muskelgruppen (Normalisierung, CRUD, Wochenvolumen & Backup
     }
   });
 });
+
+describe('Ersatzspeicher (localStorage-Modus): beschädigte Einträge werden nicht überschrieben', () => {
+  test('putOne/putMany/deleteOne/deleteMany werfen bei unlesbarem Eintrag einen Fehler, getAll bleibt wie bisher', async () => {
+    const mem = new Map();
+    const prevLs = globalThis.localStorage;
+    globalThis.localStorage = {
+      getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+      setItem: (k, v) => mem.set(k, String(v)),
+      removeItem: (k) => mem.delete(k)
+    };
+    const { Storage } = await import('../js/storage.js');
+    const prevMode = Storage.mode;
+    try {
+      Storage.mode = 'ls';
+      Storage.revBroken = true;
+      // Normalfall: lesbare Liste wird ergänzt, fehlende Liste neu angelegt
+      await Storage.putOne('sessions', { id: 'a', v: 1 });
+      await Storage.putMany('sessions', [{ id: 'b' }, { id: 'a', v: 2 }]);
+      await Storage.deleteOne('sessions', 'b');
+      same(await Storage.getAll('sessions'), [{ id: 'a', v: 2 }]);
+      await Storage.deleteMany('sessions', ['a']);
+      same(await Storage.getAll('sessions'), []);
+
+      // Beschädigt: der Rohinhalt bleibt erhalten, jede schreibende Methode meldet einen Fehler
+      const broken = '[{"id":"x","weight":80},{"id":"y"';
+      mem.set('ironlog_sessions', broken);
+      await assert.rejects(() => Storage.putOne('sessions', { id: 'z' }));
+      await assert.rejects(() => Storage.putMany('sessions', [{ id: 'z' }]));
+      await assert.rejects(() => Storage.deleteOne('sessions', 'x'));
+      await assert.rejects(() => Storage.deleteMany('sessions', ['x']));
+      assert.equal(mem.get('ironlog_sessions'), broken);
+      // getAll unverändert: liefert bei kaputtem JSON eine leere Liste
+      same(await Storage.getAll('sessions'), []);
+
+      // Fehler kommt über Storage.bg bei onWriteError an
+      const errors = [];
+      Storage.onWriteError = (e) => errors.push(e);
+      await Storage.bg(Storage.putOne('sessions', { id: 'z' }));
+      assert.equal(errors.length, 1);
+      assert.equal(mem.get('ironlog_sessions'), broken);
+    } finally {
+      Storage.mode = prevMode;
+      Storage.onWriteError = null;
+      globalThis.localStorage = prevLs;
+    }
+  });
+});
