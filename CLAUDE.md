@@ -28,7 +28,6 @@ Besitzer: Erik (iPhone). Ein Freund nutzt die App auf **Android** (Chrome/Samsun
 | `sw.js` | Service Worker: `BUILD` + vollständige `ASSETS`-Liste (Offline-Cache) |
 | `tests/` | `logic.test.mjs`, `features.test.mjs` (node --test, mit `harness.mjs`), `e2e.mjs` (Playwright, echtes Chromium). Eigene Prüfskripte als `tests/_*` (per `.gitignore` ausgeschlossen) |
 | `vendor/` | ZXing (Barcode-Scanner), lokal – keine CDNs |
-| `android/` | Hinweise/Code für die Android-Hülle – **nicht anfassen**, außer ausdrücklich gewünscht |
 
 Rendering: `html`-Template-Funktion maskiert alle Werte (`raw()` nur bewusst), `patch()` gleicht DOM per `data-key` ab
 und erhält Fokus/Eingaben, Ereignisse laufen über Delegation (`data-act` → `Actions`, `data-change` → `Changes`).
@@ -66,4 +65,4 @@ GitHub Actions (`.github/workflows/tests.yml`) führt beide Stufen bei jedem Pus
 
 ## Hinweis zu `GEMINI.md`
 `GEMINI.md` stammt aus der Zeit, als alles in einer `index.html` stand. Für den Aufbau gilt diese Datei;
-die Regeln zu Datenbank, `android/` und kleinen Änderungen gelten weiterhin.
+die Regeln zu Datenbank und kleinen Änderungen gelten weiterhin.

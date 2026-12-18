@@ -6801,7 +6801,7 @@ function downloadTextFile(filename, text, mime = 'application/json') {
 /* ---------- Android-App (WebView-Hülle) ------------------------------------------------
    In einer selbst gebauten Android-App (WebView) gibt es weder Downloads noch Teilen-Menü noch
    „Speichern unter“, und die Kamera nur, wenn die App sie freigibt. Stellt die App die Brücke
-   window.IronlogNative bereit (siehe android/README.md), speichert IRONLOG darüber direkt als Datei.
+   window.IronlogNative bereit, speichert IRONLOG darüber direkt als Datei.
    ------------------------------------------------------------------------------------------ */
 /** Android-WebView erkennt man am „; wv)“ im User-Agent (Chrome-Tabs/TWA haben das nicht). */
 const isAndroidWebView = () => /;\s*wv\)/.test(navigator.userAgent) || Boolean(window.IronlogNative);
@@ -6886,7 +6886,7 @@ function openBackupSaveSheet({ json, filename, title = 'Backup sichern', subtitl
         <button type="button" class="btn btn--soft" data-bk="copy-no">Noch nicht</button>
       </div>` : ''}
     ${inWebView && !native ? html`
-      <div class="notice notice--warn" style="margin-bottom:12px">${icon('info')}<div class="notice-text"><b>Android-App ohne Speicher-Brücke</b><span>Diese App-Hülle kann keine Dateien herunterladen. Nutze „Als Text kopieren“ – oder öffne IRONLOG im Browser (ethgg.github.io/IRONLOG2). Dein App-Entwickler kann die Brücke aus android/README.md einbauen.</span></div></div>` : ''}
+      <div class="notice notice--warn" style="margin-bottom:12px">${icon('info')}<div class="notice-text"><b>Android-App ohne Speicher-Brücke</b><span>Diese App-Hülle kann keine Dateien herunterladen. Nutze „Als Text kopieren“ – oder öffne IRONLOG im Browser (ethgg.github.io/IRONLOG2). Dein App-Entwickler kann dafür eine Speicher-Brücke einbauen.</span></div></div>` : ''}
     <div class="btn-stack" style="margin-top:${st.status || st.pendingDownload || st.pendingCopy ? '14px' : '0'}">
       ${native ? html`<button type="button" class="btn btn--primary btn--lg" data-bk="native" ${st.nativeBusy ? raw('disabled') : ''}>${icon('file')}${st.nativeBusy ? 'Speicherort wählen …' : 'Als Datei speichern'}</button>` : ''}
       ${!native && canSavePicker() ? html`<button type="button" class="btn btn--primary btn--lg" data-bk="save">${icon('file')}Speichern unter …</button>` : ''}
@@ -10903,7 +10903,7 @@ function openScanner({ mode = 'track', date = nutriDate(), onPick = null } = {})
           const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
           const wv = /;\s*wv\)/.test(navigator.userAgent);
           setStatus(wv
-            ? 'Die Android-App gibt die Kamera nicht frei – bitte die Nummer eintippen. (Für den Scanner braucht die App die Kamera-Freigabe aus android/README.md.)'
+            ? 'Die Android-App gibt die Kamera nicht frei – bitte die Nummer eintippen. (Für den Scanner braucht die App eine Kamera-Freigabe.)'
             : denied ? (App.isIos
               ? 'Kamera nicht erlaubt. In den iPhone-Einstellungen unter „Safari › Kamera“ auf „Fragen“ oder „Erlauben“ stellen und IRONLOG neu öffnen – oder die Nummer eintippen.'
               : 'Kein Kamerazugriff erlaubt – bitte die Nummer eintippen oder den Zugriff in den Einstellungen erlauben.')
