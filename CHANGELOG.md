@@ -2,6 +2,12 @@
 
 In der App: **Daten › Version · Was ist neu?**
 
+## 4.6.1 – 18.12.2026
+- **Sekundäre Muskelgruppen pro Übung:** Optional kannst du weitere Muskelgruppen angeben – sie zählen mit 0,5 Sätzen (Fractional Sets) ins Wochenvolumen.
+- **Korrektur bei Körpergewicht-Übungen:** Alte Sätze (nur Zusatzgewicht) und neue Sätze mit Gesamtgewicht werden nicht mehr direkt verglichen – keine falschen PRs nach dem Einschalten, Wochenstand und Verlauf springen nicht mehr. Alte Werte siehst du im Verlauf als eigene Linie.
+- **Mehr Schutz für deine Daten:** Ist der Ersatzspeicher beschädigt, wird er nicht mehr überschrieben – du bekommst stattdessen eine Meldung.
+- **Aufgeräumt:** ungenutzter android-Ordner entfernt.
+
 ## 4.6.0 – 11.12.2026
 - **Körpergewicht automatisch mitrechnen (Klimmzüge, Dips, Push-Ups):** An jeder Übung und jedem Gerät (auch nachträglich beim Bearbeiten) lässt sich „Körpergewicht mitrechnen“ aktivieren – mit frei eintragbarem Prozent-Anteil (Standard 100 %), Kleidungs-Zuschlag (Standard 1,5 kg) und optionalem Gürtel (+1 kg).
 - **Alle 3 Werte im Training auf einen Blick:** Du tippst nur noch dein Zusatzgewicht (`+ kg`) ein; Basis (vom Gewicht am Trainingstag aus *Körper*), Zusatz und Gesamtgewicht werden direkt am Satz angezeigt und sauber für Volumen, Bestwerte & Wochenstand gerechnet.
