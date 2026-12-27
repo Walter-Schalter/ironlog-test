@@ -18,7 +18,7 @@ import {
 import { Actions, Changes, Views } from './registry.js';
 import { choiceDialog } from './dialogs.js';
 import { Nutri } from './nutrition-store.js';
-import { openNutritionImport } from './view-nutrition.js';
+import { openNutritionImport } from './view-nutri-import.js';
 import { restartApp } from './app.js';
 
 /* ==========================================================================
@@ -661,7 +661,6 @@ async function startImport(text) {
   S.ui.prog.exFilter = 'all';
   S.ui.prog.exOpen.clear();
   S.ui.prog.grpClosed.clear();
-  S.ui.nutri.open.clear();
   Sheets.closeAll();
   switchTab('workout');
   toast(`Backup geladen · ${plural(c.sessions, 'Eintrag', 'Einträge')}`, { type: 'success' });

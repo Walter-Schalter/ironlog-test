@@ -8,6 +8,7 @@ import {
 } from './nutrition-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { nutriDate } from './view-nutrition.js';
+import { fiveValues } from './nutri-parts.js';
 import {
   openFoodPicker, nutriDayBase, nutriImpactMarkup, nutriMaxMarkup, openAmountSheet, openFoodEditor
 } from './view-nutrition-sheets.js';
@@ -88,9 +89,9 @@ export function openNetAnalysis({ food: source = null, date = nutriDate(), thenT
           </div>
         </fieldset>
         <div class="nnet-weights">
-          <div class="tile"><p class="tile-label">Brutto (Summe)</p><p class="tile-value num">${fmtNum(r1(c.gross), 1)}<small>g</small></p></div>
+          <div class="field"><span class="field-label">Zutaten zusammen</span><p class="nnet-gross">${fmtNum(r1(c.gross), 1)} g</p></div>
           <div class="field nnet-net">
-            <label class="field-label" for="nn-net">Nettogewicht fertig</label>
+            <label class="field-label" for="nn-net">Fertig gewogen</label>
             <span class="input-unit">
               <input class="input num" id="nn-net" type="text" inputmode="decimal" value="${netValue}" placeholder="0" data-n-input="net" data-select-on-focus>
               <span>g</span>
@@ -99,18 +100,17 @@ export function openNetAnalysis({ food: source = null, date = nutriDate(), thenT
         </div>
         <p class="field-hint">${st.netTouched
           ? html`${loss > 0.05 ? `Koch-/Wasserverlust ${fmtNum(r1(loss), 1)} %. ` : loss < -0.05 ? `Gewichtszunahme ${fmtNum(r1(-loss), 1)} % (z. B. Wasser beim Kochen). ` : ''}<button type="button" class="text-btn" data-n="net-reset">Wieder Brutto übernehmen</button>`
-          : 'Entspricht dem Brutto – nur ändern, wenn beim Kochen Gewicht verloren geht oder Reste bleiben.'}</p>
-        <div class="nnet-result">
-          <p class="overline">Pro 100 g fertiges Gericht</p>
-          <div class="nnet-result-vals num">
-            ${NUTRI_KEYS.map((k) => html`<span><b>${fmtN(k, c.per100[k])}</b><small>${k === 'kcal' ? 'kcal' : `g ${NUTRI_META[k].short === 'Ballaststoffe' ? 'Ballast.' : NUTRI_META[k].short}`}</small></span>`)}
-          </div>
-          ${c.net > 0 ? html`<div class="nlive">
-            ${nutriImpactMarkup({ date, base: nutriDayBase(date), add: c.tot, lead: 'Ganzes Gericht' })}
-            ${nutriMaxMarkup({ date, base: nutriDayBase(date), per100: c.per100, suffix: ' von diesem Gericht' })}
+          : 'Nach dem Kochen wiegen: Wasser verdampft oder kommt dazu. Leer lassen, wenn sich nichts ändert.'}</p>
+        ${c.gross > 0 ? html`<div class="nnet-result">
+          <p class="field-label">100 g vom fertigen Gericht</p>
+          ${fiveValues(c.per100)}
+          <p class="field-label">Ganzes Gericht</p>
+          ${fiveValues(c.tot)}
+          ${c.net > 0 && thenTrack ? html`<div class="nlive">
+            ${nutriImpactMarkup({ date, base: nutriDayBase(date), add: c.tot, lead: 'wenn du alles isst' })}
+            ${nutriMaxMarkup({ date, base: nutriDayBase(date), per100: c.per100, suffix: ' davon' })}
           </div>` : ''}
-          <p class="hint num">Gesamt: ${fmtN('kcal', c.tot.kcal)} kcal · ${fmtN('protein', c.tot.protein)} g Eiweiß · ${fmtN('carbs', c.tot.carbs)} g KH · ${fmtN('fat', c.tot.fat)} g Fett · ${fmtN('fiber', c.tot.fiber)} g Ballaststoffe</p>
-        </div>
+        </div>` : ''}
         <p class="form-error" role="alert" hidden></p>
         <div class="btn-stack">
           ${thenTrack ? html`<button type="submit" class="btn btn--primary btn--lg" data-submit="track">Speichern & eintragen</button>` : ''}
@@ -134,7 +134,7 @@ export function openNetAnalysis({ food: source = null, date = nutriDate(), thenT
 
   handleRef = Sheets.open({
     title: food ? 'Netto-Analyse bearbeiten' : (duplicate ? 'Netto-Analyse (Kopie)' : 'Netto-Analyse'),
-    subtitle: 'Werte pro 100 g des fertigen Gerichts',
+    subtitle: 'Zutaten roh wiegen, fertiges Gericht wiegen',
     className: 'layer--tall',
     body: body(),
     onClose() { saveDraftNow(); if (draftMode) netDraftFlush = null; },

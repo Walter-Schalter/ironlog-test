@@ -2,6 +2,12 @@
 
 In der App: **Daten › Version · Was ist neu?**
 
+## 4.9.0 – 27.12.2026 (Umbau, Etappe 3)
+- **Ernährung neu aufgebaut** (`css/ernaehrung.css`, `js/nutri-parts.js`, `js/view-nutri-goals.js`, `js/view-nutri-import.js`): Tagesstand „Noch …“, Mahlzeiten nach Tageszeit, Leiste mit den letzten 7 Tagen, feste Eintrag-Leiste unten.
+- **Gewohntes mit einem Tipp:** Lebensmittel, die in den letzten 28 Tagen an mindestens zwei Tagen um diese Uhrzeit (± 2 Stunden) gegessen wurden (`usualFoods`). „+“ in der Suche trägt die zuletzt genutzte Menge ein.
+- **Verlauf und Ziele** sind eigene Seiten mit Zurück. Der angefangene heutige Tag zählt im Durchschnitt nicht mehr mit. Ziele stehen als Tabelle Ruhetag/Trainingstag und wandern von Plan zu Ernährung.
+- **Behoben:** Schnell-Eintrag behält beim Ändern die Portionszahl.
+
 ## 4.8.0 – 27.12.2026 (Umbau, Etappe 1 und 2)
 - **Neue Grundgestaltung „Strichliste“:** `css/farben.css` (aus `tools/farben.mjs` erzeugt), `css/basis.css`, `css/training.css`, Schrift Instrument Sans lokal. `theme.css`, `base.css` und `design.css` entfallen, `alt-bruecke.css` überbrückt die alten Farbnamen, bis alle Ansichten umgebaut sind.
 - **Training neu:** Strichliste, Trainingszeit mit blasser Pause, eine Liste mit höchstens einer offenen Übung, Haken an zugeklappten Übungen, Ergebniszeile statt Recap-Banner, Bestwert als Zeile statt Animation.

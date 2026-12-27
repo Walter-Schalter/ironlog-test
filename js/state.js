@@ -30,9 +30,9 @@ export const S = {
     tab: 'workout',
     statsTab: 'overview',     // overview | progress | body | history
     body: { open: new Set(), limit: 20, listOpen: false, legendOpen: false, figInfo: false, info: false, viz: null, hmRange: 'week', hmMuscle: 'Brust' },
-    planTab: 'plan',          // plan | library | goals
+    planTab: 'plan',          // plan | library
     info: new Set(),          // geöffnete ⓘ-Erklärungen
-    nutri: { tab: 'track', date: null, detail: null, goalHistOpen: false, weightOpen: false, filter: 'all', pickLimit: 40, range: '7', from: null, to: null, metric: 'kcal', bar: null, open: new Set(), listLimit: 30 },
+    nutri: { tab: 'track', date: null, goalHistOpen: false, filter: 'all', range: '7', from: null, to: null, metric: 'kcal', bar: null, listLimit: 14 },
     calYear: new Date().getFullYear(),
     calMonth: new Date().getMonth(),
     prog: {

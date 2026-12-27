@@ -8,7 +8,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 - [x] **0. Bestandsaufnahme:** alle Tests von 4.7.2 grün (214 + 44), Rundgang-Skript, `docs/umbau/FUNKTIONEN.md` (256 Funktionen)
 - [x] **1. Eigene Richtung finden:** „Strichliste“ gewählt, festgehalten in `docs/umbau/RICHTUNG.md` (Entwürfe auf Branch `entwuerfe`)
 - [x] **2. Training** (4.8.0): neue Grundgestaltung, `css/training.css`, Kalenderregeln `dayStatus`, Pause, Strichliste
-- [ ] **3. Ernährung**
+- [x] **3. Ernährung** (4.9.0): Tag, Eintragen, Verlauf, Ziele neu, `css/ernaehrung.css`, Gewohntes mit einem Tipp
 - [ ] **4. Auswertung und Körper**
 - [ ] **5. Plan, Daten, Rest**
 - [ ] **6. Berechnungen**
@@ -26,7 +26,8 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 7. Zeitpunkt des Trainings geraten: verpasster Trainingstag wird mit Ruhetag-Ziel verglichen (prüfen, was richtig ist).
 8. Hinweis nennt „Plan › Ernährungsziele“, der Reiter heißt „Ernährung“.
 
-Erledigt mit 4.8.0: 1, 3, 4, 5.
+Erledigt mit 4.8.0: 1, 3, 4, 5. Mit 4.9.0: 2 und 8 (Ziele liegen jetzt unter Ernährung).
+Nr. 7 geprüft, bleibt: Ohne Training gilt rückblickend das Ruhetag-Ziel, weil auch weniger verbraucht wurde. Heute gilt der Plan. Steht so bei den Zielen.
 
 ## Streichungen (mit Grund)
 - **Pausentag abhaken:** Pausentage zählen von selbst (Bauplan 2.6). Alte Haken bleiben lesbar.
@@ -34,3 +35,7 @@ Erledigt mit 4.8.0: 1, 3, 4, 5.
 - **Trainingstag-Chips:** ersetzt durch Tippen auf den Titel und die Namen in der Wochenleiste.
 - **Wochenpfeile und Wochenüberschrift:** ersetzt durch Wischen und den Kalender (Tipp aufs Datum).
 - **Recap-Banner:** ersetzt durch die Ergebniszeile mit „Teilen“.
+- **Tagespfeile in der Ernährung:** ersetzt durch die 7-Tage-Leiste, Wischen und den Kalender.
+- **Schalter Tracking/Übersicht:** Der Tag ist die Hauptseite, der Verlauf eine Seite dahinter.
+- **Ringe und aufklappbare Kacheln:** Balken zeigen dasselbe auf weniger Platz. Alle Werte stehen nach einem Tipp in einer Tabelle.
+- **Ernährungsziele unter Plan:** jetzt unter Ernährung › ⋯ › Tagesziele.

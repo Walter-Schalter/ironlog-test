@@ -1,7 +1,7 @@
 /* Reine Ernährungs-Berechnungen (ohne DOM). */
 
 import {
-  pad2, todayIso, isValidIso, weekdayOf, isoTs, fmtNum, parseNum, parseKcal, clamp, uid
+  pad2, todayIso, isValidIso, addDays, weekdayOf, isoTs, fmtNum, parseNum, parseKcal, clamp, uid
 } from './utils.js';
 import { isWorkoutSession, splitWeekdays } from './workout-math.js';
 import { S, Idx, str, dedupeById } from './state.js';
@@ -207,22 +207,6 @@ export function maxAmountForKcal(goalKcal, baseKcal, kcalPerUnit, perPortion = f
 }
 
 /**
- * Tagesstand nach einem Eintrag: je Kalorien und Eiweiß { after, goal, pct, rest, over }.
- * rest = noch offen bis zum Ziel (≥ 0), over = Überschuss (≥ 0); ohne Ziel: goal/pct/rest/over = null.
- */
-export function nutriAfter(base, add, goal) {
-  const out = {};
-  for (const k of ['kcal', 'protein']) {
-    const after = (Number(base && base[k]) || 0) + (Number(add && add[k]) || 0);
-    const g = goal && goal[k] > 0 ? goal[k] : null;
-    out[k] = g === null
-      ? { after, goal: null, pct: null, rest: null, over: null }
-      : { after, goal: g, pct: Math.round((after / g) * 100), rest: Math.max(0, g - after), over: Math.max(0, after - g) };
-  }
-  return out;
-}
-
-/**
  * Differenz zum Tagesziel für die Kacheln: 'open' (value = noch offen), 'over' (value = Überschuss),
  * 'exact' (Punktlandung, Rundung auf die Anzeige-Genauigkeit) oder 'nogoal'.
  */
@@ -265,4 +249,65 @@ export function netAnalysisCalc(items, netInput, netTouched) {
   const per100 = {};
   for (const k of NUTRI_KEYS) per100[k] = net > 0 ? (tot[k] / net) * 100 : 0;
   return { gross, net, tot, per100 };
+}
+
+/* ---------- Mahlzeiten und Gewohnheiten ---------------------------------------------- */
+const MEALS = [[5, 'nachts', 'Nachts'], [11, 'morgens', 'Morgens'], [15, 'mittags', 'Mittags'], [18, 'nachmittags', 'Nachmittags'], [24, 'abends', 'Abends']];
+/** Einträge eines Tages nach Tageszeit gruppiert, jüngste Mahlzeit zuerst: [{ id, label, entries, totals }]. */
+export function mealsOf(entries) {
+  const map = new Map();
+  for (const e of entries) {
+    const [, id, label] = MEALS.find(([until]) => Number(String(e.time).slice(0, 2)) < until) || MEALS[4];
+    if (!map.has(id)) map.set(id, { id, label, entries: [] });
+    map.get(id).entries.push(e);
+  }
+  const order = MEALS.map((m) => m[1]);
+  return Array.from(map.values())
+    .sort((a, b) => order.indexOf(b.id) - order.indexOf(a.id))
+    .map((m) => ({ ...m, totals: sumEntries(m.entries) }));
+}
+
+const minutes = (t) => Number(String(t).slice(0, 2)) * 60 + Number(String(t).slice(3, 5));
+export const foodKey = (e) => e.foodId || `n:${String(e.name || '').trim().toLowerCase()}`;
+
+/**
+ * Was isst du sonst um diese Zeit? Einträge der letzten 28 Tage, höchstens zwei Stunden neben der Uhrzeit.
+ * Jüngere und zeitlich nähere zählen mehr. Mindestens an zwei Tagen gegessen, und heute um diese Zeit noch nicht.
+ * Rückgabe: jeweils der jüngste Eintrag des Lebensmittels als Vorlage (Menge und Portion).
+ */
+export function usualFoods(log, date, time, limit = 4) {
+  const now = minutes(time);
+  const from = addDays(date, -28);
+  const eaten = new Set();
+  const map = new Map();
+  for (const e of log) {
+    if (e.date < from || e.date > date) continue;
+    const off = Math.abs(minutes(e.time) - now);
+    if (off > 120) continue;
+    const key = foodKey(e);
+    if (e.date === date) { eaten.add(key); continue; }
+    const age = Math.round((isoTs(date) - isoTs(e.date)) / 86400000);
+    const hit = map.get(key) || { score: 0, days: new Set(), last: e };
+    hit.score += Math.pow(0.5, age / 10) * (1 - off / 240);
+    hit.days.add(e.date);
+    if (e.date > hit.last.date || (e.date === hit.last.date && e.createdAt > hit.last.createdAt)) hit.last = e;
+    map.set(key, hit);
+  }
+  return Array.from(map.entries())
+    .filter(([key, h]) => h.days.size >= 2 && !eaten.has(key))
+    .sort((a, b) => b[1].score - a[1].score)
+    .slice(0, limit)
+    .map(([, h]) => h.last);
+}
+
+/** Energie aus den Makros (4/4/9, Ballaststoffe 2). */
+export const kcalFromMacros = (v) => 4 * (v.carbs || 0) + 4 * (v.protein || 0) + 9 * (v.fat || 0) + 2 * (v.fiber || 0);
+
+/** Mengenangabe eines Eintrags: „2 × Becher · 900 g“, „1,5 Portionen“, „Schnell eingetragen“. */
+export function amountText(e) {
+  if (e.quick) {
+    const n = r1((Number(e.grams) || 100) / 100);
+    return e.portion || n !== 1 ? `${fmtNum(n, 1)} ${n === 1 ? 'Portion' : 'Portionen'}` : 'Schnell eingetragen';
+  }
+  return e.portion ? `${fmtNum(e.portion.count, 2)} × ${e.portion.label} · ${fmtG(e.grams)}` : fmtG(e.grams);
 }

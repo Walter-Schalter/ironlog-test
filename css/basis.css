@@ -332,7 +332,7 @@ html.kb-open .panel { padding-bottom: 0; }
 @supports selector(:has(a)) { .panel-body:has(form > button[type="submit"].btn--block) { scroll-padding-bottom: 96px; } }
 
 /* ---------- Kurzmeldung ----------------------------------------------------- */
-.toast-root { position: fixed; left: 0; right: 0; z-index: 90; display: flex; justify-content: center; pointer-events: none; bottom: calc(var(--tabbar-h) + var(--sab) + 10px); padding: 0 12px; }
+.toast-root { position: fixed; left: 0; right: 0; z-index: 90; display: flex; justify-content: center; pointer-events: none; bottom: calc(var(--tabbar-h) + var(--sab) + var(--foot-h, 0px) + 10px); padding: 0 12px; }
 html.kb-open .toast-root { bottom: calc(var(--kb) + 10px); }
 html.is-locked .toast-root { bottom: auto; top: calc(var(--sat) + 10px); }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; width: 100%; max-width: 520px; min-height: 50px; padding: 6px 14px; border-radius: 12px; background: var(--s3); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--line); font-size: 0.96875rem; font-weight: 520; line-height: 1.35; animation: toast-in var(--t2) var(--ease) both; }

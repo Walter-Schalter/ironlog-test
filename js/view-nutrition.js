@@ -1,44 +1,49 @@
-/* Ansicht Ernährung: Tracking, Teil-Import und Ernährungsziele. */
+/* Ernährung: der Tag (Stand, Woche, Dailys, Mahlzeiten, Schnellleiste) und die Unterseiten Verlauf und Ziele. */
 
+import { WEEKDAYS_SHORT } from './constants.js';
 import {
-  $, raw, html, cls, icon, todayIso, isValidIso, addDays, fmtDate, relativeDay, fmtNum, numToInput, parseKcal,
-  clamp, plural, debounce, haptic, ringSvg, patch
+  $, raw, html, cls, icon, todayIso, isValidIso, isoTs, parseIso, addDays, weekdayOf, fmtDate, relativeDay,
+  plural, uid, clone, haptic, patch
 } from './utils.js';
 import { S } from './state.js';
-import {
-  reportError, toast, Sheets, confirmDialog, switchTab, renderView, segmented, infoNote, emptyState
-} from './ui.js';
+import { toast, Sheets, actionSheet, formSheet, switchTab, renderView, emptyState, enterSub, leaveSub } from './ui.js';
 import { Actions, Changes, Views } from './registry.js';
 import { App } from './view-data.js';
 import {
-  NUTRI_KEYS, NUTRI_META, TIME_RE, fmtN, fmtG, nonNeg, isTrainingDay, entryValues, sumEntries, goalGap
+  TIME_RE, nowHHMM, fmtN, entryValues, sumEntries, mealsOf, usualFoods, amountText
 } from './nutrition-logic.js';
-import { normWeightList, weightOn, proteinPerKg } from './body-logic.js';
-import { parseNutritionImport, mergeNutritionImport } from './nutrition-import.js';
+import { weightOn } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
+import { bigMeter, macroMeter, barMarkup, valueTable } from './nutri-parts.js';
 import { nutriOverviewMarkup } from './view-nutrition-overview.js';
-import { fmtKg } from './view-body.js';
+import { nutriGoalsMarkup } from './view-nutri-goals.js';
 
-/* ---------- Ansicht ------------------------------------------------------------------ */
 export const nutriDate = () => (S.ui.nutri.date && isValidIso(S.ui.nutri.date) ? S.ui.nutri.date : todayIso());
+const PAGES = { overview: 'Verlauf', goals: 'Ziele' };
 
 Views.nutrition = {
   header() {
-    const date = nutriDate();
-    let subtitle = '';
-    if (S.ui.nutri.tab === 'track') {
-      const n = Nutri.entriesOn(date).length;
-      subtitle = n ? plural(n, 'Eintrag', 'Einträge') : '';
+    const u = S.ui.nutri;
+    if (PAGES[u.tab]) {
+      return {
+        title: PAGES[u.tab],
+        titleMarkup: html`<button type="button" class="bar-back" data-act="nutri-page" data-v="track" aria-label="Zurück zum Tag">${icon('chevron-left')}<span>${PAGES[u.tab]}</span></button>`
+      };
     }
+    const date = nutriDate();
+    const today = todayIso();
+    const rel = relativeDay(date);
+    const goal = Nutri.loaded ? Nutri.goalFor(date) : null;
+    const streak = Nutri.loaded ? Nutri.mealStreak(today) : { count: 0 };
     return {
-      title: 'Ernährung',
-      subtitle,
-      actions: S.ui.nutri.tab === 'track' && date !== todayIso()
-        ? html`<button type="button" class="pill-btn pill-btn--accent" data-act="nutri-today">${icon('undo')}Heute</button>` : '',
-      extra: segmented({
-        act: 'nutri-tab', value: S.ui.nutri.tab, label: 'Bereich der Ernährung',
-        options: [{ value: 'track', label: 'Tracking' }, { value: 'overview', label: 'Übersicht' }]
-      })
+      title: rel || fmtDate(date, 'weekday'),
+      subMarkup: html`<button type="button" class="bar-date" data-act="nutri-calendar" aria-label="${fmtDate(date, 'full')}. Kalender öffnen">${icon('calendar')}<span>${fmtDate(date, 'dayMonth')}${goal && goal.trainDay ? ' · Trainingstag' : ''}</span></button>`,
+      actions: html`
+        ${date !== today ? html`<button type="button" class="pill-btn" data-act="nutri-today">Heute</button>`
+          : html`<button type="button" class="${cls('streak', streak.activeToday && 'is-today')}" data-act="nutri-streak" aria-label="Mahlzeiten-Serie: ${plural(streak.count, 'Tag', 'Tage')} in Folge">${icon('flame')}<b>${streak.count}</b></button>`}
+        <button type="button" class="icon-btn" data-act="nutri-page" data-v="overview" aria-label="Verlauf und Durchschnitte">${icon('chart')}</button>
+        <button type="button" class="icon-btn" data-act="nutri-more" aria-label="Mehr: Ziele, Dailys, Import, Vortag">${icon('more')}</button>`,
+      foot: Nutri.loaded
     };
   },
   render() {
@@ -51,200 +56,130 @@ Views.nutrition = {
       })}</div>`);
       return;
     }
-    if (S.ui.nutri.tab === 'overview') {
-      patch(host, nutriOverviewMarkup());
-    } else {
-      patch(host, nutriTrackMarkup());
-    }
-  }
+    const tab = S.ui.nutri.tab;
+    patch(host, tab === 'overview' ? nutriOverviewMarkup() : tab === 'goals' ? nutriGoalsMarkup() : dayMarkup());
+  },
+  leave() { S.ui.nutri.tab = 'track'; }
 };
 
 Actions['nutri-retry'] = async () => { await Nutri.load(); renderView(); };
 
-Actions['nutri-tab'] = (el) => {
-  if (S.ui.nutri.tab === el.dataset.v) return;
-  S.ui.nutri.tab = el.dataset.v;
-  haptic();
+/** Unterseite öffnen (Verlauf, Ziele) oder zurück zum Tag. Die Zurück-Taste führt ebenfalls zum Tag. */
+export function openNutriPage(page) {
+  if (S.ui.nutri.tab === page) return;
+  S.ui.nutri.tab = page;
+  if (page === 'track') leaveSub();
+  else enterSub(() => { S.ui.nutri.tab = 'track'; renderView('nutrition'); window.scrollTo(0, 0); });
   renderView('nutrition');
   window.scrollTo(0, 0);
-};
-
-/* ---------- Tracking ---------------------------------------------------------------- */
-function nutriMeter(key, eaten, goal, kg = null) {
-  const m = NUTRI_META[key];
-  const open = S.ui.nutri.detail === key;
-  const pct = goal ? eaten / goal : 0;
-  const over = goal && pct > 1.0001;
-  const pctText = goal ? `${fmtNum(Math.round(pct * 100), 0)} %` : '';
-  const gap = goalGap(key, eaten, goal);
-  // Fußzeile: Kalorien → Rest bzw. Überschuss; Eiweiß → g/kg (mit Gewicht), sonst ebenfalls der Rest
-  let foot = '';
-  let footCls = '';
-  if (key === 'protein' && kg) {
-    foot = `${fmtNum(Math.round(proteinPerKg(eaten, kg) * 100) / 100, 2)}${goal ? ` / ${fmtNum(Math.round(proteinPerKg(goal, kg) * 100) / 100, 2)}` : ''} g/kg`;
-  } else if (gap.state === 'open') {
-    foot = `noch ${fmtN(key, gap.value)} ${m.unit}`;
-  } else if (gap.state === 'over') {
-    foot = key === 'kcal' ? `drüber +${fmtN(key, gap.value)} ${m.unit}` : `+${fmtN(key, gap.value)} ${m.unit} über Ziel`;
-    footCls = key === 'kcal' ? 'is-over' : 'is-good';
-  } else if (gap.state === 'exact') {
-    foot = 'Ziel genau erreicht';
-    footCls = 'is-good';
-  }
-  return html`
-    <button type="button" class="${cls('nmeter', open && 'is-open', over && key !== 'protein' && 'is-over', over && key === 'protein' && 'is-over-good', !goal && 'no-goal')}" data-act="nutri-meter" data-key="${key}"
-            aria-expanded="${open ? 'true' : 'false'}"
-            aria-label="${m.label}: ${fmtN(key, eaten)} ${m.unit} gegessen${goal ? `, Ziel ${fmtN(key, goal)} ${m.unit}, ${pctText}` : ', kein Ziel festgelegt'}">
-      <span class="nmeter-top">
-        <span class="nmeter-head">
-          <span class="nmeter-name">${m.label}</span>
-          <span class="nmeter-val num"><b>${fmtN(key, eaten)}</b></span>
-          <span class="nmeter-goal num">${goal ? `/ ${fmtN(key, goal)} ${m.unit}` : m.unit}</span>
-        </span>
-        <span class="nmeter-ring">${raw(ringSvg(goal ? pct : 0, 54, 6))}<span class="nmeter-pct num">${goal ? html`${fmtNum(Math.round(pct * 100), 0)}<small>%</small>` : '–'}</span></span>
-      </span>
-      <span class="${cls('nmeter-foot num', footCls)}">${foot || raw('&nbsp;')}</span>
-      <span class="nmeter-detail" ${open ? '' : raw('hidden')}>
-        ${goal
-          ? html`<span><em>Gegessen</em><b class="num">${fmtN(key, eaten)} ${m.unit}</b></span>
-                 <span><em>Ziel</em><b class="num">${fmtN(key, goal)} ${m.unit}</b></span>
-                 <span><em>Erreicht</em><b class="num">${pctText}</b></span>
-                 ${goalGapRow(key, eaten, goal)}
-                 ${key === 'protein' && kg ? html`<span><em>Pro kg (${fmtKg(kg)})</em><b class="num">${fmtNum(Math.round(proteinPerKg(eaten, kg) * 100) / 100, 2)} g/kg</b></span>` : ''}`
-          : html`<span class="nmeter-nogoal">Kein Ziel festgelegt – unter Plan › Ernährungsziele eintragen.</span>`}
-      </span>
-    </button>`;
 }
+Actions['nutri-page'] = (el) => { haptic(); openNutriPage(el.dataset.v); };
+Actions['nutri-goto-goals'] = () => { switchTab('nutrition'); openNutriPage('goals'); };
 
-function goalGapRow(key, eaten, goal) {
-  const gap = goalGap(key, eaten, goal);
-  const unit = NUTRI_META[key].unit;
-  if (gap.state === 'open') return html`<span class="nmeter-gap"><em>Noch offen</em><b class="num">${fmtN(key, gap.value)} ${unit}</b></span>`;
-  if (gap.state === 'over') return html`<span class="nmeter-gap is-over"><em>Über Ziel</em><b class="num">+${fmtN(key, gap.value)} ${unit}</b></span>`;
-  if (gap.state === 'exact') return html`<span class="nmeter-gap is-exact"><em>Über Ziel</em><b class="num">0 ${unit}</b></span>`;
-  return '';
-}
+/* ---------- Der Tag ------------------------------------------------------------------ */
+const kcalOn = (date) => sumEntries(Nutri.entriesOn(date)).kcal;
 
-function nutriMini(key, eaten, goal) {
-  const m = NUTRI_META[key];
-  const pct = goal ? clamp(eaten / goal, 0, 1) : 0;
+/** Sieben Tage bis heute, zurückgewischt die sieben davor: Beim Essen zählt nur, was schon war. */
+function weekStrip(date) {
+  const today = todayIso();
+  const back = Math.floor((isoTs(today) - isoTs(date)) / 86400000 + 0.5);
+  const first = addDays(today, -6 - 7 * Math.floor(back / 7));
+  const days = Array.from({ length: 7 }, (_, i) => addDays(first, i));
+  const sums = days.map(kcalOn);
+  const peak = Math.max(1, ...sums);
   return html`
-    <div class="nmini" data-k="${key}">
-      <span class="nmini-label">${m.short}</span>
-      <span class="nmini-val num"><b>${fmtN(key, eaten)}</b>${goal ? html`<i>/${fmtN(key, goal)}</i>` : ''}<small> g</small></span>
-      <span class="nmini-track" ${goal ? '' : raw('hidden')}><i style="transform:scaleX(${pct.toFixed(3)})"></i></span>
+    <div class="week week--food" role="group" aria-label="${fmtDate(first, 'day')} bis ${fmtDate(days[6], 'day')}. Wischen zeigt andere Tage" data-swipe="nutri-week">
+      ${days.map((iso, i) => {
+        const goal = (Nutri.goalFor(iso) || {}).kcal || null;
+        return html`
+          <button type="button" class="${cls('wday', iso === date && 'is-selected', iso === today && 'is-today')}" data-act="nutri-pick" data-date="${iso}"
+                  aria-pressed="${iso === date ? 'true' : 'false'}" aria-label="${fmtDate(iso, 'full')}${iso === today ? ', heute' : ''}, ${sums[i] ? `${fmtN('kcal', sums[i])} kcal` : 'nichts eingetragen'}">
+            <span class="wday-wd">${WEEKDAYS_SHORT[weekdayOf(iso) - 1]}</span>
+            <span class="wday-num">${parseIso(iso).getDate()}</span>
+            ${barMarkup(sums[i], goal || peak)}
+          </button>`;
+      })}
     </div>`;
 }
 
-function nutriTrackMarkup() {
+function entryRow(e) {
+  const v = entryValues(e);
+  return html`
+    <div class="nrow" data-key="${e.id}">
+      <span class="ntime">
+        <span class="ntime-text" aria-hidden="true">${e.time}</span>
+        <input type="time" class="ntime-input" value="${e.time}" data-change="nutri-time" data-act="open-picker" data-id="${e.id}"
+               aria-label="Uhrzeit von ${e.name}: ${e.time}. Tippen zum Ändern">
+      </span>
+      <button type="button" class="nrow-main" data-act="nutri-entry" data-id="${e.id}">
+        <span class="nrow-text">
+          <span class="nrow-title">${e.name}</span>
+          <span class="nrow-sub">${amountText(e)}</span>
+        </span>
+        <span class="nrow-end"><b>${fmtN('kcal', v.kcal)}<i> kcal</i></b><small>${fmtN('protein', v.protein)} g Eiweiß</small></span>
+      </button>
+    </div>`;
+}
+
+function dayMarkup() {
   const date = nutriDate();
   const today = todayIso();
   const entries = Nutri.entriesOn(date);
   const tot = sumEntries(entries);
   const goal = Nutri.goalFor(date) || {};
-  const rel = relativeDay(date);
-  const streak = Nutri.mealStreak(today);
-  const dailyStat = Nutri.dailyStatusOn(date);
-  const rows = entries.map((e) => {
-    const v = entryValues(e);
-    const amount = e.quick
-      ? (e.portion ? `${fmtNum(e.portion.count, 1)} × ${e.portion.label}` : 'Schnell eingetragen')
-      : (e.portion ? `${fmtNum(e.portion.count, 1)} × ${e.portion.label} · ${fmtG(e.grams)}` : fmtG(e.grams));
-    return html`
-      <div class="nrow" data-key="${e.id}">
-        <span class="ntime">
-          <span class="ntime-text num" aria-hidden="true">${e.time}</span>
-          <input type="time" class="ntime-input" value="${e.time}" data-change="nutri-time" data-act="open-picker" data-id="${e.id}"
-                 aria-label="Uhrzeit von ${e.name}: ${e.time}. Tippen zum Ändern">
-        </span>
-        <button type="button" class="nrow-main" data-act="nutri-entry" data-id="${e.id}">
-          <span class="nrow-text">
-            <span class="nrow-title">${e.name}${e.kind === 'recipe' ? html` <span class="badge">Netto</span>` : ''}</span>
-            <span class="nrow-sub num">${amount}</span>
-          </span>
-          <span class="nrow-end num"><b>${fmtN('kcal', v.kcal)}</b><small>kcal</small><i>${fmtN('protein', v.protein)} g E</i></span>
-        </button>
-      </div>`;
-  });
+  const { due } = Nutri.dailyStatusOn(date);
+  const meals = mealsOf(entries);
+  const before = Nutri.entriesOn(addDays(date, -1)).length;
+  const usual = date === today ? usualFoods(Nutri.log, date, nowHHMM()) : [];
 
   return html`
-    <div class="weekbar nutri-daybar">
-      <div class="weekbar-label">
-        <b>${rel || fmtDate(date, 'day')}</b>
-        <span class="num">${rel ? fmtDate(date, 'day') : fmtDate(date, 'numeric')}</span>
-        <button type="button" class="${cls('nstreak', streak.count > 0 && 'is-on', streak.activeToday && 'is-today')}" data-act="nutri-streak"
-                aria-label="Mahlzeiten-Serie: ${plural(streak.count, 'Tag', 'Tage')} in Folge">
-          ${icon('flame')}<span class="num">${streak.count}</span>
+    ${weekStrip(date)}
+
+    <button type="button" class="box stand" data-act="nutri-day-info" data-date="${date}" aria-label="Tagesstand, tippen für alle Werte">
+      <span class="stand-two">${bigMeter('kcal', tot.kcal, goal.kcal)}${bigMeter('protein', tot.protein, goal.protein)}</span>
+      <span class="stand-mac">${macroMeter('carbs', tot.carbs, goal.carbs)}${macroMeter('fat', tot.fat, goal.fat)}${macroMeter('fiber', tot.fiber, goal.fiber)}</span>
+    </button>
+    ${Nutri.hasGoals() ? '' : html`<button type="button" class="btn btn--tonal btn--block" data-act="nutri-page" data-v="goals">${icon('target')}Tagesziele festlegen</button>`}
+
+    ${due.length ? html`
+      <div class="dailies" role="group" aria-label="Dailys">
+        ${due.map((d) => {
+          const done = Nutri.isDailyDone(d.id, date);
+          return html`<button type="button" class="${cls('daily', done && 'is-done')}" data-act="nutri-daily" data-id="${d.id}" data-key="${d.id}" aria-pressed="${done ? 'true' : 'false'}"><i>${done ? icon('check') : ''}</i><span>${d.name}</span></button>`;
+        })}
+        <button type="button" class="daily daily--edit" data-act="nutri-dailies" aria-label="Dailys verwalten">${icon('pencil')}</button>
+      </div>` : ''}
+
+    ${meals.map((m) => html`
+      <section class="meal" data-key="m-${m.id}">
+        <button type="button" class="meal-head" data-act="nutri-meal" data-id="${m.id}" aria-label="${m.label}: ${fmtN('kcal', m.totals.kcal)} kcal. Aktionen für die ganze Mahlzeit">
+          <b>${m.label}</b><span>${fmtN('kcal', m.totals.kcal)} kcal · ${fmtN('protein', m.totals.protein)} g Eiweiß</span>${icon('more')}
         </button>
-      </div>
-      <div class="weekbar-nav">
-        <button type="button" class="icon-btn" data-act="nutri-day" data-dir="-1" aria-label="Vorheriger Tag">${icon('chevron-left')}</button>
-        <button type="button" class="icon-btn" data-act="nutri-day" data-dir="1" aria-label="Nächster Tag" ${date >= today ? raw('disabled') : ''}>${icon('chevron-right')}</button>
-        <span class="icon-btn datepick">
-          ${icon('calendar')}
-          <input type="date" class="datepick-input" value="${date}" max="${today}" data-change="nutri-pick-date" data-act="open-picker" aria-label="Datum wählen">
-        </span>
-      </div>
-    </div>
+        <div class="box nlist">${m.entries.map(entryRow)}</div>
+      </section>`)}
 
-    <section class="card nsum" aria-label="Tagesstand">
-      <div class="nmeters">
-        ${nutriMeter('kcal', tot.kcal, goal.kcal)}
-        ${nutriMeter('protein', tot.protein, goal.protein, weightOn(Nutri.weights, date))}
+    ${entries.length ? '' : html`
+      <div class="box empty">
+        <p class="empty-title">${date === today ? 'Heute noch nichts eingetragen' : 'An diesem Tag ist nichts eingetragen'}</p>
+        <p class="empty-text">${before ? 'Such ein Lebensmittel, scanne eine Packung oder hol dir Einträge vom Vortag.' : 'Such ein Lebensmittel, scanne eine Packung oder trag nur die Werte ein.'}</p>
+        ${before ? html`<button type="button" class="btn" data-act="nutri-copy">${icon('copy')}Vom Vortag übernehmen</button>` : ''}
+      </div>`}
+
+    <div class="foot">
+      ${usual.length ? html`
+        <div class="usual" role="group" aria-label="Isst du sonst um diese Zeit. Ein Tipp trägt es ein">
+          ${usual.map((e) => html`<button type="button" class="usual-btn" data-act="nutri-usual" data-id="${e.id}" data-key="u-${e.id}" aria-label="${e.name}, ${amountText(e)} eintragen">
+            <span><b>${e.name}</b><small>${amountText(e)} · ${fmtN('kcal', entryValues(e).kcal)} kcal</small></span>${icon('plus')}</button>`)}
+        </div>` : ''}
+      <div class="foot-row">
+        <button type="button" class="btn btn--primary btn--lg" data-act="nutri-add">${icon('plus')}Eintragen</button>
+        <button type="button" class="btn btn--lg" data-act="nutri-quick" aria-label="Schnell: nur Nährwerte eingeben">${icon('bolt')}<span>Schnell</span></button>
+        <button type="button" class="btn btn--lg" data-act="nutri-scan" aria-label="Barcode scannen">${icon('scan')}<span>Scan</span></button>
       </div>
-      <div class="nminis">
-        ${nutriMini('carbs', tot.carbs, goal.carbs)}
-        ${nutriMini('fat', tot.fat, goal.fat)}
-        ${nutriMini('fiber', tot.fiber, goal.fiber)}
-      </div>
-      ${goal.trainDay ? html`<p class="nsum-train">${icon('dumbbell')}<span>Trainingstag – es gilt dein Trainingstag-Ziel</span></p>` : ''}
-      ${Nutri.hasGoals() ? '' : html`
-        <button type="button" class="nsum-hint" data-act="nutri-goto-goals">${icon('target')}<span>Tagesziele festlegen</span>${icon('chevron-right')}</button>`}
-    </section>
-
-    <div class="nactions">
-      <button type="button" class="btn btn--primary btn--lg" data-act="nutri-add">${icon('plus')}Eintragen</button>
-      <button type="button" class="btn btn--tonal btn--lg" data-act="nutri-quick" aria-label="Schnell eintragen: Nährwerte direkt eingeben">${icon('bolt')}Schnell</button>
-      <button type="button" class="btn btn--tonal btn--lg" data-act="nutri-scan" aria-label="Barcode scannen">${icon('scan')}Scan</button>
-    </div>
-
-    <div class="npower-bar">
-      <button type="button" class="${cls('npower-btn', dailyStat.dueCount > 0 && dailyStat.doneCount === dailyStat.dueCount && 'is-done')}" data-act="nutri-dailies">
-        ${icon('check-circle')}Daily${dailyStat.dueCount ? html` <span class="${cls('badge num', dailyStat.doneCount === dailyStat.dueCount && 'badge--accent')}">${dailyStat.doneCount}/${dailyStat.dueCount}</span>` : ''}
-      </button>
-      <button type="button" class="npower-btn" data-act="nutri-paste" aria-label="Import: Nährwerte aus Text oder Zwischenablage einfügen">${icon('clipboard')}Import</button>
-    </div>
-
-    ${entries.length ? html`
-      <section class="card nlist" aria-label="Einträge">
-        <div class="nlist-rows" data-animate-children>${rows}</div>
-      </section>` : html`
-      <div class="card">${emptyState({
-        iconName: 'apple',
-        title: date === today ? 'Heute noch nichts eingetragen' : 'Keine Einträge an diesem Tag',
-        text: 'Lebensmittel suchen, Barcode scannen oder unter „Eintragen“ Einträge vom Vortag übernehmen.'
-      })}</div>`}`;
+    </div>`;
 }
 
-Actions['nutri-meter'] = (el) => {
-  const key = el.dataset.key;
-  S.ui.nutri.detail = S.ui.nutri.detail === key ? null : key;
-  haptic();
-  renderView('nutrition');
-};
-
-Actions['nutri-streak'] = () => {
-  haptic();
-  const s = Nutri.mealStreak(todayIso());
-  if (!s.count) {
-    toast('Noch keine Serie – trage heute eine Mahlzeit ein, um sie zu starten.');
-  } else if (s.activeToday) {
-    toast(`Mahlzeiten-Serie: ${plural(s.count, 'Tag', 'Tage')} in Folge aktiv (Bestwert: ${plural(s.best, 'Tag', 'Tage')})`, { type: 'success' });
-  } else {
-    toast(`Serie bei ${plural(s.count, 'Tag', 'Tagen')} – trage heute noch eine Mahlzeit ein, damit sie weiterläuft.`);
-  }
-};
-
+/* ---------- Tag wechseln -------------------------------------------------------------- */
 export function setNutriDate(date) {
   const today = todayIso();
   if (!isValidIso(date)) return;
@@ -253,9 +188,167 @@ export function setNutriDate(date) {
   renderView('nutrition');
 }
 Actions['nutri-today'] = () => { haptic(); setNutriDate(todayIso()); };
-Actions['nutri-day'] = (el) => { haptic(); setNutriDate(addDays(nutriDate(), Number(el.dataset.dir) || 0)); };
-Changes['nutri-pick-date'] = (el) => { if (isValidIso(el.value)) setNutriDate(el.value); };
-Actions['nutri-goto-goals'] = () => { S.ui.planTab = 'goals'; switchTab('plan'); };
+Actions['nutri-pick'] = (el) => { haptic(); setNutriDate(el.dataset.date); };
+Actions['nutri-week'] = (el, ev, dir) => {
+  const next = addDays(nutriDate(), 7 * dir);
+  if (dir > 0 && nutriDate() === todayIso()) return;
+  haptic();
+  setNutriDate(next);
+};
+Changes['nutri-pick-date'] = (el) => { if (isValidIso(el.value)) { Sheets.closeAll(); setNutriDate(el.value); } };
+
+/** Monatskalender: jeder Tag zeigt als kleiner Balken, wie viel des Kalorienziels gegessen wurde. */
+Actions['nutri-calendar'] = () => {
+  const sel = nutriDate();
+  const today = todayIso();
+  let first = `${sel.slice(0, 7)}-01`;
+  const body = () => {
+    const n = new Date(Number(first.slice(0, 4)), Number(first.slice(5, 7)), 0).getDate();
+    const days = Array.from({ length: n }, (_, i) => addDays(first, i));
+    const peak = Math.max(1, ...days.map(kcalOn));
+    return html`
+      <div class="cal-nav">
+        <button type="button" class="icon-btn" data-cal="-1" aria-label="Vorheriger Monat">${icon('chevron-left')}</button>
+        <b>${fmtDate(first, 'month')}</b>
+        <button type="button" class="icon-btn" data-cal="1" aria-label="Nächster Monat" ${first.slice(0, 7) >= today.slice(0, 7) ? raw('disabled') : ''}>${icon('chevron-right')}</button>
+        <span class="icon-btn datepick">${icon('calendar')}<input type="date" value="${sel}" max="${today}" data-act="open-picker" data-change="nutri-pick-date" aria-label="Bestimmtes Datum wählen"></span>
+      </div>
+      <div class="cal cal--food" role="grid">
+        ${WEEKDAYS_SHORT.map((w) => html`<span class="cal-wd" aria-hidden="true">${w}</span>`)}
+        ${Array.from({ length: weekdayOf(first) - 1 }, () => html`<span></span>`)}
+        ${days.map((d, i) => {
+          const sum = kcalOn(d);
+          const goal = (Nutri.goalFor(d) || {}).kcal || peak;
+          return html`<button type="button" class="${cls('cal-day', !sum && 'is-none', d === today && 'is-today', d === sel && 'is-selected')}" data-cal-day="${d}" ${d > today ? raw('disabled') : ''}
+            aria-label="${fmtDate(d, 'full')}, ${sum ? `${fmtN('kcal', sum)} kcal` : 'nichts eingetragen'}"><b>${i + 1}</b>${sum ? barMarkup(sum, goal) : html`<span class="bar bar--none"></span>`}</button>`;
+        })}
+      </div>`;
+  };
+  Sheets.open({
+    title: 'Kalender', className: 'layer--cal', body: body(),
+    onMount(el, handle) {
+      el.addEventListener('click', (e) => {
+        const day = e.target.closest('[data-cal-day]');
+        if (day && !day.disabled) { handle.close(); haptic(); setNutriDate(day.dataset.calDay); return; }
+        const b = e.target.closest('[data-cal]');
+        if (!b || b.disabled) return;
+        const d = new Date(Number(first.slice(0, 4)), Number(first.slice(5, 7)) - 1 + Number(b.dataset.cal), 1);
+        first = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+        handle.setBody(body());
+      });
+    }
+  });
+};
+
+/* ---------- Tagesstand, Serie, Dailys, Mehr -------------------------------------------- */
+Actions['nutri-streak'] = () => {
+  haptic();
+  const s = Nutri.mealStreak(todayIso());
+  if (!s.count) toast('Noch keine Serie. Trag heute etwas ein, dann beginnt sie.');
+  else if (s.activeToday) toast(`${plural(s.count, 'Tag', 'Tage')} in Folge eingetragen. Bestwert: ${plural(s.best, 'Tag', 'Tage')}.`);
+  else toast(`${plural(s.count, 'Tag', 'Tage')} in Folge. Trag heute noch etwas ein, damit es weitergeht.`);
+};
+
+/** Alle Werte eines Tages. Aus dem Verlauf (full) mit Einträgen und Weg zum Tag. */
+export function openDayInfo(date, { full = false } = {}) {
+  const entries = Nutri.entriesOn(date);
+  const goal = Nutri.goalFor(date);
+  const done = Nutri.doneDailiesOn(date);
+  Sheets.open({
+    title: relativeDay(date) || fmtDate(date, 'weekday'),
+    subtitle: `${fmtDate(date, 'dayMonth')}${goal && goal.trainDay ? ' · Trainingstag-Ziel' : ''}`,
+    className: 'layer--day',
+    body: html`
+      ${valueTable(sumEntries(entries), goal, { kg: weightOn(Nutri.weights, date) })}
+      ${full ? html`
+        <ul class="day-list">${entries.map((e) => html`<li><span>${e.time}</span><span>${e.name}<small>${amountText(e)}</small></span><b>${fmtN('kcal', entryValues(e).kcal)} kcal</b></li>`)}</ul>
+        ${done.length ? html`<p class="hint day-dailies">${icon('check')}${done.map((d) => d.name).join(', ')}</p>` : ''}` : ''}
+      <button type="button" class="btn btn--block ${full ? 'btn--primary' : ''}" data-day-go>${full ? 'Tag öffnen' : 'Ziele ändern'}</button>`,
+    onMount(el, handle) {
+      el.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-day-go]')) return;
+        handle.close();
+        if (full) { openNutriPage('track'); setNutriDate(date); } else openNutriPage('goals');
+      });
+    }
+  });
+}
+Actions['nutri-day-info'] = (el) => { haptic(); openDayInfo(el.dataset.date); };
+
+Actions['nutri-daily'] = (el) => { Nutri.toggleDaily(el.dataset.id, nutriDate()); haptic(); renderView('nutrition'); };
+
+Actions['nutri-more'] = async () => {
+  const before = Nutri.entriesOn(addDays(nutriDate(), -1)).length;
+  const pick = await actionSheet({
+    title: 'Ernährung',
+    actions: [
+      { value: 'goals', label: 'Tagesziele', icon: 'target' },
+      { value: 'dailies', label: 'Dailys', icon: 'check-circle', hint: 'Creatine, Vitamine und andere tägliche Haken' },
+      { value: 'paste', label: 'Nährwerte aus Text', icon: 'clipboard', hint: 'Zum Beispiel aus einem Chat oder Rezept einfügen' },
+      { value: 'copy', label: 'Vom Vortag übernehmen', icon: 'copy', disabled: !before, hint: before ? plural(before, 'Eintrag', 'Einträge') : 'Am Vortag ist nichts eingetragen' }
+    ]
+  });
+  if (pick === 'goals') openNutriPage('goals');
+  else if (pick === 'dailies') Actions['nutri-dailies']();
+  else if (pick === 'paste') Actions['nutri-paste']();
+  else if (pick === 'copy') Actions['nutri-copy']();
+};
+
+/* ---------- Mahlzeit als Ganzes, Gewohntes mit einem Tipp -------------------------------- */
+const undo = (run) => ({ label: 'Rückgängig', run: () => { run(); renderView('nutrition'); } });
+
+Actions['nutri-meal'] = async (el) => {
+  const date = nutriDate();
+  const today = todayIso();
+  const meal = mealsOf(Nutri.entriesOn(date)).find((m) => m.id === el.dataset.id);
+  if (!meal) return;
+  const pick = await actionSheet({
+    title: meal.label,
+    subtitle: `${plural(meal.entries.length, 'Eintrag', 'Einträge')} · ${fmtN('kcal', meal.totals.kcal)} kcal · ${fmtN('protein', meal.totals.protein)} g Eiweiß`,
+    actions: [
+      { value: 'again', label: date === today ? 'Nochmal eintragen' : 'Heute nochmal eintragen', icon: 'copy', hint: 'Mit der Uhrzeit von jetzt' },
+      { value: 'time', label: 'Uhrzeit für alle ändern', icon: 'history' },
+      { value: 'delete', label: 'Mahlzeit löschen', icon: 'trash', danger: true }
+    ]
+  });
+  if (pick === 'again') {
+    const copies = meal.entries.map((e, i) => ({ ...clone(e), id: uid('ne'), date: today, time: nowHHMM(), createdAt: Date.now() + i }));
+    Nutri.saveEntries(copies);
+    haptic('success');
+    setNutriDate(today);
+    toast(`${plural(copies.length, 'Eintrag', 'Einträge')} heute eingetragen`, { type: 'success', action: undo(() => Nutri.deleteEntries(copies.map((c) => c.id))) });
+  } else if (pick === 'delete') {
+    Nutri.deleteEntries(meal.entries.map((e) => e.id));
+    renderView('nutrition');
+    toast(`${meal.label} gelöscht`, { action: undo(() => Nutri.saveEntries(meal.entries)) });
+  } else if (pick === 'time') {
+    const res = await formSheet({
+      title: 'Uhrzeit ändern', subtitle: meal.label,
+      fields: [{ type: 'custom', name: 'time', render: (id) => html`<div class="field"><label class="field-label" for="${id}">Uhrzeit</label><input class="input num" type="time" id="${id}" value="${meal.entries[0].time}"></div>`, read: (form, values) => { values.time = form.querySelector('input[type="time"]').value; } }],
+      validate: (v) => (TIME_RE.test(v.time) ? null : 'Bitte eine Uhrzeit wählen.')
+    });
+    if (!res) return;
+    Nutri.saveEntries(meal.entries.map((e) => ({ ...e, time: res.time })));
+    renderView('nutrition');
+    toast(`${meal.label}: jetzt ${res.time} Uhr`, { action: undo(() => Nutri.saveEntries(meal.entries)) });
+  }
+};
+
+/** Ein früherer Eintrag als Vorlage: gleiche Menge, aktuelle Werte des Lebensmittels, jetzt. */
+export function logLike(e, date = todayIso()) {
+  const food = Nutri.food(e.foodId);
+  const next = { ...clone(e), id: uid('ne'), date, time: nowHHMM(), createdAt: Date.now() };
+  if (food) { next.name = food.name; next.per100 = { ...food.per100 }; Nutri.markUsed(food); }
+  Nutri.saveEntries([next]);
+  haptic('success');
+  if (S.ui.tab === 'nutrition') renderView('nutrition');
+  toast(`${next.name} · ${amountText(next)} eingetragen`, { type: 'success', action: undo(() => Nutri.deleteEntries([next.id])) });
+  return next;
+}
+Actions['nutri-usual'] = (el) => {
+  const e = Nutri.log.find((x) => x.id === el.dataset.id);
+  if (e) logLike(e);
+};
 
 Changes['nutri-time'] = (el) => {
   const e = Nutri.log.find((x) => x.id === el.dataset.id);
@@ -265,6 +358,7 @@ Changes['nutri-time'] = (el) => {
   if (t === e.time) return;
   Nutri.saveEntries([{ ...e, time: t }]);
   if (App.isIos) {
+    // iPhone meldet jede Drehung am Zeitrad: erst nach dem Schließen neu zeichnen
     const txt = el.parentElement && el.parentElement.querySelector('.ntime-text');
     if (txt) txt.textContent = t;
     if (!el.dataset.pendingRender) {
@@ -275,268 +369,4 @@ Changes['nutri-time'] = (el) => {
   }
   el.blur();
   renderView('nutrition');
-};
-
-
-/* ---------- Teil-Import: Ansicht --------------------------------------------------------- */
-Actions['nutri-import'] = () => openNutritionImport();
-
-export function openNutritionImport({ presetText = '', presetName = '' } = {}) {
-  const st = { text: presetText, files: presetName ? [presetName] : [], result: null, busy: false };
-  const analyse = () => {
-    if (!st.text.trim()) { st.result = null; return; }
-    // mehrere Dateien: einzeln lesen und zusammenfassen
-    const parts = st.text.split('\u0000').filter((x) => x.trim());
-    const agg = { ok: false, sources: [], entries: [], foods: [], checkins: [], goals: [], profile: null, weightGoals: null, skipped: 0, errors: [] };
-    const results = parts.map(parseNutritionImport);
-    // Samsung: „nutrition“ (Summe je Mahlzeit mit Makros) und „food_intake“ (Einzelposten) beschreiben dieselben Mahlzeiten
-    const hasNutrition = results.some((r) => r.ok && r.kind === 'nutrition');
-    for (const r of results) {
-      if (r.ok && hasNutrition && r.kind === 'food_intake') {
-        agg.errors.push('„food_intake“ übersprungen – dieselben Mahlzeiten stehen schon in „nutrition“ (sonst zählten sie doppelt).');
-        continue;
-      }
-      if (r.ok) {
-        agg.sources.push(r.source); agg.entries.push(...r.entries); agg.foods.push(...r.foods); agg.checkins.push(...r.checkins); agg.skipped += r.skipped;
-        if (r.goals && r.goals.length && !agg.goals.length) agg.goals = r.goals;
-        if (r.profile && (r.profile.heightCm || r.profile.sex) && !agg.profile) agg.profile = r.profile;
-        if (r.weightGoals && r.weightGoals.target && !agg.weightGoals) agg.weightGoals = r.weightGoals;
-      } else agg.errors.push(r.error);
-    }
-    // Ziele und Körperprofil aus einem IRONLOG-Backup: nur übernehmen, wenn hier noch keine vorhanden sind
-    agg.takeGoals = agg.goals.length > 0 && Nutri.goals.length === 0;
-    agg.takeProfile = Boolean(agg.profile) && !Nutri.profile.heightCm && !Nutri.profile.sex;
-    agg.takeWeightGoals = Boolean(agg.weightGoals) && !Nutri.weightGoals.target;
-    agg.checkins = normWeightList(agg.checkins);
-    agg.ok = agg.entries.length + agg.foods.length + agg.checkins.length > 0;
-    agg.preview = agg.ok ? mergeNutritionImport({ log: Nutri.log, foods: Nutri.foods, weights: Nutri.weights }, agg) : null;
-    const dates = [...agg.entries.map((e) => e.date), ...agg.checkins.map((c) => c.date)].sort();
-    agg.range = dates.length ? [dates[0], dates[dates.length - 1]] : null;
-    st.result = agg;
-  };
-  if (st.text) analyse();
-
-  const body = () => {
-    const r = st.result;
-    return html`
-      <p class="form-intro" style="margin-bottom:12px">Fügt Ernährungseinträge und Körper-Check-ins hinzu, <b>ohne</b> etwas zu überschreiben. Doppeltes wird erkannt und übersprungen.</p>
-      <label class="btn btn--tonal btn--lg btn--block file-btn">
-        ${icon('upload')}<span>${st.files.length ? st.files.join(', ') : 'Datei(en) wählen'}</span>
-        <input type="file" multiple ${App.isIos ? '' : raw('accept=".json,.csv,.txt,application/json,text/csv,text/plain"')} data-n-file aria-label="Import-Dateien wählen">
-      </label>
-      <div class="field" style="margin-top:12px">
-        <label class="field-label" for="ni-text">… oder Text einfügen</label>
-        <textarea class="input backup-area ni-text" id="ni-text" rows="4" placeholder='[{"date":"2026-11-30","time":"08:00","name":"Haferflocken","kcal":372,"protein":13.5}]' data-n-input="text">${st.files.length ? '' : st.text}</textarea>
-      </div>
-      <details class="ni-help">
-        <summary class="text-btn text-btn--muted">Welche Formate gehen?</summary>
-        <ul class="ni-list">
-          <li><b>Samsung Health:</b> In Samsung Health › Einstellungen › „Persönliche Daten herunterladen“. Danach aus dem Ordner die Dateien <code>…nutrition….csv</code> (Mahlzeiten mit Makros) bzw. <code>…food_intake….csv</code> und <code>…weight….csv</code> auswählen – mehrere auf einmal gehen.</li>
-          <li><b>JSON-Liste:</b> Objekte mit <code>date</code>, optional <code>time</code>, <code>name</code>, <code>kcal</code>, <code>carbs</code>, <code>protein</code>, <code>fat</code>, <code>fiber</code> – oder <code>kg</code> für Gewicht. Deutsche Namen (<code>Datum</code>, <code>Kalorien</code>, <code>Eiweiß</code> …) gehen auch.</li>
-          <li><b>IRONLOG-Backup:</b> übernimmt nur Ernährung, Lebensmittel und Körper-Check-ins – Training bleibt unberührt.</li>
-        </ul>
-      </details>
-      ${r ? (r.ok ? html`
-        <div class="ni-preview">
-          <p class="overline">Vorschau · ${r.sources.join(' + ')}</p>
-          <ul class="confirm-list">
-            <li><span>Neue Ernährungseinträge</span><b>${fmtNum(r.preview.counts.entries, 0)}</b></li>
-            ${r.preview.counts.dupEntries ? html`<li><span>Schon vorhanden (übersprungen)</span><b>${fmtNum(r.preview.counts.dupEntries, 0)}</b></li>` : ''}
-            ${r.foods.length ? html`<li><span>Neue Lebensmittel</span><b>${fmtNum(r.preview.counts.foods, 0)}</b></li>` : ''}
-            <li><span>Neue Check-ins</span><b>${fmtNum(r.preview.counts.newCheckins, 0)}</b></li>
-            ${r.goals.length ? html`<li><span>Ernährungsziele</span><b>${r.takeGoals ? 'werden übernommen' : 'bleiben unverändert'}</b></li>` : ''}
-            ${r.profile ? html`<li><span>Größe & Geschlecht</span><b>${r.takeProfile ? 'werden übernommen' : 'bleiben unverändert'}</b></li>` : ''}
-            ${r.weightGoals ? html`<li><span>Gewichtsziele</span><b>${r.takeWeightGoals ? 'werden übernommen' : 'bleiben unverändert'}</b></li>` : ''}
-            ${r.preview.counts.filledCheckins ? html`<li><span>Check-ins ergänzt</span><b>${fmtNum(r.preview.counts.filledCheckins, 0)}</b></li>` : ''}
-            ${r.range ? html`<li><span>Zeitraum</span><b class="num">${fmtDate(r.range[0], 'numeric')} – ${fmtDate(r.range[1], 'numeric')}</b></li>` : ''}
-          </ul>
-          ${r.skipped ? html`<p class="hint">${plural(r.skipped, 'Zeile ohne verwertbare Werte wird', 'Zeilen ohne verwertbare Werte werden')} übersprungen.</p>` : ''}
-          ${r.errors.length ? html`<p class="hint" style="color:var(--warn)">${r.errors.join(' · ')}</p>` : ''}
-          ${r.sources.some((x) => !/IRONLOG/.test(x)) && r.entries.length ? html`<p class="hint">Importierte Mahlzeiten erscheinen wie Schnell-Einträge (Werte für den ganzen Eintrag).</p>` : ''}
-        </div>` : html`
-        <div class="notice notice--warn">${icon('alert')}<div class="notice-text"><b>Nichts Verwertbares gefunden</b><span>${r.errors.join(' · ') || 'Bitte Format prüfen.'}</span></div></div>`) : ''}
-      <p class="form-error" role="alert" hidden></p>
-      <button type="button" class="btn btn--primary btn--lg btn--block" data-n="apply" style="margin-top:14px"
-              ${r && r.ok && ((r.preview.counts.entries + r.preview.counts.foods + r.preview.counts.newCheckins + r.preview.counts.filledCheckins) > 0 || r.takeGoals || r.takeProfile || r.takeWeightGoals) && !st.busy ? '' : raw('disabled')}>
-        ${st.busy ? 'Wird hinzugefügt …' : 'Hinzufügen'}
-      </button>`;
-  };
-
-  Sheets.open({
-    title: 'Ernährung & Körper hinzufügen',
-    subtitle: 'Zusammenführen statt ersetzen',
-    className: 'layer--tall',
-    body: body(),
-    onMount(el, handle) {
-      const rerender = () => { if (!handle.closed) handle.setBody(body()); };
-      const onText = debounce(() => { analyse(); rerender(); }, 350);
-      el.addEventListener('input', (e) => {
-        if (e.target.dataset.nInput === 'text') { st.text = e.target.value; st.files = []; onText(); }
-      });
-      el.addEventListener('change', (e) => {
-        if (!e.target.matches('[data-n-file]')) return;
-        const files = Array.from(e.target.files || []);
-        if (!files.length) return;
-        Promise.all(files.map((f) => f.text ? f.text() : new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.onerror = rej; r.readAsText(f); })))
-          .then((texts) => {
-            st.files = files.map((f) => f.name);
-            st.text = texts.join('\u0000');
-            e.target.value = '';
-            analyse();
-            rerender();
-          })
-          .catch(() => toast('Die Datei konnte nicht gelesen werden.', { type: 'error' }));
-      });
-      el.addEventListener('click', async (e) => {
-        const b = e.target.closest('[data-n="apply"]');
-        if (!b || !st.result || !st.result.ok) return;
-        e.preventDefault();
-        st.busy = true;
-        rerender();
-        try {
-          await Nutri.importMerge(st.result);
-        } catch (err) {
-          st.busy = false;
-          rerender();
-          reportError(err, 'nutri-import');
-          return;
-        }
-        const c = st.result.preview.counts;
-        handle.close();
-        renderView();
-        haptic('success');
-        toast(`Hinzugefügt: ${plural(c.entries, 'Eintrag', 'Einträge')} · ${plural(c.newCheckins + c.filledCheckins, 'Check-in', 'Check-ins')}`, { type: 'success' });
-      });
-    }
-  });
-}
-
-/* ---------- Plan › Ernährungsziele ---------------------------------------------------------- */
-export function nutriGoalsMarkup() {
-  const today = todayIso();
-  const rec = Nutri.goalRecord(today);
-  const cur = Nutri.goals.filter((x) => x.from <= today).pop() || null;
-  const trainOn = Boolean(rec && rec.trainOn);
-  const trainToday = isTrainingDay(today);
-  const rows = (set, values) => NUTRI_KEYS.map((k) => html`
-    <label class="ngoal-row">
-      <span class="ngoal-name">${NUTRI_META[k].label}</span>
-      <span class="input-unit">
-        <input class="input num" type="text" inputmode="decimal" autocomplete="off"
-               placeholder="${set === 'train' && rec && rec[k] ? numToInput(rec[k]) : '–'}"
-               value="${values && values[k] ? numToInput(values[k]) : ''}"
-               data-change="nutri-goal" data-set="${set}" data-k="${k}" data-select-on-focus enterkeyhint="done"
-               aria-label="${set === 'train' ? 'Trainingstag-Ziel' : 'Tagesziel'} ${NUTRI_META[k].label} in ${NUTRI_META[k].unit}">
-        <span>${NUTRI_META[k].unit}</span>
-      </span>
-    </label>`);
-  const open = S.ui.nutri.goalHistOpen;
-  const hist = Nutri.goals.slice().reverse();
-  const fmtSet = (g, src) => NUTRI_KEYS.filter((k) => src[k]).map((k) => `${NUTRI_META[k].short} ${fmtN(k, src[k])}${k === 'kcal' ? '' : ' g'}`).join(' · ') || 'kein Ziel';
-
-  return html`
-    <section class="card card-pad ngoals" aria-labelledby="ngoals-title">
-      <h2 class="card-title" id="ngoals-title">${trainOn ? 'Ruhetage' : 'Tagesziele'}</h2>
-      <p class="card-sub" style="margin-bottom:12px">Leer lassen = kein Ziel</p>
-      <div class="ngoal-rows">${rows('base', rec)}</div>
-    </section>
-
-    <section class="card card-pad ngoals" aria-labelledby="ngoals-train-title">
-      <label class="switch-row ngoal-switch">
-        <span class="switch-text"><b id="ngoals-train-title">Eigenes Ziel an Trainingstagen</b>
-          <small>Erkannt über deine Einheiten im Training-Tab. Heute: ${trainToday ? 'Trainingstag' : 'Ruhetag'}</small></span>
-        <input type="checkbox" class="switch" data-change="nutri-goal-train" ${trainOn ? raw('checked') : ''}>
-      </label>
-      ${trainOn ? html`
-        <p class="card-sub" style="margin:12px 0 14px">Leere Felder übernehmen den Wert der Ruhetage.</p>
-        <div class="ngoal-rows">${rows('train', rec && rec.train)}</div>` : ''}
-    </section>
-
-    <div class="ngoal-valid">
-      <p class="hint num">${cur
-        ? `Gültig seit ${cur.from === today ? 'heute' : fmtDate(cur.from, 'numeric')}`
-        : (Nutri.goals.length ? 'Gilt ab dem ersten festgelegten Tag.' : 'Noch keine Ziele festgelegt.')}</p>
-      ${infoNote('goals', 'Änderungen gelten ab heute – frühere Tage behalten ihr damaliges Ziel. Jeder Tag wird mit dem Ziel verglichen, das an diesem Tag galt.', 'Wie gelten Ziele?')}
-    </div>
-
-    ${hist.length ? html`
-      <section class="${cls('card log ngoal-hist', open && 'is-open')}">
-        <button type="button" class="log-head" data-act="nutri-goal-hist" aria-expanded="${open ? 'true' : 'false'}">
-          <span class="row-icon">${icon('history')}</span>
-          <span class="log-main">
-            <span class="log-title"><span>Ziel-Historie</span></span>
-            <span class="log-sub">${plural(hist.length, 'Zeitraum', 'Zeiträume')}</span>
-          </span>
-          ${icon('chevron-down', 'log-chevron')}
-        </button>
-        <div class="log-body-wrap" ${open ? '' : raw('inert')}>
-          <div class="log-body">
-            <ul class="ngoal-hist-list">
-              ${hist.map((g, i) => {
-                const until = i > 0 ? addDays(hist[i - 1].from, -1) : null;
-                return html`<li>
-                  <b class="num">${fmtDate(g.from, 'numeric')}${until ? ` – ${fmtDate(until, 'numeric')}` : ' – heute'}</b>
-                  <span class="num">${fmtSet(g, g)}</span>
-                  ${g.trainOn ? html`<span class="num"><em>Training:</em> ${fmtSet(g, Object.fromEntries(NUTRI_KEYS.map((k) => [k, g.train[k] || g[k]])))}</span>` : ''}
-                </li>`;
-              })}
-            </ul>
-          </div>
-        </div>
-      </section>` : ''}`;
-}
-
-Actions['nutri-goal-hist'] = () => {
-  S.ui.nutri.goalHistOpen = !S.ui.nutri.goalHistOpen;
-  renderView('plan');
-};
-
-/** Neuer Ziel-Datensatz ab heute auf Basis des aktuell gültigen. */
-function nextGoalFromToday() {
-  const today = todayIso();
-  const rec = Nutri.goalRecord(today);
-  const next = { from: today, trainOn: Boolean(rec && rec.trainOn), train: {} };
-  for (const k of NUTRI_KEYS) {
-    next[k] = (rec && rec[k]) || null;
-    next.train[k] = (rec && rec.train && rec.train[k]) || null;
-  }
-  return next;
-}
-
-Changes['nutri-goal'] = (el) => {
-  const k = el.dataset.k;
-  if (!NUTRI_KEYS.includes(k)) return;
-  const rawV = String(el.value || '').trim();
-  // Kalorien mit Tausenderpunkt („2.500“) wie überall bei kcal lesen – parseNum allein ergäbe 2,5
-  const v = rawV === '' ? null : nonNeg(k === 'kcal' ? parseKcal(rawV) : rawV);
-  if (rawV !== '' && v === null) { toast('Bitte eine Zahl eintragen.', { type: 'warn' }); renderView('plan'); return; }
-  const next = nextGoalFromToday();
-  const isTrain = el.dataset.set === 'train';
-  if (isTrain) next.train[k] = v; else next[k] = v;
-  Nutri.setGoal(next);
-  renderView('plan');
-  toast(`${isTrain ? 'Trainingstag · ' : ''}${NUTRI_META[k].label}: ${v ? `${fmtN(k, v)} ${NUTRI_META[k].unit}` : (isTrain ? 'wie Ruhetag' : 'kein Ziel')}`, { type: 'success', duration: 1800 });
-};
-
-Changes['nutri-goal-train'] = (el) => {
-  const next = nextGoalFromToday();
-  next.trainOn = el.checked;
-  Nutri.setGoal(next);
-  haptic();
-  renderView('plan');
-};
-
-Actions['nutri-clear'] = async () => {
-  const ok = await confirmDialog({
-    title: 'Ernährungsdaten löschen?',
-    iconName: 'trash',
-    danger: true,
-    message: `${plural(Nutri.log.length, 'Eintrag', 'Einträge')}, ${plural(Nutri.foods.length, 'Lebensmittel', 'Lebensmittel')}, ${plural(Nutri.weights.length, 'Gewichtseintrag', 'Gewichtseinträge')} und deine Ernährungsziele werden gelöscht. Trainingsdaten bleiben unverändert.`,
-    confirmLabel: 'Ernährungsdaten löschen'
-  });
-  if (!ok) return;
-  try { await Nutri.clearAll(); } catch (e) { reportError(e, 'nutri-clear'); return; }
-  S.ui.nutri.open.clear();
-  renderView('data');
-  toast('Ernährungsdaten gelöscht');
 };

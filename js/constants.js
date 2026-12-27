@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.8.0';
-export const APP_BUILD = '4.8.0-pulse';
+export const APP_VERSION = '4.9.0';
+export const APP_BUILD = '4.9.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,20 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.9.0',
+    date: '2026-12-27',
+    items: [
+      'Ernährung neu: Oben steht groß, was dir heute noch fehlt. Darunter dein Tag nach Mahlzeiten.',
+      'Was du sonst um diese Zeit isst, steht unten bereit: ein Tipp trägt es ein, mit „Rückgängig“.',
+      'In der Suche trägt das Plus deine übliche Menge sofort ein. Antippen öffnet wie bisher die Menge.',
+      'Über die Leiste mit den letzten 7 Tagen wechselst du den Tag. Wischen geht weiter zurück, das Datum öffnet den Kalender.',
+      'Tippe auf eine Mahlzeit, um sie heute nochmal einzutragen, ihre Uhrzeit zu ändern oder sie zu löschen.',
+      'Der Verlauf steckt oben im Diagramm-Symbol. Heute zählt im Durchschnitt erst mit, wenn der Tag vorbei ist.',
+      'Tagesziele, Dailys und der Import aus Text liegen oben unter den drei Punkten.',
+      'Behoben: Ein Schnell-Eintrag mit mehreren Portionen behält beim Ändern seine Anzahl.'
+    ]
+  },
   {
     v: '4.8.0',
     date: '2026-12-27',

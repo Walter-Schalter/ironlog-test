@@ -782,16 +782,22 @@ export function calendarGrid(year, month, { selected = null, act = 'cal-go' } = 
 /* Woche wechseln: waagerecht über die Wochenleiste wischen */
 let swipe = null;
 if (typeof document !== 'undefined' && document.addEventListener) {
-  document.addEventListener('pointerdown', (e) => { swipe = e.target.closest && e.target.closest('.week') ? { x: e.clientX, y: e.clientY } : null; });
+  document.addEventListener('pointerdown', (e) => {
+    const host = e.target.closest && e.target.closest('.week');
+    swipe = host ? { x: e.clientX, y: e.clientY, act: host.dataset.swipe } : null;
+  });
   document.addEventListener('pointerup', (e) => {
     if (!swipe) return;
     const dx = e.clientX - swipe.x;
     const dy = e.clientY - swipe.y;
+    const { act } = swipe;
     swipe = null;
     if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
     window.addEventListener('click', stopClick, { capture: true, once: true });
     setTimeout(() => window.removeEventListener('click', stopClick, true), 60);
-    goToDay(addDays(S.draft.date, dx < 0 ? 7 : -7));
+    const dir = dx < 0 ? 1 : -1;
+    if (act) Actions[act](null, e, dir);
+    else goToDay(addDays(S.draft.date, dir * 7));
   });
 }
 function stopClick(e) { e.stopPropagation(); e.preventDefault(); }

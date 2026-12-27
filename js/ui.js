@@ -574,10 +574,29 @@ const TABS = {
 const tabScroll = {};        // gemerkte Scroll-Position je Tab
 let tabBackId = null;
 
+/** Unterseite innerhalb eines Reiters (z. B. Ernährung › Ziele): Die Zurück-Taste ruft onBack auf. */
+let subBackId = null;
+let subBack = null;
+export function enterSub(onBack) {
+  leaveSub();
+  subBack = onBack;
+  subBackId = Back.push(() => { subBackId = null; onBack(); });
+}
+export function leaveSub() {
+  if (subBackId === null) return;
+  const id = subBackId;
+  subBackId = null;
+  Back.remove(id);
+}
+
 export function switchTab(tab, { fromBack = false, keepScroll = false } = {}) {
   if (!TABS[tab]) return;
   const prev = S.ui.tab;
-  if (prev !== tab) tabScroll[prev] = window.scrollY;
+  if (prev !== tab) {
+    tabScroll[prev] = window.scrollY;
+    leaveSub();
+    if (Views[prev] && Views[prev].leave) Views[prev].leave();
+  }
   S.ui.tab = tab;
 
   for (const name of Object.keys(TABS)) {
@@ -637,12 +656,16 @@ function renderAppBar() {
   patch($('#bar-actions'), info.actions || '');
   patch($('#bar-extra'), info.extra || '');
   $('#bar-extra').hidden = !info.extra;
+  // Feste Leiste unten in der Ansicht (.foot): Meldungen erscheinen darüber
+  const foot = info.foot ? $(`#view-${tab} .foot`) : null;
+  document.documentElement.style.setProperty('--foot-h', `${foot ? foot.offsetHeight : 0}px`);
   const bar = $('#appbar');
   if (bar && bar.offsetHeight) document.documentElement.style.setProperty('--bar-h', `${bar.offsetHeight}px`);
 }
 
 Actions['tab'] = (el) => {
   const tab = el.dataset.tab;
+  if (tab === S.ui.tab && subBackId !== null) { haptic(); leaveSub(); subBack(); return; }
   if (tab === S.ui.tab) { window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); return; }
   haptic();
   switchTab(tab, { keepScroll: true });

@@ -20,7 +20,6 @@ import {
   pickExercise, openCreateExercise, openEditExercise, confirmDeleteExercise, openCreateMachine, openEditMachine
 } from './dialogs.js';
 import { toggleFold } from './view-history.js';
-import { nutriGoalsMarkup } from './view-nutrition.js';
 
 /* ==========================================================================
    11 · PLAN
@@ -35,12 +34,12 @@ Views.plan = {
       title: 'Plan',
       extra: segmented({
         act: 'plan-tab', value: S.ui.planTab, label: 'Bereich im Plan',
-        options: [{ value: 'plan', label: 'Training' }, { value: 'library', label: 'Übungen' }, { value: 'goals', label: 'Ernährung' }]
+        options: [{ value: 'plan', label: 'Training' }, { value: 'library', label: 'Übungen' }]
       })
     };
   },
   render() {
-    patch($('#view-plan'), S.ui.planTab === 'library' ? libraryMarkup() : S.ui.planTab === 'goals' ? nutriGoalsMarkup() : planMarkup());
+    patch($('#view-plan'), S.ui.planTab === 'library' ? libraryMarkup() : planMarkup());
   }
 };
 

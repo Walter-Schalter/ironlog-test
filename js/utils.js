@@ -90,6 +90,7 @@ export function fmtDate(iso, style = 'day') {
     case 'shortY': return `${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.${String(d.getFullYear()).slice(-2)}`;
     case 'numeric': return `${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.${d.getFullYear()}`;
     case 'weekday': return dtf('weekday', { weekday: 'long' }).format(d);
+    case 'dayMonth': return dtf('dayMonth', { day: 'numeric', month: 'short' }).format(d);
     case 'month': return dtf('month', { month: 'long', year: 'numeric' }).format(d);
     case 'day':
     default: return dtf('day', { weekday: 'short', day: 'numeric', month: 'short' }).format(d);

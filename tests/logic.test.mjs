@@ -439,15 +439,36 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     assert.equal(app.bodyFigureZones(app.bodyFigureModel(list, { sex: 'm' })).waist, 'none');
     assert.ok(app.FIGURE_CLASSES['fat-vhigh'].color);
   });
-  test('Tagesstand danach: Gesamt, Anteil am Ziel, Rest und Überschuss', () => {
-    const a = app.nutriAfter({ kcal: 750, protein: 70 }, { kcal: 250, protein: 25 }, { kcal: 2700, protein: 160 });
-    same(a.kcal, { after: 1000, goal: 2700, pct: 37, rest: 1700, over: 0 });
-    same(a.protein, { after: 95, goal: 160, pct: 59, rest: 65, over: 0 });
-    const o = app.nutriAfter({ kcal: 2600, protein: 150 }, { kcal: 300, protein: 20 }, { kcal: 2700, protein: 160 });
-    assert.equal(o.kcal.over, 200);
-    assert.equal(o.kcal.rest, 0);
-    assert.equal(o.protein.over, 10);
-    same(app.nutriAfter({ kcal: 100, protein: 5 }, { kcal: 50, protein: 5 }, null).kcal, { after: 150, goal: null, pct: null, rest: null, over: null });
+  test('Tagesstand danach: was mit diesem Eintrag noch fehlt oder drüber liegt', () => {
+    const text = (...x) => String(app.bigMeter(...x)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    assert.equal(text('kcal', 750, 2700, { add: 250 }), 'Noch 1.700 kcal 1.000 von 2.700');
+    assert.equal(text('protein', 70, 160, { add: 25 }), 'Noch 65 g Eiweiß 95 von 160');
+    assert.equal(text('kcal', 2600, 2700, { add: 300 }), 'Über dem Ziel 200 kcal 2.900 von 2.700');
+    assert.equal(text('protein', 150, 160, { add: 20 }), 'Ziel erreicht 170 g Eiweiß 170 von 160');
+    assert.equal(text('kcal', 100, null, { add: 50 }), 'Gegessen 150 kcal kein Ziel festgelegt');
+  });
+  test('Mahlzeiten: Tageszeit, jüngste zuerst, Summen', () => {
+    const e = (id, time, kcal) => ({ id, time, grams: 100, per100: { kcal } });
+    const m = app.mealsOf([e('a', '01:20', 50), e('b', '07:00', 300), e('c', '10:59', 100), e('d', '11:00', 700), e('f', '18:00', 600)]);
+    same(m.map((x) => [x.label, x.entries.map((y) => y.id).join(''), x.totals.kcal]), [['Abends', 'f', 600], ['Mittags', 'd', 700], ['Morgens', 'bc', 400], ['Nachts', 'a', 50]]);
+  });
+  test('Gewohntes um diese Zeit: zwei Tage nötig, heute Gegessenes fällt weg, jüngste Menge gilt', () => {
+    let n = 0;
+    const e = (foodId, date, time, grams = 100) => ({ id: `${foodId}${++n}`, foodId, name: foodId, date, time, grams, createdAt: n, per100: { kcal: 100 } });
+    const log = [
+      e('skyr', '2026-12-10', '07:30', 200), e('skyr', '2026-12-12', '07:40', 250), e('hafer', '2026-12-12', '07:40', 80), e('hafer', '2026-12-13', '08:00', 90),
+      e('einmal', '2026-12-13', '07:30'), e('abends', '2026-12-12', '19:00'), e('abends', '2026-12-13', '19:00'),
+      e('kaffee', '2026-12-12', '07:30'), e('kaffee', '2026-12-13', '07:30'), e('kaffee', '2026-12-14', '07:10'),
+      e('alt', '2026-10-01', '07:30'), e('alt', '2026-10-02', '07:30')
+    ];
+    same(app.usualFoods(log, '2026-12-14', '07:45').map((x) => [x.foodId, x.grams]), [['hafer', 90], ['skyr', 250]]);
+    same(app.usualFoods(log, '2026-12-14', '19:30').map((x) => x.foodId), ['abends']);
+  });
+  test('Mengenangabe: Gramm, Portion, Schnell-Eintrag', () => {
+    assert.equal(app.amountText({ grams: 120.5 }), '120,5 g');
+    assert.equal(app.amountText({ grams: 360, portion: { label: 'Becher', count: 0.8 } }), '0,8 × Becher · 360 g');
+    assert.equal(app.amountText({ grams: 100, quick: true }), 'Schnell eingetragen');
+    assert.equal(app.amountText({ grams: 150, quick: true, portion: { label: 'Portion', count: 1.5 } }), '1,5 Portionen');
   });
   test('Kacheln: Noch offen / Über Ziel / Punktlandung', () => {
     same(app.goalGap('kcal', 2496, 2700), { state: 'open', value: 204 });

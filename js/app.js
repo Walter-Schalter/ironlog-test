@@ -40,7 +40,7 @@ import { planDayDisplay, initSortable } from './view-plan.js';
 import { storedTheme, applyTheme, App, detectStandalone } from './view-data.js';
 import {
   RECIPE_MAX_GRAMS, normPortion, normFood, normNutriEntry, normGoal, isTrainingDay, normGoalList, entryValues,
-  sumEntries, valuesFor, maxAmountForKcal, nutriAfter, goalGap, normNetDraft, netAnalysisCalc
+  sumEntries, valuesFor, maxAmountForKcal, goalGap, normNetDraft, netAnalysisCalc, mealsOf, usualFoods, amountText
 } from './nutrition-logic.js';
 import {
   hasSidedMeasures, BODY_KEYS, normWeight, prevBodyValue, checkinDeltas, latestBodyValues, mergeCheckins,
@@ -55,6 +55,9 @@ import {
   nextDailyDue, upcomingDailyDates, dailyScheduleLabel, calcMealStreak, Nutri
 } from './nutrition-store.js';
 import './view-nutrition.js';
+import { bigMeter } from './nutri-parts.js';
+import './view-nutri-goals.js';
+import './view-nutri-import.js';
 import { searchFoods } from './view-nutrition-sheets.js';
 import { offToPrefill } from './view-scanner.js';
 import { netDraftFlush } from './view-net-analysis.js';
@@ -366,7 +369,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     maxAmountForKcal, netAnalysisCalc,
     normWeight, normWeightList, weightOn, weightStats, estimateTdee, proteinPerKg, linSlope,
     prevBodyValue, checkinDeltas, latestBodyValues, mergeCheckins, BODY_KEYS,
-    weightTrendSeries, sessionEnergy, eatByDate, ENERGY, parseKcal, planDayDisplay, nutriAfter, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, bodyFigureZones, FIGURE_CLASSES, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady,
+    weightTrendSeries, sessionEnergy, eatByDate, ENERGY, parseKcal, planDayDisplay, bigMeter, mealsOf, usualFoods, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, bodyFigureZones, FIGURE_CLASSES, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady,
     parseCsv, importDateTime, parseNutritionImport, mergeNutritionImport, parseJsonLenient,
     CHANGELOG, THEMES, themeById, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit, weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint,
     finishDraft, calendarMonth, dayStatus, pauseSec, upsertSession,

@@ -1,18 +1,18 @@
 /* Ernährung: Übersicht und Statistik. */
 
-import { DAY_MS, MONTHS_SHORT } from './constants.js';
+import { DAY_MS, WEEKDAYS_SHORT } from './constants.js';
 import {
-  esc, raw, html, cls, icon, todayIso, isValidIso, addDays, mondayOf, isoTs, isoWeek, fmtDate, relativeDay, fmtNum,
-  clamp, meanOf, plural, haptic
+  esc, raw, html, cls, todayIso, isValidIso, addDays, mondayOf, weekdayOf, isoTs, isoWeek, fmtDate, relativeDay, fmtNum,
+  meanOf, plural, haptic
 } from './utils.js';
 import { S } from './state.js';
-import { renderView, segmented, emptyState, isFoldOpen } from './ui.js';
+import { renderView, segmented, emptyState } from './ui.js';
 import { Actions, Changes } from './registry.js';
-import { toggleFold } from './view-history.js';
-import { NUTRI_KEYS, NUTRI_META, fmtN, fmtG, emptyTotals, entryValues, sumEntries } from './nutrition-logic.js';
+import { NUTRI_KEYS, NUTRI_META, fmtN, emptyTotals, sumEntries } from './nutrition-logic.js';
 import { weightOn, proteinPerKg } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
-import { setNutriDate } from './view-nutrition.js';
+import { openDayInfo } from './view-nutrition.js';
+import { barMarkup } from './nutri-parts.js';
 import { bodyTeaserMarkup } from './view-body.js';
 
 /* ---------- Übersicht / Statistik ---------------------------------------------------------- */
@@ -57,7 +57,11 @@ export function nutriOverviewMarkup() {
   const u = S.ui.nutri;
   const { from, to } = nutriRange();
   const days = nutriDays(from, to);
-  const tracked = days.filter((d) => d.tracked);
+  const eaten = days.filter((d) => d.tracked);
+  // Der heutige Tag ist noch nicht fertig: Er zählt im Durchschnitt nur mit, wenn es sonst nichts gibt
+  const done = eaten.filter((d) => d.date !== todayIso());
+  const tracked = done.length ? done : eaten;
+  const skipsToday = tracked.length < eaten.length;
   const avg = emptyTotals();
   for (const d of tracked) for (const k of NUTRI_KEYS) avg[k] += d.totals[k];
   if (tracked.length) for (const k of NUTRI_KEYS) avg[k] /= tracked.length;
@@ -77,13 +81,12 @@ export function nutriOverviewMarkup() {
 
   if (!Nutri.log.length) {
     return html`
-      ${bodyTeaserMarkup()}
-      ${rangeCtl}
       <div class="card">${emptyState({
         iconName: 'chart', title: 'Noch keine Daten',
         text: 'Sobald du Lebensmittel einträgst, siehst du hier Durchschnitte, Verlauf und Tageswerte.',
-        action: html`<button type="button" class="btn btn--primary" data-act="nutri-tab" data-v="track">Zum Tracking</button>`
-      })}</div>`;
+        action: html`<button type="button" class="btn btn--primary" data-act="nutri-page" data-v="track">Zum Tag</button>`
+      })}</div>
+      ${bodyTeaserMarkup()}`;
   }
 
   // Kumulierte Differenz zum Kalorienziel über alle erfassten Tage mit Ziel (Trainingstag-Ziel berücksichtigt)
@@ -95,40 +98,34 @@ export function nutriOverviewMarkup() {
   for (const d of tracked) {
     if (d.goal && d.goal.kcal) { balance.sum += d.totals.kcal - d.goal.kcal; balance.days += 1; }
   }
-  const tiles = NUTRI_KEYS.map((k) => {
-    const share = goalAvg[k] && tracked.length ? avg[k] / goalAvg[k] : null;
+  const metric = NUTRI_KEYS.includes(u.metric) ? u.metric : 'kcal';
+  // Fünf Zeilen: Durchschnitt gegen Ziel. Ein Tipp zeigt den Wert im Diagramm darüber.
+  const rows = NUTRI_KEYS.map((k) => {
+    const m = NUTRI_META[k];
     return html`
-      <div class="${cls('navg-row', k === 'kcal' && 'navg-row--main')}" data-k="${k}">
-        <div class="navg-top">
-          <span class="navg-name">Ø ${NUTRI_META[k].label}</span>
-          <span class="navg-val num"><b>${tracked.length ? fmtN(k, avg[k]) : '–'}</b>${goalAvg[k] ? html`<i> / ${fmtN(k, goalAvg[k])}</i>` : ''}<small> ${NUTRI_META[k].unit}</small></span>
-        </div>
-        ${share !== null ? html`
-          <div class="navg-bar"><span class="navg-track"><i style="transform:scaleX(${clamp(share, 0, 1).toFixed(3)})"></i></span><span class="navg-pct num">${fmtNum(Math.round(share * 100), 0)} %</span></div>` : ''}
-        ${k === 'protein' && tracked.length && perKgAvg !== null ? html`<p class="navg-note num">Ø ${fmtNum(Math.round(perKgAvg * 100) / 100, 2)} g/kg${goalAvg.protein && kgEnd ? ` · Ziel ${fmtNum(Math.round((goalAvg.protein / kgEnd) * 100) / 100, 2)}` : ''}</p>` : ''}
-      </div>`;
+      <button type="button" class="${cls('avg', k === metric && 'is-on')}" data-act="nutri-metric" data-v="${k}" data-k="${k}" aria-pressed="${k === metric ? 'true' : 'false'}">
+        <span class="avg-name">${m.label}</span>
+        <span class="avg-val"><b>${tracked.length ? fmtN(k, avg[k]) : '–'}</b>${goalAvg[k] ? ` von ${fmtN(k, goalAvg[k])}` : ''} ${m.unit}</span>
+        ${goalAvg[k] && tracked.length ? barMarkup(avg[k], goalAvg[k], { tone: k === metric ? '' : 'quiet' }) : ''}
+      </button>`;
   });
+  const perDay = balance.days ? balance.sum / balance.days : 0;
 
   return html`
-    ${bodyTeaserMarkup()}
     ${rangeCtl}
-    <section class="card card-pad" aria-labelledby="navg-title">
-      <div class="nsec-head">
-        <h2 class="card-title" id="navg-title">Durchschnitt</h2>
-        <span class="card-sub num">${fmtDate(from, 'short')}–${fmtDate(to, 'short')} · ${plural(tracked.length, 'erfasster Tag', 'erfasste Tage')}${days.length > tracked.length ? ` von ${days.length}` : ''}</span>
-      </div>
-      <div class="navg">${tiles}</div>
-      ${balance.days ? html`
-        <div class="${cls('nbalance', balance.sum > 0.5 ? 'is-plus' : balance.sum < -0.5 ? 'is-minus' : '')}">
-          <span class="nbalance-label">Kalorienbilanz zum Ziel<small>${plural(balance.days, 'erfasster Tag', 'erfasste Tage')} mit Ziel</small></span>
-          <b class="num">${balance.sum > 0.5 ? '+' : balance.sum < -0.5 ? '−' : '±'}${fmtNum(Math.abs(Math.round(balance.sum)), 0)} kcal</b>
-        </div>` : ''}
-      ${days.length > tracked.length && tracked.length ? html`<p class="hint" style="margin-top:12px">Tage ohne Einträge zählen nicht mit.</p>` : ''}
-    </section>
-
     ${nutriChartMarkup(days)}
 
-    ${nutriDayListMarkup(days)}`;
+    <section class="box avgs" aria-label="Durchschnitt je Tag">
+      <p class="avgs-head"><b>Durchschnitt je Tag</b><span>${plural(tracked.length, 'Tag', 'Tage')}${skipsToday ? ', heute zählt noch nicht' : ' mit Einträgen'}</span></p>
+      ${rows}
+    </section>
+    ${tracked.length ? html`<div class="facts">
+      ${balance.days ? html`<p>${Math.abs(balance.sum) < 0.5 ? 'Zusammen genau am Kalorienziel.' : html`Zusammen <b>${fmtNum(Math.abs(Math.round(balance.sum)), 0)} kcal ${balance.sum > 0 ? 'über' : 'unter'} dem Ziel</b>${balance.days > 1 ? `, im Schnitt ${fmtNum(Math.abs(Math.round(perDay)), 0)} am Tag` : ''}.`}</p>` : ''}
+      ${perKgAvg !== null ? html`<p>Eiweiß: <b>${fmtNum(perKgAvg, 2)} g je Kilo</b> Körpergewicht${goalAvg.protein && kgEnd ? `, Ziel ${fmtNum(goalAvg.protein / kgEnd, 2)} g` : ''}.</p>` : ''}
+    </div>` : ''}
+
+    ${nutriDayListMarkup(days)}
+    ${bodyTeaserMarkup()}`;
 }
 
 Actions['nutri-range'] = (el) => {
@@ -139,7 +136,7 @@ Actions['nutri-range'] = (el) => {
     S.ui.nutri.to = todayIso();
   }
   S.ui.nutri.bar = null;
-  S.ui.nutri.listLimit = 30;
+  S.ui.nutri.listLimit = 14;
   haptic();
   renderView('nutrition');
 };
@@ -169,7 +166,7 @@ function nutriChartMarkup(days) {
       return { key, label: `KW ${isoWeek(key)}`, sub: `${fmtDate(list[0].date, 'short')}–${fmtDate(list[list.length - 1].date, 'short')} · Ø aus ${plural(tr.length, 'Tag', 'Tagen')}`, val, goal };
     });
   } else {
-    buckets = days.map((d) => ({ key: d.date, label: fmtDate(d.date, 'short'), sub: fmtDate(d.date, 'day'), val: d.tracked ? d.totals[metric] : null, goal: (d.goal && d.goal[metric]) || null }));
+    buckets = days.map((d) => ({ key: d.date, label: days.length <= 8 ? WEEKDAYS_SHORT[weekdayOf(d.date) - 1] : `${Number(d.date.slice(8))}.${Number(d.date.slice(5, 7))}.`, sub: fmtDate(d.date, 'day'), val: d.tracked ? d.totals[metric] : null, goal: (d.goal && d.goal[metric]) || null }));
   }
 
   const W = 340;
@@ -180,9 +177,9 @@ function nutriChartMarkup(days) {
   const padB = 22;
   const maxVal = Math.max(1, ...buckets.map((b) => b.val || 0), ...buckets.map((b) => b.goal || 0));
   const nice = (() => {
-    const raw0 = maxVal * 1.08;
+    const raw0 = maxVal * 1.02;
     const mag = Math.pow(10, Math.floor(Math.log10(raw0)));
-    const steps = [1, 2, 2.5, 5, 10];
+    const steps = [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10];
     for (const s of steps) if (raw0 <= s * mag) return s * mag;
     return 10 * mag;
   })();
@@ -213,20 +210,19 @@ function nutriChartMarkup(days) {
     goalPath += (prev && prev.goal ? `L${x0.toFixed(1)},${yy}` : `M${x0.toFixed(1)},${yy}`) + `L${x1.toFixed(1)},${yy}`;
   });
   const xLabels = buckets.map((b, i) => (i % labelEvery === 0
-    ? raw(`<text class="chart-tick" x="${(padL + slot * i + slot / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(weekly ? b.label.replace('KW ', '') : b.label.slice(0, 5))}</text>`)
+    ? raw(`<text class="chart-tick" x="${(padL + slot * i + slot / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(b.label)}</text>`)
     : ''));
 
   const selB = buckets.find((b) => b.key === sel) || null;
   const anyVal = buckets.some((b) => b.val !== null);
 
   return html`
-    <section class="card card-pad chart-card" aria-labelledby="nchart-title">
-      <div class="nsec-head">
-        <h2 class="card-title" id="nchart-title">${m.label}${weekly ? ' · Wochenschnitt' : ''}</h2>
-        <span class="card-sub">${weekly ? 'Ø je Woche aus erfassten Tagen' : 'je Tag'}${buckets.some((b) => b.goal) ? ' · Linie = Ziel' : ''}</span>
-      </div>
-      <div class="chips nmetric" role="group" aria-label="Wert im Diagramm">
-        ${NUTRI_KEYS.map((k) => html`<button type="button" class="${cls('chip', k === metric && 'is-selected')}" data-act="nutri-metric" data-v="${k}" aria-pressed="${k === metric ? 'true' : 'false'}"><span>${NUTRI_META[k].short === 'Ballaststoffe' ? 'Ballaststoffe' : NUTRI_META[k].short}</span></button>`)}
+    <section class="box nchart-box" aria-labelledby="nchart-title">
+      <div class="nchart-head">
+        <h2 id="nchart-title">${m.label}</h2>
+        <p class="nchart-cap" aria-live="polite">${selB
+          ? html`${selB.sub}: <b>${selB.val === null ? 'keine Einträge' : `${fmtN(metric, selB.val)} ${m.unit}`}</b>${selB.goal ? `, Ziel ${fmtN(metric, selB.goal)}` : ''}`
+          : `${weekly ? 'Durchschnitt je Woche' : 'Je Tag'}${buckets.some((b) => b.goal) ? ', Linie = Ziel' : ''}`}</p>
       </div>
       ${anyVal ? html`
         <div class="nchart" data-k="${metric}" role="img" aria-label="${m.label} ${weekly ? 'je Woche' : 'je Tag'} im gewählten Zeitraum">
@@ -238,72 +234,29 @@ function nutriChartMarkup(days) {
             ${hits}
           </svg>
         </div>
-        <p class="nchart-cap num" aria-live="polite">${selB
-          ? html`<b>${selB.sub}</b> · ${selB.val === null ? 'keine Einträge' : `${fmtN(metric, selB.val)} ${m.unit}`}${selB.goal ? ` · Ziel ${fmtN(metric, selB.goal)} ${m.unit}` : ''}`
-          : 'Säule antippen für den genauen Wert'}</p>` : html`<div class="chart-empty">Im gewählten Zeitraum gibt es keine Einträge.</div>`}
+` : html`<div class="chart-empty">Im gewählten Zeitraum gibt es keine Einträge.</div>`}
     </section>`;
 }
 
 function nutriDayListMarkup(days) {
   const tracked = days.filter((d) => d.tracked).reverse();
   if (!tracked.length) return '';
-  const open = isFoldOpen('nutri-days');
-  const limit = S.ui.nutri.listLimit || 30;
+  const limit = S.ui.nutri.listLimit || 14;
   const shown = tracked.slice(0, limit);
-  const latest = tracked[0];
+  const peak = Math.max(1, ...shown.map((d) => d.totals.kcal));
   return html`
-    <section class="card nlog-card" aria-labelledby="nlog-title">
-      <button type="button" class="card-head fold-toggle" data-act="fold-card" data-fold="nutri-days" aria-expanded="${open ? 'true' : 'false'}" aria-controls="fold-nutri-days">
-        <span class="fold-btn-text">
-          <h2 class="card-title" id="nlog-title">Tageswerte</h2>
-          <p class="card-sub">${open
-            ? `${plural(tracked.length, 'Tag', 'Tage')} · Antippen für Details`
-            : `${plural(tracked.length, 'Tag', 'Tage')} · zuletzt ${fmtDate(latest.date, 'short')} (${fmtN('kcal', latest.totals.kcal)} kcal)`}</p>
-        </span>
-        ${icon('chevron-down', 'fold-chevron')}
-      </button>
-      ${open ? html`
-        <div class="nlog-list" id="fold-nutri-days">
-          ${shown.map((d) => {
-            const dOpen = S.ui.nutri.open.has(d.date);
-            const t = d.totals;
-            const g = d.goal || {};
-            const [, mm, dd] = d.date.split('-');
-            const entries = Nutri.entriesOn(d.date);
-            const doneDailies = Nutri.doneDailiesOn(d.date);
-            const dailyTag = doneDailies.length === 1 ? doneDailies[0].name : (doneDailies.length > 1 ? `${doneDailies.length} Daily` : '');
-            return html`
-              <div class="${cls('log nlog', dOpen && 'is-open')}" data-key="${d.date}">
-                <button type="button" class="log-head" data-act="nutri-log-toggle" data-id="${d.date}" aria-expanded="${dOpen ? 'true' : 'false'}">
-                  <span class="log-date"><b class="num">${Number(dd)}</b><i>${MONTHS_SHORT[Number(mm) - 1]}</i></span>
-                  <span class="log-main">
-                    <span class="log-title"><span>${relativeDay(d.date) || fmtDate(d.date, 'day')}</span>${dailyTag ? html`<span class="nlog-creatine" aria-label="${doneDailies.map((x) => x.name).join(', ')} erledigt">${icon('check')}${dailyTag}</span>` : ''}</span>
-                    <span class="log-sub num">${fmtN('kcal', t.kcal)}${g.kcal ? ` / ${fmtN('kcal', g.kcal)}` : ''} kcal · ${fmtN('protein', t.protein)}${g.protein ? ` / ${fmtN('protein', g.protein)}` : ''} g Eiweiß</span>
-                  </span>
-                  ${icon('chevron-down', 'log-chevron')}
-                </button>
-                <div class="log-body-wrap" ${dOpen ? '' : raw('inert')}>
-                  <div class="log-body">
-                    <div class="nlog-macros num">
-                      ${NUTRI_KEYS.map((k) => html`<span><em>${NUTRI_META[k].short}</em><b>${fmtN(k, t[k])}${g[k] ? html`<i> / ${fmtN(k, g[k])}</i>` : ''} ${NUTRI_META[k].unit}</b></span>`)}
-                    </div>
-                    <ul class="nlog-entries">
-                      ${entries.map((e) => html`<li><span class="num">${e.time}</span><span>${e.name}</span><span class="num">${e.quick ? '' : `${fmtG(e.grams)} · `}${fmtN('kcal', entryValues(e).kcal)} kcal</span></li>`)}
-                    </ul>
-                    <button type="button" class="btn btn--tonal" data-act="nutri-open-day" data-id="${d.date}">${icon('pencil')}Tag öffnen</button>
-                  </div>
-                </div>
-              </div>`;
-          })}
-        </div>
-        ${tracked.length > shown.length ? html`<button type="button" class="btn btn--ghost btn--block" data-act="nutri-log-more">${plural(tracked.length - shown.length, 'weiterer Tag', 'weitere Tage')} anzeigen</button>` : ''}` : ''}
-    </section>`;
+    <h2 class="section-title">Tageswerte</h2>
+    <section class="box dvals" aria-label="Tageswerte">
+      ${shown.map((d) => html`
+        <button type="button" class="dval" data-act="nutri-day-open" data-date="${d.date}" data-key="${d.date}">
+          <span class="dval-day"><b>${relativeDay(d.date) || fmtDate(d.date, 'day')}</b></span>
+          ${barMarkup(d.totals.kcal, (d.goal && d.goal.kcal) || peak)}
+          <span class="dval-num"><b>${fmtN('kcal', d.totals.kcal)}</b> kcal</span>
+          <span class="dval-num"><b>${fmtNum(d.totals.protein, 0)}</b> g E</span>
+        </button>`)}
+    </section>
+    ${tracked.length > shown.length ? html`<button type="button" class="btn btn--ghost btn--block" data-act="nutri-log-more">${plural(tracked.length - shown.length, 'weiterer Tag', 'weitere Tage')}</button>` : ''}`;
 }
 
-Actions['nutri-log-toggle'] = (el) => toggleFold(el, S.ui.nutri.open, el.dataset.id);
-Actions['nutri-log-more'] = () => { S.ui.nutri.listLimit = (S.ui.nutri.listLimit || 30) + 30; renderView('nutrition'); };
-Actions['nutri-open-day'] = (el) => {
-  S.ui.nutri.tab = 'track';
-  setNutriDate(el.dataset.id);
-  window.scrollTo(0, 0);
-};
+Actions['nutri-day-open'] = (el) => { haptic(); openDayInfo(el.dataset.date, { full: true }); };
+Actions['nutri-log-more'] = () => { S.ui.nutri.listLimit = (S.ui.nutri.listLimit || 14) + 30; renderView('nutrition'); };

@@ -149,105 +149,105 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
-| N1 | Kopf | Untertitel mit Anzahl Einträge, „Heute“-Knopf (`nutri-today`), Umschalter Tracking/Übersicht (`nutri-tab`). | ja | – | – | – |
-| N2 | Ladefehler | Meldung mit „Erneut versuchen“ (`nutri-retry`). | ja | – | – | – |
-| N3 | Datum blättern | Heute/Gestern mit Datum, vor/zurück; vorwärts an heute gesperrt (`nutri-day`). | ja | – | – | – |
-| N4 | Datum wählen | Höchstens heute; Zukunft wird auf heute gesetzt (`nutri-pick-date`). | ja | – | – | – |
-| N5 | Mahlzeiten-Serie | Flamme; Meldung mit Anzahl und Bestwert; läuft ab gestern weiter, solange heute offen (`nutri-streak`). | ja | – | – | – |
-| N6 | Kalorien und Eiweiß | Große Anzeige mit Ring in %, Rest oder „drüber +“; Eiweiß darüber gilt als gut. | ja | – | – | – |
-| N7 | Eiweiß pro kg | Mit dem Gewicht, das an diesem Tag galt. | ja | – | – | – |
-| N8 | Anzeige antippen | Gegessen, Ziel, Erreicht, Offen/Über, pro kg; nur eine offen (`nutri-meter`). | ja | – | – | – |
-| N9 | KH, Fett, Ballaststoffe | Kleine Werte mit Balken. | ja | – | – | – |
-| N10 | Trainingstag-Ziel-Hinweis | Zeigt, wenn heute das Trainingstag-Ziel gilt. | ja | – | – | – |
-| N11 | Ohne Ziele | „Tagesziele festlegen“ springt zu Plan › Ernährung (`nutri-goto-goals`). | ja | – | – | – |
-| N12 | Fünf Hauptknöpfe | Eintragen, Schnell, Scan, Daily, Import (`nutri-add`, `nutri-quick`, `nutri-scan`, `nutri-dailies`, `nutri-paste`). | ja | – | – | – |
-| N13 | Daily-Marke | Zeigt erledigt/fällig am Knopf; „fertig“-Zustand. | ja | – | – | – |
-| N14 | Eintragsliste | Nach Uhrzeit sortiert: Zeit, Name, Netto-Marke, Menge/Portion/„Schnell eingetragen“, kcal, Eiweiß. | ja | – | – | – |
-| N15 | Uhrzeit direkt ändern | Zeit antippen, Auswahlfeld, gilt sofort; ungültig wird zurückgesetzt (`nutri-time`). | ja | – | – | – |
-| N16 | Eintrag bearbeiten | Zeile antippen öffnet Mengen- oder Schnell-Fenster (`nutri-entry`). | ja | – | – | – |
-| N17 | Leerer Tag | Hinweistexte, auch auf „Vortag“ unter Eintragen. | ja | – | – | – |
+| N1 | Kopf | Untertitel mit Anzahl Einträge, „Heute“-Knopf (`nutri-today`), Umschalter Tracking/Übersicht (`nutri-tab`). | ja | umgebaut | Kopf; Verlauf über Diagramm-Symbol | – |
+| N2 | Ladefehler | Meldung mit „Erneut versuchen“ (`nutri-retry`). | ja | bleibt | Ernährung | – |
+| N3 | Datum blättern | Heute/Gestern mit Datum, vor/zurück; vorwärts an heute gesperrt (`nutri-day`). | ja | umgebaut | 7-Tage-Leiste, Wischen | – |
+| N4 | Datum wählen | Höchstens heute; Zukunft wird auf heute gesetzt (`nutri-pick-date`). | ja | besser | Tipp aufs Datum: Kalender | – |
+| N5 | Mahlzeiten-Serie | Flamme; Meldung mit Anzahl und Bestwert; läuft ab gestern weiter, solange heute offen (`nutri-streak`). | ja | bleibt | Ernährung | – |
+| N6 | Kalorien und Eiweiß | Große Anzeige mit Ring in %, Rest oder „drüber +“; Eiweiß darüber gilt als gut. | ja | umgebaut | Tagesstand „Noch …“ mit Balken | – |
+| N7 | Eiweiß pro kg | Mit dem Gewicht, das an diesem Tag galt. | ja | verschoben | Tipp auf den Tagesstand | – |
+| N8 | Anzeige antippen | Gegessen, Ziel, Erreicht, Offen/Über, pro kg; nur eine offen (`nutri-meter`). | ja | umgebaut | Tagesstand-Fenster mit Tabelle | – |
+| N9 | KH, Fett, Ballaststoffe | Kleine Werte mit Balken. | ja | bleibt | Ernährung | – |
+| N10 | Trainingstag-Ziel-Hinweis | Zeigt, wenn heute das Trainingstag-Ziel gilt. | ja | bleibt | neben dem Datum und im Tagesstand | – |
+| N11 | Ohne Ziele | „Tagesziele festlegen“ springt zu Plan › Ernährung (`nutri-goto-goals`). | ja | besser | direkt zu den Zielen | – |
+| N12 | Fünf Hauptknöpfe | Eintragen, Schnell, Scan, Daily, Import (`nutri-add`, `nutri-quick`, `nutri-scan`, `nutri-dailies`, `nutri-paste`). | ja | umgebaut | Eintragen/Schnell/Scan unten fest, Daily/Import unter ⋯ | – |
+| N13 | Daily-Marke | Zeigt erledigt/fällig am Knopf; „fertig“-Zustand. | ja | besser | Haken direkt auf dem Tag | – |
+| N14 | Eintragsliste | Nach Uhrzeit sortiert: Zeit, Name, Netto-Marke, Menge/Portion/„Schnell eingetragen“, kcal, Eiweiß. | ja | besser | nach Mahlzeiten gruppiert | – |
+| N15 | Uhrzeit direkt ändern | Zeit antippen, Auswahlfeld, gilt sofort; ungültig wird zurückgesetzt (`nutri-time`). | ja | bleibt | Ernährung | – |
+| N16 | Eintrag bearbeiten | Zeile antippen öffnet Mengen- oder Schnell-Fenster (`nutri-entry`). | ja | bleibt | Ernährung | – |
+| N17 | Leerer Tag | Hinweistexte, auch auf „Vortag“ unter Eintragen. | ja | bleibt | Ernährung | – |
 
 
 ## Ernährung Dialoge
 
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
-| D1 | Such-Fenster | Suchfeld sofort aktiv, Leeren-Knopf, Untertitel mit Datum wenn nicht heute. | ja | – | – | – |
-| D2 | Werkzeuge im Suchfenster | Schnell und Neu (übernehmen Suchtext als Name), Netto, Vortag (gesperrt, wenn leer). | ja | – | – | – |
-| D3 | Filter | Alle, Produkte, Netto; wird gemerkt. | ja | – | – | – |
-| D4 | Reihenfolge eigene Lebensmittel | Ohne Suchtext: zuletzt genutzt, Häufigkeit, Name. | ja | – | – | – |
-| D5 | Suche und Sortierung | Alle Wörter in Name+Marke, ohne Akzente; Barcode ab 4 Ziffern zuerst; Namensanfang und Häufigkeit zählen. | ja | – | – | – |
-| D6 | Trefferliste | Marke, kcal, Eiweiß je 100 g oder Portion; 40 je Seite „Weitere anzeigen“. | ja | – | – | – |
-| D7 | Lebensmittel-Menü ⋯ | Werte bzw. Netto-Analyse bearbeiten, Rezept duplizieren, löschen (Tagebuch bleibt, Rückgängig). | ja | – | – | – |
-| D8 | Enter in der Suche | Wählt ersten Treffer, sonst Online-Suche. | ja | – | – | – |
-| D9 | Online-Suche | Open Food Facts: automatisch nach 0,7 s ab 3 Zeichen oder per Knopf; nicht im Netto-Filter. | ja | – | – | – |
-| D10 | Online-Zustände | Lädt, offline/Fehler mit Wiederholen, nichts gefunden. | ja | – | – | – |
-| D11 | Online-Treffer | Bis 12 (de), ohne kcal und schon gespeicherte Barcodes ausgeblendet; erst nach Prüfen gespeichert. | ja | – | – | – |
-| D12 | Menge: Vorbelegung | Letzte Menge/Portion dieses Lebensmittels, sonst erste Portion bis 5000 g, sonst 100 g. | ja | – | – | – |
-| D13 | Menge: Eingabe | Gramm-Feld markiert; Chips 100 g, Portionen (nochmal tippen: Faktor +1, max. 99), bis 3 letzte freie Mengen. | ja | – | – | – |
-| D14 | Portions-Faktor | Z. B. 0,8×; getippte Gramm behalten Portion bei glattem Vielfachen. | ja | – | – | – |
-| D15 | Gericht in Portionen | Schnell-Gerichte: Portionen (max. 50) statt Gramm. | ja | – | – | – |
-| D16 | Uhrzeit beim Eintragen | Vorbelegt mit jetzt, änderbar. | ja | – | – | – |
-| D17 | Live-Vorschau | kcal, Eiweiß, KH, Fett, Ballaststoffe. | ja | – | – | – |
-| D18 | „Danach heute“ | kcal und Eiweiß nach dem Eintrag, %, Balken, Rest/drüber, Anteil. | ja | – | – | – |
-| D19 | Menge bis Kalorienziel | „max. X g“ mit Übernehmen; Meldungen bei voll, drüber, ohne kcal. | ja | – | – | – |
-| D20 | Mengen-Grenze und Fehler | Höchstens 5000 g; Fehlertexte. | ja | – | – | – |
-| D21 | Eintragen | Fügt hinzu, kurze Meldung ohne Rückgängig. | ja | – | – | – |
-| D22 | Eintrag ändern | Menge und Zeit ändern; rechnet mit den damals gespeicherten Werten. | ja | – | – | – |
-| D23 | Nochmal eintragen | Gleicher Tag, jetzige Zeit, mit Rückgängig. | ja | – | – | – |
-| D24 | Eintrag löschen | Mit Rückgängig. | ja | – | – | – |
-| D25 | Schnell-Eintrag | Name optional; kcal bis 9000 („1.200“ = 1200), KH/Eiweiß/Fett/Ballaststoffe bis 1000; mindestens ein Wert. | ja | – | – | – |
-| D26 | Als Gericht merken | Schalter speichert Schnell-Gericht mit Portionen; Live-Wirkung wird angezeigt. | ja | – | – | – |
-| D27 | Schnell-Eintrag bearbeiten | Zeigt Gesamtwerte, nochmal/löschen; Speichern setzt auf 1 Portion. | ja | – | – | – |
-| D28 | Gemerktes Gericht bearbeiten | „Gericht bearbeiten“; frühere Einträge unverändert. | ja | – | – | – |
-| D29 | Schnell-Eintrag antippen | Mit gemerktem Gericht: Mengen-Fenster; ohne: Schnell-Fenster. | ja | – | – | – |
-| D30 | Import: Zwischenablage | „Aus Zwischenablage einfügen“ prüft sofort; Meldungen bei blockiert oder leer. | ja | – | – | – |
-| D31 | Import: Text | Textfeld; Bezeichnungen (de/en), Tabellen mit Kopfzeile oder Kurzform „kcal, KH, Eiweiß, Fett, Ballaststoffe“. | ja | – | – | – |
-| D32 | Import: Erkennung | Erste Zeile als Name; kJ, mg, ml, %, „pro 100 g“ werden ignoriert. | ja | – | – | – |
-| D33 | Import: Prüfen | Öffnet vorbelegtes Fenster „Import prüfen“, erst dann gespeichert. | ja | – | – | – |
-| D34 | Vortag übernehmen | Vom Tag vor dem angezeigten; Einzelne oder Alle/Keine; heute jetzige Zeit, sonst Originalzeit; Rückgängig. | ja | – | – | – |
-| D35 | Eigenes Lebensmittel | Name, Marke, Barcode, Werte je 100 g (kcal Pflicht, max. 900; andere max. 100). | ja | – | – | – |
-| D36 | Doppelter Barcode | Wird abgelehnt. | ja | – | – | – |
-| D37 | Plausibilitäts-Prüfung | Warnung, wenn Makros nicht zu kcal passen; Fehler bei Summe über 100,5 g. | ja | – | – | – |
-| D38 | Portionen verwalten | Bis 12 (Name+Gramm), hinzufügen und entfernen. | ja | – | – | – |
-| D39 | Editor-Modi | Neu, Online prüfen, Bearbeiten, Zutat; „Nicht gefunden“-Hinweis; Enter springt weiter; passender Speichern-Knopf. | ja | – | – | – |
-| D40 | Scanner öffnen | Kamera nur nach Tipp, schließt nach Treffer oder Schließen; Rückkamera. | ja | – | – | – |
-| D41 | Kamera-Optionen | iPhone wählt Makrokamera, Dauerfokus, Zoom bis 2×, Licht nur wenn unterstützt (Meldung bei Fehler). | ja | – | – | – |
-| D42 | Code-Erkennung | EAN-13/8, UPC-A/E; Ersatz-Bibliothek lokal; Tipp „Unscharf?“ nach 6 s. | ja | – | – | – |
-| D43 | Barcode tippen | Von Hand ab 6 Ziffern. | ja | – | – | – |
-| D44 | Kamera-Fehler | Keine Kamera, verweigert (iPhone-Anleitung), Android-App-Hinweis. | ja | – | – | – |
-| D45 | Bekannter Barcode | Sofort Mengen-Fenster, auch offline. | ja | – | – | – |
-| D46 | Unbekannter Barcode | „Wird gesucht“ (abbrechbar), OFF de dann weltweit, 9 s; Editor vorbefüllt inkl. Portionen; sonst leer. | ja | – | – | – |
-| D47 | Netto-Analyse | Name, Zutaten mit Gramm; Zutat über Suche, „Werte“ (einmalig) oder Scan. | ja | – | – | – |
-| D48 | Zutaten ändern | Name/100-g-Werte bearbeiten, entfernen ohne Rückgängig; Enter springt weiter, speichert nicht. | ja | – | – | – |
-| D49 | Brutto und Netto | Netto = Brutto vorbelegt, „Wieder Brutto übernehmen“, Verlust/Zunahme in %, Werte je 100 g. | ja | – | – | – |
-| D50 | Netto-Vorschau und Prüfung | Gesamtwerte, „Danach“, Menge; Name, Zutat, Gramm bis 50000, Netto größer 0, unmögliche Werte abgelehnt. | ja | – | – | – |
-| D51 | Netto speichern | „Speichern & eintragen“ oder „Speichern“; als Rezept mit Portion „Ganzes Gericht“. | ja | – | – | – |
-| D52 | Angefangenes Gericht | Neuer Entwurf wird automatisch gesichert (auch beim Verlassen), fortgesetzt oder verworfen. | ja | – | – | – |
-| D53 | Rezept ändern/kopieren | Bearbeiten ohne Eintragen oder „(Kopie)“; alte Einträge bleiben. | ja | – | – | – |
-| D54 | Daily-Fenster | Für angezeigten Tag: fällige abhaken/enthaken, Stift zum Ändern (`nutri-dailies`). | ja | – | – | – |
-| D55 | Nicht fällige Dailys | Gesperrt, mit „Wieder …“ oder „Startet am …“. | ja | – | – | – |
-| D56 | Standard-Daily | „Creatine“ täglich; alte Creatine-Haken werden übernommen. | ja | – | – | – |
-| D57 | Daily anlegen/ändern | Name bis 60 mit Vorschlägen; täglich, alle 2–30 Tage oder Wochentage; Startdatum; Vorschau 3 Termine. | ja | – | – | – |
-| D58 | Daily löschen | Mit Rückfrage, Verlauf der Haken weg, kein Rückgängig. | ja | – | – | – |
-| D59 | Fenster-Bedienung im Tab | Schließen per X, Hintergrund, Ziehen, Zurück-Taste; Fenster stapeln sich. | ja | – | – | – |
+| D1 | Such-Fenster | Suchfeld sofort aktiv, Leeren-Knopf, Untertitel mit Datum wenn nicht heute. | ja | bleibt | Ernährung | – |
+| D2 | Werkzeuge im Suchfenster | Schnell und Neu (übernehmen Suchtext als Name), Netto, Vortag (gesperrt, wenn leer). | ja | umgebaut | Anlegen statt Neu | – |
+| D3 | Filter | Alle, Produkte, Netto; wird gemerkt. | ja | bleibt | nur wenn es Netto-Gerichte gibt | – |
+| D4 | Reihenfolge eigene Lebensmittel | Ohne Suchtext: zuletzt genutzt, Häufigkeit, Name. | ja | bleibt | Ernährung | – |
+| D5 | Suche und Sortierung | Alle Wörter in Name+Marke, ohne Akzente; Barcode ab 4 Ziffern zuerst; Namensanfang und Häufigkeit zählen. | ja | bleibt | Ernährung | – |
+| D6 | Trefferliste | Marke, kcal, Eiweiß je 100 g oder Portion; 40 je Seite „Weitere anzeigen“. | ja | besser | mit üblicher Menge und „+“ zum Soforteintrag | – |
+| D7 | Lebensmittel-Menü ⋯ | Werte bzw. Netto-Analyse bearbeiten, Rezept duplizieren, löschen (Tagebuch bleibt, Rückgängig). | ja | bleibt | Ernährung | – |
+| D8 | Enter in der Suche | Wählt ersten Treffer, sonst Online-Suche. | ja | bleibt | Ernährung | – |
+| D9 | Online-Suche | Open Food Facts: automatisch nach 0,7 s ab 3 Zeichen oder per Knopf; nicht im Netto-Filter. | ja | bleibt | Ernährung | – |
+| D10 | Online-Zustände | Lädt, offline/Fehler mit Wiederholen, nichts gefunden. | ja | bleibt | Ernährung | – |
+| D11 | Online-Treffer | Bis 12 (de), ohne kcal und schon gespeicherte Barcodes ausgeblendet; erst nach Prüfen gespeichert. | ja | bleibt | Ernährung | – |
+| D12 | Menge: Vorbelegung | Letzte Menge/Portion dieses Lebensmittels, sonst erste Portion bis 5000 g, sonst 100 g. | ja | bleibt | Ernährung | – |
+| D13 | Menge: Eingabe | Gramm-Feld markiert; Chips 100 g, Portionen (nochmal tippen: Faktor +1, max. 99), bis 3 letzte freie Mengen. | ja | bleibt | Ernährung | – |
+| D14 | Portions-Faktor | Z. B. 0,8×; getippte Gramm behalten Portion bei glattem Vielfachen. | ja | bleibt | Ernährung | – |
+| D15 | Gericht in Portionen | Schnell-Gerichte: Portionen (max. 50) statt Gramm. | ja | bleibt | Ernährung | – |
+| D16 | Uhrzeit beim Eintragen | Vorbelegt mit jetzt, änderbar. | ja | bleibt | Ernährung | – |
+| D17 | Live-Vorschau | kcal, Eiweiß, KH, Fett, Ballaststoffe. | ja | bleibt | Ernährung | – |
+| D18 | „Danach heute“ | kcal und Eiweiß nach dem Eintrag, %, Balken, Rest/drüber, Anteil. | ja | besser | gleiche Anzeige wie auf dem Tag | – |
+| D19 | Menge bis Kalorienziel | „max. X g“ mit Übernehmen; Meldungen bei voll, drüber, ohne kcal. | ja | bleibt | Ernährung | – |
+| D20 | Mengen-Grenze und Fehler | Höchstens 5000 g; Fehlertexte. | ja | bleibt | Ernährung | – |
+| D21 | Eintragen | Fügt hinzu, kurze Meldung ohne Rückgängig. | ja | besser | jetzt mit Rückgängig | – |
+| D22 | Eintrag ändern | Menge und Zeit ändern; rechnet mit den damals gespeicherten Werten. | ja | bleibt | Ernährung | – |
+| D23 | Nochmal eintragen | Gleicher Tag, jetzige Zeit, mit Rückgängig. | ja | bleibt | Ernährung | – |
+| D24 | Eintrag löschen | Mit Rückgängig. | ja | bleibt | Ernährung | – |
+| D25 | Schnell-Eintrag | Name optional; kcal bis 9000 („1.200“ = 1200), KH/Eiweiß/Fett/Ballaststoffe bis 1000; mindestens ein Wert. | ja | bleibt | Ernährung | – |
+| D26 | Als Gericht merken | Schalter speichert Schnell-Gericht mit Portionen; Live-Wirkung wird angezeigt. | ja | bleibt | Ernährung | – |
+| D27 | Schnell-Eintrag bearbeiten | Zeigt Gesamtwerte, nochmal/löschen; Speichern setzt auf 1 Portion. | ja | besser | Portionszahl bleibt | – |
+| D28 | Gemerktes Gericht bearbeiten | „Gericht bearbeiten“; frühere Einträge unverändert. | ja | bleibt | Ernährung | – |
+| D29 | Schnell-Eintrag antippen | Mit gemerktem Gericht: Mengen-Fenster; ohne: Schnell-Fenster. | ja | bleibt | Ernährung | – |
+| D30 | Import: Zwischenablage | „Aus Zwischenablage einfügen“ prüft sofort; Meldungen bei blockiert oder leer. | ja | verschoben | ⋯ › Aus Text einfügen | – |
+| D31 | Import: Text | Textfeld; Bezeichnungen (de/en), Tabellen mit Kopfzeile oder Kurzform „kcal, KH, Eiweiß, Fett, Ballaststoffe“. | ja | verschoben | ⋯ › Aus Text einfügen | – |
+| D32 | Import: Erkennung | Erste Zeile als Name; kJ, mg, ml, %, „pro 100 g“ werden ignoriert. | ja | bleibt | Ernährung | – |
+| D33 | Import: Prüfen | Öffnet vorbelegtes Fenster „Import prüfen“, erst dann gespeichert. | ja | bleibt | Ernährung | – |
+| D34 | Vortag übernehmen | Vom Tag vor dem angezeigten; Einzelne oder Alle/Keine; heute jetzige Zeit, sonst Originalzeit; Rückgängig. | ja | bleibt | Ernährung | – |
+| D35 | Eigenes Lebensmittel | Name, Marke, Barcode, Werte je 100 g (kcal Pflicht, max. 900; andere max. 100). | ja | bleibt | Ernährung | – |
+| D36 | Doppelter Barcode | Wird abgelehnt. | ja | bleibt | Ernährung | – |
+| D37 | Plausibilitäts-Prüfung | Warnung, wenn Makros nicht zu kcal passen; Fehler bei Summe über 100,5 g. | ja | bleibt | Ernährung | – |
+| D38 | Portionen verwalten | Bis 12 (Name+Gramm), hinzufügen und entfernen. | ja | bleibt | Ernährung | – |
+| D39 | Editor-Modi | Neu, Online prüfen, Bearbeiten, Zutat; „Nicht gefunden“-Hinweis; Enter springt weiter; passender Speichern-Knopf. | ja | bleibt | Ernährung | – |
+| D40 | Scanner öffnen | Kamera nur nach Tipp, schließt nach Treffer oder Schließen; Rückkamera. | ja | bleibt | Ernährung | – |
+| D41 | Kamera-Optionen | iPhone wählt Makrokamera, Dauerfokus, Zoom bis 2×, Licht nur wenn unterstützt (Meldung bei Fehler). | ja | bleibt | Ernährung | – |
+| D42 | Code-Erkennung | EAN-13/8, UPC-A/E; Ersatz-Bibliothek lokal; Tipp „Unscharf?“ nach 6 s. | ja | bleibt | Ernährung | – |
+| D43 | Barcode tippen | Von Hand ab 6 Ziffern. | ja | bleibt | Ernährung | – |
+| D44 | Kamera-Fehler | Keine Kamera, verweigert (iPhone-Anleitung), Android-App-Hinweis. | ja | bleibt | Ernährung | – |
+| D45 | Bekannter Barcode | Sofort Mengen-Fenster, auch offline. | ja | bleibt | Ernährung | – |
+| D46 | Unbekannter Barcode | „Wird gesucht“ (abbrechbar), OFF de dann weltweit, 9 s; Editor vorbefüllt inkl. Portionen; sonst leer. | ja | bleibt | Ernährung | – |
+| D47 | Netto-Analyse | Name, Zutaten mit Gramm; Zutat über Suche, „Werte“ (einmalig) oder Scan. | ja | bleibt | Ernährung | – |
+| D48 | Zutaten ändern | Name/100-g-Werte bearbeiten, entfernen ohne Rückgängig; Enter springt weiter, speichert nicht. | ja | bleibt | Ernährung | – |
+| D49 | Brutto und Netto | Netto = Brutto vorbelegt, „Wieder Brutto übernehmen“, Verlust/Zunahme in %, Werte je 100 g. | ja | bleibt | Ernährung | – |
+| D50 | Netto-Vorschau und Prüfung | Gesamtwerte, „Danach“, Menge; Name, Zutat, Gramm bis 50000, Netto größer 0, unmögliche Werte abgelehnt. | ja | bleibt | Ernährung | – |
+| D51 | Netto speichern | „Speichern & eintragen“ oder „Speichern“; als Rezept mit Portion „Ganzes Gericht“. | ja | bleibt | Ernährung | – |
+| D52 | Angefangenes Gericht | Neuer Entwurf wird automatisch gesichert (auch beim Verlassen), fortgesetzt oder verworfen. | ja | bleibt | Ernährung | – |
+| D53 | Rezept ändern/kopieren | Bearbeiten ohne Eintragen oder „(Kopie)“; alte Einträge bleiben. | ja | bleibt | Ernährung | – |
+| D54 | Daily-Fenster | Für angezeigten Tag: fällige abhaken/enthaken, Stift zum Ändern (`nutri-dailies`). | ja | bleibt | Ernährung | – |
+| D55 | Nicht fällige Dailys | Gesperrt, mit „Wieder …“ oder „Startet am …“. | ja | bleibt | Ernährung | – |
+| D56 | Standard-Daily | „Creatine“ täglich; alte Creatine-Haken werden übernommen. | ja | bleibt | Ernährung | – |
+| D57 | Daily anlegen/ändern | Name bis 60 mit Vorschlägen; täglich, alle 2–30 Tage oder Wochentage; Startdatum; Vorschau 3 Termine. | ja | bleibt | Ernährung | – |
+| D58 | Daily löschen | Mit Rückfrage, Verlauf der Haken weg, kein Rückgängig. | ja | bleibt | Ernährung | – |
+| D59 | Fenster-Bedienung im Tab | Schließen per X, Hintergrund, Ziehen, Zurück-Taste; Fenster stapeln sich. | ja | bleibt | Ernährung | – |
 
 
 ## Ernährung Übersicht
 
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
-| U1 | Körper-Kurzkarte | Gewicht, Trend je Woche, Verbrauch Training/Ruhe, Grundlage; Tipp zu Körper (`goto-body`). | ja | – | – | – |
-| U2 | Zeitraum | 7, 30, Alle oder eigener (`nutri-range`). | ja | – | – | – |
-| U3 | Eigener Zeitraum | Von/bis (Start 14 Tage), vertauscht wird gedreht, höchstens heute. | ja | – | – | – |
-| U4 | Durchschnitt | Nur Tage mit Einträgen; 5 Werte gegen Ø-Ziel mit %-Balken. | ja | – | – | – |
-| U5 | Eiweiß pro kg und Bilanz | Ø g/kg, Ziel g/kg, kcal-Bilanz zur Zielsumme. | ja | – | – | – |
-| U6 | Diagramm | Wert wählbar (`nutri-metric`), Ziel-Stufenlinie, über Ziel markiert; ab 62 Tagen Wochenmittel. | ja | – | – | – |
-| U7 | Balken antippen | Zeigt Wert (`nutri-bar`). | ja | – | – | – |
-| U8 | Tageswerte | Aufklappbare Liste, 30 je Seite (`nutri-log-more`). | ja | – | – | – |
-| U9 | Tag aufklappen | Makros gegen Ziel, Einträge, erledigte Dailys (`nutri-log-toggle`). | ja | – | – | – |
-| U10 | Tag öffnen | Springt ins Tracking (`nutri-open-day`). | ja | – | – | – |
-| U11 | Leere Übersicht | Hinweis mit „Zum Tracking“. | ja | – | – | – |
+| U1 | Körper-Kurzkarte | Gewicht, Trend je Woche, Verbrauch Training/Ruhe, Grundlage; Tipp zu Körper (`goto-body`). | ja | bleibt | unter dem Verlauf (Etappe 4: Körper) | – |
+| U2 | Zeitraum | 7, 30, Alle oder eigener (`nutri-range`). | ja | bleibt | Ernährung | – |
+| U3 | Eigener Zeitraum | Von/bis (Start 14 Tage), vertauscht wird gedreht, höchstens heute. | ja | bleibt | Ernährung | – |
+| U4 | Durchschnitt | Nur Tage mit Einträgen; 5 Werte gegen Ø-Ziel mit %-Balken. | ja | besser | heute zählt erst, wenn der Tag vorbei ist | – |
+| U5 | Eiweiß pro kg und Bilanz | Ø g/kg, Ziel g/kg, kcal-Bilanz zur Zielsumme. | ja | bleibt | Ernährung | – |
+| U6 | Diagramm | Wert wählbar (`nutri-metric`), Ziel-Stufenlinie, über Ziel markiert; ab 62 Tagen Wochenmittel. | ja | besser | Wert über die Durchschnitte wählen | – |
+| U7 | Balken antippen | Zeigt Wert (`nutri-bar`). | ja | bleibt | Ernährung | – |
+| U8 | Tageswerte | Aufklappbare Liste, 30 je Seite (`nutri-log-more`). | ja | umgebaut | 14 Tage, dann je 30 mehr | – |
+| U9 | Tag aufklappen | Makros gegen Ziel, Einträge, erledigte Dailys (`nutri-log-toggle`). | ja | umgebaut | Tages-Fenster statt Aufklappen | – |
+| U10 | Tag öffnen | Springt ins Tracking (`nutri-open-day`). | ja | bleibt | Ernährung | – |
+| U11 | Leere Übersicht | Hinweis mit „Zum Tracking“. | ja | bleibt | Ernährung | – |
 
 
 ## Plan & Übungen
@@ -276,11 +276,11 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
-| Z1 | Tagesziele Ernährung | 5 Felder (leer = keins), Speichern beim Verlassen mit Meldung; „2.500“ erlaubt. | ja | – | – | – |
-| Z2 | Trainingstag-Ziel | Schalter; leere Felder nehmen Ruhetag-Werte; zeigt Art von heute (`nutri-goal-train`). | ja | – | – | – |
-| Z3 | Gültig ab heute | Frühere Tage behalten ihr Ziel; „Gültig seit“, ⓘ. | ja | – | – | – |
-| Z4 | Ziel-Historie | Aufklappbar (`nutri-goal-hist`). | ja | – | – | – |
-| Z5 | Was ist ein Trainingstag | Training gespeichert oder heute Satz abgehakt; heute/Zukunft nach Wochenplan; Vergangenheit ohne Eintrag = Ruhetag. | ja | – | – | – |
+| Z1 | Tagesziele Ernährung | 5 Felder (leer = keins), Speichern beim Verlassen mit Meldung; „2.500“ erlaubt. | ja | verschoben | Ernährung › ⋯ › Tagesziele | – |
+| Z2 | Trainingstag-Ziel | Schalter; leere Felder nehmen Ruhetag-Werte; zeigt Art von heute (`nutri-goal-train`). | ja | besser | zweite Spalte in der Zieltabelle | – |
+| Z3 | Gültig ab heute | Frühere Tage behalten ihr Ziel; „Gültig seit“, ⓘ. | ja | verschoben | Ernährung › Ziele | – |
+| Z4 | Ziel-Historie | Aufklappbar (`nutri-goal-hist`). | ja | verschoben | Ernährung › Ziele | – |
+| Z5 | Was ist ein Trainingstag | Training gespeichert oder heute Satz abgehakt; heute/Zukunft nach Wochenplan; Vergangenheit ohne Eintrag = Ruhetag. | ja | verschoben | Ernährung › Ziele | – |
 
 
 ## Daten/Backup
