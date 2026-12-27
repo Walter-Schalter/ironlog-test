@@ -1,0 +1,304 @@
+/* Fachlogik Übungen, Geräte und Trainingsplan. */
+
+import { CATEGORY_IDS } from './constants.js';
+import { clamp, uid } from './utils.js';
+import { Storage } from './storage.js';
+import { DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, readBwFields } from './workout-math.js';
+import {
+  splitById, insertIndexForNewSplit, exerciseName, machineName, unitOf, ensureMachine, buildSetRows, newDraftEntry,
+  buildDraftForSplit, openDay
+} from './training-logic.js';
+import { S, Idx, normalizeSplitOrder, normSecondaryCategories, entryHasInput, Persist } from './state.js';
+
+/* ---------- Übungen, Geräte, Plan ------------------------------------------- */
+/** Schreibt Namen/Einheit in alle Verlaufseinträge, die gleich ihren Bezug verlieren. */
+function snapshotHistoryRefs(match) {
+  const changed = [];
+  for (const sess of S.sessions) {
+    let hit = false;
+    for (const e of sess.entries) {
+      if (!match(e)) continue;
+      e.exerciseName = exerciseName(e.exerciseId, e);
+      e.machineName = machineName(e.machineId, e);
+      e.unit = unitOf(e.machineId, e);
+      hit = true;
+    }
+    if (hit) changed.push(sess);
+  }
+  return changed;
+}
+
+export const countHistoryRefs = (match) =>
+  S.sessions.reduce((n, sess) => n + (sess.entries.some(match) ? 1 : 0), 0);
+
+function applyBwToExercise(ex, { bodyweight, bwPct, bwClothingKg, bwBelt }) {
+  const next = readBwFields({ bodyweight: Boolean(bodyweight), bwPct, bwClothingKg, bwBelt });
+  delete ex.bodyweight; delete ex.bwPct; delete ex.bwClothingKg; delete ex.bwBelt;
+  if (next && next.enabled) {
+    ex.bodyweight = true;
+    ex.bwPct = next.pct;
+    ex.bwClothingKg = next.clothingKg;
+    ex.bwBelt = next.belt;
+  }
+}
+
+function applyBwToMachine(m, { bodyweight, bwPct, bwClothingKg, bwBelt }) {
+  delete m.bodyweight; delete m.bwPct; delete m.bwClothingKg; delete m.bwBelt;
+  if (m.unit === 'pin') return;
+  const next = readBwFields({ bodyweight: Boolean(bodyweight), bwPct, bwClothingKg, bwBelt });
+  const exCfg = readBwFields(Idx.ex(m.exerciseId)) || { enabled: false, pct: DEFAULT_BW_PCT, clothingKg: DEFAULT_BW_CLOTHING_KG, belt: false };
+  const sameAsEx = next.enabled === exCfg.enabled
+    && (!next.enabled || (next.pct === exCfg.pct && next.clothingKg === exCfg.clothingKg && next.belt === exCfg.belt));
+  if (sameAsEx) return;
+  if (!next.enabled) {
+    m.bodyweight = false;
+    return;
+  }
+  m.bodyweight = true;
+  m.bwPct = next.pct;
+  m.bwClothingKg = next.clothingKg;
+  m.bwBelt = next.belt;
+}
+
+export function createExercise({ name, category, machineName: mName, unit, bodyweight, bwPct, bwClothingKg, bwBelt, secondaryCategories }) {
+  const cat = CATEGORY_IDS.includes(category) ? category : 'Sonstiges';
+  const ex = { id: uid('ex'), name: name.trim(), category: cat };
+  const sec = normSecondaryCategories(secondaryCategories, cat);
+  if (sec.length) ex.secondaryCategories = sec;
+  const machUnit = unit === 'pin' ? 'pin' : 'kg';
+  if (machUnit !== 'pin' && bodyweight) {
+    applyBwToExercise(ex, { bodyweight: true, bwPct, bwClothingKg, bwBelt });
+  }
+  const mach = { id: uid('m'), exerciseId: ex.id, name: (mName || '').trim() || 'Standard-Gerät', setupNote: '', unit: machUnit };
+  S.exercises.push(ex);
+  S.machines.push(mach);
+  Idx.touch();
+  Storage.bg(Promise.all([Storage.putOne('exercises', ex), Storage.putOne('machines', mach)]));
+  return ex;
+}
+
+export function updateExercise(exerciseId, { name, category, bodyweight, bwPct, bwClothingKg, bwBelt, secondaryCategories }) {
+  const ex = Idx.ex(exerciseId);
+  if (!ex) return;
+  const cat = CATEGORY_IDS.includes(category) ? category : 'Sonstiges';
+  ex.name = name.trim();
+  ex.category = cat;
+  const sec = normSecondaryCategories(Array.isArray(secondaryCategories) ? secondaryCategories : ex.secondaryCategories, cat);
+  if (sec.length) ex.secondaryCategories = sec;
+  else delete ex.secondaryCategories;
+  if (typeof bodyweight === 'boolean') {
+    applyBwToExercise(ex, { bodyweight, bwPct, bwClothingKg, bwBelt });
+  }
+  // Kopien des Namens in Plan und Entwürfen mitziehen (alte Version zeigte dort den alten Namen weiter)
+  const touchedSplits = [];
+  for (const sp of S.splits) {
+    let hit = false;
+    for (const it of sp.items) if (it.exerciseId === exerciseId) { it.labelOverride = ex.name; hit = true; }
+    if (hit) touchedSplits.push(sp);
+  }
+  for (const d of [S.draft, ...Object.values(S.drafts)]) {
+    if (!d) continue;
+    for (const e of d.entries) if (e.exerciseId === exerciseId) e.labelOverride = ex.name;
+  }
+  Idx.touch();
+  Storage.bg(Promise.all([
+    Storage.putOne('exercises', ex),
+    touchedSplits.length ? Storage.putMany('splits', touchedSplits) : null,
+    Persist.draftNow()
+  ]));
+}
+
+export function deleteExercise(exerciseId) {
+  const ex = Idx.ex(exerciseId);
+  if (!ex) return;
+  const changedSessions = snapshotHistoryRefs((e) => e.exerciseId === exerciseId);
+  const machineIds = S.machines.filter((m) => m.exerciseId === exerciseId).map((m) => m.id);
+  const touchedSplits = [];
+  for (const sp of S.splits) {
+    const before = sp.items.length;
+    sp.items = sp.items.filter((it) => it.exerciseId !== exerciseId);
+    if (sp.items.length !== before) touchedSplits.push(sp);
+  }
+  // Angefangene Trainings: Zeilen OHNE Eingaben verschwinden mit der Übung; bereits eingetragene Sätze bleiben
+  // stehen (mit Name und Einheit als Momentaufnahme) und werden beim Abschließen ganz normal gespeichert.
+  const machById = new Map(S.machines.map((m) => [m.id, m]));
+  const stampSnapshot = (e) => {
+    const m = machById.get(e.machineId);
+    e.labelOverride = ex.name;
+    e.exerciseName = ex.name;
+    if (m) { e.machineName = m.name; e.unit = m.unit === 'pin' ? 'pin' : 'kg'; }
+  };
+  for (const d of new Set([S.draft, ...Object.values(S.drafts)])) {
+    if (!d) continue;
+    if (d.editingSessionId) {
+      // Bearbeitung einer gespeicherten Einheit: nichts entfernen, aber Name/Gerät/Einheit festhalten –
+      // sonst würde ein in dieser Bearbeitung hinzugefügter Eintrag als „Gelöschtes Gerät · kg“ gespeichert.
+      for (const e of d.entries) if (e.exerciseId === exerciseId) stampSnapshot(e);
+      continue;
+    }
+    d.entries = d.entries.filter((e) => {
+      if (e.exerciseId !== exerciseId) return true;
+      if (!d.touched && !entryHasInput(e)) return false;
+      stampSnapshot(e);
+      return true;
+    });
+  }
+  S.exercises = S.exercises.filter((e) => e.id !== exerciseId);
+  S.machines = S.machines.filter((m) => m.exerciseId !== exerciseId);
+  Idx.touch();
+  Storage.bg(Promise.all([
+    Storage.deleteOne('exercises', exerciseId),
+    Storage.deleteMany('machines', machineIds),
+    Storage.putMany('splits', touchedSplits),
+    Storage.putMany('sessions', changedSessions),
+    Persist.draftNow()
+  ]));
+}
+
+export function createMachine(exerciseId, { name, unit, setupNote, bodyweight, bwPct, bwClothingKg, bwBelt }) {
+  const mach = { id: uid('m'), exerciseId, name: name.trim(), setupNote: (setupNote || '').trim(), unit: unit === 'pin' ? 'pin' : 'kg' };
+  if (typeof bodyweight === 'boolean' && mach.unit !== 'pin') {
+    applyBwToMachine(mach, { bodyweight, bwPct, bwClothingKg, bwBelt });
+  }
+  S.machines.push(mach);
+  Idx.touch();
+  Storage.bg(Storage.putOne('machines', mach));
+  return mach;
+}
+
+export function updateMachine(machineId, { name, unit, setupNote, bodyweight, bwPct, bwClothingKg, bwBelt }) {
+  const m = Idx.mach(machineId);
+  if (!m) return;
+  if (typeof name === 'string' && name.trim()) m.name = name.trim();
+  if (unit === 'kg' || unit === 'pin') m.unit = unit;
+  if (typeof setupNote === 'string') m.setupNote = setupNote.trim();
+  if (m.unit === 'pin') {
+    delete m.bodyweight; delete m.bwPct; delete m.bwClothingKg; delete m.bwBelt;
+  } else if (typeof bodyweight === 'boolean') {
+    applyBwToMachine(m, { bodyweight, bwPct, bwClothingKg, bwBelt });
+  }
+  Idx.touch();
+  Storage.bg(Storage.putOne('machines', m));
+}
+
+export function deleteMachine(machineId) {
+  const machine = Idx.mach(machineId);
+  if (!machine) return;
+  const exId = machine.exerciseId;
+  const changedSessions = snapshotHistoryRefs((e) => e.machineId === machineId);
+  S.machines = S.machines.filter((m) => m.id !== machineId);
+  Idx.touch();
+  const writes = [Storage.deleteOne('machines', machineId), Storage.putMany('sessions', changedSessions)];
+
+  let remaining = Idx.machinesOf(exId);
+  if (!remaining.length) {
+    const fallback = { id: uid('m'), exerciseId: exId, name: 'Standard-Gerät', setupNote: '', unit: 'kg' };
+    S.machines.push(fallback);
+    Idx.touch();
+    writes.push(Storage.putOne('machines', fallback));
+    remaining = [fallback];
+  }
+  const replacementId = remaining[0].id;
+
+  const touchedSplits = [];
+  for (const sp of S.splits) {
+    let hit = false;
+    for (const it of sp.items) if (it.defaultMachineId === machineId) { it.defaultMachineId = replacementId; hit = true; }
+    if (hit) touchedSplits.push(sp);
+  }
+  writes.push(Storage.putMany('splits', touchedSplits));
+
+  for (const d of new Set([S.draft, ...Object.values(S.drafts)])) {
+    if (!d) continue;
+    for (const entry of d.entries) {
+      if (entry.machineId !== machineId) continue;
+      if (d.editingSessionId) {
+        // Bearbeitung einer gespeicherten Einheit: Eintrag bleibt am gelöschten Gerät, mit Name und Einheit als Momentaufnahme
+        entry.machineName = machine.name;
+        entry.unit = machine.unit === 'pin' ? 'pin' : 'kg';
+        continue;
+      }
+      entry.machineId = replacementId;
+      if (!entryHasInput(entry)) entry.sets = buildSetRows(entry.exerciseId, replacementId, entry.targetSets, d.date);
+    }
+  }
+  writes.push(Persist.draftNow());
+  Storage.bg(Promise.all(writes));
+}
+
+export function saveSplit(split) {
+  return Storage.bg(Storage.putOne('splits', split));
+}
+/** Reihenfolge der Trainingstage speichern: geschrieben werden nur die Tage, deren Position sich geändert hat. */
+function saveSplitOrder() {
+  const before = new Map(S.splits.map((sp) => [sp.id, sp.order]));
+  normalizeSplitOrder();
+  const changed = S.splits.filter((sp) => before.get(sp.id) !== sp.order);
+  return Storage.bg(Storage.putMany('splits', changed));
+}
+
+export function createSplit({ name, isRest }) {
+  const split = { id: uid('day'), order: 0, name: name.trim(), isRest: Boolean(isRest), items: [] };
+  S.splits.splice(insertIndexForNewSplit(split.name), 0, split);
+  saveSplitOrder();
+  return split;
+}
+
+export function moveSplit(index, direction) {
+  const target = index + direction;
+  if (target < 0 || target >= S.splits.length) return false;
+  [S.splits[index], S.splits[target]] = [S.splits[target], S.splits[index]];
+  saveSplitOrder(); // Reihenfolge bleibt jetzt erhalten (vorher sortierte die App sofort zurück)
+  return true;
+}
+
+export function deleteSplit(splitId) {
+  if (S.splits.length <= 1) return false;
+  S.splits = S.splits.filter((s) => s.id !== splitId);
+  normalizeSplitOrder();
+  Storage.bg(Promise.all([Storage.deleteOne('splits', splitId), Storage.putMany('splits', S.splits)]));
+  // Angefangene Trainings dieses Tages (mit Eingaben) bleiben erhalten – sie lassen sich weiter abschließen.
+  // Nur eine noch leere Ansicht des gelöschten Tages wird durch den Tag laut Plan ersetzt.
+  if (S.draft && !S.draft.editingSessionId && S.draft.splitId === splitId && !S.draft.touched) openDay(S.draft.date);
+  Persist.draftNow();
+  return true;
+}
+
+export function addSplitItem(splitId, exerciseId, targetSets) {
+  const split = splitById(splitId);
+  const ex = Idx.ex(exerciseId);
+  if (!split || !ex) return null;
+  const sets = clamp(parseInt(targetSets, 10) || 2, 1, 20);
+  const item = {
+    exerciseId,
+    labelOverride: ex.name,
+    targetSets: sets,
+    targetRepRange: `${sets} WS`,
+    defaultMachineId: ensureMachine(exerciseId).id
+  };
+  split.isRest = false;
+  split.items.push(item);
+  saveSplit(split);
+  syncDraftWithTemplate(split, { added: item });
+  return item;
+}
+
+/**
+ * Planänderungen wirken auf den geöffneten Entwurf nur, solange dort noch
+ * nichts eingetragen ist. Vorher löschte jede Planänderung während des
+ * Trainings alle bereits eingetragenen Werte.
+ */
+export function syncDraftWithTemplate(split, { added = null } = {}) {
+  const d = S.draft;
+  if (!d || d.editingSessionId || d.splitId !== split.id) return;
+  if (!d.touched) {
+    S.draft = buildDraftForSplit(split.id, d.date);
+  } else if (added) {
+    d.isRest = false;
+    d.entries.push(newDraftEntry(added.exerciseId, {
+      targetSets: added.targetSets, targetRepRange: added.targetRepRange,
+      preferredMachineId: added.defaultMachineId, date: d.date
+    }));
+  }
+  Persist.draftNow();
+}

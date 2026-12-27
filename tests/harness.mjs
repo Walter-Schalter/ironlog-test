@@ -29,44 +29,47 @@ function permissive(name = 'stub') {
   });
 }
 
-/** Wandelt top-level ES-Modul-Importe/-Exporte in synchrone VM-Helferaufrufe um. */
+/**
+ * Wandelt ein ES-Modul in ein Skript um: Importe werden zu einer Liste, Exporte zu Gettern.
+ * So bleiben die Bindungen „lebendig“ wie in echten ES-Modulen – auch bei gegenseitigen Importen.
+ */
 function transformEsm(source) {
-  const exported = new Set();
-  // Top-level multiline/singleline imports: import { ... } from './x.js';
-  let out = source.replace(/^import\s*\{([\s\S]*?)\}\s*from\s*['"]([^'"]+)['"];?/gm, (_, names, spec) => {
-    const mapped = names
+  const imports = [];   // { spec, names: [[hier, dort]] }
+  const exported = [];  // [außen, innen]
+
+  // Top-level multiline/singleline imports: import { ... } from './x.js';  bzw.  import './x.js';
+  let out = source.replace(/^import\s*(?:\{([\s\S]*?)\}\s*from\s*)?['"]([^'"]+)['"];?/gm, (_, names, spec) => {
+    const pairs = (names || '')
       .split(',')
       .map((part) => part.trim())
       .filter(Boolean)
-      .map((part) => part.replace(/\b(\w+)\s+as\s+(\w+)\b/, '$1: $2'))
-      .join(', ');
-    return `const { ${mapped} } = __req(${JSON.stringify(spec)});`;
+      .map((part) => {
+        const m = part.match(/^([$\w]+)\s+as\s+([$\w]+)$/);
+        return m ? [m[2], m[1]] : [part, part];
+      });
+    imports.push({ spec, names: pairs });
+    return '';
   });
 
-  // Top-level export const/let/var
-  out = out.replace(/^export\s+(const|let|var)\s+([$\w]+)/gm, (_, kind, name) => {
-    exported.add(name);
-    return `${kind} ${name}`;
-  });
-  // Top-level export function / async function / class
-  out = out.replace(/^export\s+(async\s+function|function|class)\s+([$\w]+)/gm, (_, decl, name) => {
-    exported.add(name);
+  // Top-level export const/let/var, function, async function, class
+  out = out.replace(/^export\s+(const|let|var|async\s+function|function|class)\s+([$\w]+)/gm, (_, decl, name) => {
+    exported.push([name, name]);
     return `${decl} ${name}`;
   });
   // Top-level export { a, b }
   out = out.replace(/^export\s*\{([^}]+)\};?/gm, (_, list) => {
     for (const part of list.split(',').map((s) => s.trim()).filter(Boolean)) {
       const m = part.match(/^([$\w]+)\s+as\s+([$\w]+)$/);
-      if (m) exported.add(`${m[2]}: ${m[1]}`);
-      else exported.add(part);
+      if (m) exported.push([m[2], m[1]]);
+      else exported.push([part, part]);
     }
     return '';
   });
 
-  if (exported.size) {
-    out += `\nObject.assign(__exp, { ${Array.from(exported).join(', ')} });\n`;
-  }
-  return out;
+  // Die Getter werden VOR dem Rumpf angemeldet (Funktionen sind dann schon da; const/let erst nach ihrer Zeile).
+  const getters = exported.map(([ext, local]) => `${JSON.stringify(ext)}: { enumerable: true, get() { return ${local}; } }`);
+  const code = `(function(__imports, __exp){ with (__imports) { (function () { 'use strict'; Object.defineProperties(__exp, { ${getters.join(', ')} });\n${out}\n}).call(undefined); } })`;
+  return { imports, exported, code };
 }
 
 export function loadApp({ now = null } = {}) {
@@ -107,20 +110,31 @@ export function loadApp({ now = null } = {}) {
   window.globalThis = window;
 
   const moduleCache = new Map();
+  const links = [];
   function requireModule(fromFile, spec) {
     const absPath = resolve(dirname(fromFile), spec);
     if (moduleCache.has(absPath)) return moduleCache.get(absPath);
     const exp = {};
     moduleCache.set(absPath, exp);
-    const src = readFileSync(absPath, 'utf8');
-    const wrapped = `(function(__req, __exp){\n${transformEsm(src)}\n})`;
-    const fn = vm.runInContext(wrapped, ctx, { filename: absPath });
-    fn((childSpec) => requireModule(absPath, childSpec), exp);
+    const { imports, code } = transformEsm(readFileSync(absPath, 'utf8'));
+    const bindings = Object.create(null);
+    for (const { spec: childSpec, names } of imports) {
+      const dep = requireModule(absPath, childSpec);
+      for (const [local, orig] of names) {
+        // nur Getter: Zuweisen an einen Import wirft wie in echten Modulen
+        Object.defineProperty(bindings, local, { enumerable: true, get: () => dep[orig] });
+        links.push({ from: absPath, childSpec, dep, orig });
+      }
+    }
+    vm.runInContext(code, ctx, { filename: absPath })(bindings, exp);
     return exp;
   }
 
   const ctx = vm.createContext(window);
   requireModule(join(root, 'index.html'), './js/app.js');
+  for (const { from, childSpec, dep, orig } of links) {
+    if (!Object.getOwnPropertyDescriptor(dep, orig)) throw new SyntaxError(`${from}: ${childSpec} exportiert „${orig}“ nicht`);
+  }
   if (!test.S) throw new Error('Test-Zugang wurde nicht befüllt (window.__IRONLOG_TEST__)');
   return test;
 }
