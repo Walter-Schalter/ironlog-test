@@ -5,6 +5,8 @@ Online: https://walter-schalter.github.io/ironlog-test/ (GitHub Pages, Branch `m
 Besitzer: Leon (Android, Galaxy S25 Ultra). Die App muss weiterhin auch auf dem iPhone laufen.
 Das ist der **Teststand**. Die Hauptversion ist `Walter-Schalter/Gym-Tracker`; beide haben denselben Funktionsstand (ab 4.7.1). Absichtlich verschieden sind nur Speichernamen sowie Name, Symbol und Start-Farbe (Orange) der Test-App. Deshalb nie ganze Dateien hinüberkopieren.
 
+**Laufender Umbau:** `NACHTPLAN.md` ist verbindlich und geht bei Gestaltung und Aufbau den Regeln hier vor. Stand in `FORTSCHRITT.md`, falls vorhanden.
+
 ## Sprache und Zusammenarbeit
 - Antworten, Commit-Texte, CHANGELOG und Texte in der App auf **Deutsch** (du-Form, Zahlen deutsch: 62,5 · 2.500).
 - Leon programmiert nicht und liest meist auf dem Handy: Ergebnis zuerst, kurz, einfach, keine langen Schritt-Protokolle.
@@ -37,14 +39,15 @@ und erhält Fokus/Eingaben, Ereignisse laufen über Delegation (`data-act` → `
    Die Hauptversion `Gym-Tracker` liegt unter derselben Adresse und nutzt `GymProgressDB` und `ironlog_`. Diese Namen hier **nie**
    verwenden, auch nicht beim Übernehmen von Code aus `Gym-Tracker` (ein Test prüft das). Stores/Schlüssel nie ändern, ohne zu fragen.
 2. **Backup:** Format `IRONLOG_GYM_TRACKER` v10 muss einspielbar bleiben; neue Felder nur optional.
-3. **Offline-first:** keine CDNs, keine Web-Schriften, keine externen Skripte. Einzige Netzquelle: Open Food Facts auf Tipp.
+3. **Offline-first:** keine CDNs, keine externen Skripte, Schriften nur als lokale Datei mit freier Lizenz. Einzige Netzquelle: Open Food Facts auf Tipp.
 4. **Build-Kennung überall gleich** (Format `X.Y.Z-pulse`):
    `index.html` (meta `ironlog-build`), `js/constants.js` (`APP_VERSION` + `APP_BUILD`), `sw.js` (Kopfkommentar + `const BUILD`),
    `package.json` (`version`, hier ohne „-pulse“: `X.Y.Z`), `tests/features.test.mjs` (Erwartung). Ohne neue Build-Kennung bekommen Handys mit
    installiertem Service Worker die Änderung nicht.
 5. **Neue Dateien** unter `css/` oder `js/` immer in `sw.js` → `ASSETS` eintragen (ein Test prüft das).
 6. **Zahlen aus Eingaben** immer über `parseNum` (Komma!) bzw. `parseKcal` (Tausenderpunkt), nie `Number()`.
-7. Korrekturen klein und gezielt halten, keine großen Umbauten ohne Auftrag. Neue Funktionen und Design dagegen hochwertig und mit eigenen Ideen. Kein Satzpausen-/Rest-Timer (ein Test sperrt das).
+7. Korrekturen klein und gezielt halten, keine großen Umbauten ohne Auftrag. Neue Funktionen und Design dagegen hochwertig und mit eigenen Ideen. Pause zwischen Sätzen nur als blasse Zeit neben der Trainingszeit:
+   kein Ton, keine Vibration, kein Countdown, keine Soll-Zeit, keine Warnung. Solange sie nicht gebaut ist, sperrt ein Test noch jeden Pausen-Timer.
 8. Android (Chrome, Samsung Internet) zuerst, iPhone muss weiter gehen: Tippflächen ≥ 44 pt, Eingabefelder ≥ 16 px Schrift, Safe Areas, prüfen bei 320/390/412/440 pt,
    hell und dunkel. Helle Schemata: `color-scheme: only light` (sonst färben Android-Browser die Seite selbst um).
 9. Kontraste: Text ≥ 4,5 : 1 in **jedem** der 9 Farbschemata (die Browser-Tests messen das).
