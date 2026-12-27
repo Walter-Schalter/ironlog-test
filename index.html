@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Kennung der Fassung – bitte nicht entfernen: daran erkennt sw.js die App (Offline-Start, Updates) -->
-  <meta name="ironlog-build" content="4.7.2-pulse">
+  <meta name="ironlog-build" content="4.8.0-pulse">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#000000">
   <meta name="mobile-web-app-capable" content="yes">
@@ -30,11 +30,13 @@
       } catch (_) { /* ohne Speicherzugriff bleibt der Standard */ }
     })();
   </script>
-  <link rel="stylesheet" href="./css/theme.css">
-  <link rel="stylesheet" href="./css/base.css">
+  <link rel="preload" href="./fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./css/farben.css">
+  <link rel="stylesheet" href="./css/alt-bruecke.css">
   <link rel="stylesheet" href="./css/views.css">
   <link rel="stylesheet" href="./css/telemetry.css">
-  <link rel="stylesheet" href="./css/design.css">
+  <link rel="stylesheet" href="./css/basis.css">
+  <link rel="stylesheet" href="./css/training.css">
 </head>
 <body>
   <!-- Icon-Set: ein einheitlicher Strichstil (24er-Raster, 2 px, runde Enden) -->
@@ -50,6 +52,8 @@
     <symbol id="i-plan" viewBox="0 0 24 24"><rect x="8" y="2.5" width="8" height="4" rx="1.2"/><path d="M16 4.5h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h2"/><path d="M12 11.5h4M12 16.5h4M8 11.5h.01M8 16.5h.01"/></symbol>
     <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
 
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.7M12 18.5v2.7M21.2 12h-2.7M5.5 12H2.8M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9M18.5 18.5l-1.9-1.9M7.4 7.4 5.5 5.5"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6.5 9.5 17 4 11.5"/></symbol>
     <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
@@ -100,7 +104,7 @@
 
     <!-- IRONLOG 4.0 Telemetry Icons -->
     <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 4h12v5a6 6 0 0 1-12 0V4Z"/><path d="M6 6H3.5a1.5 1.5 0 0 0-1.5 1.5v1A3.5 3.5 0 0 0 5.5 12H6M18 6h2.5A1.5 1.5 0 0 1 22 7.5v1A3.5 3.5 0 0 1 18.5 12H18"/><path d="M12 15v4M8 21h8"/></symbol>
-    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2.5c1.5 3 4.5 5 4.5 9a4.5 4.5 0 1 1-9 0c0-1.8.8-3.4 1.8-4.7.2 1.6 1.2 2.5 2.2 2.5-.5-2.2-.3-4.6.5-6.8Z"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 2.5c1.5 3 4.5 5 4.5 9a4.5 4.5 0 1 1-9 0c0-1.8.8-3.4 1.8-4.8.0 1.6 1.2 2.5 2.2 2.5-.5-2.2-.3-4.6.5-6.8Z"/></symbol>
     <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4-7 4V4.5a1 1 0 0 1 1-1Z"/></symbol>
     <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-6 6-2.5-2.5L3 19"/></symbol>
   </svg>
@@ -123,7 +127,6 @@
         <div class="appbar-actions" id="bar-actions"></div>
       </div>
       <div class="appbar-extra" id="bar-extra" hidden></div>
-      <div class="appbar-progress" id="bar-progress" role="progressbar" aria-label="Fortschritt der Einheit" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
     </header>
 
     <main class="main" id="main">
@@ -136,23 +139,23 @@
 
     <nav class="tabbar" aria-label="Hauptnavigation" style="--tab-i:0">
       <button type="button" class="tab is-active" data-act="tab" data-tab="workout" aria-current="page">
-        <span class="tab-ico"><svg class="icon" aria-hidden="true"><use href="#i-dumbbell"/></svg></span>
+        <svg class="icon" aria-hidden="true"><use href="#i-dumbbell"/></svg>
         <span class="tab-label">Training</span>
       </button>
       <button type="button" class="tab" data-act="tab" data-tab="stats">
-        <span class="tab-ico"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span>
+        <svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>
         <span class="tab-label">Statistik</span>
       </button>
       <button type="button" class="tab" data-act="tab" data-tab="nutrition">
-        <span class="tab-ico"><svg class="icon" aria-hidden="true"><use href="#i-apple"/></svg></span>
+        <svg class="icon" aria-hidden="true"><use href="#i-apple"/></svg>
         <span class="tab-label">Ernährung</span>
       </button>
       <button type="button" class="tab" data-act="tab" data-tab="plan">
-        <span class="tab-ico"><svg class="icon" aria-hidden="true"><use href="#i-plan"/></svg></span>
+        <svg class="icon" aria-hidden="true"><use href="#i-plan"/></svg>
         <span class="tab-label">Plan</span>
       </button>
       <button type="button" class="tab" data-act="tab" data-tab="data">
-        <span class="tab-ico"><svg class="icon" aria-hidden="true"><use href="#i-database"/></svg></span>
+        <svg class="icon" aria-hidden="true"><use href="#i-database"/></svg>
         <span class="tab-label">Daten</span>
       </button>
     </nav>

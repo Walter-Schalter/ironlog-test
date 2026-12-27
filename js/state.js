@@ -325,7 +325,8 @@ function normDraftSet(s) {
     type,
     partials: (src.partials === null || src.partials === undefined || src.partials === '') ? null : clamp(parseInt(src.partials, 10) || 0, 0, 5),
     drops: (Array.isArray(src.drops) ? src.drops : []).map((d) => ({ weight: toField(d && d.weight), reps: toField(d && d.reps) })),
-    completed: Boolean(src.completed)
+    completed: Boolean(src.completed),
+    ...(src.completed && Number.isFinite(src.at) && src.at > 0 ? { at: src.at } : {})   // Zeitpunkt des Hakens, nur im Entwurf (Pause)
   };
 }
 
@@ -343,7 +344,6 @@ export function normDraft(d) {
       targetRepRange: str(e.targetRepRange),
       targetSets: clamp(parseInt(e.targetSets, 10) || 2, 1, 20),
       machineId: str(e.machineId),
-      collapsed: Boolean(e.collapsed),
       // Momentaufnahme für gelöschte Geräte (sonst würden z. B. Pin-Werte nach einem Neustart als kg gespeichert)
       ...(typeof e.machineName === 'string' && e.machineName ? { machineName: e.machineName } : {}),
       ...(e.unit === 'kg' || e.unit === 'pin' ? { unit: e.unit } : {}),
@@ -358,6 +358,7 @@ export function normDraft(d) {
   if (Number.isFinite(d.timerStartedAt) && d.timerStartedAt > 0) out.timerStartedAt = d.timerStartedAt;
   if (Number.isFinite(d.timerElapsed) && d.timerElapsed > 0) out.timerElapsed = Math.round(d.timerElapsed);
   if (d.timerManual) out.timerManual = true;
+  if (typeof d.openId === 'string') out.openId = d.openId;
   if (Number.isFinite(d.viewTs)) out.viewTs = d.viewTs;
   // Entwürfe der alten Version kennen „touched“ nicht: dort zählt, ob etwas eingetragen wurde
   out.legacy = typeof d.touched !== 'boolean';

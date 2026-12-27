@@ -4,24 +4,23 @@ import { DAY_MS, MAX_TIMER_SEC, WEEKDAYS_SHORT, SET_TYPE_NAMES, SKIP_META } from
 import {
   $, raw, html, cls, icon, todayIso, parseIso, isValidIso, addDays, mondayOf, isoWeek, fmtDate, relativeDay,
   fmtWeekRange, fmtNum, numToInput, parseNum, clamp, plural, uid, clone, debounce, prefersReducedMotion, haptic,
-  ringSvg, patch
+  patch
 } from './utils.js';
 import { Storage } from './storage.js';
 import {
   isWorkoutSession, unitLabel, readBwFields, calcBodyweightTotal, fmtTimer, fmtDurationShort, fmtDurationText,
-  shortSplitName, detectSetPR
+  shortSplitName, detectSetPR, sessionPRs, calcE1RM
 } from './workout-math.js';
-import { triggerPrBurst } from './ui-motion.js';
 import {
   splitById, splitForDate, splitChipLabels, exerciseName, machineName, unitOf, categoryOf, fmtLoad, entryBwState,
-  effectiveDraftSet, fmtSetShort, sessionSummary, lastPerformance, draftKey, newDraftSet, buildSetRows,
+  effectiveDraftSet, fmtSetShort, sessionSummary, lastPerformance, recentPerformances, dayStatus, calendarMonth, draftKey, newDraftSet, buildSetRows,
   newDraftEntry, buildDraftForSplit, draftFromSession, startedDraftFor, openDay, touchDraftOf, draftElapsedSec,
-  syncTimerInterval, reconcileTimerAfterUncheck, touchDraft, hasUnsavedEdits, ghostSet, completeSet, uncompleteSet,
+  syncTimerInterval, pauseSec, reconcileTimerAfterUncheck, touchDraft, hasUnsavedEdits, ghostSet, completeSet, uncompleteSet,
   cleanDraftSet, draftSetCounts, pendingRows, upsertSession, removeSession, finishDraft
 } from './training-logic.js';
 import { S, Idx, setHasInput, entryHasInput, Persist } from './state.js';
 import { updateMachine } from './plan-logic.js';
-import { toast, confirmDialog, actionSheet, formSheet, renderView, emptyState } from './ui.js';
+import { toast, confirmDialog, actionSheet, formSheet, renderView, emptyState, Sheets } from './ui.js';
 import { Actions, Changes, Inputs, Views } from './registry.js';
 import {
   choiceDialog, pickExercise, openEditExercise, openCreateMachine, openEditMachine
@@ -42,16 +41,40 @@ const isRestView = (d) => {
   return Boolean((d.isRest || (split && split.isRest)) && d.entries.length === 0);
 };
 
+/** Kurzer Tagesname: „Push“ statt „Montag – Push“. */
+const splitTitle = (d) => {
+  const split = splitById(d.splitId);
+  return shortSplitName(d.editingSessionId ? d.splitName : (split ? split.name : d.splitName));
+};
+
+/**
+ * Welche Übung ist aufgeklappt? Es ist immer höchstens eine. d.openId: undefined = automatisch (die erste mit offenem
+ * Arbeitssatz; beim Ansehen einer gespeicherten Einheit keine), '' = bewusst keine, sonst die Kennung der Übung.
+ */
+const isWork = (s) => s.type !== 'warmup';
+const entryDone = (e) => { const w = e.sets.filter(isWork); return w.length > 0 && w.every((s) => s.completed); };
+function openIndex(d) {
+  if (typeof d.openId === 'string') return d.entries.findIndex((e) => e.entryId === d.openId);
+  if (d.editingSessionId) return -1;
+  return d.entries.findIndex((e) => !entryDone(e));
+}
+function openEntry(entry) { S.draft.openId = entry ? entry.entryId : ''; }
+
 Views.workout = {
   header() {
     const d = S.draft;
     if (!d) return {};
-    const counts = draftSetCounts(d);
-    const offToday = d.date !== todayIso();
+    const rest = isRestView(d);
+    const today = todayIso();
+    const state = d.editingSessionId ? (d.editDirty ? 'nicht gespeichert' : (rest ? '' : 'gespeichert')) : (d.date === today ? '' : (relativeDay(d.date) || '').toLowerCase());
     return {
       title: 'Training',
-      actions: offToday ? html`<button type="button" class="pill-btn pill-btn--accent" data-act="go-today">${icon('undo')}Heute</button>` : '',
-      progress: counts.total > 0 ? counts.checked / counts.total : null
+      titleMarkup: html`<button type="button" class="bar-pick" data-act="choose-split" aria-label="Trainingstag: ${rest ? 'Pausentag' : splitTitle(d)}. Tippen zum Wechseln"><span>${rest ? 'Pausentag' : splitTitle(d)}</span>${icon('chevron-down')}</button>`,
+      subMarkup: html`<button type="button" class="bar-date" data-act="open-calendar" aria-label="${fmtDate(d.date, 'full')}. Kalender öffnen">${icon('calendar')}<span>${fmtDate(d.date, 'day')}${state ? html` · <em class="${cls(d.editDirty && 'is-warn')}">${state}</em>` : ''}</span></button>`,
+      actions: html`
+        ${d.date !== today ? html`<button type="button" class="pill-btn" data-act="go-today">Heute</button>` : ''}
+        ${rest ? '' : clockMarkup(d)}`,
+      extra: rest || !d.entries.length ? '' : tallyMarkup(d)
     };
   },
 
@@ -63,49 +86,78 @@ Views.workout = {
 
 const renderWorkoutSoon = debounce(() => { if (S.ui.tab === 'workout') renderView('workout'); }, 140);
 
+/* ---------- Kopf: Zeit und Strichliste ---------------------------------------- */
+/** Trainingszeit; links daneben klein und blass die Zeit seit dem letzten Satz (reine Anzeige). */
+function clockMarkup(d) {
+  syncTimerInterval();
+  if (d.editingSessionId) {
+    const dur = Number(d.duration) || 0;
+    return html`<button type="button" class="clock" data-act="timer-menu" aria-label="${dur > 0 ? `Trainingszeit ${fmtDurationText(dur)}. Tippen zum Ändern` : 'Trainingszeit nachtragen'}"><b>${dur > 0 ? fmtDurationShort(dur) : 'Zeit +'}</b></button>`;
+  }
+  const sec = draftElapsedSec(d);
+  const running = Boolean(d.timerStartedAt);
+  const pause = pauseSec(d);
+  return html`
+    <button type="button" class="${cls('clock', !running && sec === 0 && 'is-idle', !running && sec > 0 && 'is-paused')}" data-act="timer-menu" aria-label="Trainingszeit ${fmtTimer(sec)}${!running && sec > 0 ? ', angehalten' : ''}. Tippen zum Steuern">
+      <i data-pause aria-hidden="true">${pause === null ? '' : fmtTimer(pause)}</i>${!running && sec > 0 ? icon('pause') : ''}<b data-workout-timer>${fmtTimer(sec)}</b>
+    </button>`;
+}
+
+/** Strichliste: ein Strich je Arbeitssatz, nach Übung gruppiert. Voll = erledigt, Umriss = als Nächstes. */
+function tallyMarkup(d) {
+  const counts = draftSetCounts(d);
+  if (!counts.total) return '';
+  const open = openIndex(d);
+  let next = null;
+  if (!d.editingSessionId) {
+    const e = open >= 0 && !entryDone(d.entries[open]) ? d.entries[open] : d.entries.find((x) => !entryDone(x));
+    next = e ? e.sets.find((s) => isWork(s) && !s.completed) : null;
+  }
+  return html`
+    <div class="tally" role="img" aria-label="${counts.checked} von ${counts.total} Sätzen erledigt">
+      <div class="tally-bars">${d.entries.map((e) => {
+        const w = e.sets.filter(isWork);
+        return w.length ? html`<span style="flex-grow:${w.length}" data-key="t-${e.entryId}">${w.map((s) => html`<i data-key="t-${s.sid}" class="${cls(s.completed && 'is-done', s === next && 'is-next')}"></i>`)}</span>` : '';
+      })}</div>
+      <span class="tally-text"><b>${counts.checked}</b> von ${counts.total} Sätzen</span>
+    </div>`;
+}
+
 /* ---------- Markup ------------------------------------------------------------ */
+const DAY_STATE = {
+  workout: { icon: 'check', text: 'trainiert' }, madeup: { icon: 'check', text: 'an einem anderen Tag gemacht' },
+  skip: { icon: 'skip', text: 'ausgelassen' }, sick: { icon: 'sick', text: 'krank' }, open: { icon: '', text: 'offen' }, planned: { icon: '', text: '' }, rest: { icon: '', text: 'Pause' }
+};
+
+function weekMarkup(date) {
+  const monday = mondayOf(date);
+  const today = todayIso();
+  const labels = splitChipLabels();
+  return html`
+    <div class="week" role="group" aria-label="Woche ${isoWeek(date)}, ${fmtWeekRange(monday)}. Wischen wechselt die Woche" data-week="${monday}">
+      ${WEEKDAYS_SHORT.map((wd, i) => {
+        const iso = addDays(monday, i);
+        const st = dayStatus(iso);
+        const draft = !['workout', 'skip', 'sick'].includes(st.kind) && Object.keys(S.drafts).some((k) => k.startsWith(`${iso}_`));
+        const name = st.kind === 'workout' ? shortSplitName(st.log.splitName) : (st.split ? labels.get(st.split.id) || shortSplitName(st.split.name) : (st.log && st.log.skipKind ? shortSplitName(st.log.splitName) : ''));
+        const info = DAY_STATE[st.kind];
+        return html`
+          <button type="button" class="${cls('wday', `is-${st.kind}`, iso === date && 'is-selected', iso === today && 'is-today')}" data-act="pick-day" data-date="${iso}"
+                  aria-pressed="${iso === date ? 'true' : 'false'}" aria-label="${fmtDate(iso, 'full')}${iso === today ? ', heute' : ''}${name ? `, ${name}` : ''}${info.text ? `, ${info.text}` : ''}${draft ? ', angefangen' : ''}">
+            <span class="wday-wd">${wd}</span>
+            <span class="wday-num">${parseIso(iso).getDate()}${info.icon ? icon(info.icon) : ''}${draft ? html`<i class="wday-draft"></i>` : ''}</span>
+            <span class="wday-name">${name.split(/ & |\/| und |, /)[0]}</span>
+          </button>`;
+      })}
+    </div>`;
+}
+
 function workoutMarkup() {
   const d = S.draft;
-  const date = d.date;
-  const today = todayIso();
-  const monday = mondayOf(date);
-  const labels = splitChipLabels();
-  const logsToday = Idx.sessionsOn(date);
-  const loggedSplitIds = new Set(logsToday.map((s) => s.splitId));
   const counts = draftSetCounts(d);
   const rest = isRestView(d);
   const saved = Boolean(d.editingSessionId);
-
-  const days = WEEKDAYS_SHORT.map((wd, i) => {
-    const iso = addDays(monday, i);
-    const logs = Idx.sessionsOn(iso);
-    const hasWorkout = logs.some(isWorkoutSession);
-    const hasRest = logs.length > 0 && !hasWorkout;
-    const skipKindOfDay = hasRest ? (logs.find((x) => x.skipKind) || {}).skipKind || null : null;
-    const hasDraft = !logs.length && Object.keys(S.drafts).some((k) => k.startsWith(`${iso}_`));
-    const state = hasWorkout ? 'Training gespeichert' : skipKindOfDay ? SKIP_META[skipKindOfDay].label : hasRest ? 'Pausentag abgehakt' : hasDraft ? 'Entwurf begonnen' : '';
-    return html`
-      <button type="button" class="${cls('day', iso === date && 'is-selected', iso === today && 'is-today')}"
-              data-act="pick-day" data-date="${iso}" aria-pressed="${iso === date ? 'true' : 'false'}"
-              aria-label="${fmtDate(iso, 'full')}${iso === today ? ', heute' : ''}${state ? ', ' + state : ''}">
-        <span class="day-wd">${wd}</span>
-        <span class="day-num num">${parseIso(iso).getDate()}</span>
-        <span class="${cls('day-mark', hasWorkout && 'is-workout', hasRest && !skipKindOfDay && 'is-rest', skipKindOfDay && `is-${skipKindOfDay}`, hasDraft && 'is-draft')}"></span>
-      </button>`;
-  });
-
-  const chips = S.splits.map((s) => html`
-    <button type="button" class="${cls('chip', s.id === d.splitId && 'is-active')}" data-act="pick-split" data-id="${s.id}"
-            aria-pressed="${s.id === d.splitId ? 'true' : 'false'}">
-      ${s.isRest ? icon('moon') : ''}<span>${labels.get(s.id)}</span>${loggedSplitIds.has(s.id) ? icon('check', 'chip-check') : ''}
-    </button>`);
-
-  const rel = relativeDay(date);
-  const split = splitById(d.splitId);
-  const title = rest ? 'Pausentag' : shortSplitName(saved ? d.splitName : (split ? split.name : d.splitName));
-  const statusBadge = saved
-    ? (d.editDirty ? html`<span class="badge badge--warn">Ungespeichert</span>` : html`<span class="badge badge--accent">${icon('check')}Gespeichert</span>`)
-    : (d.touched ? html`<span class="badge">Entwurf</span>` : '');
+  const open = openIndex(d);
 
   const storageNotice = Storage.mode === 'idb' ? '' : html`
     <div class="notice notice--warn">
@@ -113,108 +165,97 @@ function workoutMarkup() {
       <div class="notice-text">
         <b>${Storage.mode === 'memory' ? 'Speichern ist gerade nicht möglich' : 'Die Datenbank ist gerade nicht erreichbar'}</b>
         <span>${Storage.mode === 'memory'
-          ? 'Dieser Browser erlaubt kein Speichern – Eingaben gehen beim Schließen verloren.'
-          : 'Es wird ein Ersatzspeicher genutzt. Falls hier deine bisherigen Einheiten fehlen: App ganz schließen und neu öffnen – deine Daten sind nicht gelöscht.'}</span>
+          ? 'Dieser Browser erlaubt kein Speichern. Eingaben gehen beim Schließen verloren.'
+          : 'Es wird ein Ersatzspeicher genutzt. Falls hier deine bisherigen Einheiten fehlen: App ganz schließen und neu öffnen. Deine Daten sind nicht gelöscht.'}</span>
       </div>
     </div>`;
 
   const iosTabNotice = iosTabHintDue() ? html`
     <div class="notice notice--warn ios-hint" data-key="ios-tab-hint">
       ${icon('alert')}
-      <div class="notice-text"><b>Safari kann diese Daten löschen</b><span>Nach 7 Tagen ohne Besuch entfernt Safari Website-Daten. Leg IRONLOG auf den Home-Bildschirm oder sichere regelmäßig ein Backup.</span></div>
-      <button type="button" class="btn btn--sm btn--soft" data-act="install-help">Anleitung</button>
+      <div class="notice-text"><b>Safari kann diese Daten löschen</b><span>Nach 7 Tagen ohne Besuch entfernt Safari Website-Daten. Leg IRONLOG auf den Home-Bildschirm oder sichere regelmäßig ein Backup.</span>
+        <button type="button" class="text-btn" data-act="install-help">Anleitung</button></div>
       <button type="button" class="icon-btn" data-act="ios-hint-dismiss" aria-label="Hinweis schließen">${icon('x')}</button>
     </div>` : '';
-
-  syncTimerInterval();
-  const elapsedSec = draftElapsedSec(d);
-  const timerRunning = Boolean(d.timerStartedAt);
-  const timerPaused = !timerRunning && elapsedSec > 0;
-  const savedDur = saved ? (Number(d.duration) || 0) : 0;
-  const hasCompletedSets = d.entries.some((e) => e.sets.some((s) => s.completed));
-  const showTimer = !rest && (!saved || hasCompletedSets);
-
-  const timerBtn = showTimer ? (saved ? html`
-            <button type="button" class="workout-timer is-saved num" data-act="timer-menu"
-                    aria-label="${savedDur > 0 ? `Gespeicherte Trainingszeit: ${fmtDurationText(savedDur)}. Tippen zum Anpassen` : 'Trainingszeit nachtragen'}">
-              ${icon('history')}
-              <span>${savedDur > 0 ? fmtTimer(savedDur) : 'Zeit +'}</span>
-            </button>` : html`
-            <button type="button" class="${cls('workout-timer num', timerRunning && 'is-running', timerPaused && 'is-paused')}"
-                    data-act="timer-menu" aria-label="Trainings-Timer: ${fmtTimer(elapsedSec)}. Tippen zum Steuern">
-              <span class="workout-timer-dot" aria-hidden="true"></span>
-              <span data-workout-timer>${fmtTimer(elapsedSec)}</span>
-            </button>`) : '';
 
   return html`
     ${storageNotice}
     ${iosTabNotice}
-    <div class="weeknav">
-      <div class="weekbar">
-        <div class="weekbar-label">
-          <b>KW ${isoWeek(date)}</b>
-          <span class="num">${fmtWeekRange(monday)}</span>
-        </div>
-        <div class="weekbar-nav">
-          <button type="button" class="icon-btn" data-act="week-shift" data-dir="-1" aria-label="Vorherige Woche">${icon('chevron-left')}</button>
-          <button type="button" class="icon-btn" data-act="week-shift" data-dir="1" aria-label="Nächste Woche">${icon('chevron-right')}</button>
-          <span class="icon-btn datepick">
-            ${icon('calendar')}
-            <input type="date" class="datepick-input" value="${date}" data-change="pick-date" data-act="open-picker" aria-label="Datum wählen">
-          </span>
-        </div>
+    ${weekMarkup(d.date)}
+    ${saved && !rest ? resultMarkup(d) : ''}
+    ${rest ? restMarkup(d, saved) : (d.entries.length === 0
+      ? html`<div class="box">${emptyState({ title: 'Noch keine Übungen', text: 'Füge unten Übungen für heute hinzu. Dauerhaft geht das im Reiter Plan.' })}</div>`
+      : html`<div class="ex-list" data-key="ex-list">${d.entries.map((e, i) => exerciseItem(e, i, d, i === open))}</div>`)}
+    <div class="workout-actions" data-key="workout-actions">${actionsMarkup(d, counts, rest)}</div>`;
+}
+
+/** Ergebnis der gespeicherten Einheit: das Wichtigste in zwei Zeilen, dazu das Bild zum Teilen. */
+function resultMarkup(d) {
+  const sess = S.sessions.find((x) => x.id === d.editingSessionId);
+  if (!sess || !savedWorkSets(d)) return '';
+  const sum = sessionSummary(sess);
+  const prs = sessionPRs(S.sessions, sess);
+  const names = [...new Set(prs.map((p) => p.exerciseName || exerciseName(p.exerciseId)))];
+  return html`
+    <div class="result" data-key="result">
+      <div class="result-text">
+        <p><b>${plural(sum.exercises, 'Übung', 'Übungen')}</b> · <b>${plural(sum.sets, 'Satz', 'Sätze')}</b>${sum.volumeKg > 0 && sess.entries.every((e) => unitOf(e.machineId, e) === 'kg') ? html` · <b>${fmtNum(sum.volumeKg, 0)} kg</b> bewegt` : ''}</p>
+        ${names.length ? html`<p class="result-pr">${icon('trophy')}<span>${names.length === 1 ? 'Bestwert' : `${names.length} Bestwerte`}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' …' : ''}</span></p>` : ''}
       </div>
-      <div class="days" role="group" aria-label="Tag auswählen">${days}</div>
-      <div class="chips" id="split-chips" role="group" aria-label="Trainingstag auswählen">${chips}</div>
-    </div>
-
-    <div class="session-head">
-      <div class="session-titles">
-        <p class="overline">${rel ? `${rel} · ` : ''}${fmtDate(date, 'full').replace(/(\d\.) /g, '$1\u00a0')}${saved && savedDur > 0 ? ` · ${fmtDurationShort(savedDur)}` : ''}</p>
-        <h2 class="session-title"><span>${title}</span>${statusBadge}</h2>
-        ${showTimer ? html`<div class="session-meta">${timerBtn}</div>` : ''}
-      </div>
-      ${counts.total > 0 ? html`
-        <div class="session-figure" role="img" aria-label="${counts.checked} von ${counts.total} Sätzen abgehakt">
-          ${raw(ringSvg(counts.checked / counts.total, 72, 7))}
-          <span class="session-figure-text"><b class="num">${counts.checked}</b><span class="num">von ${counts.total}</span></span>
-        </div>` : ''}
-    </div>
-
-    ${saved && d.editDirty ? html`
-      <div class="notice notice--warn" data-key="edit-notice">
-        ${icon('alert')}
-        <div class="notice-text"><b>Ungespeicherte Änderungen</b><span>Speichere unten oder verwirf die Änderungen.</span></div>
-        <button type="button" class="btn btn--sm btn--soft" data-act="discard-edits">Verwerfen</button>
-      </div>` : ''}
-
-    ${saved && !rest && savedWorkSets(d) > 0 ? html`
-      <div class="recap-banner" data-key="recap-banner">
-        <div class="recap-banner-text">${d.editDirty ? html`
-          <b>Recap nach dem Speichern</b>
-          <span>Die Karte zeigt die gespeicherte Fassung – speichere zuerst deine Änderungen.</span>` : html`
-          <b>Workout-Recap bereit</b>
-          <span>Teile deine Leistungsdaten als Telemetrie-Karte</span>`}
-        </div>
-        <button type="button" class="btn btn--tonal btn--sm" data-act="open-recap" ${d.editDirty ? raw('disabled') : ''}>${icon('image')}Recap-Karte</button>
-      </div>` : ''}
-
-    ${rest ? restCard(d, saved) : (d.entries.length === 0
-      ? html`<div class="card">${emptyState({
-          iconName: 'dumbbell',
-          title: 'Noch keine Übungen',
-          text: 'Füge Übungen für diese Einheit hinzu oder ergänze den Trainingstag im Plan.'
-        })}</div>`
-      : html`<div class="ex-list" data-key="ex-list" data-animate-children>${d.entries.map((e, i) => exerciseCard(e, i, d))}</div>`)}
-
-    <div class="workout-actions" data-key="workout-actions">
-      <button type="button" class="btn btn--soft btn--lg btn--block" data-act="add-exercise">${icon('plus')}Übung hinzufügen</button>
-      ${rest ? '' : finishButton(d, counts)}
-      ${saved
-        ? html`<button type="button" class="text-btn text-btn--muted workout-more" data-act="saved-menu">${icon('more')}Weitere Aktionen</button>`
-        : (d.touched ? html`<button type="button" class="text-btn text-btn--muted workout-more" data-act="reset-draft">${icon('undo')}Eingaben zurücksetzen</button>` : '')}
+      <button type="button" class="btn btn--sm" data-act="open-recap" ${d.editDirty ? raw('disabled') : ''}>${icon('share')}Teilen</button>
     </div>`;
 }
+
+function actionsMarkup(d, counts, rest) {
+  const add = html`<button type="button" class="btn btn--soft btn--block" data-act="add-exercise">${icon('plus')}Übung hinzufügen</button>`;
+  if (rest) return d.editingSessionId ? '' : add;
+  if (d.editingSessionId) {
+    return html`
+      ${d.editDirty ? html`
+        <div class="btn-row save-bar" data-key="save-bar">
+          <button type="button" class="btn btn--lg" data-act="discard-edits">Verwerfen</button>
+          <button type="button" class="btn btn--primary btn--lg" data-act="finish">Änderungen speichern</button>
+        </div>` : ''}
+      ${add}
+      <button type="button" class="text-btn text-btn--muted workout-more" data-act="saved-menu">${icon('more')}Weitere Aktionen</button>`;
+  }
+  const none = (counts.anyValid || 0) === 0 && counts.checked + counts.filledUnchecked === 0 && !pendingRows(d).length;
+  if (none) {
+    return html`
+      ${add}
+      ${d.date <= todayIso() ? html`
+        <div class="no-train" data-key="no-train">
+          <span>${d.date === todayIso() ? 'Heute kein Training?' : 'Nicht trainiert?'}</span>
+          <button type="button" class="btn btn--ghost btn--sm" data-act="mark-day" data-kind="skip">Skip</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-act="mark-day" data-kind="sick">Krank</button>
+        </div>` : ''}
+      ${d.touched ? html`<button type="button" class="text-btn text-btn--muted workout-more" data-act="reset-draft">${icon('undo')}Eingaben zurücksetzen</button>` : ''}`;
+  }
+  return html`
+    ${add}
+    <button type="button" class="${cls('btn btn--xl btn--block', counts.checked === counts.total ? 'btn--primary' : 'btn--tonal')}" data-act="finish">Training abschließen</button>
+    ${d.touched ? html`<button type="button" class="text-btn text-btn--muted workout-more" data-act="reset-draft">${icon('undo')}Eingaben zurücksetzen</button>` : ''}`;
+}
+
+/** Trainingstag ohne Sätze mit einem Tipp als Skip oder Krank eintragen, mit Rückgängig. */
+Actions['mark-day'] = (el) => {
+  const kind = el.dataset.kind;
+  const d = S.draft;
+  if (!d || d.editingSessionId || !SKIP_META[kind]) return;
+  const before = d.touched ? d : null;
+  const rec = finishDraft('checked', kind);
+  if (!rec) return;
+  requestPersistence();
+  haptic(kind === 'skip' ? 'warn' : 'tap');
+  renderView('workout');
+  toast(SKIP_META[kind].toast, { type: kind === 'skip' ? 'warn' : 'success', duration: 7000, action: { label: 'Rückgängig', run: () => {
+    removeSession(rec.id);
+    if (before) S.drafts[draftKey(before.date, before.splitId)] = before;
+    if (S.draft && S.draft.editingSessionId === rec.id) openDay(rec.date, rec.splitId || null);
+    Persist.draftNow();
+    renderView();
+  } } });
+};
 
 /** iPhone im Safari-Tab (nicht installiert, Speicher nicht dauerhaft): Hinweis zeigen – nach „Schließen“ erst in 14 Tagen wieder. */
 function iosTabHintDue() {
@@ -227,158 +268,175 @@ Actions['ios-hint-dismiss'] = () => {
   renderView('workout');
 };
 
-function finishButton(d, counts) {
-  if (d.editingSessionId) {
-    return html`
-      <button type="button" class="btn btn--primary btn--xl btn--block" data-act="finish" ${d.editDirty ? '' : raw('disabled')}>
-        ${icon('check')}${d.editDirty ? 'Änderungen speichern' : 'Gespeichert'}
-      </button>`;
+/* ---------- Pausentag ---------------------------------------------------------- */
+/** Verpasste Trainings der letzten sieben Tage (offen laut Plan), jüngstes zuerst. */
+function missedLately(date) {
+  const out = [];
+  for (let i = 1; i <= 7; i++) {
+    const iso = addDays(date, -i);
+    const st = dayStatus(iso);
+    if (['open', 'skip', 'sick'].includes(st.kind) && st.split) out.push({ iso, split: st.split, kind: st.kind });
   }
-  const none = (counts.anyValid || 0) === 0 && counts.checked + counts.filledUnchecked === 0;
-  return html`
-    <button type="button" class="${cls('btn btn--xl btn--block', none ? 'btn--soft' : 'btn--primary')}" data-act="finish">
-      ${icon('flag')}${none ? 'Tag ohne Sätze abhaken' : 'Training abschließen'}
+  return out;
+}
+function lastDone(splitId, before) {
+  const s = S.sessions.find((x) => x.splitId === splitId && isWorkoutSession(x) && x.date <= before);
+  return s ? s.date : null;
+}
+const agoText = (iso, from) => {
+  const n = Math.round((parseIso(from) - parseIso(iso)) / DAY_MS);
+  return n <= 0 ? 'heute' : n === 1 ? 'gestern' : n < 14 ? `vor ${n} Tagen` : `am ${fmtDate(iso, 'short')}`;
+};
+
+function restMarkup(d, saved) {
+  const sess = saved ? S.sessions.find((x) => x.id === d.editingSessionId) : null;
+  if (sess && sess.skipKind) {
+    return html`
+      <div class="box rest">
+        <h2>${sess.skipKind === 'skip' ? 'Ausgelassen' : 'Krank'}</h2>
+        <p>${sess.skipKind === 'skip'
+          ? html`${shortSplitName(sess.splitName)} steht als Skip im Kalender. Holst du es an einem anderen Tag nach, gilt es als erledigt.`
+          : 'Gute Besserung. Der Tag zählt nicht als verpasst.'}</p>
+        <button type="button" class="btn" data-act="rest-unlog">Doch trainiert</button>
+      </div>`;
+  }
+  if (sess && d.splitName && !/pause|rest/i.test(d.splitName)) {
+    return html`
+      <div class="box rest">
+        <h2>Als erledigt eingetragen</h2>
+        <p>${d.splitName.replace(/\s*\(Abgehakt\)\s*$/i, '')} wurde ohne Sätze abgehakt.</p>
+        <button type="button" class="btn" data-act="rest-unlog">Haken entfernen</button>
+      </div>`;
+  }
+  let next = null;
+  for (let i = 1; i <= 7 && !next; i++) {
+    const st = dayStatus(addDays(d.date, i));
+    if (st.split && st.kind !== 'madeup') next = { iso: addDays(d.date, i), split: st.split };
+  }
+  const missed = missedLately(d.date);
+  const missedIds = new Set(missed.map((m) => m.split.id));
+  const others = S.splits.filter((s) => !s.isRest && !missedIds.has(s.id));
+  const rowOf = (split, sub) => html`
+    <button type="button" class="row" data-act="pick-split" data-id="${split.id}" data-key="rs-${split.id}">
+      <span class="row-text"><span class="row-title">${shortSplitName(split.name)}</span><span class="row-sub">${sub}</span></span>
+      <span class="row-end">${icon('chevron-right')}</span>
     </button>`;
-}
-
-function restCard(d, saved) {
-  const savedSess = saved && d.editingSessionId ? S.sessions.find((x) => x.id === d.editingSessionId) : null;
-  if (savedSess && savedSess.skipKind) {
-    const m = SKIP_META[savedSess.skipKind];
-    return html`
-      <div class="${cls('card rest-card is-done', `is-${savedSess.skipKind}`)}">
-        <div class="rest-icon">${icon(m.iconName)}</div>
-        <h3 class="rest-title">${savedSess.skipKind === 'skip' ? 'Tag geskippt' : 'Krank gemeldet'}</h3>
-        <p class="rest-text">${savedSess.skipKind === 'skip'
-          ? html`„${shortSplitName(savedSess.splitName)}“ wurde ausgelassen und steht so im Kalender.`
-          : 'Gute Besserung – der Tag zählt im Kalender nicht gegen deine Quote.'}</p>
-        <button type="button" class="btn btn--ghost" data-act="rest-unlog">${icon('undo')}Markierung entfernen</button>
-      </div>`;
-  }
-  if (saved) {
-    return html`
-      <div class="card rest-card is-done">
-        <div class="rest-icon">${icon('check-circle')}</div>
-        <h3 class="rest-title">Tag abgehakt</h3>
-        <p class="rest-text">${d.splitName && !/pause|rest/i.test(d.splitName) ? html`„${d.splitName.replace(/\s*\(Abgehakt\)\s*$/i, '')}“ wurde ohne Sätze als erledigt markiert.` : 'Dieser Pausentag zählt im Kalender als erledigt.'}</p>
-        <button type="button" class="btn btn--ghost" data-act="rest-unlog">${icon('undo')}Haken entfernen</button>
-      </div>`;
-  }
   return html`
-    <div class="card rest-card">
-      <div class="rest-icon">${icon('moon')}</div>
-      <h3 class="rest-title">Pausentag</h3>
-      <p class="rest-text">Laut Plan ist Regeneration angesagt. Hake den Tag ab – oder füge spontan Übungen hinzu.</p>
-      <button type="button" class="btn btn--primary btn--lg" data-act="finish">${icon('check')}Pausentag abhaken</button>
-    </div>`;
+    <div class="box rest">
+      <h2>${d.date === todayIso() ? 'Heute ist Pause' : 'Pausentag'}</h2>
+      <p>${next ? html`Als Nächstes: <b>${shortSplitName(next.split.name)}</b> am ${fmtDate(next.iso, 'weekday')}. ` : ''}Pausentage zählen von selbst, du musst nichts abhaken.</p>
+    </div>
+    ${missed.length ? html`
+      <h3 class="section-title">Nachholen</h3>
+      <div class="group">${missed.filter((m, i) => missed.findIndex((x) => x.split.id === m.split.id) === i).map((m) => rowOf(m.split, `${m.kind === 'open' ? 'offen' : SKIP_META[m.kind].short || SKIP_META[m.kind].label} seit ${fmtDate(m.iso, 'weekday')}`))}</div>` : ''}
+    ${others.length ? html`
+      <h3 class="section-title">Trotzdem trainieren</h3>
+      <div class="group">${others.map((s) => { const l = lastDone(s.id, d.date); return rowOf(s, l ? `zuletzt ${agoText(l, d.date)}` : `${plural(s.items.length, 'Übung', 'Übungen')}, noch nie trainiert`); })}</div>` : ''}`;
 }
 
-function exerciseCard(entry, i, d) {
-  const ex = Idx.ex(entry.exerciseId);
+/* ---------- Übungen ------------------------------------------------------------ */
+/** Kurz und ohne Wiederholung der Last: „62,5 kg × 8 · 8 · 7“, sonst „60 × 8 · 62,5 × 6“. */
+function setsLine(sets, unit, bwBase = null) {
+  const rows = sets.map((s) => ({ w: bwBase !== null && s.bwExtra === undefined ? (parseNum(s.weight) || 0) : (s.bwExtra !== undefined && s.bwExtra !== null ? Number(s.bwExtra) : parseNum(s.weight)), r: parseNum(s.reps), p: Number(s.partials) || 0, bw: bwBase !== null || Number(s.bwBase) > 0 }))
+    .filter((x) => x.w !== null && x.r !== null);
+  if (!rows.length) return '';
+  const load = (x) => (x.bw ? (x.w === 0 ? 'Körper' : `${x.w > 0 ? '+' : '−'}${fmtNum(Math.abs(x.w))} kg`) : fmtLoad(x.w, unit));
+  const reps = (x) => `${fmtNum(x.r)}${x.p ? `+${x.p}` : ''}`;
+  if (rows.every((x) => x.w === rows[0].w)) return `${load(rows[0])} × ${rows.map(reps).join(' · ')}`;
+  return rows.map((x) => `${x.bw ? load(x).replace(' kg', '') : fmtNum(x.w)} × ${reps(x)}`).join(' · ');
+}
+
+/** Werte, die ein Tipp auf den Haken eintragen würde (getippt, sonst Vorwert). null = es fehlt etwas. */
+function nextValues(entry, j, unit, bwBase) {
+  const s = entry.sets[j];
+  const g = ghostSet(entry, j);
+  const w = parseNum(s.weight) ?? (bwBase !== null ? (g && Number.isFinite(Number(g.bwExtra)) ? Number(g.bwExtra) : 0) : (g ? Number(g.weight) : null));
+  const r = parseNum(s.reps) ?? (g ? Number(g.reps) : null);
+  if (w === null || !(r > 0)) return null;
+  return setsLine([{ weight: w, reps: r, partials: s.partials ?? 0 }], unit, bwBase);
+}
+
+function exerciseItem(entry, i, d, open) {
   const name = exerciseName(entry.exerciseId, entry);
-  const machines = Idx.machinesOf(entry.exerciseId);
-  const machine = Idx.mach(entry.machineId);
   const unit = unitOf(entry.machineId, entry);
-  const last = lastPerformance(entry.exerciseId, entry.machineId, d.date, d.editingSessionId || null);
   const bw = entryBwState(entry, d.date);
   const bwBase = bw.hasBodyKg ? bw.baseKg : null;
-  const workSets = entry.sets.filter((s) => s.type !== 'warmup');
-  const done = workSets.filter((s) => s.completed).length;
-  const total = workSets.length;
-  const allDone = total > 0 && done === total;
-  const collapsed = Boolean(entry.collapsed);
-  const orphanMachine = !machine;
+  const done = entryDone(entry);
+  if (open) return openExercise(entry, i, d, { name, unit, bw, bwBase, done });
 
-  // Satz-Marke: Arbeitssätze sind durchnummeriert (Dropsätze zählen mit), W = Aufwärmen, D = Dropsatz
+  const work = entry.sets.filter(isWork);
+  const nDone = work.filter((s) => s.completed).length;
+  const nextJ = entry.sets.findIndex((s) => !s.completed);
+  let sub;
+  if (done || d.editingSessionId) sub = setsLine(work.filter((s) => s.completed), unit, bwBase) || `${plural(work.length, 'Satz', 'Sätze')} ohne Werte`;
+  else {
+    const v = nextValues(entry, nextJ, unit, bwBase);
+    const warm = entry.sets[nextJ].type === 'warmup';
+    sub = `${warm ? 'Aufwärmen' : `Satz ${nDone + 1} von ${work.length}`}${v ? ` · ${v}` : ''}`;
+  }
+  const best = done && work.some((s) => setPr(entry, s, entry.sets.indexOf(s), bwBase).isPR);
+  return html`
+    <article class="${cls('ex', done && 'is-done')}" data-key="${entry.entryId}" data-entry="${i}" id="entry-${entry.entryId}">
+      <div class="ex-row">
+        <button type="button" class="ex-toggle" data-act="toggle-entry" aria-expanded="false">
+          <span class="ex-name">${name}</span>
+          <span class="ex-sub">${sub}</span>
+        </button>
+        ${best ? html`<span class="ex-best" role="img" aria-label="Bestwert">${icon('trophy')}</span>` : ''}
+        ${done ? html`<span class="ex-state" role="img" aria-label="erledigt">${icon('check')}</span>`
+          : (d.editingSessionId ? '' : html`<button type="button" class="ex-quick" data-act="quick-set" aria-label="Nächsten Satz von ${name} abhaken">${icon('check')}</button>`)}
+      </div>
+    </article>`;
+}
+
+function openExercise(entry, i, d, { name, unit, bw, bwBase, done }) {
+  const ex = Idx.ex(entry.exerciseId);
+  const machines = Idx.machinesOf(entry.exerciseId);
+  const machine = Idx.mach(entry.machineId);
+  const mName = machineName(entry.machineId, entry);
+  const recent = recentPerformances(entry.exerciseId, entry.machineId, d.date, d.editingSessionId || null, 2);
   let workIdx = 0;
-  const chipTexts = entry.sets.map((s) => {
-    if (s.type === 'warmup') return 'W';
-    workIdx++;
-    return s.type === 'dropset' ? 'D' : String(workIdx);
-  });
+  const chips = entry.sets.map((s) => (s.type === 'warmup' ? 'W' : (workIdx++, s.type === 'dropset' ? 'D' : String(workIdx))));
+  const nextJ = d.editingSessionId ? -1 : entry.sets.findIndex((s) => !s.completed);
+  const loadHead = bwBase !== null ? '+ kg' : unitLabel(unit);
 
-  const doneSummary = entry.sets.filter((s) => s.completed).map((s) => fmtSetShort(s, bwBase)).join(' · ');
-  const collapsedSub = [machineName(entry.machineId, entry), doneSummary || plural(total, 'Satz geplant', 'Sätze geplant')].join(' · ');
-  const bwBar = !bw.enabled ? '' : (bw.hasBodyKg ? html`
-    <div class="bw-bar">
-      <div class="bw-bar-text">
-        <span class="bw-bar-main"><b>Basis ${fmtNum(bw.baseKg, 1)} kg</b></span>
-        <span class="bw-bar-sub num">${bw.pct !== 100 && bw.rawTotalKg !== null ? `${fmtNum(bw.pct, 1)} % von ${fmtNum(bw.rawTotalKg, 1)} kg · ` : ''}${bw.bodyKg !== null ? `${fmtNum(bw.bodyKg, 1)} + ${fmtNum(bw.gearKg, 2)} Kleidung${bw.belt ? '/Gürtel' : ''}` : 'gespeicherte Basis'}</span>
-      </div>
-      ${machine ? html`<button type="button" class="bw-bar-btn" data-act="bw-edit">Anpassen</button>` : ''}
-    </div>` : html`
-    <div class="bw-bar is-missing">
-      <div class="bw-bar-text">
-        <span class="bw-bar-main"><b>Körpergewicht fehlt</b></span>
-        <span class="bw-bar-sub">Bitte unter Körper eintragen, sonst zählt nur das Zusatzgewicht.</span>
-      </div>
-      <button type="button" class="bw-bar-btn" data-act="bw-add-weight">Eintragen</button>
-    </div>`);
+  const bwLine = !bw.enabled ? '' : (bw.hasBodyKg ? html`
+    <button type="button" class="ex-bw" data-act="bw-edit" ${machine ? '' : raw('disabled')}>
+      <span>Körpergewicht zählt mit: <b>${fmtNum(bw.baseKg, 1)} kg</b>${bw.pct !== 100 && bw.rawTotalKg !== null ? ` (${fmtNum(bw.pct, 1)} % von ${fmtNum(bw.rawTotalKg, 1)})` : (bw.bodyKg !== null ? ` (${fmtNum(bw.bodyKg, 1)} + ${fmtNum(bw.gearKg, 2)} Kleidung${bw.belt ? '/Gürtel' : ''})` : '')}</span>
+    </button>` : html`
+    <button type="button" class="ex-bw is-missing" data-act="bw-add-weight">${icon('alert')}<span>Körpergewicht fehlt, es zählt nur das Zusatzgewicht. <b>Eintragen</b></span></button>`);
 
   return html`
-    <article class="${cls('ex-card card', allDone && 'is-done', collapsed && 'is-collapsed')}" data-key="${entry.entryId}" data-entry="${i}" id="entry-${entry.entryId}"
-             data-cat="${ex ? categoryOf(entry.exerciseId) : ''}">
+    <article class="${cls('ex is-open', done && 'is-done')}" data-key="${entry.entryId}" data-entry="${i}" id="entry-${entry.entryId}">
       <header class="ex-head">
-        <button type="button" class="ex-toggle" data-act="toggle-entry" aria-expanded="${collapsed ? 'false' : 'true'}">
-          <span class="ex-titles">
-            <span class="ex-meta">
-              <span class="overline">${ex ? categoryOf(entry.exerciseId) : 'Nicht mehr in der Übungsliste'}</span>
-              <span class="${cls('ex-count num', allDone && 'is-done')}" aria-label="${done} von ${total} Sätzen abgehakt">${allDone ? icon('check') : ''}${done}/${total}</span>
-            </span>
-            <span class="ex-name">${name}</span>
-            <span class="ex-sub num">${collapsedSub}</span>
-          </span>
-          ${icon('chevron-down', 'ex-chevron')}
-        </button>
+        <button type="button" class="ex-toggle" data-act="toggle-entry" aria-expanded="true"><span class="ex-name">${name}</span></button>
         <button type="button" class="icon-btn" data-act="entry-menu" aria-label="Aktionen für ${name}">${icon('more')}</button>
       </header>
-
-      <div class="ex-body-wrap" ${collapsed ? raw('inert') : ''}>
-        <div class="ex-body">
-          ${ex ? html`
-            <div class="machine">
-              <div class="machine-row">
-                <div class="select-wrap machine-select">
-                  ${icon('weight', 'machine-icon')}
-                  <select class="input" aria-label="Gerät für ${name}" data-change="entry-machine">
-                    ${orphanMachine ? html`<option value="${entry.machineId}" selected>${machineName(entry.machineId, entry)} (gelöscht)</option>` : ''}
-                    ${machines.map((m) => html`<option value="${m.id}" ${m.id === entry.machineId ? raw('selected') : ''}>${m.name}</option>`)}
-                  </select>
-                  ${icon('chevron-down', 'select-chevron')}
-                </div>
-                ${machine ? html`
-                  <button type="button" class="unit-toggle" data-act="toggle-unit"
-                          aria-label="Einheit: ${unit === 'pin' ? 'Pin-Stufen' : 'Kilogramm'}. Tippen wechselt zu ${unit === 'pin' ? 'Kilogramm' : 'Pin-Stufen'}">
-                    <span>${unitLabel(unit)}</span>${icon('swap')}
-                  </button>` : html`<span class="unit-toggle is-static">${unitLabel(unit)}</span>`}
-              </div>
-              ${machine && machine.setupNote ? html`
-                <button type="button" class="machine-note" data-act="machine-note">
-                  ${icon('sliders')}<span>${machine.setupNote}</span>
-                </button>` : ''}
-              ${(() => {
-                if (!last || !last.sets.length) return '';
-                const prevWork = last.sets.filter((s) => s.type !== 'warmup');
-                const shownSets = prevWork.length ? prevWork : last.sets;
-                return html`<p class="machine-last num">Zuletzt (${fmtDate(last.date, 'short')}): <b>${shownSets.map((s) => fmtSetShort(s)).join(' · ')}</b></p>`;
-              })()}
-            </div>` : html`
-            <div class="machine"><p class="hint">${machineName(entry.machineId, entry)} · ${unitLabel(unit)}</p></div>`}
-
-          ${bwBar}
-
-          <div class="set-table">
-            <div class="set-head" aria-hidden="true">
-              <span>Satz</span><span>${bwBase !== null ? '+ kg' : unitLabel(unit)}</span><span>Wdh.</span><span>Part.</span><span>${icon('check')}</span>
-            </div>
-            <div class="set-rows" data-animate-children>
-              ${entry.sets.map((s, j) => setRow(entry, s, j, chipTexts[j], unit, bw))}
-            </div>
-          </div>
-
-          <button type="button" class="add-set" data-act="add-set">${icon('plus')}Satz hinzufügen</button>
-        </div>
+      <div class="ex-mach">
+        ${ex ? html`
+          <span class="mach-pick">
+            <span class="mach-name">${mName}</span>${icon('chevron-down')}
+            <select aria-label="Gerät für ${name}" data-change="entry-machine">
+              ${machine ? '' : html`<option value="${entry.machineId}" selected>${mName} (gelöscht)</option>`}
+              ${machines.map((m) => html`<option value="${m.id}" ${m.id === entry.machineId ? raw('selected') : ''}>${m.name}</option>`)}
+            </select>
+          </span>` : html`<span class="mach-pick is-static"><span class="mach-name">${mName}</span></span>`}
+        ${machine && machine.setupNote ? html`<button type="button" class="mach-note" data-act="machine-note">${machine.setupNote}</button>` : ''}
       </div>
+      ${bwLine}
+      ${recent.length ? html`
+        <button type="button" class="ex-last" data-act="ex-history" aria-label="Frühere Einheiten von ${name}">
+          ${recent.map((p) => html`<span>${fmtDate(p.date, 'short')}</span><span>${p.sets.filter(isWork).map((s) => fmtSetShort(s)).join('  ·  ')}</span>`)}
+        </button>` : ''}
+      <div class="sets">
+        <div class="set-cols set-head">
+          <span>Satz</span>
+          ${machine && bwBase === null ? html`<button type="button" data-act="toggle-unit" aria-label="Einheit: ${unit === 'pin' ? 'Pin-Stufen' : 'Kilogramm'}. Tippen zum Ändern">${loadHead}</button>` : html`<span>${loadHead}</span>`}
+          <span>Wdh.</span><span>Part.</span><span></span>
+        </div>
+        ${entry.sets.map((s, j) => setRow(entry, s, j, chips[j], unit, bw, j === nextJ))}
+      </div>
+      <button type="button" class="add-set" data-act="add-set">${icon('plus')}Satz</button>
     </article>`;
 }
 
@@ -403,14 +461,39 @@ export function draftSiblingSets(entry, all = false) {
   }
   return out;
 }
-/** Marke am Satz: „Gewichts-PR · 70 kg“ zeigt die Last des Satzes, „e1RM-PR · 84 kg“ das geschätzte Maximum. Pin-Geräte ohne e1RM. */
+/** Bestwert-Prüfung für einen abgehakten Satz des Entwurfs. */
+function setPr(entry, s, j, bwBase) {
+  if (!s.completed) return { isPR: false };
+  return detectSetPR({
+    sessions: S.sessions,
+    exerciseId: entry.exerciseId,
+    machineId: entry.machineId,
+    set: effectiveDraftSet(s, bwBase),
+    ...draftPrScope(),
+    earlierSets: draftSiblingSets(entry).concat(entry.sets.slice(0, j)).map((x) => effectiveDraftSet(x, bwBase))
+  });
+}
+/** Zeile unter dem Satz bei einem Bestwert. Bei Pin-Geräten gibt es kein geschätztes Maximum. */
 export function prChipLabel(pr, unit) {
   if (!pr || !pr.isPR) return '';
-  if (pr.isWeightPR) return `${unit === 'pin' ? 'Stufen-PR' : 'Gewichts-PR'} · ${fmtLoad(pr.weight, unit)}`;
-  return unit === 'pin' ? `Bestwert · ${fmtLoad(pr.weight, unit)} × ${pr.reps}` : `e1RM-PR · ${fmtLoad(pr.e1rm, unit)}`;
+  if (pr.isWeightPR) return `${unit === 'pin' ? 'Höchste Stufe' : 'Schwerster Satz'} bisher`;
+  return unit === 'pin' ? 'Bester Satz bisher' : `Stärkster Satz bisher · Maximum ≈ ${fmtLoad(pr.e1rm, unit)}`;
 }
 
-function setRow(entry, s, j, chipText, unit, bw = null) {
+/** „+2,5 kg“ oder „+1 Wdh.“ gegenüber demselben Satz der letzten Einheit – nur wenn es mehr war. */
+function gainLabel(s, ghost, unit, bwBase, sinceDate) {
+  if (!ghost || ghost.today || s.type === 'warmup') return '';
+  const w = parseNum(s.weight);
+  const r = parseNum(s.reps);
+  const gw = bwBase !== null ? (Number.isFinite(Number(ghost.bwExtra)) ? Number(ghost.bwExtra) : null) : Number(ghost.weight);
+  if (w === null || r === null || gw === null) return '';
+  const since = sinceDate ? ` gegenüber ${fmtDate(sinceDate, 'short')}` : '';
+  if (w > gw) return `${unit === 'pin' ? `+${fmtNum(w - gw)} ${w - gw === 1 ? 'Stufe' : 'Stufen'}` : `+${fmtNum(w - gw)} kg`}${since}`;
+  if (w === gw && r > Number(ghost.reps)) return `+${fmtNum(r - Number(ghost.reps))} Wdh.${since}`;
+  return '';
+}
+
+function setRow(entry, s, j, chipText, unit, bw = null, isNext = false) {
   const ghost = ghostSet(entry, j);
   const bwBase = bw && bw.hasBodyKg ? bw.baseKg : null;
   const ghostExtra = bwBase !== null && ghost && Number.isFinite(Number(ghost.bwExtra)) ? Number(ghost.bwExtra) : null;
@@ -421,31 +504,21 @@ function setRow(entry, s, j, chipText, unit, bw = null) {
   const pState = explicitP ? (shownP > 0 ? 'is-on' : 'is-zero') : (ghostP > 0 ? 'is-ghost' : 'is-zero');
   const n = j + 1;
   const inputAttrs = raw('autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-select-on-focus');
-  const prInfo = s.completed ? detectSetPR({
-    sessions: S.sessions,
-    exerciseId: entry.exerciseId,
-    machineId: entry.machineId,
-    set: effectiveDraftSet(s, bwBase),
-    ...draftPrScope(),
-    earlierSets: draftSiblingSets(entry).concat(entry.sets.slice(0, j)).map((x) => effectiveDraftSet(x, bwBase))
-  }) : null;
+  const prInfo = setPr(entry, s, j, bwBase);
   let bwLine = '';
   if (bwBase !== null) {
     const typedExtra = parseNum(s.weight);
-    const shownExtra = typedExtra !== null ? typedExtra : (ghostExtra !== null ? ghostExtra : 0);
-    const isPreview = typedExtra === null;
-    const totalKg = calcBodyweightTotal(bwBase, shownExtra);
-    const extraText = shownExtra > 0 ? `+${fmtNum(shownExtra, 2)}` : shownExtra < 0 ? `−${fmtNum(Math.abs(shownExtra), 2)}` : '0';
-    bwLine = html`
-      <div class="${cls('set-bw-line num', isPreview && 'is-preview')}">
-        <span>Basis ${fmtNum(bwBase, 1)} · Zusatz ${extraText}</span>
-        <span class="set-bw-total">Gesamt <b>${fmtNum(totalKg, 2)} kg</b></span>
-      </div>`;
+    const extra = typedExtra !== null ? typedExtra : (ghostExtra !== null ? ghostExtra : 0);
+    if (extra !== 0) bwLine = `zusammen ${fmtNum(calcBodyweightTotal(bwBase, extra), 2)} kg`;
   }
+  const d = S.draft;
+  const last = s.completed && !prInfo.isPR ? lastPerformance(entry.exerciseId, entry.machineId, d.date, d.editingSessionId || null) : null;
+  const gain = last && last.date < d.date ? gainLabel(s, ghost, unit, bwBase, last.date) : '';
+  const pr = prChipLabel(prInfo, unit);
 
   return html`
-    <div class="${cls('set', `set--${s.type}`, s.completed && 'is-done')}" data-key="${s.sid}" data-set="${j}">
-      <div class="set-row">
+    <div class="${cls('set', `set--${s.type}`, s.completed && 'is-done', isNext && 'is-next')}" data-key="${s.sid}" data-set="${j}">
+      <div class="set-row set-cols">
         <button type="button" class="set-chip" data-act="set-menu" aria-label="Satz ${n}: ${SET_TYPE_NAMES[s.type]}. Satztyp ändern, kopieren oder entfernen">${chipText}</button>
         <input class="set-input num" type="text" inputmode="decimal" enterkeyhint="next" ${inputAttrs}
                value="${s.weight}" placeholder="${placeholderW}"
@@ -460,8 +533,7 @@ function setRow(entry, s, j, chipText, unit, bw = null) {
         <button type="button" class="set-check" data-act="set-toggle" aria-pressed="${s.completed ? 'true' : 'false'}"
                 aria-label="${s.completed ? `Satz ${n} wieder öffnen` : `Satz ${n} abhaken`}">${icon('check')}</button>
       </div>
-      ${bwLine}
-      ${prInfo && prInfo.isPR ? html`<div style="margin-top:4px;padding-left:34px"><span class="pr-badge">${icon('trophy')}${prChipLabel(prInfo, unit)}</span></div>` : ''}
+      ${pr || gain || bwLine ? html`<p class="${cls('set-note', pr && 'is-pr', gain && 'is-gain')}">${pr ? icon('trophy') : ''}<span>${[pr || gain, bwLine].filter(Boolean).join(' · ')}</span></p>` : ''}
       ${s.type === 'dropset' ? html`
         <div class="drops">
           ${(s.drops || []).map((dr, k) => {
@@ -504,14 +576,6 @@ function blurActive() {
   if (a && a !== document.body && typeof a.blur === 'function') a.blur();
 }
 
-function centerActiveChip() {
-  const box = $('#split-chips');
-  const act = box && box.querySelector('.chip.is-active');
-  if (!box || !act) return;
-  const left = act.offsetLeft - (box.clientWidth - act.offsetWidth) / 2;
-  box.scrollTo({ left: Math.max(0, left), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-}
-
 /** Fragt bei ungespeicherten Änderungen an einer gespeicherten Einheit nach. */
 export async function guardUnsaved() {
   if (!hasUnsavedEdits()) return true;
@@ -536,7 +600,6 @@ async function goToDay(date, splitId = null) {
   openDay(date, splitId);
   Persist.draftNow();
   renderView('workout');
-  centerActiveChip();
 }
 
 /* ---------- Navigation --------------------------------------------------------- */
@@ -546,7 +609,7 @@ Actions['go-today'] = () => goToDay(todayIso());
 
 async function editSavedDuration(d) {
   if (!d) return;
-  const currentMin = d.duration > 0 ? Math.max(1, Math.round(d.duration / 60)) : 45;
+  const currentMin = d.duration > 0 ? Math.max(1, Math.round(d.duration / 60)) : 0;
   const values = await formSheet({
     title: 'Trainingszeit',
     subtitle: `${fmtDate(d.date, 'full')} · ${shortSplitName(d.splitName)}`,
@@ -589,16 +652,16 @@ Actions['timer-menu'] = async () => {
     Persist.draftNow();
     haptic('tap');
     renderView('workout');
-    toast('Trainings-Timer gestartet', { type: 'info', duration: 2200 });
+    toast('Trainingszeit gestartet', { type: 'info', duration: 2200 });
     return;
   }
   const choice = await actionSheet({
-    title: `Trainings-Timer · ${fmtTimer(elapsed)}`,
+    title: `Trainingszeit · ${fmtTimer(elapsed)}`,
     subtitle: running ? 'Läuft gerade' : 'Pausiert',
     actions: [
       running
-        ? { value: 'pause', label: 'Timer pausieren', icon: 'history' }
-        : { value: 'resume', label: 'Timer fortsetzen', icon: 'bolt' },
+        ? { value: 'pause', label: 'Anhalten', icon: 'history' }
+        : { value: 'resume', label: 'Weiterlaufen lassen', icon: 'bolt' },
       { value: 'set', label: 'Zeit manuell anpassen', icon: 'pencil' },
       { value: 'reset', label: 'Auf 00:00 zurücksetzen', icon: 'undo', danger: true }
     ]
@@ -616,10 +679,10 @@ Actions['timer-menu'] = async () => {
   } else if (choice === 'set') {
     const curMin = Math.max(1, Math.round(draftElapsedSec(d) / 60));
     const values = await formSheet({
-      title: 'Timer anpassen',
+      title: 'Trainingszeit anpassen',
       submitLabel: 'Übernehmen',
       fields: [{ name: 'minutes', label: 'Bisherige Dauer in Minuten', type: 'stepper', value: Math.min(curMin, MAX_TIMER_SEC / 60), min: 0, max: MAX_TIMER_SEC / 60,
-        hint: `Höchstens ${fmtDurationShort(MAX_TIMER_SEC)} – längere Timer pausieren automatisch` }]
+        hint: `Höchstens ${fmtDurationShort(MAX_TIMER_SEC)} – längere Anhalten automatisch` }]
     });
     if (values) {
       d.timerElapsed = Math.max(0, Number(values.minutes) || 0) * 60;
@@ -631,12 +694,16 @@ Actions['timer-menu'] = async () => {
       renderView('workout');
     }
   } else if (choice === 'reset') {
+    const before = { timerStartedAt: d.timerStartedAt, timerElapsed: d.timerElapsed, timerManual: d.timerManual };
     delete d.timerStartedAt;
     delete d.timerElapsed;
     delete d.timerManual;
     Persist.draftNow();
     renderView('workout');
-    toast('Timer zurückgesetzt');
+    toast('Trainingszeit zurückgesetzt', { action: { label: 'Rückgängig', run: () => {
+      for (const [k, v] of Object.entries(before)) if (v !== undefined) d[k] = v;
+      touchDraftOf(d); renderView('workout');
+    } } });
   }
 };
 Actions['pick-split'] = (el) => {
@@ -645,15 +712,144 @@ Actions['pick-split'] = (el) => {
   return goToDay(S.draft.date, el.dataset.id);
 };
 Actions['open-picker'] = (el) => { try { if (typeof el.showPicker === 'function') el.showPicker(); } catch (_) { /* iOS öffnet den Picker selbst */ } };
-Changes['pick-date'] = (el) => { if (isValidIso(el.value)) return goToDay(el.value); return undefined; };
+/** Trainingstag für das gewählte Datum wechseln. */
+Actions['choose-split'] = async () => {
+  const d = S.draft;
+  const logged = new Set(Idx.sessionsOn(d.date).map((s) => s.splitId));
+  const labels = splitChipLabels();
+  const free = S.splits.find((s) => s.isRest && s.id === d.splitId) || S.splits.find((s) => s.isRest);   // alle Pausentage sind hier dasselbe
+  const id = await actionSheet({
+    title: 'Was trainierst du?',
+    subtitle: `${d.date === todayIso() ? 'Heute' : fmtDate(d.date, 'full')} – dein Plan bleibt, wie er ist`,
+    actions: [
+      ...S.splits.filter((s) => !s.isRest).map((s) => {
+        const l = lastDone(s.id, d.date);
+        return {
+          value: s.id, label: labels.get(s.id), selected: s.id === d.splitId,
+          hint: `${logged.has(s.id) ? 'An diesem Tag eingetragen' : l ? `Zuletzt ${agoText(l, d.date)}` : 'Noch nie trainiert'} · ${plural(s.items.length, 'Übung', 'Übungen')}`
+        };
+      }),
+      free && { value: free.id, label: 'Freies Training', selected: free.id === d.splitId, hint: 'Leer anfangen und Übungen selbst hinzufügen' }
+    ].filter(Boolean)
+  });
+  if (!id || (id === d.splitId && !d.editingSessionId) || S.draft !== d) return;
+  await goToDay(d.date, id);
+};
+
+/** Kalender als Sprungbrett: Monat mit Trainingstagen, ein Tipp öffnet den Tag. */
+Actions['open-calendar'] = () => {
+  const sel = S.draft.date;
+  let y = Number(sel.slice(0, 4));
+  let m = Number(sel.slice(5, 7)) - 1;
+  const body = () => html`
+    <div class="cal-nav">
+      <button type="button" class="icon-btn" data-cal="-1" aria-label="Vorheriger Monat">${icon('chevron-left')}</button>
+      <b>${fmtDate(`${y}-${String(m + 1).padStart(2, '0')}-01`, 'month')}</b>
+      <button type="button" class="icon-btn" data-cal="1" aria-label="Nächster Monat">${icon('chevron-right')}</button>
+      <span class="icon-btn datepick">${icon('calendar')}<input type="date" value="${sel}" data-act="open-picker" data-change="pick-date" aria-label="Bestimmtes Datum wählen"></span>
+    </div>
+    ${calendarGrid(y, m, { selected: sel, act: 'cal-go' })}`;
+  Sheets.open({
+    title: 'Kalender', className: 'layer--cal', body: body(),
+    onMount(el, handle) {
+      el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-cal]');
+        if (!b) return;
+        m += Number(b.dataset.cal);
+        if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; }
+        handle.setBody(body());
+      });
+    }
+  });
+};
+Actions['cal-go'] = (el) => { Sheets.closeAll(); haptic(); return goToDay(el.dataset.date); };
+
+/** Monatsraster (Training-Kalender und Fortschritt › Kalender). */
+export function calendarGrid(year, month, { selected = null, act = 'cal-go' } = {}) {
+  const cal = calendarMonth(year, month);
+  return html`
+    <div class="cal" role="grid">
+      ${WEEKDAYS_SHORT.map((w) => html`<span class="cal-wd" aria-hidden="true">${w}</span>`)}
+      ${Array.from({ length: cal.offset }, () => html`<span></span>`)}
+      ${cal.cells.map((c) => html`
+        <button type="button" class="${cls('cal-day', `is-${c.kind}`, c.isToday && 'is-today', c.date === selected && 'is-selected')}" data-act="${act}" data-date="${c.date}"
+                aria-label="${fmtDate(c.date, 'full')}${c.label ? `, ${c.label}` : ''}${DAY_STATE[c.kind] && DAY_STATE[c.kind].text ? `, ${DAY_STATE[c.kind].text}` : ''}">
+          <b>${c.day}</b><small>${c.label}</small>
+        </button>`)}
+    </div>`;
+}
+
+/* Woche wechseln: waagerecht über die Wochenleiste wischen */
+let swipe = null;
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('pointerdown', (e) => { swipe = e.target.closest && e.target.closest('.week') ? { x: e.clientX, y: e.clientY } : null; });
+  document.addEventListener('pointerup', (e) => {
+    if (!swipe) return;
+    const dx = e.clientX - swipe.x;
+    const dy = e.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    window.addEventListener('click', stopClick, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', stopClick, true), 60);
+    goToDay(addDays(S.draft.date, dx < 0 ? 7 : -7));
+  });
+}
+function stopClick(e) { e.stopPropagation(); e.preventDefault(); }
+
+Changes['pick-date'] = (el) => { if (isValidIso(el.value)) { Sheets.closeAll(); return goToDay(el.value); } return undefined; };
+
+/** Frühere Einheiten dieser Übung am selben Gerät. */
+Actions['ex-history'] = (el) => {
+  const { entry } = entryCtx(el);
+  if (!entry) return;
+  const d = S.draft;
+  const unit = unitOf(entry.machineId, entry);
+  const list = recentPerformances(entry.exerciseId, entry.machineId, d.date, d.editingSessionId || null, 30);
+  Sheets.open({
+    title: exerciseName(entry.exerciseId, entry),
+    subtitle: machineName(entry.machineId, entry),
+    body: html`<div class="hist">${list.map((p) => {
+      const work = p.sets.filter(isWork);
+      const best = unit === 'pin' ? 0 : Math.max(...work.map((s) => calcE1RM(Number(s.weight) || 0, s.reps, s.partials)));
+      return html`<div class="hist-row"><span>${fmtDate(p.date, 'short')}</span><span>${work.map((s) => fmtSetShort(s)).join('  ·  ')}</span><span>${best > 0 ? `≈ ${fmtNum(best, 0)}` : ''}</span></div>`;
+    })}</div>${unit === 'pin' ? '' : html`<p class="hint" style="margin-top:10px">Rechts: geschätztes Maximum für eine Wiederholung in kg.</p>`}`
+  });
+};
 
 /* ---------- Übungskarte -------------------------------------------------------- */
 Actions['toggle-entry'] = (el) => {
-  const { entry } = entryCtx(el);
+  const { i, entry } = entryCtx(el);
   if (!entry) return;
-  entry.collapsed = !entry.collapsed;
+  const topBefore = el.closest('.ex').getBoundingClientRect().top;
+  const wasOpen = openIndex(S.draft) === i;
+  openEntry(wasOpen ? null : entry);
   Persist.draftSoon();
   renderView('workout');
+  // Klappt weiter oben eine andere Übung zu, soll die angetippte unter dem Finger bleiben
+  const node = document.getElementById(`entry-${entry.entryId}`);
+  if (node && !wasOpen) {
+    const bar = $('#appbar').getBoundingClientRect().bottom + 6;
+    window.scrollBy({ top: node.getBoundingClientRect().top - Math.max(bar, topBefore), behavior: 'auto' });
+  }
+};
+
+/** Haken an einer zugeklappten Übung: nächsten Satz mit den angezeigten Werten abhaken, ohne sie zu öffnen (Supersätze). */
+Actions['quick-set'] = (el) => {
+  const { entry } = entryCtx(el);
+  if (!entry) return;
+  const j = entry.sets.findIndex((s) => !s.completed);
+  if (j < 0) return;
+  const g = ghostSet(entry, j);
+  const bw = entryBwState(entry, S.draft.date);
+  if (!nextValues(entry, j, unitOf(entry.machineId, entry), bw.hasBodyKg ? bw.baseKg : null) && !g) {   // noch keine Werte: öffnen und eintippen
+    openEntry(entry);
+    Persist.draftSoon();
+    renderView('workout');
+    const field = document.querySelector(`#entry-${CSS.escape(entry.entryId)} [data-set="${j}"] [data-field="weight"]`);
+    if (field) field.focus();
+    return;
+  }
+  toggleSet(el, j);
 };
 
 Actions['entry-menu'] = async (el) => {
@@ -765,7 +961,7 @@ function fillPrevious(entry) {
     })) : [],
     completed: false
   }));
-  entry.collapsed = false;
+  openEntry(entry);
   touchDraft();
   renderView('workout');
   toast('Vorwerte eingetragen – jetzt Satz für Satz abhaken.', {
@@ -774,30 +970,33 @@ function fillPrevious(entry) {
   });
 }
 
-/** Einheit des Geräts mit einem Tipp wechseln (kg ↔ Pin) – wie in der bisherigen Version, mit „Rückgängig“. */
-Actions['toggle-unit'] = (el) => {
+/**
+ * Einheit des Geräts wechseln. Gilt auch für frühere Einheiten an diesem Gerät (Zahlen bleiben, nur ihre Bedeutung
+ * ändert sich) – deshalb steht das vorher da, statt dass ein versehentlicher Tipp den Verlauf umdeutet.
+ */
+Actions['toggle-unit'] = async (el) => {
   const { entry } = entryCtx(el);
   const m = entry ? Idx.mach(entry.machineId) : null;
   if (!m) return;
   const prev = m.unit === 'pin' ? 'pin' : 'kg';
   const prevBw = readBwFields(m);
-  const next = prev === 'pin' ? 'kg' : 'pin';
+  const used = Idx.perfList(entry.exerciseId, m.id).length;
+  const next = await actionSheet({
+    title: 'Was steht auf dem Gerät?',
+    subtitle: `${m.name}${used ? `. Gilt auch für ${plural(used, 'frühere Einheit', 'frühere Einheiten')}: Die Zahlen bleiben, nur die Einheit ändert sich.` : ''}`,
+    actions: [
+      { value: 'kg', label: 'Kilogramm', hint: 'Zählt für bewegtes Gewicht und geschätztes Maximum', selected: prev === 'kg' },
+      { value: 'pin', label: 'Pin-Stufen', hint: 'Stufe am Gewichtsblock ohne Kilo-Angabe', selected: prev === 'pin' }
+    ]
+  });
+  if (!next || next === prev) return;
   updateMachine(m.id, { unit: next });
   haptic();
   renderView('workout');
-  toast(`Jetzt in ${unitLabel(next)}: ${m.name}`, {
-    type: 'success',
-    action: {
-      label: 'Rückgängig',
-      run: () => {
-        const restore = prevBw
-          ? { unit: prev, bodyweight: prevBw.enabled, bwPct: prevBw.pct, bwClothingKg: prevBw.clothingKg, bwBelt: prevBw.belt }
-          : { unit: prev };
-        updateMachine(m.id, restore);
-        renderView();
-      }
-    }
-  });
+  toast(`${m.name}: jetzt in ${unitLabel(next)}`, { type: 'success', action: { label: 'Rückgängig', run: () => {
+    updateMachine(m.id, prevBw ? { unit: prev, bodyweight: prevBw.enabled, bwPct: prevBw.pct, bwClothingKg: prevBw.clothingKg, bwBelt: prevBw.belt } : { unit: prev });
+    renderView();
+  } } });
 };
 
 async function swapEntryExercise(entry) {
@@ -819,7 +1018,8 @@ async function swapEntryExercise(entry) {
     if (!ok) return;
   }
   const fresh = newDraftEntry(newId, { targetSets: entry.targetSets || 2, date: d.date, excludeSessionId: d.editingSessionId || null });
-  Object.assign(entry, { exerciseId: fresh.exerciseId, labelOverride: fresh.labelOverride, machineId: fresh.machineId, sets: fresh.sets, collapsed: false });
+  Object.assign(entry, { exerciseId: fresh.exerciseId, labelOverride: fresh.labelOverride, machineId: fresh.machineId, sets: fresh.sets });
+  openEntry(entry);
   delete entry.machineName;
   delete entry.unit;
   touchDraft();
@@ -860,21 +1060,24 @@ Actions['set-done'] = (el) => {
   else blurActive();
 };
 
-function toggleSet(el) {
-  const { i, j, entry, set } = entryCtx(el);
+function toggleSet(el, quickJ = null) {
+  const ctx = entryCtx(el);
+  const { i, entry } = ctx;
+  const j = quickJ === null ? ctx.j : quickJ;
+  const set = entry ? entry.sets[j] : null;
   if (!entry || !set) return;
   const d = S.draft;
   const workSetsOf = (ent) => ent.sets.filter((s) => s.type !== 'warmup');
   const wasAllDone = workSetsOf(entry).length > 0 && workSetsOf(entry).every((s) => s.completed);
 
   let checkedPr = null;
-  let tapPoint = null;
   if (!set.completed) {
     const res = completeSet(entry, j);
     if (!res.ok) {
       haptic('warn');
       const row = el.closest('.set');
       const field = row && row.querySelector(`[data-field="${res.missing}"]`);
+      if (quickJ !== null) focusSetField({ i, j, missing: res.missing });
       if (row) { row.classList.remove('is-shaking'); void row.offsetWidth; row.classList.add('is-shaking'); }
       if (field) field.focus();
       const what = res.missing === 'weight' ? 'Last' : 'Wiederholungszahl';
@@ -898,7 +1101,6 @@ function toggleSet(el) {
       ...draftPrScope(),
       earlierSets: draftSiblingSets(entry, true).map((x) => effectiveDraftSet(x, bwBase))
     });
-    if (checkedPr && checkedPr.isPR) { const r = el.getBoundingClientRect(); tapPoint = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
     haptic(checkedPr && checkedPr.isPR ? 'success' : 'tap');
   } else {
     uncompleteSet(set);
@@ -908,32 +1110,31 @@ function toggleSet(el) {
 
   const nowAllDone = workSetsOf(entry).length > 0 && workSetsOf(entry).every((s) => s.completed);
   const advance = !wasAllDone && nowAllDone && !d.editingSessionId;
-  if (advance) { entry.collapsed = true; haptic('success'); }
+  // Fertig: die nächste Übung mit offenen Sätzen aufklappen (erst dahinter suchen, dann von vorn)
+  const target = advance ? [...d.entries.slice(i + 1), ...d.entries.slice(0, i)].find((e) => !entryDone(e)) || null : null;
+  if (advance) { if (quickJ === null || !target) openEntry(target); haptic('success'); }
 
   touchDraft();
   Persist.draftNow();
   renderView('workout');
 
-  if (checkedPr && checkedPr.isPR) {
-    const checkBtn = document.querySelector(`#entry-${CSS.escape(entry.entryId)} [data-set="${j}"] .set-check`);
-    const unit = unitOf(entry.machineId, entry);
-    triggerPrBurst(checkBtn, checkedPr.isWeightPR ? (unit === 'pin' ? 'STUFEN-PR!' : 'GEWICHTS-PR!') : (unit === 'pin' ? 'NEUER BESTWERT!' : 'NEUER e1RM-PR!'), tapPoint);
-    toast(checkedPr.isWeightPR
-      ? `Neuer PR bei ${exerciseName(entry.exerciseId, entry)}: ${fmtLoad(checkedPr.weight, unit)} (bisher ${fmtLoad(checkedPr.prevBestWeight, unit)})`
-      : (unit === 'pin'
-        ? `Neuer PR bei ${exerciseName(entry.exerciseId, entry)}: ${fmtLoad(checkedPr.weight, unit)} × ${checkedPr.reps}`
-        : `Neuer PR bei ${exerciseName(entry.exerciseId, entry)}: ${fmtNum(checkedPr.e1rm, 1)} kg e1RM (bisher ${fmtNum(checkedPr.prevBestE1rm, 1)} kg)`), { type: 'success', duration: 3200 });
-  }
-
-  if (advance) {
-    const next = d.entries[i + 1];
+  if (quickJ !== null && set.completed) {
+    const bw = entryBwState(entry, d.date);
+    toast(`${exerciseName(entry.exerciseId, entry)}: ${setsLine([set], unitOf(entry.machineId, entry), bw.hasBodyKg ? bw.baseKg : null)}${checkedPr && checkedPr.isPR ? ' · Bestwert' : ''}`, { type: 'success', duration: 5000, action: { label: 'Rückgängig', run: () => {
+      uncompleteSet(set); reconcileTimerAfterUncheck(d); touchDraftOf(d); renderView('workout');
+    } } });
+  } else if (advance) {
     setTimeout(() => {
-      const target = next ? document.getElementById(`entry-${next.entryId}`) : $('.workout-actions');
-      if (target) target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: next ? 'start' : 'center' });
-    }, 160);
+      const node = target ? document.getElementById(`entry-${target.entryId}`) : $('.workout-actions');
+      if (!node) return;
+      const r = node.getBoundingClientRect();
+      const bar = $('#appbar').getBoundingClientRect().bottom;
+      if (target && r.top >= bar && r.bottom <= window.innerHeight - 70) return;      // schon ganz zu sehen
+      node.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: target ? 'start' : 'center' });
+    }, 180);
   }
 }
-Actions['set-toggle'] = toggleSet;
+Actions['set-toggle'] = (el) => toggleSet(el);
 
 Actions['set-partials'] = (el) => {
   const { j, entry, set } = entryCtx(el);
@@ -1028,9 +1229,11 @@ Actions['drop-add'] = (el) => {
 Actions['drop-remove'] = (el) => {
   const { set, k } = entryCtx(el);
   if (!set || !Array.isArray(set.drops)) return;
-  set.drops.splice(k, 1);
+  const removed = set.drops.splice(k, 1)[0];
+  const d = S.draft;
   touchDraft();
   renderView('workout');
+  toast('Drop-Stufe entfernt', { action: { label: 'Rückgängig', run: () => { set.drops.splice(Math.min(k, set.drops.length), 0, removed); touchDraftOf(d); renderView('workout'); } } });
 };
 
 /* ---------- Einheit: hinzufügen, abschließen, zurücksetzen ---------------------- */
@@ -1040,6 +1243,7 @@ Actions['add-exercise'] = async () => {
   if (!exId || !Idx.ex(exId) || S.draft !== d) return;
   const entry = newDraftEntry(exId, { targetSets: 2, date: d.date, excludeSessionId: d.editingSessionId || null });
   d.entries.push(entry);
+  openEntry(entry);
   touchDraft();
   renderView('workout');
   requestAnimationFrame(() => {
@@ -1057,7 +1261,7 @@ function focusSetField({ i, j, missing }) {
   const d = S.draft;
   const entry = d && d.entries[i];
   if (!entry) return;
-  if (entry.collapsed) { entry.collapsed = false; renderView('workout'); }
+  if (openIndex(d) !== i) { openEntry(entry); renderView('workout'); }
   setTimeout(() => {
     const row = document.querySelector(`#entry-${CSS.escape(entry.entryId)} [data-set="${j}"]`);
     if (!row) return;

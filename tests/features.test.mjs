@@ -57,8 +57,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.7.2');
-    assert.equal(APP_BUILD, '4.7.2-pulse');
+    assert.equal(APP_VERSION, '4.8.0');
+    assert.equal(APP_BUILD, '4.8.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -70,12 +70,14 @@ describe('PWA Offline & Architektur-Integrität', () => {
     assert.ok(readFileSync(join(root, 'js/storage.js'), 'utf8').includes("DB_NAME: 'IronlogTestDB'"));
   });
 
-  test('Leitplanke: Kein Satzpausen- / Rest-Timer eingebaut', () => {
+  test('Leitplanke: Pause zwischen Sätzen ist nur eine blasse Anzeige – kein Ton, kein Countdown, keine Soll-Zeit', () => {
     const jsDir = join(root, 'js');
     for (const file of readdirSync(jsDir)) {
       const src = readFileSync(join(jsDir, file), 'utf8').toLowerCase();
-      assert.equal(/satzpause|rest.?timer|resttimer|pausentimer/.test(src), false, `${file} enthält keinen Satzpausen-Timer`);
+      assert.equal(/new audio|audiocontext|countdown|soll.?pause|pausen.?(ziel|dauer|ende|alarm)|rest.?timer/.test(src), false, `${file}: Pause bleibt reine Anzeige`);
     }
+    const html = readFileSync(join(jsDir, 'view-training.js'), 'utf8');
+    assert.match(html, /<i data-pause aria-hidden="true">/);
   });
 });
 
@@ -410,7 +412,7 @@ describe('Bestwerte und Recap – Korrekturen aus der Prüfung (4.1)', () => {
   test('Recap-Akzent: helle Farbschemata werden für die dunkle Karte aufgehellt, Ergebnis immer #rrggbb', () => {
     const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
     const contrast = (hex) => (lum(hex) + 0.05) / (lum('#040507') + 0.05);
-    const accents = [...readFileSync(join(root, 'css/theme.css'), 'utf8').matchAll(/^\s+--accent:\s*(#[0-9a-f]{6});/gim)].map((m) => m[1]);
+    const accents = [...readFileSync(join(root, 'css/farben.css'), 'utf8').matchAll(/--acc:\s*(#[0-9a-f]{6});/gi)].map((m) => m[1]);
     assert.equal(accents.length, 9, 'neun Farbschemata');
     for (const hex of accents) {
       const out = recapAccent(hex);

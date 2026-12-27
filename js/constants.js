@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.7.2';
-export const APP_BUILD = '4.7.2-pulse';
+export const APP_VERSION = '4.8.0';
+export const APP_BUILD = '4.8.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,18 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.8.0',
+    date: '2026-12-27',
+    items: [
+      'Neuer Trainingsbildschirm: eine Liste statt vieler Karten. Offen ist nur die Übung, an der du bist, danach klappt die nächste von selbst auf.',
+      'Striche oben zählen deine Sätze. Neben der Trainingszeit steht klein und blass, wie lange der letzte Satz her ist.',
+      'Der Haken rechts trägt den nächsten Satz auch bei zugeklappten Übungen ein, praktisch für Supersätze. Zusätzliche Sätze schlagen die Werte von heute vor.',
+      'Skip und Krank gehen mit einem Tipp, mit „Rückgängig“. Pausentage zählen von selbst, Nachgeholtes gilt als erledigt.',
+      'Tippe oben auf den Trainingstag, um zu wechseln, auf das Datum für den Kalender, und wische über die Woche.',
+      'Neue Schrift und neu abgestimmte Farben in allen 9 Schemata. Die übrigen Bereiche folgen.'
+    ]
+  },
   {
     v: '4.7.2',
     date: '2026-12-27',

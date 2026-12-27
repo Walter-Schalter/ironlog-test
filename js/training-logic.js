@@ -38,6 +38,59 @@ export function splitForDate(iso) {
   return S.splits.find((s) => splitWeekdays(s).has(wd)) || S.splits[0] || null;
 }
 
+/** Trainingstag, der laut Plan ausdrücklich an diesem Wochentag liegt (ohne Rückfall) – sonst null. */
+export function plannedSplitOn(iso) {
+  const wd = weekdayOf(iso);
+  const split = S.splits.find((s) => splitWeekdays(s).has(wd)) || null;
+  return split && !split.isRest ? split : null;
+}
+
+/**
+ * Status eines Tages für Wochenleiste und Kalender (BAUPLAN 2.6):
+ *   workout · skip · sick · madeup (an einem anderen Tag gemacht) · open (verpasst) · planned (heute/künftig) · rest
+ * „Offen“ ist nur ein vergangener Plan-Tag ohne Eintrag, dessen Training bis zum nächsten gleichen Plan-Tag auch
+ * nicht nachgeholt (oder seit dem vorigen vorgezogen) wurde. Pausentage zählen von selbst. Tage vor der ersten Einheit dieses Trainingstags zählen
+ * nicht – da gab es ihn womöglich noch nicht. Rückgabe: { kind, split, log, by } (by = Datum der nachgeholten Einheit).
+ */
+export function dayStatus(iso, today = todayIso()) {
+  const logs = Idx.sessionsOn(iso);
+  const workout = logs.find(isWorkoutSession);
+  const split = plannedSplitOn(iso);
+  if (workout) return { kind: 'workout', split, log: workout };
+  const marked = logs.find((x) => x.skipKind);
+  const by = split ? madeUpOn(iso, split) : null;                           // Nachgeholt schlägt auch Skip und Krank
+  if (marked && !by) return { kind: marked.skipKind, split, log: marked };
+  if (!split) return { kind: 'rest', split: null, log: logs[0] || null };
+  if (by) return { kind: 'madeup', split, by, log: logs[0] || null };
+  if (iso >= today) return { kind: 'planned', split, log: null };
+  if (logs.length) return { kind: 'rest', split, log: logs[0] };          // früher von Hand als erledigt abgehakt
+  const first = S.sessions.reduce((m, s) => (s.splitId === split.id && isWorkoutSession(s) && (!m || s.date < m) ? s.date : m), null);
+  if (!first || first > iso) return { kind: 'rest', split: null, log: null };
+  return { kind: 'open', split, log: null };
+}
+
+/** An welchem anderen Tag wurde dieser Plan-Tag nachgeholt oder vorgezogen? Jede Einheit gilt nur für einen Plan-Tag. */
+function madeUpOn(iso, split) {
+  const isPlanned = (d) => { const p = plannedSplitOn(d); return Boolean(p && p.id === split.id); };
+  const didIt = (d) => Idx.sessionsOn(d).find((s) => s.splitId === split.id && isWorkoutSession(s));
+  const extra = (d) => !isPlanned(d) && didIt(d);
+  for (let i = 1; i <= 7; i++) {
+    const d = addDays(iso, i);
+    if (isPlanned(d)) break;
+    if (extra(d)) return d;
+  }
+  let candidate = null;
+  for (let i = 1; i <= 7; i++) {
+    const d = addDays(iso, -i);
+    if (isPlanned(d)) {
+      // Die Einheit dazwischen gehört zuerst zum früheren Plan-Tag, falls der ausgefallen ist
+      return candidate && didIt(d) ? candidate : null;
+    }
+    if (extra(d)) candidate = d;
+  }
+  return candidate;
+}
+
 const WEEKDAY_ABBREV = [
   [/montags?/gi, 'Mo'], [/dienstags?/gi, 'Di'], [/mittwochs?/gi, 'Mi'], [/donnerstags?/gi, 'Do'],
   [/freitags?/gi, 'Fr'], [/samstags?|sonnabend/gi, 'Sa'], [/sonntags?/gi, 'So']
@@ -189,6 +242,17 @@ export function lastPerformance(exerciseId, machineId, onOrBefore = null, exclud
   return warmupOnlyFallback || nearestLater || nearestLaterWarmupOnly;
 }
 
+/** Die letzten n Leistungen mit Arbeitssätzen an diesem Gerät bis zu einem Datum, neueste zuerst. */
+export function recentPerformances(exerciseId, machineId, onOrBefore = null, excludeSessionId = null, n = 2) {
+  const out = [];
+  for (const p of Idx.perfList(exerciseId, machineId)) {
+    if ((excludeSessionId && p.sessionId === excludeSessionId) || (onOrBefore && p.date > onOrBefore) || !p.sets.some(isWorkingSet)) continue;
+    out.push(p);
+    if (out.length >= n) break;
+  }
+  return out;
+}
+
 function lastUsedMachineId(exerciseId, onOrBefore = null) {
   const list = Idx.usedList(exerciseId);
   if (!list.length) return null;
@@ -262,7 +326,6 @@ export function newDraftEntry(exerciseId, { targetSets = 2, targetRepRange = '',
     targetRepRange: targetRepRange || `${targetSets} WS`,
     targetSets,
     machineId,
-    collapsed: false,
     sets: buildSetRows(exerciseId, machineId, targetSets, date, excludeSessionId)
   };
 }
@@ -315,8 +378,7 @@ export function draftFromSession(sess) {
         targetRepRange: `${e.sets.length} WS`,
         targetSets: e.sets.length || 2,
         machineId: e.machineId,
-        collapsed: false,
-        ...(bwSnapshot ? { bwBaseSnapshot: bwSnapshot } : {}),
+            ...(bwSnapshot ? { bwBaseSnapshot: bwSnapshot } : {}),
         ...(bwLegacyRaw ? { bwLegacyRaw: true } : {}),
         sets: e.sets.map((s) => (isRealSet(s) ? {
           sid: uid('s'),
@@ -529,6 +591,23 @@ export function draftElapsedSec(d = S.draft) {
   return base + running;
 }
 
+/**
+ * Zeit seit dem letzten abgehakten Satz in Sekunden – reine Anzeige neben der Trainingszeit (BAUPLAN 2.5): kein Ziel,
+ * kein Signal, nichts davon wird gespeichert oder ausgewertet. null = nichts anzuzeigen.
+ */
+export function pauseSec(d = S.draft, now = Date.now()) {
+  if (!d || d.editingSessionId || !d.timerStartedAt) return null;
+  let last = 0;
+  let open = false;
+  for (const e of d.entries) for (const s of e.sets) {
+    if (!s.completed) open = true;
+    else if (s.at > last) last = s.at;
+  }
+  if (!last || !open) return null;
+  const sec = Math.max(0, Math.floor((now - last) / 1000));
+  return sec < 3600 ? sec : null;
+}
+
 let workoutTimerInterval = null;
 export function syncTimerInterval() {
   const d = S.draft;
@@ -544,6 +623,9 @@ export function syncTimerInterval() {
       const sec = draftElapsedSec(S.draft);
       if (!S.draft.timerStartedAt) { renderView('workout'); return; }
       el.textContent = fmtTimer(sec);
+      const pauseEl = document.querySelector('[data-pause]');
+      const pause = pauseSec(S.draft);
+      if (pauseEl) pauseEl.textContent = pause === null ? '' : fmtTimer(pause);
     }, 1000);
   } else if (!shouldTick && workoutTimerInterval) {
     clearInterval(workoutTimerInterval);
@@ -585,19 +667,27 @@ export function refreshPristineDraft() {
 }
 
 /* ---------- Sätze ----------------------------------------------------------- */
+/**
+ * Vorwert eines Satzes: derselbe Satz der letzten Einheit. Gab es ihn dort nicht (Satz dazugenommen, Übung oder Gerät
+ * neu), dient der zuletzt abgehakte Arbeitssatz von heute als Vorwert – erkennbar an `today: true`.
+ */
 export function ghostSet(entry, setIdx) {
   const set = entry && entry.sets ? entry.sets[setIdx] : null;
   if (!set) return null;
   const last = lastPerformance(entry.exerciseId, entry.machineId, S.draft.date, S.draft.editingSessionId || null);
-  if (!last || !Array.isArray(last.sets) || !last.sets.length) return null;
+  const prev = last && Array.isArray(last.sets) ? last.sets : [];
   if (set.type === 'warmup') {
-    const prevWarmups = last.sets.filter((s) => s.type === 'warmup');
     const warmupIdx = entry.sets.slice(0, setIdx).filter((s) => s.type === 'warmup').length;
-    return prevWarmups[warmupIdx] || null;
+    return prev.filter((s) => s.type === 'warmup')[warmupIdx] || null;
   }
-  const prevWork = last.sets.filter((s) => s.type !== 'warmup');
   const workIdx = entry.sets.slice(0, setIdx).filter((s) => s.type !== 'warmup').length;
-  return prevWork[workIdx] || null;
+  return prev.filter((s) => s.type !== 'warmup')[workIdx] || (S.draft.editingSessionId ? null : todayGhost(entry, setIdx));
+}
+function todayGhost(entry, setIdx) {
+  const s = entry.sets.slice(0, setIdx).reverse().find((x) => x.type !== 'warmup' && x.completed && parseNum(x.weight) !== null && parseNum(x.reps) > 0);
+  if (!s) return null;
+  const w = parseNum(s.weight);
+  return { type: 'normal', weight: w, bwExtra: w, reps: parseNum(s.reps), partials: 0, drops: [], today: true };
 }
 
 /**
@@ -651,6 +741,7 @@ export function completeSet(entry, setIdx) {
     });
   }
   set.completed = true;
+  set.at = Date.now();
   // Merken, was der Haken eingetragen hat – nur im Arbeitsspeicher (nicht aufzählbar: wird weder gespeichert
   // noch kopiert). Wird der Haken gleich wieder entfernt, ist die Zeile damit wieder so leer wie vorher.
   delete set.adopted;
@@ -666,6 +757,7 @@ const setInputSnapshot = (set) => JSON.stringify([set.weight, set.reps, set.part
  */
 export function uncompleteSet(set) {
   set.completed = false;
+  delete set.at;
   const a = set.adopted;
   delete set.adopted;
   if (!a || setInputSnapshot(set) !== a.after) return;
@@ -991,45 +1083,32 @@ export function weeklyVolume() {
 }
 
 /**
- * Monatskalender. „Offen“ zählt erst ab dem ersten Eintrag überhaupt – vorher
- * war bei neuen Nutzern der komplette Monat rot und die Quote bei wenigen %.
+ * Monatskalender nach BAUPLAN 2.6: „open“ sind nur verpasste Trainings, Pausentage zählen von selbst, Nachgeholtes gilt
+ * als erledigt. Die Quote vergleicht gemachte Trainings mit allen fälligen (gemacht + offen + Skip); Krank und Pausen
+ * zählen nicht dagegen.
  */
 export function calendarMonth(year, month) {
   const today = todayIso();
   const firstLog = Idx.firstLog();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const labels = splitChipLabels();
   const cells = [];
-  let done = 0;
-  let missed = 0;
-  let workouts = 0;
-  let skipped = 0;
-  let sick = 0;
+  const n = { workout: 0, open: 0, skip: 0, sick: 0, madeup: 0, rest: 0 };
   for (let day = 1; day <= daysInMonth; day++) {
     const date = `${year}-${pad2(month + 1)}-${pad2(day)}`;
     const logs = Idx.sessionsOn(date);
-    let kind = 'none';
+    const st = dayStatus(date, today);
+    let kind = st.kind;
+    if (kind === 'rest' && (date > today || !firstLog || date < firstLog)) kind = 'none';
+    if (kind in n) n[kind]++;
     let label = '';
-    const workoutLog = logs.find(isWorkoutSession);
-    const skipLog = workoutLog ? null : logs.find((x) => x.skipKind) || null;   // Training gewinnt immer
-    if (logs.length && skipLog) {
-      kind = skipLog.skipKind;
-      if (kind === 'skip') skipped++; else sick++;
-    } else if (logs.length) {
-      done++;
-      const workout = workoutLog;
-      if (workout) { workouts++; label = shortSplitName(workout.splitName); }
-      kind = workout ? 'workout' : 'rest';
-    } else if (date < today && firstLog && date >= firstLog) {
-      missed++;
-      kind = 'missed';
-    } else if (date > today) {
-      kind = 'future';
-    }
-    cells.push({ date, day, kind, label, isToday: date === today, logs });
+    if (kind === 'workout' || kind === 'skip' || kind === 'sick') label = shortSplitName(st.log.splitName);
+    else if (st.split && kind !== 'none') label = labels.get(st.split.id) || shortSplitName(st.split.name);
+    cells.push({ date, day, kind, label, by: st.by || null, isToday: date === today, logs });
   }
-  const relevant = done + missed + skipped;            // Krank zählt nicht gegen die Quote
-  return { offset, cells, done, missed, workouts, skipped, sick, rate: relevant > 0 ? Math.round((done / relevant) * 100) : null };
+  const due = n.workout + n.open + n.skip;
+  return { offset, cells, workouts: n.workout, open: n.open, skipped: n.skip, sick: n.sick, madeup: n.madeup, rest: n.rest, rate: due > 0 ? Math.round((n.workout / due) * 100) : null };
 }
 
 /** Alle Übungen, zu denen es mindestens einen Arbeitssatz gibt. */

@@ -2,6 +2,13 @@
 
 In der App: **Daten › Version · Was ist neu?**
 
+## 4.8.0 – 27.12.2026 (Umbau, Etappe 1 und 2)
+- **Neue Grundgestaltung „Strichliste“:** `css/farben.css` (aus `tools/farben.mjs` erzeugt), `css/basis.css`, `css/training.css`, Schrift Instrument Sans lokal. `theme.css`, `base.css` und `design.css` entfallen, `alt-bruecke.css` überbrückt die alten Farbnamen, bis alle Ansichten umgebaut sind.
+- **Training neu:** Strichliste, Trainingszeit mit blasser Pause, eine Liste mit höchstens einer offenen Übung, Haken an zugeklappten Übungen, Ergebniszeile statt Recap-Banner, Bestwert als Zeile statt Animation.
+- **Kalenderregeln:** offen sind nur verpasste Trainings, Pausentage zählen von selbst, Nachgeholtes und Vorgezogenes gilt als erledigt (`dayStatus`).
+- **Behoben:** kg/Pin fragt nach statt den Verlauf stumm umzudeuten; Drop-Stufe und Trainingszeit-Zurücksetzen mit „Rückgängig“; Nachtragen schlägt keine erfundenen 45 Minuten mehr vor.
+- `js/app.js` in 26 Module aufgeteilt.
+
 ## 4.7.2 – 27.12.2026
 - Test-App klar erkennbar: heißt jetzt „IRONLOG Test“, oranges Symbol mit Schraubenschlüssel und Orange als Start-Farbe (unter Daten › Farbschema änderbar).
 - Adresse in einem Hinweis und die Begrüßung beim ersten Start stimmen jetzt (dort stand noch „IRONLOG 2.0 – Das ist neu“).

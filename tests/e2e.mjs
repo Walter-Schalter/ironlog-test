@@ -13,6 +13,7 @@ import { extname, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { DEMO_NOW, putDemo } from './demo-daten.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.json': 'application/json' };
@@ -44,9 +45,14 @@ async function trainingDay(p) {
   if (!(await p.locator('.set-row input[data-field="weight"]').count())) { await p.locator('#view-workout [data-act="toggle-entry"]').first().click(); await p.waitForTimeout(350); }
 }
 
-async function check(name, fn, ctxOptions = {}) {
+/** Tests werden gesammelt und am Ende drei auf einmal ausgeführt (eigener Browser-Kontext je Test). */
+const queue = [];
+function check(name, fn, ctxOptions = {}) {
   // Einzelne Tests gezielt starten: E2E_ONLY="Gewichtsziele" npm run test:e2e
   if (process.env.E2E_ONLY && !name.includes(process.env.E2E_ONLY)) return;
+  queue.push(() => run(name, fn, ctxOptions));
+}
+async function run(name, fn, ctxOptions) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE', timezoneId: 'Europe/Berlin', serviceWorkers: 'block', ...ctxOptions });
   if (ctxOptions.initScript) await ctx.addInitScript(ctxOptions.initScript);
   // Open Food Facts nie wirklich anfragen
@@ -92,7 +98,7 @@ async function putMeta(p, entries) {
   }), entries);
 }
 
-await check('App startet ohne Fehler, alle Tabs lassen sich öffnen', async (p) => {
+check('App startet ohne Fehler, alle Tabs lassen sich öffnen', async (p) => {
   await open(p);
   await closeChangelog(p);
   for (const tab of ['workout', 'stats', 'nutrition', 'plan', 'data']) {
@@ -103,7 +109,7 @@ await check('App startet ohne Fehler, alle Tabs lassen sich öffnen', async (p) 
   for (const v of ['overview', 'progress', 'body', 'history']) { await p.click(`[data-act="stats-tab"][data-v="${v}"]`); await p.waitForTimeout(120); }
 });
 
-await check('Willkommens-Meldung erscheint genau einmal', async (p) => {
+check('Willkommens-Meldung erscheint genau einmal', async (p) => {
   await open(p);
   await p.waitForTimeout(600);
   assert.equal(await top(p).locator('text=Willkommen bei IRONLOG').count(), 1);
@@ -112,7 +118,7 @@ await check('Willkommens-Meldung erscheint genau einmal', async (p) => {
   assert.equal(await p.locator('#sheet-root .layer.is-open').count(), 0);
 });
 
-await check('Mengen-Sheet: Tippen bei vorgewählter Portion behält Fokus und alle Ziffern', async (p) => {
+check('Mengen-Sheet: Tippen bei vorgewählter Portion behält Fokus und alle Ziffern', async (p) => {
   await open(p);
   await putMeta(p, [
     ['seenChangelogV2', true],
@@ -130,7 +136,7 @@ await check('Mengen-Sheet: Tippen bei vorgewählter Portion behält Fokus und al
   assert.match(await p.locator('.nrow-sub').first().innerText(), /150 g/);
 });
 
-await check('Gespeicherte Einheit bearbeiten: erste Eingabe zerstört die Karten nicht', async (p) => {
+check('Gespeicherte Einheit bearbeiten: erste Eingabe zerstört die Karten nicht', async (p) => {
   await open(p);
   await closeChangelog(p);
   await p.click('.tab[data-tab="workout"]');
@@ -143,6 +149,8 @@ await check('Gespeicherte Einheit bearbeiten: erste Eingabe zerstört die Karten
   if (await choice.count()) { await choice.click(); await p.waitForTimeout(400); }
   // Speichern, Scrollen und Neuzeichnen nach dem Abschließen erst ausklingen lassen
   await p.waitForTimeout(900);
+  // Gespeicherte Übungen sind zugeklappt: eine öffnen
+  if (!(await p.locator('.set-row input[data-field="reps"]').count())) { await p.locator('#view-workout [data-act="toggle-entry"]').first().click(); await p.waitForTimeout(350); }
   // Genau dieses Feld beobachten (nicht neu suchen): es muss die ganze Zeit im Dokument bleiben
   const reps = await p.locator('.set-row input[data-field="reps"]').first().elementHandle();
   await reps.click(); await reps.press('End'); await p.keyboard.press('Backspace');
@@ -155,26 +163,61 @@ await check('Gespeicherte Einheit bearbeiten: erste Eingabe zerstört die Karten
   assert.equal(await reps.inputValue(), '12');
 });
 
-await check('Leerer Trainingstag: Skip wird gespeichert und im Kalender markiert', async (p) => {
+check('Leerer Trainingstag: Skip mit einem Tipp, Rückgängig, im Kalender markiert', async (p) => {
   await open(p);
   await closeChangelog(p);
   await p.click('.tab[data-tab="workout"]');
-  const btn = p.locator('[data-act="finish"]');
-  if (!/ohne Sätze/.test(await btn.innerText())) {
-    // Heute ist laut Plan Pausentag → einen Trainingstag-Chip wählen
-    await p.locator('[data-act="pick-split"]').first().click(); await p.waitForTimeout(300);
-  }
-  await p.click('[data-act="finish"]'); await p.waitForTimeout(300);
-  const skip = top(p).locator('[data-choice="skip"]');
-  if (await skip.count()) {
-    await skip.click(); await p.waitForTimeout(400);
-    await p.click('.tab[data-tab="stats"]');
-    await p.click('[data-act="stats-tab"][data-v="overview"]'); await p.waitForTimeout(200);
-    assert.equal(await p.locator('.cal-day.is-skip').count(), 1);
-  }
+  await trainingDay(p);
+  await p.click('[data-act="mark-day"][data-kind="skip"]'); await p.waitForTimeout(400);
+  assert.match(await p.locator('.toast').innerText(), /Weak stay weak, skip halt du skinny bitch\./);
+  assert.match(await p.locator('.rest').innerText(), /Ausgelassen/);
+  await p.locator('.toast-action').click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('[data-act="mark-day"][data-kind="skip"]').count(), 1, 'Rückgängig: wieder ein offener Trainingstag');
+  await p.click('[data-act="mark-day"][data-kind="skip"]'); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.wday.is-skip').count(), 1);
+  await p.click('[data-act="open-calendar"]'); await p.waitForTimeout(400);
+  assert.equal(await top(p).locator('.cal-day.is-skip').count(), 1);
 });
 
-await check('Netto-Analyse: Enter im Grammfeld speichert nicht ungewollt', async (p) => {
+/** Gleicher Tag für alle: Montag, 14.12.2026, 17:42 (Push) mit drei Monaten Demo-Verlauf */
+async function openDemo(p) {
+  await p.clock.setFixedTime(DEMO_NOW);
+  await open(p); await putDemo(p); await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(400);
+}
+check('Training: unveränderter Satz = genau ein Tipp, nächste Übung klappt von selbst auf, Pause steht blass neben der Zeit', async (p) => {
+  await openDemo(p);
+  assert.equal(await p.locator('.ex.is-open').count(), 1, 'höchstens eine Übung offen');
+  const total = await p.locator('.set').count();
+  for (let i = 0; i < total; i++) { await p.clock.setFixedTime(new Date(new Date(DEMO_NOW).getTime() + (i + 1) * 90000)); await p.locator('.ex.is-open .set:not(.is-done) .set-check').first().click(); await p.waitForTimeout(250); }
+  assert.equal(await p.locator('.ex').nth(0).evaluate((e) => e.classList.contains('is-done') && !e.classList.contains('is-open')), true, 'fertige Übung ist zu');
+  assert.equal(await p.locator('.ex').nth(1).evaluate((e) => e.classList.contains('is-open')), true, 'nächste ist offen');
+  // zugeklappte Übung: Haken trägt den nächsten Satz ein, ohne sie zu öffnen (Supersatz)
+  await p.locator('.ex').nth(2).locator('[data-act="quick-set"]').click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('.ex').nth(2).locator('.ex-sub').innerText(), /Satz 2 von/);
+  assert.equal(await p.locator('.ex').nth(1).evaluate((e) => e.classList.contains('is-open')), true);
+  await p.clock.setFixedTime(new Date(new Date(DEMO_NOW).getTime() + (total * 90 + 75) * 1000));
+  await p.locator('.ex').nth(1).locator('.set-chip').first().click(); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  await p.click('.tab[data-tab="plan"]'); await p.click('.tab[data-tab="workout"]'); await p.waitForTimeout(250);
+  assert.equal(await p.locator('[data-pause]').innerText(), '01:15');
+  const look = await p.evaluate(() => { const a = getComputedStyle(document.querySelector('[data-pause]')); const b = getComputedStyle(document.querySelector('[data-workout-timer]')); return [parseFloat(a.fontSize) < parseFloat(b.fontSize), a.color !== b.color]; });
+  assert.deepEqual(look, [true, true], 'Pause kleiner und blasser als die Trainingszeit');
+});
+check('Training: Woche wischen, Kalender springt zum Tag, Nachholen am Pausentag', async (p) => {
+  await openDemo(p);
+  const box = await p.locator('.week').boundingBox();
+  await p.mouse.move(box.x + 80, box.y + 30); await p.mouse.down(); await p.mouse.move(box.x + 250, box.y + 34, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.wday-num').first().innerText(), '7', 'Woche davor');
+  assert.equal(await p.locator('.wday[aria-pressed="true"] .wday-num').innerText(), '7', 'Wischen wählt keinen fremden Tag');
+  await p.click('[data-act="go-today"]'); await p.waitForTimeout(300);
+  await p.click('[data-act="open-calendar"]'); await p.waitForTimeout(350);
+  await top(p).locator('[data-date="2026-12-16"]').click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('.appbar-title').innerText(), /Pausentag/);
+  await p.locator('[data-act="pick-split"]', { hasText: 'Beine' }).click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('.appbar-title').innerText(), /Beine/);
+  assert.ok(await p.locator('.ex').count() > 3);
+});
+
+check('Netto-Analyse: Enter im Grammfeld speichert nicht ungewollt', async (p) => {
   await open(p);
   await putMeta(p, [['seenChangelogV2', true], ['nutriFoods', [{ id: 'f1', name: 'Reis', per100: { kcal: 350 } }]]]);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
@@ -189,7 +232,7 @@ await check('Netto-Analyse: Enter im Grammfeld speichert nicht ungewollt', async
   assert.equal(await top(p).locator('#nn-name').count(), 1, 'Netto-Analyse bleibt offen');
 });
 
-await check('Netto-Analyse: Entwurf bleibt nach Schließen erhalten und lässt sich verwerfen', async (p) => {
+check('Netto-Analyse: Entwurf bleibt nach Schließen erhalten und lässt sich verwerfen', async (p) => {
   await open(p);
   await putMeta(p, [['seenChangelogV2', true], ['nutriFoods', [{ id: 'f1', name: 'Reis', per100: { kcal: 350 } }]]]);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
@@ -215,7 +258,7 @@ await check('Netto-Analyse: Entwurf bleibt nach Schließen erhalten und lässt s
   assert.equal(await top(p).locator('[data-n-input="grams"]').count(), 0);
 });
 
-await check('Backup-Export meldet keinen Erfolg, bevor er bestätigt ist', async (p) => {
+check('Backup-Export meldet keinen Erfolg, bevor er bestätigt ist', async (p) => {
   await open(p);
   await closeChangelog(p);
   await p.click('.tab[data-tab="data"]');
@@ -227,7 +270,7 @@ await check('Backup-Export meldet keinen Erfolg, bevor er bestätigt ist', async
 
 const WEBVIEW_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36';
 
-await check('Android-App mit Brücke: Backup wird über die App gespeichert', async (p) => {
+check('Android-App mit Brücke: Backup wird über die App gespeichert', async (p) => {
   await open(p);
   await closeChangelog(p);
   await p.click('.tab[data-tab="data"]');
@@ -244,7 +287,7 @@ await check('Android-App mit Brücke: Backup wird über die App gespeichert', as
   }
 });
 
-await check('Android-App ohne Brücke: ehrlicher Hinweis, Kopieren als Hauptweg', async (p) => {
+check('Android-App ohne Brücke: ehrlicher Hinweis, Kopieren als Hauptweg', async (p) => {
   await open(p);
   await closeChangelog(p);
   await p.click('.tab[data-tab="data"]');
@@ -254,7 +297,7 @@ await check('Android-App ohne Brücke: ehrlicher Hinweis, Kopieren als Hauptweg'
   assert.match(await top(p).locator('[data-bk="copy"]').getAttribute('class'), /btn--primary/);
 }, { userAgent: WEBVIEW_UA });
 
-await check('Großes Backup in der Android-App: Kopieren in Teilen, Zusammensetzen lädt wieder', async (p, ctx) => {
+check('Großes Backup in der Android-App: Kopieren in Teilen, Zusammensetzen lädt wieder', async (p, ctx) => {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   await open(p);
   const entries = Array.from({ length: 1400 }, (_, i) => ({ id: `n${i}`, date: '2026-11-20', time: '12:00', name: `Testgericht Nummer ${i} mit etwas längerem Namen`, grams: 100, quick: true, per100: { kcal: 500, protein: 30, carbs: 50, fat: 20, fiber: 5 } }));
@@ -284,7 +327,7 @@ await check('Großes Backup in der Android-App: Kopieren in Teilen, Zusammensetz
   assert.match(await top(p).locator('.confirm-list, [data-choice]').first().innerText(), /\S/, 'Backup wurde erkannt');
 }, { userAgent: WEBVIEW_UA });
 
-await check('Körperprofil: Größe & Geschlecht bleiben gespeichert, Verbrauch erscheint', async (p) => {
+check('Körperprofil: Größe & Geschlecht bleiben gespeichert, Verbrauch erscheint', async (p) => {
   await open(p);
   await putMeta(p, [['seenChangelogV2', true], ['bodyWeights', [{ id: 'w1', date: '2026-01-01', kg: 80 }]]]);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
@@ -311,17 +354,11 @@ await check('Körperprofil: Größe & Geschlecht bleiben gespeichert, Verbrauch 
   await p.waitForTimeout(400); assert.match(await p.locator('.bfig').first().textContent(), /Gewicht[\s\S]*80/);
 });
 
-await check('Design 3: Fortschritts-Ringe, ⓘ-Erklärung auf Wunsch, Plan mit Wochentags-Marken', async (p) => {
+check('Design 3: Fortschritts-Ringe, Plan mit Wochentags-Marken', async (p) => {
   await open(p);
   await closeChangelog(p);
   await p.click('.tab[data-tab="stats"]'); await p.waitForTimeout(300);
   assert.equal(await p.locator('.week-ring .ring').count(), 1);
-  const info = p.locator('[data-act="info-note"][data-id="cal"]');
-  assert.equal(await info.getAttribute('aria-expanded'), 'false');
-  assert.equal(await p.locator('.info-note-text').count(), 0);
-  await info.click(); await p.waitForTimeout(300);
-  assert.equal(await p.locator('[data-act="info-note"][data-id="cal"]').getAttribute('aria-expanded'), 'true');
-  assert.match(await p.locator('.info-note-text').first().textContent(), /Tippe auf einen Tag/);
   await p.click('.tab[data-tab="nutrition"]'); await p.waitForTimeout(300);
   assert.equal(await p.locator('.nmeter .ring').count(), 2);
   await p.click('.tab[data-tab="plan"]'); await p.waitForTimeout(300);
@@ -331,7 +368,7 @@ await check('Design 3: Fortschritts-Ringe, ⓘ-Erklärung auf Wunsch, Plan mit W
 
 const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 
-await check('iPhone: kein Eingabefeld unter 16 px (sonst zoomt Safari beim Antippen)', async (p) => {
+check('iPhone: kein Eingabefeld unter 16 px (sonst zoomt Safari beim Antippen)', async (p) => {
   await open(p);
   await putMeta(p, [['seenChangelogV2', true], ['nutriFoods', [{ id: 'f1', name: 'Skyr', per100: { kcal: 60, protein: 11 }, portions: [{ id: 'p1', label: 'Becher', grams: 450 }] }]]]);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
@@ -371,7 +408,7 @@ await check('iPhone: kein Eingabefeld unter 16 px (sonst zoomt Safari beim Antip
   assert.deepEqual(seen, []);
 });
 
-await check('iPhone im Safari-Tab: Hinweis auf 7-Tage-Löschung, lässt sich wegklicken und bleibt weg', async (p) => {
+check('iPhone im Safari-Tab: Hinweis auf 7-Tage-Löschung, lässt sich wegklicken und bleibt weg', async (p) => {
   await open(p);
   // Der Hinweis erscheint erst, wenn es etwas zu verlieren gibt
   await putMeta(p, [['seenChangelogV2', true], ['nutriLog', [{ id: 'n1', date: '2026-11-20', time: '12:00', name: 'Testgericht', grams: 100, quick: true, per100: { kcal: 500, protein: 30, carbs: 50, fat: 20, fiber: 5 } }]]]);
@@ -392,7 +429,7 @@ await check('iPhone im Safari-Tab: Hinweis auf 7-Tage-Löschung, lässt sich weg
   assert.equal(await p.locator('input[type=file][data-change="backup-file"]').getAttribute('accept'), null);
 }, { userAgent: IPHONE_UA, hasTouch: true, isMobile: true });
 
-await check('Android/Desktop: kein iPhone-Hinweis, Datei-Auswahl mit Typ-Filter', async (p) => {
+check('Android/Desktop: kein iPhone-Hinweis, Datei-Auswahl mit Typ-Filter', async (p) => {
   await open(p);
   await closeChangelog(p);
   assert.equal(await p.locator('.ios-hint').count(), 0);
@@ -400,7 +437,7 @@ await check('Android/Desktop: kein iPhone-Hinweis, Datei-Auswahl mit Typ-Filter'
   assert.match(await p.locator('input[type=file][data-change="backup-file"]').getAttribute('accept'), /\.json/);
 });
 
-await check('Offenes Sheet: Kopfleiste bleibt oben, Hintergrund scrollt nicht mit', async (p) => {
+check('Offenes Sheet: Kopfleiste bleibt oben, Hintergrund scrollt nicht mit', async (p) => {
   await open(p);
   await closeChangelog(p);
   await p.click('.tab[data-tab="stats"]'); await p.waitForTimeout(300);
@@ -423,7 +460,7 @@ await check('Offenes Sheet: Kopfleiste bleibt oben, Hintergrund scrollt nicht mi
   assert.equal(await p.evaluate(() => window.scrollY), y0, 'Hintergrund scrollt hinter dem Sheet nicht');
 });
 
-await check('Kleines iPhone (375 × 667): nichts abgeschnitten, Tippflächen ≥ 44 pt, Hauptknopf im Sheet immer sichtbar', async (p) => {
+check('Kleines iPhone (375 × 667): nichts abgeschnitten, Tippflächen ≥ 44 pt, Hauptknopf im Sheet immer sichtbar', async (p) => {
   await open(p);
   await putMeta(p, [['seenChangelogV2', true], ['nutriFoods', [{ id: 'f1', name: 'Skyr', per100: { kcal: 60, protein: 11 } }]], ['bodyWeights', [{ id: 'w1', date: '2026-11-20', kg: 98.9 }]]]);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
@@ -473,7 +510,7 @@ await check('Kleines iPhone (375 × 667): nichts abgeschnitten, Tippflächen ≥
   assert.ok(last.inputBottom <= last.btnTop, 'letztes Feld liegt über dem Knopf');
 }, { viewport: { width: 375, height: 667 }, hasTouch: true });
 
-await check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansicht, bleibt nach Neuladen und Backup', async (p) => {
+check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansicht, bleibt nach Neuladen und Backup', async (p) => {
   await open(p);
   // 21 Check-ins über 40 Tage, gleichmäßig −0,07 kg/Tag (≈ −0,5 kg/Woche), Datum relativ zu heute
   const weights = await p.evaluate(() => {
@@ -558,17 +595,15 @@ await check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel un
 }, { viewport: { width: 375, height: 667 }, hasTouch: true });
 
 for (const [w, h] of [[320, 640], [390, 844], [1024, 768]]) {
-  await check(`Tab-Leiste ${w}×${h}: Akzent-Kapsel sitzt bei jedem Tab mittig hinter dem Symbol`, async (p) => {
+  check(`Tab-Leiste ${w}×${h}: der offene Reiter ist erkennbar, alle fünf passen ohne Kürzung`, async (p) => {
     await open(p); await closeChangelog(p);
     for (const tab of ['workout', 'stats', 'nutrition', 'plan', 'data']) {
       await p.click(`.tab[data-tab="${tab}"]`); await p.waitForTimeout(450);
-      const off = await p.evaluate(() => {
-        const bar = document.querySelector('.tabbar'); const a = getComputedStyle(bar, '::after'); const br = bar.getBoundingClientRect();
-        const cap = br.left + parseFloat(getComputedStyle(bar).borderLeftWidth) + parseFloat(a.left) + new DOMMatrix(a.transform).m41 + parseFloat(a.width) / 2;
-        const ico = document.querySelector('.tab.is-active .tab-ico').getBoundingClientRect();
-        return cap - (ico.left + ico.width / 2);
+      const r = await p.evaluate(() => {
+        const tabs = Array.from(document.querySelectorAll('.tab')); const on = tabs.filter((t) => t.classList.contains('is-active'));
+        return { on: on.map((t) => t.dataset.tab), anders: getComputedStyle(on[0]).color !== getComputedStyle(tabs.find((t) => t !== on[0])).color, passt: tabs.every((t) => { const l = t.querySelector('.tab-label'); return l.scrollWidth <= l.clientWidth + 1; }), hoch: tabs.every((t) => t.getBoundingClientRect().height >= 44) };
       });
-      assert.ok(Math.abs(off) <= 0.5, `${tab}: Versatz ${off.toFixed(1)} px`);
+      assert.deepEqual(r, { on: [tab], anders: true, passt: true, hoch: true });
     }
   }, { viewport: { width: w, height: h } });
 }
@@ -602,7 +637,7 @@ function domContrast(scopeSel) {
   return bad;
 }
 
-await check('Kontrast im gerenderten DOM: alle Bereiche in allen 9 Farbschemata (Text ≥ 4,5 : 1, groß ≥ 3 : 1)', async (p) => {
+check('Kontrast im gerenderten DOM: alle Bereiche in allen 9 Farbschemata (Text ≥ 4,5 : 1, groß ≥ 3 : 1)', async (p) => {
   await open(p); await closeChangelog(p);
   await seedLastWeek(p);
   // ein Ernährungseintrag, damit Übersicht samt Metrik-Chips (gewählter Chip) gezeichnet wird
@@ -638,7 +673,7 @@ await check('Kontrast im gerenderten DOM: alle Bereiche in allen 9 Farbschemata 
   assert.deepEqual([...new Set(fails)], [], 'zu wenig Kontrast');
 }, { viewport: { width: 390, height: 2400 } });
 
-await check('Handy: Statistik › Verlauf → Ernährung weitet die Seite nicht, Tab-Leiste bleibt im Bild', async (p) => {
+check('Handy: Statistik › Verlauf → Ernährung weitet die Seite nicht, Tab-Leiste bleibt im Bild', async (p) => {
   await open(p); await closeChangelog(p);
   for (const [from, to] of [['history', 'nutrition'], ['body', 'nutrition'], ['history', 'plan']]) {
     await p.click('.tab[data-tab="stats"]'); await p.waitForTimeout(250);
@@ -650,7 +685,7 @@ await check('Handy: Statistik › Verlauf → Ernährung weitet die Seite nicht,
   }
 }, { viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
 
-await check('Samsung Internet: Hinweis zum erzwungenen Dunkelmodus nur dort unter Farbschema', async (p) => {
+check('Samsung Internet: Hinweis zum erzwungenen Dunkelmodus nur dort unter Farbschema', async (p) => {
   await open(p); await closeChangelog(p);
   await p.click('.tab[data-tab="data"]'); await p.waitForTimeout(250);
   assert.equal(await p.locator('[data-key="samsung-dark"]').count(), 0, 'Chrome: kein Hinweis');
@@ -664,7 +699,7 @@ await check('Samsung Internet: Hinweis zum erzwungenen Dunkelmodus nur dort unte
   } finally { await ctx.close(); }
 });
 
-await check('Farbschema: Auswahl unter Daten stellt die App um, bleibt nach Neuladen, Kontraste stimmen in jedem Schema', async (p) => {
+check('Farbschema: Auswahl unter Daten stellt die App um, bleibt nach Neuladen, Kontraste stimmen in jedem Schema', async (p) => {
   await open(p);
   await closeChangelog(p);
   await p.click('.tab[data-tab="data"]'); await p.waitForTimeout(250);
@@ -683,10 +718,10 @@ await check('Farbschema: Auswahl unter Daten stellt die App um, bleibt nach Neul
     const ratio = (a, b) => { const x = lum(hex(a)); const y = lum(hex(b)); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
     return {
       theme: document.documentElement.getAttribute('data-theme'), kind: document.documentElement.getAttribute('data-kind'),
-      bodyBg: getComputedStyle(document.body).backgroundColor, bg: hex('--bg'), accent: hex('--accent'),
+      bodyBg: getComputedStyle(document.body).backgroundColor, bg: hex('--bg'), accent: hex('--acc'),
       metaColor: document.querySelector('meta[name="theme-color"]').content, metaScheme: document.querySelector('meta[name="color-scheme"]').content,
-      text: ratio('--ink', '--bg'), card2: ratio('--ink-2', '--surface-2'), muted: ratio('--ink-3', '--surface'), accentText: ratio('--accent', '--surface'),
-      button: ratio('--on-accent', '--accent'), danger: ratio('--danger', '--surface'), warn: ratio('--warn', '--surface')
+      text: ratio('--ink', '--bg'), card2: ratio('--ink2', '--s3'), muted: ratio('--ink3', '--s2'), accentText: ratio('--acc-ink', '--s2'),
+      button: ratio('--on-acc', '--acc'), danger: ratio('--danger', '--s2'), warn: ratio('--warn', '--s2')
     };
   });
   const accents = new Set();
@@ -703,7 +738,7 @@ await check('Farbschema: Auswahl unter Daten stellt die App um, bleibt nach Neul
       assert.ok(m[what] >= min, `${id}: Kontrast ${what} ${m[what].toFixed(2)} ≥ ${min}`);
     }
     accents.add(m.accent);
-    const sem = await p.evaluate(() => { const cs = getComputedStyle(document.documentElement); return ['--accent', '--warn', '--danger'].map((n) => cs.getPropertyValue(n).trim()); });
+    const sem = await p.evaluate(() => { const cs = getComputedStyle(document.documentElement); return ['--acc', '--warn', '--danger'].map((n) => cs.getPropertyValue(n).trim()); });
     assert.equal(new Set(sem).size, 3, `${id}: Akzent, Warnung und Fehler haben verschiedene Farben`);
   }
   assert.equal(accents.size, 9, 'jedes Schema hat eine eigene Akzentfarbe');
@@ -716,12 +751,12 @@ await check('Farbschema: Auswahl unter Daten stellt die App um, bleibt nach Neul
   await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
   let m = await measure();
   assert.equal(m.theme, 'papier');
-  assert.equal(m.bodyBg, 'rgb(242, 243, 247)');   // Design 4.2: grauer Grund, weiße Karten
-  assert.equal(m.metaColor, '#f2f3f7');
+  assert.equal(m.bodyBg, 'rgb(234, 238, 234)');   // heller Grund mit einem Hauch Grün, hellere Flächen
+  assert.equal(m.metaColor, '#eaeeea');
   // die App selbst ist umgestellt: Karten hell, Schrift dunkel
   await p.click('.tab[data-tab="stats"]'); await p.waitForTimeout(250);
   const card = await p.evaluate(() => { const c = document.querySelector('#view-stats .card'); const s = getComputedStyle(c); return [s.backgroundColor, s.color]; });
-  assert.deepEqual(card, ['rgb(255, 255, 255)', 'rgb(20, 23, 28)']);
+  assert.deepEqual(card, ['rgb(250, 252, 251)', 'rgb(26, 30, 27)']);
   // bewusst gewähltes Graphit bleibt nach dem Neuladen (kein Rückfall auf das Orange der Test-App)
   await p.evaluate(() => localStorage.setItem('ironlogtest_theme', 'graphit'));
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
@@ -731,7 +766,7 @@ await check('Farbschema: Auswahl unter Daten stellt die App um, bleibt nach Neul
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
   m = await measure();
   assert.equal(m.theme, null);
-  assert.equal(m.bodyBg, 'rgb(0, 0, 0)');
+  assert.equal(m.bodyBg, 'rgb(10, 12, 15)');
 }, { viewport: { width: 375, height: 667 }, hasTouch: true });
 
 /** EAN-13 als schwarz-weißes Bild (Daten-URL) – für den Scanner-Test mit Datei-Kamera. */
@@ -817,16 +852,17 @@ function ean13Modules(code) {
         return Array.from(g.getImageData(0, 0, 1, 1).data.slice(0, 3));
       }, b64);
     };
-    for (const [theme, expBg] of [['papier', [242, 243, 247]], ['rot', [0, 0, 0]]]) {
+    for (const [theme, expBg] of [['papier', [234, 238, 234]], ['rot', [18, 10, 10]]]) {
       const ctx = await fd.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, colorScheme: 'dark', locale: 'de-DE', timezoneId: 'Europe/Berlin', serviceWorkers: 'block' });
       await ctx.addInitScript((t) => localStorage.setItem('ironlogtest_theme', t), theme);
       const p = await ctx.newPage();
       await open(p); await closeChangelog(p);
       assert.deepEqual(await pixel(p, 3, 400), expBg, `${theme}: Seitengrund unverändert`);
-      const day = await p.evaluate(() => { const r = document.querySelector('.day.is-selected .day-num').getBoundingClientRect(); return [Math.round(r.left + 4), Math.round(r.top + r.height / 2)]; });
-      const acc = await p.evaluate(() => getComputedStyle(document.querySelector('.day.is-selected .day-num')).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
-      const got = await pixel(p, ...day);
-      assert.ok(got.every((v, i) => Math.abs(v - acc[i]) <= 3), `${theme}: gewählter Tag in Akzentfarbe ${acc} (gezeichnet ${got})`);
+      const tag = p.locator('.wday.is-selected');
+      const r = await tag.boundingBox();
+      const soll = await tag.evaluate((e) => getComputedStyle(e).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
+      const got = await pixel(p, Math.round(r.x + 6), Math.round(r.y + r.height / 2));
+      assert.ok(got.every((v, i) => Math.abs(v - soll[i]) <= 3), `${theme}: gewählter Tag in seiner Farbe ${soll} (gezeichnet ${got})`);
       await ctx.close();
     }
     results.push([true, name]);
@@ -838,7 +874,7 @@ function ean13Modules(code) {
   }
 }
 
-await check('Unterarm und Unterschenkel: im Check-in erfassen (L/R, entspannt/angespannt), Figur zeigt Werte und Farbzonen', async (p) => {
+check('Unterarm und Unterschenkel: im Check-in erfassen (L/R, entspannt/angespannt), Figur zeigt Werte und Farbzonen', async (p) => {
   await open(p);
   await putMeta(p, [['seenChangelogV2', true], ['bodyProfile', { heightCm: 182, sex: 'm' }]]);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
@@ -954,10 +990,9 @@ async function seedLastWeek(p) {
 async function secondEntry(p) {
   await p.click('.tab[data-tab="workout"]');
   await p.waitForTimeout(200);
-  const pushChip = p.locator('#view-workout [data-act="pick-split"]', { hasText: 'Push' }).first();
-  if ((await pushChip.getAttribute('aria-pressed')) !== 'true') {
-    await pushChip.click();
-    await p.waitForTimeout(400);
+  if (!/Push/.test(await p.locator('.appbar-title').innerText())) {
+    await p.click('[data-act="choose-split"]'); await p.waitForTimeout(350);
+    await top(p).locator('.menu-item', { hasText: 'Push' }).first().click(); await p.waitForTimeout(400);
   }
   const card = p.locator('#view-workout [id^="entry-"]').nth(1);
   if (!(await card.locator('.set-row input[data-field="weight"]').first().isVisible().catch(() => false))) { await card.locator('[data-act="toggle-entry"]').first().click(); await p.waitForTimeout(400); }
@@ -969,74 +1004,59 @@ async function secondEntry(p) {
 }
 
 
-await check('Bestwert am Satz: Marke mit der richtigen Zahl, Animation und Meldung; Wiederholung ohne zweite Marke; ohne Vorgeschichte nichts', async (p) => {
+check('Bestwert am Satz: ruhige Zeile unter dem Satz mit der richtigen Aussage; Wiederholung ohne zweite; ohne Vorgeschichte nichts', async (p) => {
   await open(p);
   await closeChangelog(p);
-  // ohne Vorgeschichte: kein Bestwert, egal wie schwer
   let e = await secondEntry(p);
   await e.fill(0, 300, 5); await e.tick(0); await p.waitForTimeout(400);
-  assert.equal(await p.locator('.pr-badge, .pr-burst-ring, .pr-burst-label').count(), 0, 'erste Einheit ist der Ausgangswert');
+  assert.equal(await p.locator('.set-note.is-pr').count(), 0, 'erste Einheit ist der Ausgangswert');
   await e.tick(0); await p.waitForTimeout(300);
 
   await seedLastWeek(p);                                              // Vorwoche: 60 × 8 · 60 × 7
   e = await secondEntry(p);
   await e.fill(0, 60, 8); await e.tick(0); await p.waitForTimeout(400);
-  assert.equal(await p.locator('.pr-badge').count(), 0, 'gleiche Leistung ist kein Bestwert');
+  assert.equal(await p.locator('.set-note').count(), 0, 'gleiche Leistung: keine Zeile');
   await e.tick(0); await p.waitForTimeout(300);
-  // mehr Wiederholungen: Marke + Animation + Meldung
-  await e.fill(0, 60, 10); await e.tick(0); await p.waitForTimeout(200);
-  assert.equal(await p.locator('.pr-burst-ring').count(), 1, 'Druckwelle');
-  assert.match(await p.locator('.pr-burst-label').innerText(), /NEUER (BESTWERT|e1RM-PR)!/);
-  const burst = await p.evaluate(() => { const r = document.querySelector('.pr-burst-ring').getBoundingClientRect(); const c = document.querySelector('.set:has(.pr-badge) .set-check').getBoundingClientRect(); return [r.left + r.width / 2 - (c.left + c.width / 2), r.top + r.height / 2 - (c.top + c.height / 2)]; });
-  assert.ok(Math.abs(burst[0]) < 30 && Math.abs(burst[1]) < 30, `Druckwelle sitzt am Haken (${burst})`);
-  assert.match(await e.sets.nth(0).locator('.pr-badge').innerText(), /Bestwert · Pin 60 × 10/i);
-  assert.match(await p.locator('.toast').last().innerText(), /Neuer PR bei .*Pin 60 × 10/);
-  await p.waitForTimeout(1500);
-  assert.equal(await p.locator('.pr-burst-ring, .pr-burst-label').count(), 0, 'Animation räumt sich auf');
-  // derselbe Satz noch einmal: keine zweite Marke, keine Animation
+  await e.fill(0, 60, 10); await e.tick(0); await p.waitForTimeout(300);
+  assert.match(await e.sets.nth(0).locator('.set-note.is-pr').innerText(), /Bester Satz bisher/);
+  assert.equal(await p.locator('.toast').count(), 0, 'keine Meldung, die den nächsten Satz verdeckt');
+  // derselbe Satz noch einmal: keine zweite Bestwert-Zeile, aber ehrlich mehr als letztes Mal
   await e.fill(1, 60, 10); await e.tick(1); await p.waitForTimeout(250);
-  assert.equal(await p.locator('.pr-burst-ring').count(), 0);
-  assert.equal(await e.card.locator('.pr-badge').count(), 1, 'Wiederholung bekommt keine zweite Marke');
-  // schwerer als je zuvor: Stufen-PR mit der Last des Satzes
+  assert.equal(await e.card.locator('.set-note.is-pr').count(), 1);
+  assert.match(await e.sets.nth(1).locator('.set-note.is-gain').innerText(), /\+3 Wdh\. gegenüber/);
   await e.tick(1); await p.waitForTimeout(300);
   await e.fill(1, 65, 5); await e.tick(1); await p.waitForTimeout(300);
-  assert.match(await e.sets.nth(1).locator('.pr-badge').innerText(), /Stufen-PR · Pin 65/i);
-  assert.match(await p.locator('.toast').last().innerText(), /Pin 65 \(bisher Pin 60\)/);
-  // bleibt nach Neuladen sichtbar, ohne erneute Animation
-  await p.waitForTimeout(1300);
+  assert.match(await e.sets.nth(1).locator('.set-note.is-pr').innerText(), /Höchste Stufe bisher/);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(500);
-  await p.click('.tab[data-tab="workout"]'); await p.waitForTimeout(300);
-  assert.equal(await p.locator('.pr-badge').count(), 2, 'Marken kommen aus den Daten, nicht aus dem Moment');
-  assert.equal(await p.locator('.pr-burst-ring').count(), 0, 'beim Neuzeichnen keine Animation');
+  e = await secondEntry(p);
+  assert.equal(await e.card.locator('.set-note.is-pr').count(), 2, 'Zeilen kommen aus den Daten, nicht aus dem Moment');
+  await e.card.locator('[data-act="toggle-entry"]').click(); await p.waitForTimeout(300);
 });
 
-await check('Bestwert am Satz in kg mit Komma („62,5“), bei „Bewegung reduzieren“ ohne Animation; kleines iPhone', async (p) => {
+check('Bestwert am Satz in kg mit Komma („62,5“); Einheit nur mit Erklärung umstellbar; kleines Handy', async (p) => {
   await open(p);
   await closeChangelog(p);
   await seedLastWeek(p);
   const e = await secondEntry(p);
-  // Gerät auf kg stellen: so laufen die kg-Texte (Marke und Meldung) durch den Browser
-  await e.card.locator('[data-act="toggle-unit"]').click(); await p.waitForTimeout(2600);
-  await e.fill(0, '62,5', 8); await e.tick(0); await p.waitForTimeout(200);
-  assert.equal(await p.locator('.pr-burst-ring, .pr-burst-label').count(), 0, 'keine Animation');
-  assert.match(await e.sets.nth(0).locator('.pr-badge').innerText(), /Gewichts-PR · 62,5 kg/i);
-  assert.match(await p.locator('.toast').last().innerText(), /Neuer PR bei .*: 62,5 kg \(bisher 60 kg\)/);
-  // Zusammenfassung der zugeklappten Übung liest den Text mit Komma (vorher „– × 8“)
-  assert.match(await e.card.locator('.ex-sub').textContent(), /62,5 × 8/);
-  await p.waitForTimeout(3300);
+  await e.card.locator('[data-act="toggle-unit"]').click(); await p.waitForTimeout(400);
+  assert.match(await top(p).innerText(), /Die Zahlen bleiben/);
+  await top(p).locator('.menu-item', { hasText: 'Kilogramm' }).click(); await p.waitForTimeout(500);
+  await e.fill(0, '62,5', 8); await e.tick(0); await p.waitForTimeout(250);
+  assert.match(await e.sets.nth(0).locator('.set-note.is-pr').innerText(), /Schwerster Satz bisher/);
   await e.fill(1, 60, 12); await e.tick(1); await p.waitForTimeout(250);
-  assert.match(await e.sets.nth(1).locator('.pr-badge').innerText(), /e1RM-PR · 84 kg/i);
-  assert.match(await p.locator('.toast').last().innerText(), /84 kg e1RM \(bisher 77,6 kg\)/);
-  const fit = await e.sets.nth(0).evaluate((el) => { const b = el.querySelector('.pr-badge').getBoundingClientRect(); const s = el.getBoundingClientRect(); return b.left >= s.left && b.right <= s.right + 0.5 && document.documentElement.scrollWidth <= window.innerWidth; });
-  assert.ok(fit, 'Marke passt in die Satzzeile, nichts schiebt die Seite breiter');
+  assert.match(await e.sets.nth(1).locator('.set-note.is-pr').innerText(), /Maximum ≈ 84 kg/);
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'nichts schiebt die Seite breiter');
+  // dritter Satz ohne Vorwert von letzter Woche: der letzte Satz von heute ist der Vorschlag, ein Tipp genügt
+  await e.tick(2); await p.waitForTimeout(350);
+  assert.equal((await e.card.locator('.ex-sub').textContent()).trim(), '62,5 × 8 · 60 × 12 · 60 × 12');
 }, { viewport: { width: 320, height: 568 }, reducedMotion: 'reduce' });
 
-await check('Workout-Recap: Karte in drei Stilen, Export als PNG, im Verlauf erreichbar; gesperrt bei ungespeicherten Änderungen', async (p) => {
+check('Workout-Recap: Karte in drei Stilen, Export als PNG, im Verlauf erreichbar; gesperrt bei ungespeicherten Änderungen', async (p) => {
   await open(p);
   await closeChangelog(p);
   await finishUnit(p);
-  const banner = p.locator('#view-workout .recap-banner');
-  assert.match(await banner.innerText(), /Workout-Recap bereit/);
+  const banner = p.locator('#view-workout .result');
+  assert.match(await banner.innerText(), /1 Übung · 1 Satz/);
   await banner.locator('[data-act="open-recap"]').click(); await p.waitForTimeout(600);
   const sheet = top(p);
   assert.deepEqual(await sheet.locator('[data-recap-style]').allInnerTexts(), ['OLED Carbon', 'Nebula Glow', 'Telemetrie']);
@@ -1062,8 +1082,9 @@ await check('Workout-Recap: Karte in drei Stilen, Export als PNG, im Verlauf err
   assert.equal(bytes.readUInt32BE(16), 1080); assert.equal(bytes.readUInt32BE(20), 1350);
   await sheet.locator('[data-act="layer-close"]').click(); await p.waitForTimeout(400);
   // ungespeicherte Änderung: Hinweis bleibt (Fokus!), Knopf gesperrt
+  await p.locator('#view-workout [data-act="toggle-entry"]').first().click(); await p.waitForTimeout(350);
   await p.locator('.set-row input[data-field="reps"]').first().fill('9'); await p.waitForTimeout(400);
-  assert.match(await banner.innerText(), /Recap nach dem Speichern/);
+  assert.equal(await p.locator('.save-bar').isVisible(), true, 'Speichern und Verwerfen erscheinen');
   assert.equal(await banner.locator('[data-act="open-recap"]').isDisabled(), true);
   // Verlauf: Recap je Einheit
   await p.click('.tab[data-tab="stats"]');
@@ -1073,7 +1094,7 @@ await check('Workout-Recap: Karte in drei Stilen, Export als PNG, im Verlauf err
   assert.ok((await cardPrint(p)).lit > 200);
 }, { acceptDownloads: true });
 
-await check('Workout-Recap auf dem iPhone: Teilen-Menü statt Download, Doppeltipp und verweigertes Teilen ohne Ersatz-Download', async (p) => {
+check('Workout-Recap auf dem iPhone: Teilen-Menü statt Download, Doppeltipp und verweigertes Teilen ohne Ersatz-Download', async (p) => {
   await open(p);
   await closeChangelog(p);
   await finishUnit(p);
@@ -1123,7 +1144,7 @@ await check('Workout-Recap auf dem iPhone: Teilen-Menü statt Download, Doppelti
   }
 });
 
-await check('Workout-Recap in der Android-App: kein wirkungsloser Download, Bild zum Abfotografieren', async (p) => {
+check('Workout-Recap in der Android-App: kein wirkungsloser Download, Bild zum Abfotografieren', async (p) => {
   await open(p);
   await closeChangelog(p);
   await finishUnit(p);
@@ -1139,7 +1160,7 @@ await check('Workout-Recap in der Android-App: kein wirkungsloser Download, Bild
   assert.match(await top(p).locator('.recap-hint').innerText(), /Bildschirmfoto/);
 }, { userAgent: WEBVIEW_UA, acceptDownloads: true });
 
-await check('Recap nur, wo es etwas zu zeigen gibt: Einheit nur mit Aufwärmsätzen ohne Recap', async (p) => {
+check('Recap nur, wo es etwas zu zeigen gibt: Einheit nur mit Aufwärmsätzen ohne Recap', async (p) => {
   await open(p);
   await closeChangelog(p);
   await p.click('.tab[data-tab="workout"]');
@@ -1161,7 +1182,7 @@ await check('Recap nur, wo es etwas zu zeigen gibt: Einheit nur mit Aufwärmsät
   assert.equal(await p.locator('.log.is-workout [data-act="log-recap"]').count(), 0, 'kein Recap im Verlauf');
 });
 
-await check('Scanner: Kamera geht aus, auch wenn er beim Umschalten auf die iPhone-Makrokamera geschlossen wird', async (p) => {
+check('Scanner: Kamera geht aus, auch wenn er beim Umschalten auf die iPhone-Makrokamera geschlossen wird', async (p) => {
   await open(p);
   await closeChangelog(p);
   await p.click('.tab[data-tab="nutrition"]'); await p.waitForTimeout(200);
@@ -1194,7 +1215,7 @@ await check('Scanner: Kamera geht aus, auch wenn er beim Umschalten auf die iPho
   }
 });
 
-await check('IRONLOG 4.0: Muskel-Heatmap, Scheibenrechner, Recap-Studio', async (p) => {
+check('IRONLOG 4.0: Muskel-Heatmap, Scheibenrechner, Recap-Studio', async (p) => {
   await open(p);
   await putMeta(p, [
     ['seenChangelogV2', true],
@@ -1232,7 +1253,7 @@ await check('IRONLOG 4.0: Muskel-Heatmap, Scheibenrechner, Recap-Studio', async 
 });
 
 for (const width of [320, 390, 440]) {
-  await check(`Ernährung ${width}: Nährwert-Import aus Zwischenablage und Textfeld, Vorschau, Summen, gewählter Tag`, async (p, ctx) => {
+  check(`Ernährung ${width}: Nährwert-Import aus Zwischenablage und Textfeld, Vorschau, Summen, gewählter Tag`, async (p, ctx) => {
     await open(p);
     await putMeta(p, [['seenChangelogV2', true]]);
     await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
@@ -1286,7 +1307,7 @@ for (const width of [320, 390, 440]) {
   }, { viewport: { width, height: 844 } });
 }
 
-await check('Kalorien mit Tausenderpunkt: Tagesziel „2.500“ und Schnell-Eintrag „1.200“ werden wie in der Vorschau gespeichert', async (p) => {
+check('Kalorien mit Tausenderpunkt: Tagesziel „2.500“ und Schnell-Eintrag „1.200“ werden wie in der Vorschau gespeichert', async (p) => {
   await open(p);
   await putMeta(p, [['seenChangelogV2', true]]);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
@@ -1303,7 +1324,7 @@ await check('Kalorien mit Tausenderpunkt: Tagesziel „2.500“ und Schnell-Eint
   assert.match(await p.locator('.nmeter-goal').first().innerText(), /2\.500 kcal/);
 });
 
-await check('Ernährung: Daily-Menü ersetzt Vorlagen (Alle 2 Tage sperrt Zwischentag) & Mahlzeiten-Serie zählt mit', async (p) => {
+check('Ernährung: Daily-Menü ersetzt Vorlagen (Alle 2 Tage sperrt Zwischentag) & Mahlzeiten-Serie zählt mit', async (p) => {
   await open(p); await closeChangelog(p);
   await p.click('.tab[data-tab="nutrition"]'); await p.waitForTimeout(250);
 
@@ -1354,7 +1375,7 @@ await check('Ernährung: Daily-Menü ersetzt Vorlagen (Alle 2 Tage sperrt Zwisch
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
 });
 
-await check('Statistik › Fortschritt: Wochenstand mit Nachhol-Erkennung, Vorwoche/Ø4Wo/KW-Vergleich, Wechsel zu Übungen & Kontrast', async (p) => {
+check('Statistik › Fortschritt: Wochenstand mit Nachhol-Erkennung, Vorwoche/Ø4Wo/KW-Vergleich, Wechsel zu Übungen & Kontrast', async (p) => {
   await open(p); await closeChangelog(p);
   await p.evaluate(() => new Promise((res, rej) => {
     const rq = indexedDB.open('IronlogTestDB', 1);
@@ -1487,7 +1508,7 @@ await check('Statistik › Fortschritt: Wochenstand mit Nachhol-Erkennung, Vorwo
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
 });
 
-await check('Körpergewicht-Übungen: nachträglich bearbeiten, variable Prozente, Basis/Zusatz/Gesamt & Kontrast', async (p) => {
+check('Körpergewicht-Übungen: nachträglich bearbeiten, variable Prozente, Basis/Zusatz/Gesamt & Kontrast', async (p) => {
   await open(p);
   await closeChangelog(p);
 
@@ -1525,25 +1546,26 @@ await check('Körpergewicht-Übungen: nachträglich bearbeiten, variable Prozent
   await p.click('[data-act="add-exercise"]'); await p.waitForTimeout(350);
   await top(p).locator('[data-pick]').filter({ hasText: 'Push-Ups' }).first().click(); await p.waitForTimeout(350);
 
-  const card = p.locator('.ex-card').filter({ hasText: 'Push-Ups' }).first();
+  const card = p.locator('.ex').filter({ hasText: 'Push-Ups' }).first();
+  if (!(await card.locator('.set').count())) { await card.locator('[data-act="toggle-entry"]').click(); await p.waitForTimeout(300); }
   await card.scrollIntoViewIfNeeded();
-  assert.match(await card.locator('.bw-bar').innerText(), /Basis 53 kg/);
+  assert.match(await card.locator('.ex-bw').innerText(), /zählt mit: 53 kg \(65 % von 81,5\)/);
   assert.match(await card.locator('.set-head').innerText(), /\+ KG|\+ kg/i);
 
   const s0 = card.locator('.set').nth(0);
   await s0.locator('[data-field="weight"]').fill('10');
   await s0.locator('[data-field="reps"]').fill('12');
   await p.waitForTimeout(250);
-  const bw0 = await s0.locator('.set-bw-line').innerText();
-  assert.match(bw0, /Basis 53[\s\S]*Zusatz \+10[\s\S]*Gesamt 63 kg/);
+  assert.match(await s0.locator('.set-note').innerText(), /zusammen 63 kg/);
   await s0.locator('.set-check').click(); await p.waitForTimeout(250);
 
   const s1 = card.locator('.set').nth(1);
+  await s1.locator('[data-field="weight"]').fill('0');
   await s1.locator('[data-field="reps"]').fill('15');
   await s1.locator('.set-check').click(); await p.waitForTimeout(300);
+  if (!(await card.locator('.set').count())) { await card.locator('[data-act="toggle-entry"]').click(); await p.waitForTimeout(300); }   // fertige Übungen klappen zu
   assert.equal(await s1.locator('[data-field="weight"]').inputValue(), '0');
-  const bw1 = await s1.locator('.set-bw-line').innerText();
-  assert.match(bw1, /Basis 53[\s\S]*Zusatz 0[\s\S]*Gesamt 53 kg/);
+  assert.equal(await s1.locator('.set-note').count(), 0, 'ohne Zusatzgewicht keine Rechenzeile');
 
   for (const t of ['graphit', 'ozean', 'violett', 'limette', 'rot', 'gelb', 'orange', 'papier', 'sand']) {
     await p.evaluate((id) => {
@@ -1580,12 +1602,14 @@ await check('Körpergewicht-Übungen: nachträglich bearbeiten, variable Prozent
   assert.match(logTxt, /53 kg\s+\(53 \+0\)\s+× 15/);
 
   await openLog.locator('[data-act="log-open"]').first().click(); await p.waitForTimeout(350);
-  const editCard = p.locator('#view-workout .ex-card').filter({ hasText: 'Push-Ups' }).first();
-  assert.match(await editCard.locator('.bw-bar').innerText(), /Basis 53 kg/);
+  const editCard = p.locator('#view-workout .ex').filter({ hasText: 'Push-Ups' }).first();
+  await editCard.locator('[data-act="toggle-entry"]').click(); await p.waitForTimeout(300);
+  assert.match(await editCard.locator('.ex-bw').innerText(), /53 kg/);
   assert.equal(await editCard.locator('.set').nth(0).locator('[data-field="weight"]').inputValue(), '10');
   assert.equal(await editCard.locator('.set').nth(1).locator('[data-field="weight"]').inputValue(), '0');
 });
 
+await Promise.all(Array.from({ length: Number(process.env.E2E_PARALLEL) || 3 }, async () => { while (queue.length) await queue.shift()(); }));
 await browser.close();
 server.close();
 

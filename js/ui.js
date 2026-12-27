@@ -625,25 +625,18 @@ export function renderView(tab = S.ui.tab) {
   }
 }
 
-/** Kopfzeile: Titel, Untertitel, Aktionen und (im Training) der Fortschritt. */
+/** Kopfzeile: Titel, Untertitel (beide auch als Markup), Aktionen und Zusatzzeile. */
 function renderAppBar() {
   const tab = S.ui.tab;
   const view = Views[tab] || {};
   const info = typeof view.header === 'function' ? view.header() : {};
-  $('#bar-title').textContent = info.title || TABS[tab].title;
+  patch($('#bar-title'), info.titleMarkup || html`${info.title || TABS[tab].title}`);
   const sub = $('#bar-sub');
-  sub.textContent = info.subtitle || '';
-  sub.hidden = !info.subtitle;
+  patch(sub, info.subMarkup || html`${info.subtitle || ''}`);
+  sub.hidden = !info.subMarkup && !info.subtitle;
   patch($('#bar-actions'), info.actions || '');
   patch($('#bar-extra'), info.extra || '');
   $('#bar-extra').hidden = !info.extra;
-  const prog = $('#bar-progress');
-  const pct = typeof info.progress === 'number' ? clamp(info.progress, 0, 1) : null;
-  prog.hidden = pct === null;
-  if (pct !== null) {
-    prog.firstElementChild.style.transform = `scaleX(${pct})`;
-    prog.setAttribute('aria-valuenow', String(Math.round(pct * 100)));
-  }
   const bar = $('#appbar');
   if (bar && bar.offsetHeight) document.documentElement.style.setProperty('--bar-h', `${bar.offsetHeight}px`);
 }

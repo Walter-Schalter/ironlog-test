@@ -6,8 +6,8 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 
 ## Etappen
 - [x] **0. Bestandsaufnahme:** alle Tests von 4.7.2 grün (214 + 44), Rundgang-Skript, `docs/umbau/FUNKTIONEN.md` (256 Funktionen)
-- [ ] **1. Eigene Richtung finden:** drei Entwürfe auf Branch `entwuerfe` (a Strichliste, b Fokus, c Tafel)
-- [ ] **2. Training**
+- [x] **1. Eigene Richtung finden:** „Strichliste“ gewählt, festgehalten in `docs/umbau/RICHTUNG.md` (Entwürfe auf Branch `entwuerfe`)
+- [x] **2. Training** (4.8.0): neue Grundgestaltung, `css/training.css`, Kalenderregeln `dayStatus`, Pause, Strichliste
 - [ ] **3. Ernährung**
 - [ ] **4. Auswertung und Körper**
 - [ ] **5. Plan, Daten, Rest**
@@ -26,5 +26,11 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 7. Zeitpunkt des Trainings geraten: verpasster Trainingstag wird mit Ruhetag-Ziel verglichen (prüfen, was richtig ist).
 8. Hinweis nennt „Plan › Ernährungsziele“, der Reiter heißt „Ernährung“.
 
+Erledigt mit 4.8.0: 1, 3, 4, 5.
+
 ## Streichungen (mit Grund)
-Noch keine.
+- **Pausentag abhaken:** Pausentage zählen von selbst (Bauplan 2.6). Alte Haken bleiben lesbar.
+- **PR-Animation und PR-Meldung:** verdeckten den nächsten Satz. Jetzt eine ruhige Zeile unter dem Satz und ein Pokal in der Liste.
+- **Trainingstag-Chips:** ersetzt durch Tippen auf den Titel und die Namen in der Wochenleiste.
+- **Wochenpfeile und Wochenüberschrift:** ersetzt durch Wischen und den Kalender (Tipp aufs Datum).
+- **Recap-Banner:** ersetzt durch die Ergebniszeile mit „Teilen“.

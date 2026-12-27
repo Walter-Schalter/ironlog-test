@@ -20,7 +20,7 @@ import { computeWeekReview, listAvailableWeeks } from './week-review.js';
 import {
   capForgottenTimer, entryBwState, effectiveDraftSet, fmtSetShort, sessionSummary, lastPerformance,
   draftFromSession, openDay, RESUME_WINDOW_MS, draftElapsedSec, hasUnsavedEdits, completeSet, cleanDraftSet,
-  upsertSession, finishDraft, weeklyVolume, calendarMonth, progressionGroups
+  upsertSession, finishDraft, weeklyVolume, calendarMonth, dayStatus, pauseSec, progressionGroups
 } from './training-logic.js';
 import {
   S, Idx, normExercise, normMachine, normSplit, normSet, normEntry, normSession, normDraft, loadState, Persist
@@ -369,7 +369,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     weightTrendSeries, sessionEnergy, eatByDate, ENERGY, parseKcal, planDayDisplay, nutriAfter, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, bodyFigureZones, FIGURE_CLASSES, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady,
     parseCsv, importDateTime, parseNutritionImport, mergeNutritionImport, parseJsonLenient,
     CHANGELOG, THEMES, themeById, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit, weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint,
-    finishDraft, calendarMonth, upsertSession,
+    finishDraft, calendarMonth, dayStatus, pauseSec, upsertSession,
     html, raw, esc, sessionSummary, searchFoods, numToInput, fmtNum, RECIPE_MAX_GRAMS, normPortion,
     normMealTemplate, normTemplateList, templateTotals, normCreatineList,
     DAILY_CREATINE_ID, defaultDailies, normDailyItem, normDailyList, normDailyLog, isDailyDue, nextDailyDue, upcomingDailyDates, dailyScheduleLabel, calcMealStreak, applyBackup,

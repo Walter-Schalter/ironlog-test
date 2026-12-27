@@ -11,12 +11,12 @@ import {
 } from './workout-math.js';
 import {
   splitForDate, sessionSummary, buildDraftForSplit, draftFromSession, startedDraftFor, openDay, removeSession,
-  logRestDay, quickLogSplit, getCategoryTarget, weeklyVolume, calendarMonth
+  quickLogSplit, getCategoryTarget, weeklyVolume, calendarMonth
 } from './training-logic.js';
 import { S, Idx, Persist } from './state.js';
 import { toast, Sheets, switchTab, renderView, segmented, infoNote, isFoldOpen } from './ui.js';
 import { Actions, Views } from './registry.js';
-import { guardUnsaved, deleteSessionWithUndo } from './view-training.js';
+import { guardUnsaved, deleteSessionWithUndo, calendarGrid } from './view-training.js';
 import {
   progressState, progressMarkup, drawProgressChart, progressTopSwitch, weekReviewMarkup
 } from './view-progress.js';
@@ -95,21 +95,6 @@ function overviewMarkup() {
       </button>`;
   });
 
-  const pads = Array.from({ length: cal.offset }, () => html`<span class="cal-pad" aria-hidden="true"></span>`);
-  const cells = cal.cells.map((c) => {
-    const stateText = { workout: `Training gespeichert${c.label ? `: ${c.label}` : ''}`, rest: 'Pausentag abgehakt', skip: 'geskippt', sick: 'krank', missed: 'offen', future: '', none: '' }[c.kind];
-    // Trainingstage zeigen wie bisher, WAS trainiert wurde – als Kürzel unter der Zahl (voller Name im Tages-Blatt)
-    const short = c.kind === 'workout' && c.label ? [...c.label].slice(0, 6).join('').trim() : '';
-    return html`
-      <button type="button" class="${cls('cal-day', `is-${c.kind}`, c.isToday && 'is-today')}" data-act="cal-day" data-date="${c.date}"
-              aria-label="${fmtDate(c.date, 'full')}${c.isToday ? ', heute' : ''}${stateText ? ', ' + stateText : ''}">
-        <span class="num">${c.day}</span>
-        ${short
-          ? html`<span class="cal-mark cal-label" aria-hidden="true">${short}</span>`
-          : html`<span class="cal-mark">${c.kind === 'rest' ? icon('moon') : c.kind === 'skip' ? icon('skip') : c.kind === 'sick' ? icon('sick') : c.kind === 'missed' ? html`<i></i>` : ''}</span>`}
-      </button>`;
-  });
-
   const wkMusclesOpen = isFoldOpen('week-muscles');
   const activeCats = vol.rows.filter((r) => r.count > 0).length;
 
@@ -152,21 +137,12 @@ function overviewMarkup() {
       </div>
       <div class="card-body">
         <div class="tiles tiles--rule cal-kpis">
-          <div class="tile"><p class="tile-label">Erledigt</p><p class="tile-value">${cal.done}<small>${cal.done === 1 ? 'Tag' : 'Tage'}</small></p></div>
-          <div class="tile"><p class="tile-label">Offen</p><p class="tile-value">${cal.missed}<small>${cal.missed === 1 ? 'Tag' : 'Tage'}</small></p></div>
-          <div class="tile"><p class="tile-label">Quote</p><p class="tile-value">${cal.rate === null ? '–' : html`${cal.rate}<small>%</small>`}</p></div>
+          <div class="tile"><p class="tile-label">Trainiert</p><p class="tile-value">${cal.workouts}</p></div>
+          <div class="tile"><p class="tile-label">Offen</p><p class="tile-value">${cal.open}</p></div>
+          <div class="tile"><p class="tile-label">Geschafft</p><p class="tile-value">${cal.rate === null ? '–' : html`${cal.rate}<small>%</small>`}</p></div>
         </div>
-        <div class="cal-wd" aria-hidden="true">${WEEKDAYS_SHORT.map((w) => html`<span>${w}</span>`)}</div>
-        <div class="cal-grid">${pads}${cells}</div>
-        <div class="cal-legend" aria-hidden="true">
-          <span><i class="lg lg--workout"></i>Training</span>
-          <span><i class="lg lg--rest">${icon('moon')}</i>Pausentag</span>
-          <span><i class="lg lg--skip">${icon('skip')}</i>Skip</span>
-          <span><i class="lg lg--sick">${icon('sick')}</i>Krank</span>
-          <span><i class="lg lg--missed"></i>Offen</span>
-        </div>
-        ${cal.skipped || cal.sick ? html`<p class="hint cal-skipinfo num">${[cal.skipped ? plural(cal.skipped, 'Tag geskippt', 'Tage geskippt') : '', cal.sick ? `${plural(cal.sick, 'Tag', 'Tage')} krank (zählt nicht zur Quote)` : ''].filter(Boolean).join(' · ')}</p>` : ''}
-        <div class="cal-info">${infoNote('cal', 'Tippe auf einen Tag, um ihn zu öffnen oder nachzutragen. Kranktage zählen nicht zur Quote.', 'So funktioniert der Kalender')}</div>
+        ${calendarGrid(year, month, { act: 'cal-day' })}
+        ${cal.skipped || cal.sick ? html`<p class="hint cal-skipinfo num">${[cal.skipped ? `${cal.skipped}-mal ausgelassen` : '', cal.sick ? `${plural(cal.sick, 'Tag', 'Tage')} krank (zählt nicht dagegen)` : ''].filter(Boolean).join(' · ')}</p>` : ''}
         ${isCurrentMonth ? '' : html`<button type="button" class="text-btn" data-act="cal-today">${icon('undo')}Zum aktuellen Monat</button>`}
       </div>
     </section>
@@ -364,10 +340,6 @@ function openDaySheet(date) {
         <div class="sheet-section">
           <p class="overline">Nachtragen</p>
           <div class="pick-list">
-            <button type="button" class="pick-item" data-day-rest>
-              <span class="row-icon">${icon('moon')}</span>
-              <span class="pick-main">Als Pausentag abhaken</span>
-            </button>
             ${trainSplits.map((sp) => html`
               <button type="button" class="pick-item" data-day-quick="${sp.id}">
                 <span class="row-icon row-icon--accent">${icon('bolt')}</span>
@@ -396,10 +368,6 @@ function openDaySheet(date) {
         } else if (del) {
           h.close();
           deleteSessionWithUndo(del.dataset.dayDelete);
-        } else if (e.target.closest('[data-day-rest]')) {
-          h.close();
-          const { record } = logRestDay(date);
-          afterCalendarLog(record, `${fmtDate(date, 'day')} als Pausentag abgehakt`);
         } else if (quick) {
           const { record, skipped, withoutValues } = quickLogSplit(date, quick.dataset.dayQuick);
           if (!record) {

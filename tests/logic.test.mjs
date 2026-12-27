@@ -687,6 +687,59 @@ describe('Teil-Import Ernährung & Körper', () => {
 });
 
 describe('Skip & Krank', () => {
+  /** Kleiner Wochenplan: Mo Push, Di Pull, Mi Pause, Do Beine, Fr–So Pause. */
+  const mitPlan = (fn) => {
+    const alt = app.S.splits;
+    const tag = (id, name, isRest = false) => ({ id, name, isRest, items: isRest ? [] : [{ exerciseId: 'ex1', defaultMachineId: 'm1' }] });
+    app.S.splits = [tag('push', 'Montag – Push'), tag('pull', 'Dienstag – Pull'), tag('p1', 'Mittwoch – Pause', true), tag('beine', 'Donnerstag – Beine'), tag('p2', 'Freitag, Samstag & Sonntag – Pause', true)];
+    try { fn(); } finally { app.S.splits = alt; }
+  };
+  const einheit = (date, splitId) => ({ ...session(date), splitId });
+  const marke = (date, splitId, skipKind) => ({ ...app.normSession({ id: `m-${date}`, date, splitName: splitId, isRestDay: true, skipKind, entries: [] }), splitId });
+  test('Tagesstatus: nachgeholt und vorgezogen gilt als erledigt, jede Einheit zählt nur einmal', () => {
+    mitPlan(() => {
+      const von = [einheit('2026-11-02', 'push'), einheit('2026-11-03', 'pull'), einheit('2026-11-05', 'beine')];
+      const art = (d) => app.dayStatus(d, '2026-11-20').kind;
+      setSessions(von);
+      assert.equal(art('2026-11-09'), 'open');
+      assert.equal(art('2026-11-07'), 'rest');
+      assert.equal(app.dayStatus('2026-11-20', '2026-11-20').kind, 'rest');
+      assert.equal(app.dayStatus('2026-11-23', '2026-11-20').kind, 'planned');
+      setSessions([...von, einheit('2026-11-11', 'push')]);                               // Mittwoch nachgeholt
+      assert.equal(art('2026-11-09'), 'madeup');
+      assert.equal(app.dayStatus('2026-11-09', '2026-11-20').by, '2026-11-11');
+      assert.equal(art('2026-11-16'), 'open', 'dieselbe Einheit gilt nicht auch für die nächste Woche');
+      setSessions([...von, einheit('2026-11-08', 'push')]);                               // Sonntag vorgezogen
+      assert.equal(art('2026-11-09'), 'madeup');
+      setSessions([...von, marke('2026-11-09', 'push', 'skip'), einheit('2026-11-13', 'push')]);
+      assert.equal(art('2026-11-09'), 'madeup', 'nachgeholt schlägt Skip');
+    });
+  });
+  test('Tagesstatus: Trainingstage vor der ersten Einheit gelten nicht als offen', () => {
+    mitPlan(() => {
+      setSessions([einheit('2026-11-10', 'pull')]);
+      assert.equal(app.dayStatus('2026-11-03', '2026-11-20').kind, 'rest');
+      assert.equal(app.dayStatus('2026-11-09', '2026-11-20').kind, 'rest');
+      assert.equal(app.dayStatus('2026-11-17', '2026-11-20').kind, 'open');
+    });
+  });
+  test('Vorwert für einen dazugenommenen Satz: der letzte abgehakte Satz von heute (ein Tipp genügt)', () => {
+    setSessions([]);
+    const leer = (sid) => ({ sid, type: 'normal', weight: '', reps: '', partials: null, drops: [], completed: false });
+    const e = { entryId: 'e', exerciseId: 'neu', machineId: 'neu', sets: [{ ...leer('a'), weight: '40', reps: '10' }, leer('b')] };
+    app.S.draft = { date: TODAY, entries: [e], splitId: 'x', splitName: 'x' };
+    assert.equal(app.completeSet(e, 1).ok, false, 'solange nichts abgehakt ist, gibt es keinen Vorschlag');
+    assert.equal(app.completeSet(e, 0).ok, true);
+    assert.equal(app.completeSet(e, 1).ok, true);
+    same([e.sets[1].weight, e.sets[1].reps], ['40', '10']);
+  });
+  test('Pause zwischen Sätzen: Zeit seit dem letzten Haken, nur bei laufendem Training', () => {
+    const jetzt = 1_000_000_000;
+    const d = (sets, mehr = {}) => ({ timerStartedAt: jetzt - 600_000, entries: [{ sets }], ...mehr });
+    assert.equal(app.pauseSec(d([{ completed: true, at: jetzt - 95_000 }, { completed: true, at: jetzt - 200_000 }, { completed: false }]), jetzt), 95);
+    assert.equal(app.pauseSec(d([{ completed: false }]), jetzt), null);
+    assert.equal(app.pauseSec(d([{ completed: true, at: jetzt - 5000 }], { timerStartedAt: null }), jetzt), null);
+  });
   test('Art bleibt nur an Tagen ohne Sätze erhalten, Unbekanntes fällt weg', () => {
     assert.equal(app.normSession({ id: 'a', date: TODAY, isRestDay: true, skipKind: 'skip', entries: [] }).skipKind, 'skip');
     assert.equal(app.normSession({ id: 'b', date: TODAY, isRestDay: true, skipKind: 'sick', entries: [] }).skipKind, 'sick');
@@ -694,23 +747,24 @@ describe('Skip & Krank', () => {
     assert.equal(session(TODAY).skipKind, undefined);
   });
   test('Kalender: eigene Markierung, Krank zählt nicht gegen die Quote, Skip schon', () => {
-    setSessions([
-      session('2026-11-02'),
-      app.normSession({ id: 'k', date: '2026-11-03', splitName: 'Pull', isRestDay: true, skipKind: 'sick', entries: [] }),
-      app.normSession({ id: 's', date: '2026-11-04', splitName: 'Beine', isRestDay: true, skipKind: 'skip', entries: [] }),
-      app.normSession({ id: 'r', date: '2026-11-05', splitName: 'Pausentag', isRestDay: true, entries: [] })
-    ]);
-    const cal = app.calendarMonth(2026, 10);
-    const kindOf = (d) => cal.cells.find((c) => c.date === d).kind;
-    assert.equal(kindOf('2026-11-03'), 'sick');
-    assert.equal(kindOf('2026-11-04'), 'skip');
-    assert.equal(kindOf('2026-11-05'), 'rest');
-    assert.equal(cal.skipped, 1);
-    assert.equal(cal.sick, 1);
-    assert.equal(cal.done, 2);
-    // relevant: 2 erledigt + 1 Skip + offene Tage danach (06.–29.11. = 24) – Krank nicht
-    assert.equal(cal.missed, 24);
-    assert.equal(cal.rate, Math.round((2 / (2 + 24 + 1)) * 100));
+    mitPlan(() => {
+      setSessions([
+        einheit('2026-10-26', 'push'), einheit('2026-10-27', 'pull'), einheit('2026-10-29', 'beine'),
+        einheit('2026-11-02', 'push'),                                                    // Mo wie geplant
+        marke('2026-11-03', 'pull', 'sick'),                                              // Di krank
+        marke('2026-11-05', 'beine', 'skip')                                              // Do Skip
+      ]);
+      const cal = app.calendarMonth(2026, 10);
+      const kindOf = (d) => cal.cells.find((c) => c.date === d).kind;
+      assert.equal(kindOf('2026-11-03'), 'sick');
+      assert.equal(kindOf('2026-11-05'), 'skip');
+      assert.equal(kindOf('2026-11-04'), 'rest', 'Pausentag zählt von selbst');
+      assert.equal(cal.skipped, 1);
+      assert.equal(cal.sick, 1);
+      assert.equal(cal.workouts, 1);
+      assert.equal(cal.open, 9, 'nur verpasste Trainings: Mo, Di, Do vom 9. bis 26.11. und Mo heute nicht');
+      assert.equal(cal.rate, Math.round((1 / (1 + 9 + 1)) * 100));
+    });
   });
   test('Training am selben Tag gewinnt über eine Markierung', () => {
     setSessions([session('2026-11-10'), app.normSession({ id: 'x', date: '2026-11-10', isRestDay: true, skipKind: 'skip', entries: [] })]);
@@ -1433,11 +1487,11 @@ describe('Korrekturen aus der Prüfung (4.1)', () => {
     assert.equal(app.detectSetPR({ sessions: app.S.sessions, exerciseId: 'ex1', machineId: 'm1', set: set('55', '8'), ...app.draftPrScope() }).isPR, true);
   });
 
-  test('Marke am Satz: Gewichts-PR zeigt die Last des Satzes, Pin-Geräte ohne e1RM', () => {
-    assert.equal(app.prChipLabel({ isPR: true, isWeightPR: true, weight: 70, e1rm: 78.8 }, 'kg'), 'Gewichts-PR · 70 kg');
-    assert.equal(app.prChipLabel({ isPR: true, isWeightPR: false, isE1rmPR: true, weight: 63, reps: 10, e1rm: 84 }, 'kg'), 'e1RM-PR · 84 kg');
-    assert.equal(app.prChipLabel({ isPR: true, isWeightPR: true, weight: 8 }, 'pin'), 'Stufen-PR · Pin 8');
-    assert.equal(app.prChipLabel({ isPR: true, isWeightPR: false, weight: 7, reps: 12, e1rm: 9.8 }, 'pin'), 'Bestwert · Pin 7 × 12');
+  test('Zeile unter dem Bestwert-Satz: sagt in einfachen Worten, was besser war; Pin-Geräte ohne Maximum', () => {
+    assert.equal(app.prChipLabel({ isPR: true, isWeightPR: true, weight: 70, e1rm: 78.8 }, 'kg'), 'Schwerster Satz bisher');
+    assert.equal(app.prChipLabel({ isPR: true, isWeightPR: false, isE1rmPR: true, weight: 63, reps: 10, e1rm: 84 }, 'kg'), 'Stärkster Satz bisher · Maximum ≈ 84 kg');
+    assert.equal(app.prChipLabel({ isPR: true, isWeightPR: true, weight: 8 }, 'pin'), 'Höchste Stufe bisher');
+    assert.equal(app.prChipLabel({ isPR: true, isWeightPR: false, weight: 7, reps: 12, e1rm: 9.8 }, 'pin'), 'Bester Satz bisher');
     assert.equal(app.prChipLabel({ isPR: false }, 'kg'), '');
   });
 });
@@ -1690,7 +1744,7 @@ describe('Körpergewicht-Übungen (Integration, Backup & Wochenstand)', () => {
       const push = app.createExercise({ name: 'Push-Ups', category: 'Brust', machineName: 'Boden', unit: 'kg', bodyweight: true, bwPct: '65', bwClothingKg: '1,5', bwBelt: false });
       const pushMach = app.S.machines.find((m) => m.exerciseId === push.id);
 
-      // Entwurf im Training: Satz 1 mit +10 kg, Satz 2 ohne Eingabe (= 0 kg Zusatz)
+      // Entwurf im Training: Satz 1 mit +10 kg, Satz 2 ausdrücklich ohne Zusatz
       app.S.draft = {
         splitId: 'day_mon_push',
         splitName: 'Montag – Push',
@@ -1703,7 +1757,7 @@ describe('Körpergewicht-Übungen (Integration, Backup & Wochenstand)', () => {
           collapsed: false,
           sets: [
             { sid: 's1', weight: '10', reps: '12', type: 'normal', partials: 0, drops: [], completed: false },
-            { sid: 's2', weight: '', reps: '15', type: 'normal', partials: 0, drops: [], completed: false }
+            { sid: 's2', weight: '0', reps: '15', type: 'normal', partials: 0, drops: [], completed: false }
           ]
         }]
       };
