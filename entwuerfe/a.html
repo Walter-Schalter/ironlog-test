@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>A · Strichliste</title>
+<style>
+@font-face{font-family:IS;src:url(instrument-sans-latin-wdth-normal.woff2);font-weight:400 700;font-stretch:75% 100%}
+:root{--bg:#12100e;--s1:#1b1815;--s2:#26221d;--line:#322d27;--ink:#f4efe8;--ink2:#aaa197;--ink3:#7d756b;--acc:#ff8a2b;--on:#1a0d02;--good:#8fcf7a}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font:400 15px/1.35 IS,system-ui;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column;font-variant-numeric:tabular-nums;font-stretch:92%}
+button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+main{flex:1;overflow:auto;padding:0 14px 90px}
+header{padding:14px 18px 8px;display:flex;align-items:baseline;gap:10px}
+h1{font-size:27px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:4px}
+h1 svg{color:var(--ink3)}
+.date{color:var(--ink2);font-size:14px}.time{margin-left:auto;font-weight:600;font-size:17px}.time i{font-style:normal;font-weight:400;font-size:14px;color:var(--ink3);margin-right:8px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);margin:4px 14px 6px}
+.week button{flex-direction:column;height:54px;border-radius:10px;gap:1px;color:var(--ink2);font-size:12px}
+.week b{font-size:17px;font-weight:600;color:var(--ink)}.week .on{background:var(--s2)}.week .on em{color:var(--acc)}.week em{font-style:normal;font-stretch:80%}
+.tally{display:flex;gap:9px;align-items:flex-end;padding:8px 18px 12px;height:46px}
+.tally span{display:flex;gap:4px;align-items:flex-end;flex:auto}
+.tally i{flex:1;max-width:14px;height:16px;border-radius:2px;background:var(--line)}.tally i.d{background:var(--acc)}.tally i.n{height:24px;background:var(--ink)}
+.tally u{text-decoration:none;font-weight:600;font-size:14px;color:var(--ink2);margin-left:auto;line-height:16px}
+.list{background:var(--s1);border-radius:14px;overflow:hidden}
+.ex{border-top:1px solid var(--line)}.ex:first-child{border:0}
+.row{display:flex;width:100%;align-items:center;min-height:58px;padding:8px 14px;gap:10px;text-align:left}
+.row .nm{flex:1;min-width:0}.row b{font-weight:600;font-size:16.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{color:var(--ink2);font-size:13.5px}.row .tk{display:flex;gap:3px}.tk i{width:4px;height:16px;border-radius:1px;background:var(--ink3)}.tk i.d{background:var(--acc)}
+.is-done b{color:var(--ink2)}
+.open{padding:14px 14px 12px;background:var(--s2)}
+.open h2{font-size:21px;font-weight:650;line-height:1.15}.hd{display:flex;gap:8px}.hd>div{flex:1;min-width:0}.hd button{width:44px;height:44px;margin:-8px -8px 0 0;color:var(--ink2)}
+.mach{width:100%;font-size:14.5px;color:var(--ink2);min-height:30px;gap:4px;text-align:left;justify-content:flex-start}.mach span{flex:1}.mach em{font-style:normal;color:var(--ink)}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th{font-weight:400;font-size:13px;color:var(--ink3);padding-bottom:2px}th:nth-child(2),th:nth-child(3){text-align:center}
+td{height:52px;padding:0;text-align:center}td:first-child,th:first-child{width:30px;color:var(--ink2);text-align:left;font-weight:600}
+td input{width:calc(100% - 6px);height:44px;border:0;border-radius:9px;background:var(--s1);color:var(--ink);font:600 20px IS;font-stretch:92%;text-align:center;font-variant-numeric:tabular-nums}
+tr.d input{background:none}td.p{width:46px;color:var(--ink3)}td.p.y{color:var(--ink)}
+td:last-child{width:62px;text-align:right}
+.ck{width:54px;height:44px;border-radius:9px;border:1.5px solid var(--ink3);color:var(--ink3)}
+tr.n .ck{background:var(--acc);border-color:var(--acc);color:var(--on)}tr.d .ck{border-color:transparent;color:var(--acc)}
+.df{font-size:12px;color:var(--good);display:block;margin-top:-6px}
+.add{height:44px;color:var(--ink2);font-size:14.5px;gap:6px}
+nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--line);padding:4px 8px 8px}
+nav button{height:50px;font-size:14px;font-weight:500;color:var(--ink2);flex-direction:column}nav .on{color:var(--ink);font-weight:650}nav .on::before{content:"";width:22px;height:3px;border-radius:2px;background:var(--acc);margin-bottom:5px}
+.left{padding:4px 18px 0}.left strong{font-size:40px;font-weight:650;line-height:1;letter-spacing:-.02em}.left span{color:var(--ink2);margin-left:8px;font-size:15px}
+.rule{height:30px;margin:14px 18px 4px;display:flex;gap:2px;align-items:flex-end}
+.rule i{flex:1;height:14px;background:var(--line);border-radius:1px}.rule i.d{background:var(--ink);height:22px}.rule i.a{background:var(--acc);height:22px}.rule i.k{margin-left:3px}
+.mac{display:grid;grid-template-columns:repeat(4,1fr);margin:10px 18px 14px;gap:14px}.mac div{font-size:13px;color:var(--ink2)}.mac b{display:block;font-size:19px;font-weight:600;color:var(--ink)}.mac p{height:3px;background:var(--line);border-radius:2px;margin:6px 0 0}.mac p i{display:block;height:3px;border-radius:2px;background:var(--ink2)}
+.meal{display:flex;justify-content:space-between;color:var(--ink2);font-size:14px;padding:16px 4px 6px}.meal b{color:var(--ink);font-weight:600}
+.f{display:flex;padding:11px 14px;border-top:1px solid var(--line);align-items:baseline;gap:8px}.f:first-child{border:0}.f b{font-weight:500;font-size:16px}.f small{color:var(--ink2);font-size:13.5px}.f span{margin-left:auto;font-weight:600;font-size:16px}
+.us{padding:16px 4px 8px;color:var(--ink2);font-size:14px}.sug{display:flex;gap:8px;overflow:auto}.sug button{background:var(--s1);border-radius:11px;padding:9px 12px;flex:none;gap:10px;text-align:left}.sug b{display:block;font-weight:600}.sug small{color:var(--ink2)}.sug svg{color:var(--acc)}
+.dock{position:fixed;inset:auto 14px 72px;height:52px;background:var(--s2);border-radius:13px;display:flex;align-items:center;padding-left:14px;gap:10px;color:var(--ink2);box-shadow:0 0 0 6px var(--bg)}.dock button{margin-left:auto;width:52px;height:52px;color:var(--ink)}
+</style><body></body>
+<script type="module">
+import {entries,log,goal,n,dm,st,work,allDone,nextSet,count,sum,mmss,svg,usual,food,app} from './gemein.js';
+const U=(e)=>e.unit==='pin'?'Pin':e.bw?'+ kg':'kg';
+const short=(e,sets)=>{const w=sets.filter(s=>s.t!=='warmup');const same=w.every(s=>s.w===w[0].w);const L=(x)=>(e.unit==='pin'?'Pin ':e.bw&&x>0?'+':'')+n(x)+(e.unit==='pin'?'':' kg');return same?`${L(w[0].w)} × ${w.map(s=>s.r).join(' · ')}`:w.map(s=>`${n(s.w)}×${s.r}`).join(' · ')};
+const ref=(e,s)=>{const L=e.hist[0].sets;const i=e.sets.filter(x=>x.t===s.t||s.t!=='warmup'&&x.t!=='warmup').indexOf(s);return L.filter(x=>(x.t==='warmup')===(s.t==='warmup'))[i]};
+const nav=()=>`<nav>${[['training','Training'],['essen','Essen'],['x','Verlauf'],['y','Plan']].map(([k,l])=>`<button data-a="tab:${k}" class="${st.tab===k?'on':''}">${l}</button>`).join('')}</nav>`;
+const week=[['Mo',14,'Push'],['Di',15,'Pull'],['Mi',16,'–'],['Do',17,'Beine'],['Fr',18,'Arme'],['Sa',19,'–'],['So',20,'–']];
+function training(){const [d,t]=count();const nx=nextSet();
+return `<header><h1>Push ${svg('dn',20)}</h1><span class="date">Mo., 14. Dez.</span><span class="time">${st.start?`<i data-t="last">${mmss(Date.now()-st.lastAt)}</i><span data-t="start">${mmss(Date.now()-st.start)}</span>`:''}</span></header>
+${st.start?'':`<div class="week">${week.map(([a,b,c],i)=>`<button class="${i?'':'on'}">${a}<b>${b}</b><em>${c}</em></button>`).join('')}</div>`}
+<div class="tally">${entries.map((e,i)=>`<span style="flex-grow:${work(e).length}">${work(e).map(s=>`<i class="${s.done?'d':nx&&e.sets[nx[1]]===s&&nx[0]===i?'n':''}"></i>`).join('')}</span>`).join('')}<u>${d} / ${t}</u></div>
+<main><div class="list">${entries.map((e,i)=>{const done=allDone(e);const w=work(e);
+if(st.cur!==i)return `<div class="ex ${done?'is-done':''}"><button class="row" data-a="cur:${i}"><span class="nm"><b>${e.name}</b><small>${done||w.some(s=>s.done)?short(e,e.sets.filter(s=>s.done)):short(e,e.sets)}</small></span><span class="tk">${w.map(s=>`<i class="${s.done?'d':''}"></i>`).join('')}</span></button></div>`;
+let k=0;const nj=e.sets.findIndex(s=>!s.done);
+return `<div class="ex open"><div class="hd"><div><h2>${e.name}</h2></div><button>${svg("more")}</button></div><button class="mach"><span><em>${e.machine}</em> · ${e.note}</span></button>
+<table><tr><th></th><th>${U(e)}</th><th>Wdh.</th><th></th><th></th></tr>${e.sets.map((s,j)=>{const wu=s.t==='warmup';if(!wu)k++;const r=ref(e,s);const df=s.done&&r?(s.w!==r.w?s.w-r.w:s.r-r.r):0;return `<tr class="${s.done?'d':j===nj?'n':''}"><td>${wu?'A':k}</td><td><input inputmode="decimal" data-f="w:${i}:${j}" value="${n(s.w,2)}"></td><td><input inputmode="numeric" data-f="r:${i}:${j}" value="${s.r}">${df>0?`<span class="df">+${n(df)}${s.w!==r.w?'':' Wdh.'}</span>`:''}</td><td class="p ${s.p?'y':''}">+${s.p}</td><td><button class="ck" data-a="set:${i}:${j}">${svg('check',24,2.6)}</button></td></tr>`}).join('')}</table>
+<button class="add" data-a="add:${i}">${svg('plus',18)} Satz</button></div>`}).join('')}</div></main>`}
+function essen(){const s=sum();const left=goal[0]-s[0];const N=52,per=goal[0]/N;const meals={};log.forEach(e=>{const h=+e.t.slice(0,2);const m=h<11?'Morgens':h<15?'Mittags':h<18?'Nachmittags':'Abends';(meals[m]??=[]).push(e)});
+let acc=0;const seg=[];Object.values(meals).forEach(l=>{acc+=l.reduce((a,e)=>a+e.v[0],0);seg.push(Math.round(acc/per))});
+return `<header><h1>Heute</h1><span class="date">Mo., 14. Dez. · Trainingstag</span></header><main style="padding:0 0 160px"><div class="left"><strong>${n(left,0)}</strong><span>kcal übrig von ${n(goal[0],0)}</span></div>
+<div class="rule">${Array.from({length:N},(_,i)=>`<i class="${i<acc/per?'d':''} ${seg.includes(i)?'k':''}"></i>`).join('')}</div>
+<div class="mac">${['Kohlenh.','Eiweiß','Fett','Ballast.'].map((l,i)=>`<div>${l}<b>${n(s[i+1],0)} <small style="font-weight:400;color:var(--ink3);font-size:13px">/ ${goal[i+1]}</small></b><p><i style="width:${Math.min(100,s[i+1]/goal[i+1]*100)}%"></i></p></div>`).join('')}</div>
+<div style="padding:0 14px"><div class="us">Sonst um diese Zeit</div><div class="sug">${usual.map(([a,g,p])=>`<button data-a="eat:${a}:${g}"><span><b>${a}</b><small>${g} g · ${n(food(a).v[0]*g/100,0)} kcal</small></span>${svg('plus',20)}</button>`).join('')}</div>
+${Object.entries(meals).reverse().map(([m,l])=>`<div class="meal"><span>${m}</span><b>${n(l.reduce((a,e)=>a+e.v[0],0),0)} kcal</b></div><div class="list">${l.map(e=>`<div class="f"><div><b>${e.n}</b><br><small>${n(e.g)} g · ${n(e.v[2],0)} g Eiweiß</small></div><span>${n(e.v[0],0)}</span></div>`).join('')}</div>`).join('')}</div></main><div class="dock">${svg('find')} Lebensmittel suchen<button>${svg('scan',24)}</button></div>`}
+app(()=>(st.tab==='essen'?essen():training())+nav());
+</script></html>
