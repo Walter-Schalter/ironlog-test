@@ -2,6 +2,14 @@
 
 In der App: **Daten › Version · Was ist neu?**
 
+## 4.7.1 – 27.12.2026 (nur Test-App)
+- **Eigene Datenbank:** Die Test-App speichert getrennt von der Hauptversion. Was du hier einträgst oder löschst, ändert deine echten Daten nicht mehr. Sie startet deshalb leer; mit einem Backup aus der Hauptversion kannst du sie füllen.
+- **Stand der Hauptversion 4.7.0 übernommen.** Zusätzlich hier: Korrektur bei Körpergewicht-Übungen und Schutz des Ersatzspeichers aus 4.6.1.
+
+## 4.7.0 – 24.12.2026
+- **Ernährung › Tracking – „Import“ neben „Daily“:** Nährwerte aus der Zwischenablage oder als Text einfügen, in der Vorschau prüfen und speichern. Erkennt Text mit Bezeichnungen (ein- oder mehrzeilig, optional mit Name) und die Kurzform `1250, 110, 45, 55, 8` (Kalorien, Kohlenhydrate, Eiweiß, Fett, Ballaststoffe).
+- **Entfernt:** Restbudget-Matcher.
+
 ## 4.6.1 – 18.12.2026
 - **Sekundäre Muskelgruppen pro Übung:** Optional kannst du weitere Muskelgruppen angeben – sie zählen mit 0,5 Sätzen (Fractional Sets) ins Wochenvolumen.
 - **Korrektur bei Körpergewicht-Übungen:** Alte Sätze (nur Zusatzgewicht) und neue Sätze mit Gesamtgewicht werden nicht mehr direkt verglichen – keine falschen PRs nach dem Einschalten, Wochenstand und Verlauf springen nicht mehr. Alte Werte siehst du im Verlauf als eigene Linie.

@@ -80,7 +80,7 @@ async function closeChangelog(p) {
 }
 async function putMeta(p, entries) {
   await p.evaluate((list) => new Promise((res, rej) => {
-    const rq = indexedDB.open('GymProgressDB', 1);
+    const rq = indexedDB.open('IronlogTestDB', 1);
     rq.onsuccess = () => {
       const db = rq.result;
       const tx = db.transaction(['meta'], 'readwrite');
@@ -554,7 +554,7 @@ await check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel un
   await toBody();
   txt = (await p.locator('[data-act="weight-goals"]').innerText()).replace(/\s+/g, ' ');
   assert.match(txt, /85 kg noch 4,6 kg/, 'Ziele aus dem Backup: 90 kg ist erreicht, 85 kg das nächste');
-  assert.deepEqual(await p.evaluate(() => new Promise((res) => { const rq = indexedDB.open('GymProgressDB', 1); rq.onsuccess = () => { const g = rq.result.transaction(['meta']).objectStore('meta').get('weightGoals'); g.onsuccess = () => res(g.result.value.milestones.map((m) => m.kg)); }; })), [90, 85]);
+  assert.deepEqual(await p.evaluate(() => new Promise((res) => { const rq = indexedDB.open('IronlogTestDB', 1); rq.onsuccess = () => { const g = rq.result.transaction(['meta']).objectStore('meta').get('weightGoals'); g.onsuccess = () => res(g.result.value.milestones.map((m) => m.kg)); }; })), [90, 85]);
 }, { viewport: { width: 375, height: 667 }, hasTouch: true });
 
 for (const [w, h] of [[320, 640], [390, 844], [1024, 768]]) {
@@ -609,8 +609,10 @@ await check('Kontrast im gerenderten DOM: alle Bereiche in allen 9 Farbschemata 
   await putMeta(p, [['nutriFoods', [{ id: 'f1', name: 'Magerquark', per100: { kcal: 67, protein: 12, carbs: 4, fat: 0.3 } }]], ['nutriGoals', [{ from: '2026-01-01', kcal: 2400, protein: 160 }]]]);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
   await p.click('.tab[data-tab="nutrition"]'); await p.waitForTimeout(300);
-  await p.click('[data-act="nutri-matcher"]'); await p.waitForTimeout(300);
-  await top(p).locator('[data-match-idx="0"]').click(); await p.waitForTimeout(300);
+  await p.click('[data-act="nutri-paste"]'); await p.waitForTimeout(300);
+  await top(p).locator('#np-text').fill('Quark: 134, 8, 24, 1, 0');
+  await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
+  await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(300);
   for (let i = 0; i < 4 && await p.locator('#sheet-root .layer.is-open').count(); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(250); }
   await p.click('.tab[data-tab="workout"]'); await p.waitForTimeout(250);
   await trainingDay(p);
@@ -620,7 +622,7 @@ await check('Kontrast im gerenderten DOM: alle Bereiche in allen 9 Farbschemata 
   const themes = ['graphit', 'ozean', 'violett', 'limette', 'rot', 'gelb', 'orange', 'papier', 'sand'];
   const fails = [];
   for (const t of themes) {
-    await p.evaluate((id) => { localStorage.setItem('ironlog_theme', id); }, t);
+    await p.evaluate((id) => { localStorage.setItem('ironlogtest_theme', id); }, t);
     await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(350); await closeChangelog(p);
     const spots = [['workout'], ['stats', 'overview'], ['stats', 'progress'], ['stats', 'body'], ['stats', 'history'], ['nutrition', 'track'], ['nutrition', 'overview'], ['plan'], ['data']];
     for (const [tab, sub] of spots) {
@@ -696,7 +698,7 @@ await check('Farbschema: Auswahl unter Daten stellt die App um, bleibt nach Neul
     assert.equal(m.metaColor, m.bg, `${id}: Farbe der Browserleiste = Grundfarbe`);
     assert.equal(m.metaScheme, `only ${kind}`, `${id}: native Bedienelemente ${kind}`);
     assert.equal(await p.locator('.theme-opt[aria-checked="true"]').getAttribute('data-id'), id);
-    assert.equal(await p.evaluate(() => localStorage.getItem('ironlog_theme')), id);
+    assert.equal(await p.evaluate(() => localStorage.getItem('ironlogtest_theme')), id);
     for (const [what, min] of [['text', 7], ['card2', 4.5], ['muted', 4.5], ['accentText', 4.5], ['button', 4.5], ['danger', 4.5], ['warn', 4.5]]) {
       assert.ok(m[what] >= min, `${id}: Kontrast ${what} ${m[what].toFixed(2)} ≥ ${min}`);
     }
@@ -721,7 +723,7 @@ await check('Farbschema: Auswahl unter Daten stellt die App um, bleibt nach Neul
   const card = await p.evaluate(() => { const c = document.querySelector('#view-stats .card'); const s = getComputedStyle(c); return [s.backgroundColor, s.color]; });
   assert.deepEqual(card, ['rgb(255, 255, 255)', 'rgb(20, 23, 28)']);
   // unbekannter gespeicherter Wert → Standard
-  await p.evaluate(() => localStorage.setItem('ironlog_theme', 'gibtsnicht'));
+  await p.evaluate(() => localStorage.setItem('ironlogtest_theme', 'gibtsnicht'));
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
   m = await measure();
   assert.equal(m.theme, null);
@@ -813,7 +815,7 @@ function ean13Modules(code) {
     };
     for (const [theme, expBg] of [['papier', [242, 243, 247]], ['rot', [0, 0, 0]]]) {
       const ctx = await fd.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, colorScheme: 'dark', locale: 'de-DE', timezoneId: 'Europe/Berlin', serviceWorkers: 'block' });
-      await ctx.addInitScript((t) => localStorage.setItem('ironlog_theme', t), theme);
+      await ctx.addInitScript((t) => localStorage.setItem('ironlogtest_theme', t), theme);
       const p = await ctx.newPage();
       await open(p); await closeChangelog(p);
       assert.deepEqual(await pixel(p, 3, 400), expBg, `${theme}: Seitengrund unverändert`);
@@ -852,7 +854,7 @@ await check('Unterarm und Unterschenkel: im Check-in erfassen (L/R, entspannt/an
   await top(p).locator('form > button[type="submit"]').click(); await p.waitForTimeout(500);
   assert.equal(await p.locator('#sheet-root .layer.is-open').count(), 0, 'Check-in gespeichert');
   // gespeichert wie die anderen Umfänge
-  const saved = await p.evaluate(() => new Promise((res) => { const rq = indexedDB.open('GymProgressDB', 1); rq.onsuccess = () => { const g = rq.result.transaction(['meta']).objectStore('meta').get('bodyWeights'); g.onsuccess = () => res(g.result.value[0].m); }; }));
+  const saved = await p.evaluate(() => new Promise((res) => { const rq = indexedDB.open('IronlogTestDB', 1); rq.onsuccess = () => { const g = rq.result.transaction(['meta']).objectStore('meta').get('bodyWeights'); g.onsuccess = () => res(g.result.value[0].m); }; }));
   assert.deepEqual(saved, { forearmL_r: 31, forearmL_t: 32.8, forearmR_r: 31.5, forearmR_t: 32.4, calfL_r: 41, calfL_t: 42.6, calfR_r: 40.5, calfR_t: 41 });
   // Figur: Werte je Seite und vier Farbzonen (zwei Unterarme, zwei Unterschenkel)
   await p.locator('[data-act="fold-card"][data-fold="body-viz"]').click(); await p.waitForTimeout(250);
@@ -867,7 +869,7 @@ await check('Unterarm und Unterschenkel: im Check-in erfassen (L/R, entspannt/an
   assert.match(table, /Unterarm links 31 32,8 Unterarm rechts 31,5 32,4/);
   assert.match(table, /Unterschenkel links 41 42,6 Unterschenkel rechts 40,5 41/);
   // Bearbeiten: Schalter „links/rechts“ steht, die Seitenwerte sind da und überleben eine Korrektur nur des Gewichts
-  const readM = () => p.evaluate(() => new Promise((res) => { const rq = indexedDB.open('GymProgressDB', 1); rq.onsuccess = () => { const g = rq.result.transaction(['meta']).objectStore('meta').get('bodyWeights'); g.onsuccess = () => res(g.result.value[0]); }; }));
+  const readM = () => p.evaluate(() => new Promise((res) => { const rq = indexedDB.open('IronlogTestDB', 1); rq.onsuccess = () => { const g = rq.result.transaction(['meta']).objectStore('meta').get('bodyWeights'); g.onsuccess = () => res(g.result.value[0]); }; }));
   const openEdit = async () => {
     const edit = p.locator('[data-act="body-edit"]').first();
     if (!(await p.locator('[data-act="body-toggle"]').count())) { await p.locator('[data-act="body-list-toggle"]').click(); await p.waitForTimeout(350); }
@@ -924,7 +926,7 @@ const cardPrint = (p) => p.evaluate(() => {
 /** Legt eine Einheit von vor einer Woche in den Verlauf (Push: erste drei Übungen, je 60 × 8 und 60 × 7) und lädt neu. */
 async function seedLastWeek(p) {
   await p.evaluate(() => new Promise((res, rej) => {
-    const rq = indexedDB.open('GymProgressDB', 1);
+    const rq = indexedDB.open('IronlogTestDB', 1);
     rq.onsuccess = () => {
       const db = rq.result;
       const tx = db.transaction(['splits', 'sessions', 'meta'], 'readwrite');
@@ -1188,7 +1190,7 @@ await check('Scanner: Kamera geht aus, auch wenn er beim Umschalten auf die iPho
   }
 });
 
-await check('IRONLOG 4.0: Muskel-Heatmap, Scheibenrechner, Recap-Studio, Daily & Matcher', async (p) => {
+await check('IRONLOG 4.0: Muskel-Heatmap, Scheibenrechner, Recap-Studio', async (p) => {
   await open(p);
   await putMeta(p, [
     ['seenChangelogV2', true],
@@ -1222,14 +1224,63 @@ await check('IRONLOG 4.0: Muskel-Heatmap, Scheibenrechner, Recap-Studio, Daily &
   await p.locator('.hm-chip[data-muscle="Rücken"]').click(); await p.waitForTimeout(200);
   assert.match(await p.locator('.hm-detail-head h3').innerText(), /Rücken/);
 
-  // 3) Ernährung: Restbudget-Matcher
-  await p.click('.tab[data-tab="nutrition"]'); await p.waitForTimeout(250);
-  await p.locator('[data-act="nutri-matcher"]').click(); await p.waitForTimeout(300);
-  assert.ok(await top(p).locator('.matcher-card').count() >= 1);
-  await top(p).locator('[data-match-idx="0"]').click(); await p.waitForTimeout(300);
-  assert.ok(await p.locator('.nrow').count() >= 1);
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
 });
+
+for (const width of [320, 390, 440]) {
+  await check(`Ernährung ${width}: Nährwert-Import aus Zwischenablage und Textfeld, Vorschau, Summen, gewählter Tag`, async (p, ctx) => {
+    await open(p);
+    await putMeta(p, [['seenChangelogV2', true]]);
+    await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+    await p.click('.tab[data-tab="nutrition"]'); await p.waitForTimeout(250);
+    assert.deepEqual(await p.locator('.npower-btn').evaluateAll((els) => els.map((e) => e.textContent.trim().split(/\s/)[0])), ['Daily', 'Import']);
+    const vals = () => top(p).locator('[data-n-input="val"]').evaluateAll((els) => els.map((e) => e.value));
+
+    // Zwischenablage blockiert → Hinweis, Textfeld bleibt nutzbar
+    await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: () => Promise.reject(new Error('blockiert')) } }); });
+    await p.click('[data-act="nutri-paste"]'); await p.waitForTimeout(350);
+    await top(p).locator('[data-n="clip"]').click();
+    assert.match(await top(p).locator('.form-error').innerText(), /Kein Zugriff auf die Zwischenablage/);
+    // Unbrauchbarer Text → Hinweis, kein Eintrag
+    await top(p).locator('#np-text').fill('Hallo Welt');
+    await top(p).locator('button[type="submit"]').click();
+    assert.match(await top(p).locator('.form-error').innerText(), /Keine Nährwerte erkannt/);
+    assert.equal(await p.evaluate(() => [...document.querySelectorAll('.layer.is-open button, .layer.is-open textarea')].every((e) => e.getBoundingClientRect().height >= 44 || e.closest('.panel-head'))), true, 'Tippflächen ≥ 44');
+    // Kompakte Zeile über das Textfeld
+    await top(p).locator('#np-text').fill('1250, 110, 45, 55, 8');
+    await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
+    assert.deepEqual(await vals(), ['1250', '110', '45', '55', '8']);
+    assert.equal(await p.locator('.nrow').count(), 0, 'erst nach „Speichern“ im Tagebuch');
+    assert.equal(await top(p).locator('button[type="submit"]').innerText(), 'Speichern');
+    await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
+    assert.equal(await p.locator('.nrow').count(), 1);
+
+    // Text mit Labels aus der Zwischenablage, Wert in der Vorschau korrigieren
+    await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: async () => 'Weihnachtsessen\nKalorien: 1250\nKohlenhydrate: 110\nEiweiß: 45\nFett: 55\nBallaststoffe: 8' } }); });
+    await p.click('[data-act="nutri-paste"]'); await p.waitForTimeout(350);
+    await top(p).locator('[data-n="clip"]').click(); await p.waitForTimeout(400);
+    assert.equal(await top(p).locator('[data-n-input="name"]').inputValue(), 'Weihnachtsessen');
+    assert.deepEqual(await vals(), ['1250', '110', '45', '55', '8']);
+    await top(p).locator('[data-k="kcal"]').fill('1000');
+    await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
+    assert.equal(await p.locator('.nrow').count(), 2);
+    assert.match(await p.locator('.nlist').innerText(), /Weihnachtsessen/);
+    const summary = await p.locator('#view-nutrition').innerText();
+    for (const re of [/2\.250/, /220/, /90/, /110/, /16/]) assert.match(summary, re);
+
+    // Anderer Tag: Eintrag landet dort
+    await p.click('[data-act="nutri-day"][data-dir="-1"]'); await p.waitForTimeout(300);
+    assert.equal(await p.locator('.nrow').count(), 0);
+    await p.click('[data-act="nutri-paste"]'); await p.waitForTimeout(350);
+    await top(p).locator('[data-n="clip"]').click(); await p.waitForTimeout(400);
+    await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
+    assert.equal(await p.locator('.nrow').count(), 1);
+    await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+    await p.click('.tab[data-tab="nutrition"]'); await p.waitForTimeout(300);
+    assert.equal(await p.locator('.nrow').count(), 2, 'nach Neuladen: heute weiterhin zwei');
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  }, { viewport: { width, height: 844 } });
+}
 
 await check('Kalorien mit Tausenderpunkt: Tagesziel „2.500“ und Schnell-Eintrag „1.200“ werden wie in der Vorschau gespeichert', async (p) => {
   await open(p);
@@ -1302,7 +1353,7 @@ await check('Ernährung: Daily-Menü ersetzt Vorlagen (Alle 2 Tage sperrt Zwisch
 await check('Statistik › Fortschritt: Wochenstand mit Nachhol-Erkennung, Vorwoche/Ø4Wo/KW-Vergleich, Wechsel zu Übungen & Kontrast', async (p) => {
   await open(p); await closeChangelog(p);
   await p.evaluate(() => new Promise((res, rej) => {
-    const rq = indexedDB.open('GymProgressDB', 1);
+    const rq = indexedDB.open('IronlogTestDB', 1);
     rq.onsuccess = () => {
       const db = rq.result;
       const tx = db.transaction(['splits', 'sessions', 'meta'], 'readwrite');

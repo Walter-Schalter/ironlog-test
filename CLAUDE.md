@@ -3,7 +3,7 @@
 Gym- und Ernährungs-Tracker als **Offline-Web-App (PWA)** ohne Build-Schritt.
 Online: https://walter-schalter.github.io/ironlog-test/ (GitHub Pages, Branch `main`, Wurzelordner).
 Besitzer: Leon (Android, Galaxy S25 Ultra). Die App muss weiterhin auch auf dem iPhone laufen.
-Das ist der **Teststand**. Die Hauptversion ist `Walter-Schalter/Gym-Tracker`; beide sind auseinandergelaufen, also nie ganze Dateien hinüberkopieren.
+Das ist der **Teststand**. Die Hauptversion ist `Walter-Schalter/Gym-Tracker`; Stand 4.7.1 entspricht Gym-Tracker 4.7.0 plus eigener Datenbank, Korrektur der Bestwerte bei Körpergewicht-Übungen und Schutz des Ersatzspeichers. Deshalb nie ganze Dateien hinüberkopieren.
 
 ## Sprache und Zusammenarbeit
 - Antworten, Commit-Texte, CHANGELOG und Texte in der App auf **Deutsch** (du-Form, Zahlen deutsch: 62,5 · 2.500).
@@ -23,8 +23,8 @@ Das ist der **Teststand**. Die Hauptversion ist `Walter-Schalter/Gym-Tracker`; b
 | `css/design.css` | **Design „Pulse“ (ab 4.2.0)** – wird zuletzt geladen und legt das aktuelle Aussehen über alles. Aussehen ändern = hier ändern. |
 | `js/app.js` | App: Zustand `S`, Ansichten `Views.*`, Aktionen `Actions['…']` (über `data-act`), Sheets |
 | `js/constants.js` | `APP_VERSION`, `APP_BUILD`, `THEMES`, `CHANGELOG` („Was ist neu?“ in der App) |
-| `js/storage.js` | IndexedDB `GymProgressDB` v1 |
-| `js/utils.js`, `workout-math.js`, `charts.js`, `heatmap.js`, `recap.js`, `macro-matcher.js`, `ui-motion.js`, `week-review.js` | Hilfen, Rechnen (e1RM, PR), Diagramme, Heatmap, Recap-Bild, Restbudget-Matcher, Animationen, Wochenvergleich |
+| `js/storage.js` | IndexedDB `IronlogTestDB` v1 (nur Teststand) |
+| `js/utils.js`, `workout-math.js`, `charts.js`, `heatmap.js`, `recap.js`, `meal-templates.js`, `nutri-paste.js`, `ui-motion.js`, `week-review.js` | Hilfen, Rechnen (e1RM, PR), Diagramme, Heatmap, Recap-Bild, Mahlzeiten-Vorlagen, Nährwert-Import aus Text, Animationen, Wochenvergleich |
 | `sw.js` | Service Worker: `BUILD` + vollständige `ASSETS`-Liste (Offline-Cache) |
 | `tests/` | `logic.test.mjs`, `features.test.mjs` (node --test, mit `harness.mjs`), `e2e.mjs` (Playwright, echtes Chromium). Eigene Prüfskripte als `tests/_*` (per `.gitignore` ausgeschlossen) |
 | `vendor/` | ZXing (Barcode-Scanner), lokal – keine CDNs |
@@ -33,9 +33,9 @@ Rendering: `html`-Template-Funktion maskiert alle Werte (`raw()` nur bewusst), `
 und erhält Fokus/Eingaben, Ereignisse laufen über Delegation (`data-act` → `Actions`, `data-change` → `Changes`).
 
 ## Feste Regeln
-1. **Datenbank:** IndexedDB `GymProgressDB` Version 1 und ihre Stores/Schlüssel **nie ändern**, ohne vorher zu fragen.
-   `Gym-Tracker` und `ironlog-test` laufen unter derselben Adresse `walter-schalter.github.io` und teilen sich im selben Browser
-   **dieselbe Datenbank**: Was der Teststand schreibt oder löscht, trifft auch die echten Trainingsdaten.
+1. **Datenbank:** Der Teststand nutzt IndexedDB `IronlogTestDB` Version 1 und localStorage-Schlüssel mit `ironlogtest_`.
+   Die Hauptversion `Gym-Tracker` liegt unter derselben Adresse und nutzt `GymProgressDB` und `ironlog_`. Diese Namen hier **nie**
+   verwenden, auch nicht beim Übernehmen von Code aus `Gym-Tracker` (ein Test prüft das). Stores/Schlüssel nie ändern, ohne zu fragen.
 2. **Backup:** Format `IRONLOG_GYM_TRACKER` v10 muss einspielbar bleiben; neue Felder nur optional.
 3. **Offline-first:** keine CDNs, keine Web-Schriften, keine externen Skripte. Einzige Netzquelle: Open Food Facts auf Tipp.
 4. **Build-Kennung überall gleich** (Format `X.Y.Z-pulse`):

@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.6.1';
-export const APP_BUILD = '4.6.1-pulse';
+export const APP_VERSION = '4.7.1';
+export const APP_BUILD = '4.7.1-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -41,7 +41,7 @@ export const CATEGORY_IDS = CATEGORIES.map((c) => c.id);
 export const TARGET_CATEGORIES = CATEGORIES.filter((c) => c.id !== 'Sonstiges');
 export const DEFAULT_VOLUME_TARGETS = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.defaultTarget]));
 
-export const THEME_KEY = 'ironlog_theme';
+export const THEME_KEY = 'ironlogtest_theme';
 export const THEMES = [
   { id: 'graphit', name: 'Graphit', note: 'Mint auf Schwarz', kind: 'dark' },
   { id: 'ozean', name: 'Ozean', note: 'Blau auf Nachtblau', kind: 'dark' },
@@ -56,6 +56,22 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.7.1',
+    date: '2026-12-27',
+    items: [
+      'Eigene Datenbank für die Test-App: Was du hier einträgst oder löschst, ändert deine echten Daten in der Hauptversion nicht mehr. Die Test-App startet deshalb leer – mit einem Backup aus der Hauptversion kannst du sie füllen.',
+      'Stand der Hauptversion 4.7.0 übernommen.'
+    ]
+  },
+  {
+    v: '4.7.0',
+    date: '2026-12-24',
+    items: [
+      'Ernährung › Tracking – neuer „Import“ neben „Daily“: Nährwerte aus der Zwischenablage oder als Text einfügen, kurz prüfen, speichern. Erkennt Text mit Bezeichnungen (z. B. „Kalorien: 1250“) und die Kurzform „1250, 110, 45, 55, 8“ (Kalorien, Kohlenhydrate, Eiweiß, Fett, Ballaststoffe).',
+      'Der Restbudget-Matcher wurde dafür entfernt.'
+    ]
+  },
   {
     v: '4.6.1',
     date: '2026-12-18',

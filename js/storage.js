@@ -1,24 +1,25 @@
 /* ==========================================================================
    02 · SPEICHER
-   IndexedDB mit denselben Namen, Stores und Schlüsseln wie bisher
-   (Datenbank „GymProgressDB“, Version 1). Bestehende Daten werden 1:1
-   weiterverwendet – ohne Migration oder Datenverlust.
+   NUR TESTSTAND: eigene Datenbank „IronlogTestDB“ und eigene localStorage-
+   Schlüssel „ironlogtest_…“. Die Hauptversion (Gym-Tracker) liegt unter
+   derselben Adresse und nutzt „GymProgressDB“ und „ironlog_…“. Diese Namen
+   hier nie verwenden, sonst ändert der Teststand echte Trainingsdaten.
    ========================================================================== */
 
 import { clone } from './utils.js';
 
 export const Storage = {
-  DB_NAME: 'GymProgressDB',
+  DB_NAME: 'IronlogTestDB',
   DB_VERSION: 1,
   STORES: ['exercises', 'machines', 'splits', 'sessions', 'meta'],
-  IDB_MARKER: 'ironlog_idb_ok',
+  IDB_MARKER: 'ironlogtest_idb_ok',
 
   db: null,
   mode: 'memory', // 'idb' | 'ls' | 'memory'
   mem: new Map(),
   onWriteError: null,
 
-  REV_KEY: 'ironlog_rev',
+  REV_KEY: 'ironlogtest_rev',
   rev: null,
   stale: false,
   revBroken: false,
@@ -69,8 +70,8 @@ export const Storage = {
       throw err;
     }
     try {
-      localStorage.setItem('ironlog__probe', '1');
-      localStorage.removeItem('ironlog__probe');
+      localStorage.setItem('ironlogtest__probe', '1');
+      localStorage.removeItem('ironlogtest__probe');
       this.mode = 'ls';
     } catch (_) {
       this.mode = 'memory';
@@ -158,17 +159,17 @@ export const Storage = {
   },
 
   async getAll(storeName) {
-    if (this.mode !== 'idb') return this._lsGet(`ironlog_${storeName}`) || [];
+    if (this.mode !== 'idb') return this._lsGet(`ironlogtest_${storeName}`) || [];
     const res = await this._tx(storeName, 'readonly', (tx) => tx.objectStore(storeName).getAll());
     return res || [];
   },
 
   async putOne(storeName, item) {
     if (this.mode !== 'idb') {
-      const list = this._lsGetListForWrite(`ironlog_${storeName}`);
+      const list = this._lsGetListForWrite(`ironlogtest_${storeName}`);
       const idx = list.findIndex((x) => x.id === item.id);
       if (idx >= 0) list[idx] = item; else list.push(item);
-      this._lsSet(`ironlog_${storeName}`, list);
+      this._lsSet(`ironlogtest_${storeName}`, list);
       return;
     }
     await this._tx(storeName, 'readwrite', (tx) => { tx.objectStore(storeName).put(item); });
@@ -177,12 +178,12 @@ export const Storage = {
   async putMany(storeName, items) {
     if (!items.length) return;
     if (this.mode !== 'idb') {
-      const list = this._lsGetListForWrite(`ironlog_${storeName}`);
+      const list = this._lsGetListForWrite(`ironlogtest_${storeName}`);
       for (const item of items) {
         const idx = list.findIndex((x) => x.id === item.id);
         if (idx >= 0) list[idx] = item; else list.push(item);
       }
-      this._lsSet(`ironlog_${storeName}`, list);
+      this._lsSet(`ironlogtest_${storeName}`, list);
       return;
     }
     await this._tx(storeName, 'readwrite', (tx) => {
@@ -193,8 +194,8 @@ export const Storage = {
 
   async deleteOne(storeName, id) {
     if (this.mode !== 'idb') {
-      const list = this._lsGetListForWrite(`ironlog_${storeName}`);
-      this._lsSet(`ironlog_${storeName}`, list.filter((x) => x.id !== id));
+      const list = this._lsGetListForWrite(`ironlogtest_${storeName}`);
+      this._lsSet(`ironlogtest_${storeName}`, list.filter((x) => x.id !== id));
       return;
     }
     await this._tx(storeName, 'readwrite', (tx) => { tx.objectStore(storeName).delete(id); });
@@ -204,8 +205,8 @@ export const Storage = {
     if (!ids.length) return;
     if (this.mode !== 'idb') {
       const drop = new Set(ids);
-      const list = this._lsGetListForWrite(`ironlog_${storeName}`);
-      this._lsSet(`ironlog_${storeName}`, list.filter((x) => !drop.has(x.id)));
+      const list = this._lsGetListForWrite(`ironlogtest_${storeName}`);
+      this._lsSet(`ironlogtest_${storeName}`, list.filter((x) => !drop.has(x.id)));
       return;
     }
     await this._tx(storeName, 'readwrite', (tx) => {
@@ -215,7 +216,7 @@ export const Storage = {
   },
 
   async putAll(storeName, items) {
-    if (this.mode !== 'idb') { this._lsSet(`ironlog_${storeName}`, items); return; }
+    if (this.mode !== 'idb') { this._lsSet(`ironlogtest_${storeName}`, items); return; }
     await this._tx(storeName, 'readwrite', (tx) => {
       const store = tx.objectStore(storeName);
       store.clear();
@@ -227,8 +228,8 @@ export const Storage = {
     const names = Object.keys(map);
     const metaEntries = meta ? Object.entries(meta) : [];
     if (this.mode !== 'idb') {
-      for (const n of names) this._lsSet(`ironlog_${n}`, map[n]);
-      for (const [key, value] of metaEntries) this._lsSet(`ironlog_meta_${key}`, value);
+      for (const n of names) this._lsSet(`ironlogtest_${n}`, map[n]);
+      for (const [key, value] of metaEntries) this._lsSet(`ironlogtest_meta_${key}`, value);
       return;
     }
     await this._tx(metaEntries.length ? [...names, 'meta'] : names, 'readwrite', (tx) => {
@@ -245,7 +246,7 @@ export const Storage = {
   },
 
   async saveActiveDraft(activeDraft) {
-    if (this.mode !== 'idb') { this._lsSet('ironlog_meta_activeDraft', activeDraft); return; }
+    if (this.mode !== 'idb') { this._lsSet('ironlogtest_meta_activeDraft', activeDraft); return; }
     await this._tx('meta', 'readwrite', (tx) => {
       tx.objectStore('meta').put({ key: 'activeDraft', value: activeDraft });
       if (typeof tx.commit === 'function') tx.commit();
@@ -261,7 +262,7 @@ export const Storage = {
       }
       return map;
     };
-    if (this.mode !== 'idb') { this._lsSet('ironlog_meta_draftsMap', apply(this._lsGet('ironlog_meta_draftsMap'))); return; }
+    if (this.mode !== 'idb') { this._lsSet('ironlogtest_meta_draftsMap', apply(this._lsGet('ironlogtest_meta_draftsMap'))); return; }
     await this._tx('meta', 'readwrite', (tx) => {
       const store = tx.objectStore('meta');
       const req = store.get('draftsMap');
@@ -276,15 +277,15 @@ export const Storage = {
   },
 
   async getMeta(key) {
-    if (this.mode !== 'idb') return this._lsGet(`ironlog_meta_${key}`);
+    if (this.mode !== 'idb') return this._lsGet(`ironlogtest_meta_${key}`);
     const rec = await this._tx('meta', 'readonly', (tx) => tx.objectStore('meta').get(key));
     return rec ? rec.value : null;
   },
 
   async updateMeta(key, fn) {
     if (this.mode !== 'idb') {
-      const next = fn(this._lsGet(`ironlog_meta_${key}`));
-      this._lsSet(`ironlog_meta_${key}`, next);
+      const next = fn(this._lsGet(`ironlogtest_meta_${key}`));
+      this._lsSet(`ironlogtest_meta_${key}`, next);
       return next;
     }
     let next;
@@ -300,7 +301,7 @@ export const Storage = {
   },
 
   async setMeta(key, value) {
-    if (this.mode !== 'idb') { this._lsSet(`ironlog_meta_${key}`, value); return; }
+    if (this.mode !== 'idb') { this._lsSet(`ironlogtest_meta_${key}`, value); return; }
     await this._tx('meta', 'readwrite', (tx) => { tx.objectStore('meta').put({ key, value }); });
   },
 

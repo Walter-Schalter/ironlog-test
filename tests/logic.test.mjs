@@ -1950,12 +1950,12 @@ describe('Ersatzspeicher (localStorage-Modus): beschädigte Einträge werden nic
 
       // Beschädigt: der Rohinhalt bleibt erhalten, jede schreibende Methode meldet einen Fehler
       const broken = '[{"id":"x","weight":80},{"id":"y"';
-      mem.set('ironlog_sessions', broken);
+      mem.set('ironlogtest_sessions', broken);
       await assert.rejects(() => Storage.putOne('sessions', { id: 'z' }));
       await assert.rejects(() => Storage.putMany('sessions', [{ id: 'z' }]));
       await assert.rejects(() => Storage.deleteOne('sessions', 'x'));
       await assert.rejects(() => Storage.deleteMany('sessions', ['x']));
-      assert.equal(mem.get('ironlog_sessions'), broken);
+      assert.equal(mem.get('ironlogtest_sessions'), broken);
       // getAll unverändert: liefert bei kaputtem JSON eine leere Liste
       same(await Storage.getAll('sessions'), []);
 
@@ -1964,7 +1964,7 @@ describe('Ersatzspeicher (localStorage-Modus): beschädigte Einträge werden nic
       Storage.onWriteError = (e) => errors.push(e);
       await Storage.bg(Storage.putOne('sessions', { id: 'z' }));
       assert.equal(errors.length, 1);
-      assert.equal(mem.get('ironlog_sessions'), broken);
+      assert.equal(mem.get('ironlogtest_sessions'), broken);
     } finally {
       Storage.mode = prevMode;
       Storage.onWriteError = null;
