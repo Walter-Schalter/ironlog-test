@@ -5,7 +5,7 @@ Online: https://walter-schalter.github.io/ironlog-test/ (GitHub Pages, Branch `m
 Besitzer: Leon (Android, Galaxy S25 Ultra). Die App muss weiterhin auch auf dem iPhone laufen.
 Das ist der **Teststand**. Die Hauptversion ist `Walter-Schalter/Gym-Tracker`; beide haben denselben Funktionsstand (ab 4.7.1). Absichtlich verschieden sind nur Speichernamen sowie Name, Symbol und Start-Farbe (Orange) der Test-App. Deshalb nie ganze Dateien hinüberkopieren.
 
-**Laufender Umbau:** `NACHTPLAN.md` ist verbindlich und geht bei Gestaltung und Aufbau den Regeln hier vor. Stand in `FORTSCHRITT.md`, falls vorhanden.
+**Laufender Umbau:** `BAUPLAN.md` ist verbindlich und geht bei Gestaltung, Aufbau und Funktionsumfang den Regeln hier vor. Stand in `FORTSCHRITT.md`, falls vorhanden.
 
 ## Sprache und Zusammenarbeit
 - Antworten, Commit-Texte, CHANGELOG und Texte in der App auf **Deutsch** (du-Form, Zahlen deutsch: 62,5 · 2.500).
