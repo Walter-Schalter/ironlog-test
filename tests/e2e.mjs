@@ -103,10 +103,10 @@ await check('App startet ohne Fehler, alle Tabs lassen sich öffnen', async (p) 
   for (const v of ['overview', 'progress', 'body', 'history']) { await p.click(`[data-act="stats-tab"][data-v="${v}"]`); await p.waitForTimeout(120); }
 });
 
-await check('Start-Meldung „IRONLOG 2.0“ erscheint genau einmal', async (p) => {
+await check('Willkommens-Meldung erscheint genau einmal', async (p) => {
   await open(p);
   await p.waitForTimeout(600);
-  assert.equal(await top(p).locator('text=IRONLOG 2.0').count(), 1);
+  assert.equal(await top(p).locator('text=Willkommen bei IRONLOG').count(), 1);
   await closeChangelog(p);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(1200);
   assert.equal(await p.locator('#sheet-root .layer.is-open').count(), 0);
@@ -672,7 +672,7 @@ await check('Farbschema: Auswahl unter Daten stellt die App um, bleibt nach Neul
   assert.equal(await opts.count(), 0);
   await p.locator('[data-act="fold-card"][data-fold="data-theme"]').click(); await p.waitForTimeout(250);
   assert.equal(await opts.count(), 9);
-  assert.equal(await p.locator('.theme-opt[aria-checked="true"]').getAttribute('data-id'), 'graphit', 'Standard ist Graphit');
+  assert.equal(await p.locator('.theme-opt[aria-checked="true"]').getAttribute('data-id'), 'orange', 'Test-App startet in Orange');
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'Auswahl passt in die Breite');
 
   /** Gemessene Farben der laufenden App: Text/Grund, Knopf, Sekundärtext auf Karte. */
@@ -722,6 +722,10 @@ await check('Farbschema: Auswahl unter Daten stellt die App um, bleibt nach Neul
   await p.click('.tab[data-tab="stats"]'); await p.waitForTimeout(250);
   const card = await p.evaluate(() => { const c = document.querySelector('#view-stats .card'); const s = getComputedStyle(c); return [s.backgroundColor, s.color]; });
   assert.deepEqual(card, ['rgb(255, 255, 255)', 'rgb(20, 23, 28)']);
+  // bewusst gewähltes Graphit bleibt nach dem Neuladen (kein Rückfall auf das Orange der Test-App)
+  await p.evaluate(() => localStorage.setItem('ironlogtest_theme', 'graphit'));
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+  assert.equal((await measure()).theme, null, 'Graphit bleibt gewählt');
   // unbekannter gespeicherter Wert → Standard
   await p.evaluate(() => localStorage.setItem('ironlogtest_theme', 'gibtsnicht'));
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);

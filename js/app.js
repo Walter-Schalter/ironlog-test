@@ -6,7 +6,7 @@ import {
   APP_VERSION, APP_BUILD, BACKUP_APP_ID, BACKUP_VERSION, DAY_MS, MAX_TIMER_SEC,
   WEEKDAYS_SHORT, MONTHS, MONTHS_SHORT, SET_TYPES, SET_TYPE_NAMES, SKIP_KINDS, SKIP_META,
   CATEGORIES, CATEGORY_IDS, TARGET_CATEGORIES, DEFAULT_VOLUME_TARGETS,
-  THEME_KEY, THEMES, themeById, CHANGELOG,
+  THEME_KEY, TEST_THEME, THEMES, themeById, CHANGELOG,
   INITIAL_EXERCISES, INITIAL_MACHINES, INITIAL_SPLITS
 } from './constants.js';
 import {
@@ -6521,7 +6521,7 @@ Actions['lib-machine'] = (el) => openEditMachine(el.dataset.id, { allowDelete: t
    Reine Geräte-Einstellung (localStorage „ironlogtest_theme“), kein Teil des Backups. Die Farben selbst stehen
    im CSS ([data-theme]); hier nur Liste, Anwenden und Merken. */
 function storedTheme() {
-  try { return themeById(localStorage.getItem(THEME_KEY)).id; } catch (_) { return THEMES[0].id; }
+  try { return themeById(localStorage.getItem(THEME_KEY) || TEST_THEME).id; } catch (_) { return THEMES[0].id; }
 }
 /** Schema anwenden: Attribute am <html>, Farbe der Browser-/Statusleiste, native Bedienelemente hell/dunkel. */
 function applyTheme(id, { persist = false } = {}) {
@@ -6760,7 +6760,7 @@ function dataMarkup() {
     </section>
 
     <p class="app-foot">
-      <b>IRONLOG</b><br>
+      <b>IRONLOG Test</b><br>
       <button type="button" class="text-btn app-foot-btn" data-act="changelog">Version ${APP_VERSION} · Was ist neu?</button><br>
       ${plural(workouts, 'Einheit', 'Einheiten')} · ${plural(S.exercises.length, 'Übung', 'Übungen')} · ${plural(S.machines.length, 'Gerät', 'Geräte')} · ${plural(Nutri.foods.length, 'Lebensmittel', 'Lebensmittel')}
     </p>`;
@@ -6887,7 +6887,7 @@ function openBackupSaveSheet({ json, filename, title = 'Backup sichern', subtitl
         <button type="button" class="btn btn--soft" data-bk="copy-no">Noch nicht</button>
       </div>` : ''}
     ${inWebView && !native ? html`
-      <div class="notice notice--warn" style="margin-bottom:12px">${icon('info')}<div class="notice-text"><b>Android-App ohne Speicher-Brücke</b><span>Diese App-Hülle kann keine Dateien herunterladen. Nutze „Als Text kopieren“ – oder öffne IRONLOG im Browser (ethgg.github.io/IRONLOG2). Dein App-Entwickler kann dafür eine Speicher-Brücke einbauen.</span></div></div>` : ''}
+      <div class="notice notice--warn" style="margin-bottom:12px">${icon('info')}<div class="notice-text"><b>Android-App ohne Speicher-Brücke</b><span>Diese App-Hülle kann keine Dateien herunterladen. Nutze „Als Text kopieren“ – oder öffne IRONLOG im Browser (walter-schalter.github.io/ironlog-test). Dafür bräuchte die App-Hülle eine Speicher-Brücke.</span></div></div>` : ''}
     <div class="btn-stack" style="margin-top:${st.status || st.pendingDownload || st.pendingCopy ? '14px' : '0'}">
       ${native ? html`<button type="button" class="btn btn--primary btn--lg" data-bk="native" ${st.nativeBusy ? raw('disabled') : ''}>${icon('file')}${st.nativeBusy ? 'Speicherort wählen …' : 'Als Datei speichern'}</button>` : ''}
       ${!native && canSavePicker() ? html`<button type="button" class="btn btn--primary btn--lg" data-bk="save">${icon('file')}Speichern unter …</button>` : ''}
@@ -12956,7 +12956,7 @@ async function boot() {
 }
 
 /**
- * Einmalige Start-Meldung „IRONLOG 2.0“. Der Status liegt in meta (seenChangelogV2) und wird schon beim
+ * Einmalige Willkommens-Meldung. Der Status liegt in meta (seenChangelogV2) und wird schon beim
  * Öffnen gesetzt – so erscheint sie auch nach Abbruch, Reload oder Update nie wieder (nur nach komplettem
  * Zurücksetzen). Wartet, bis kein anderes Sheet offen ist.
  */
@@ -12973,8 +12973,8 @@ async function maybeShowChangelogV2() {
   await Storage.updateMeta('seenChangelogV2', (cur) => { first = !cur; return true; });
   if (!first) return;
   Sheets.open({
-    title: 'IRONLOG 2.0',
-    subtitle: 'Das ist neu',
+    title: 'Willkommen bei IRONLOG',
+    subtitle: 'Das kann die App',
     body: html`
       <ul class="cl-list">
         <li><span class="row-icon row-icon--accent">${icon('apple')}</span><span><b>Ernährung</b>Kalorien und Makros tracken, Barcode-Scan, Online-Suche, Netto-Analyse für Gekochtes – mit eigenen Tageszielen.</span></li>

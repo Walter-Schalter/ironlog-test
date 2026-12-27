@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.7.1';
-export const APP_BUILD = '4.7.1-pulse';
+export const APP_VERSION = '4.7.2';
+export const APP_BUILD = '4.7.2-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -42,6 +42,7 @@ export const TARGET_CATEGORIES = CATEGORIES.filter((c) => c.id !== 'Sonstiges');
 export const DEFAULT_VOLUME_TARGETS = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.defaultTarget]));
 
 export const THEME_KEY = 'ironlogtest_theme';
+export const TEST_THEME = 'orange';   // Start-Farbe der Test-App (Hauptversion: Graphit), auch in index.html
 export const THEMES = [
   { id: 'graphit', name: 'Graphit', note: 'Mint auf Schwarz', kind: 'dark' },
   { id: 'ozean', name: 'Ozean', note: 'Blau auf Nachtblau', kind: 'dark' },
@@ -56,6 +57,14 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.7.2',
+    date: '2026-12-27',
+    items: [
+      'Test-App klar erkennbar: heißt jetzt „IRONLOG Test“, oranges Symbol mit Schraubenschlüssel und Orange als Start-Farbe (unter Daten › Farbschema änderbar).',
+      'Adresse in einem Hinweis und die Begrüßung beim ersten Start stimmen jetzt (dort stand noch „IRONLOG 2.0 – Das ist neu“).'
+    ]
+  },
   {
     v: '4.7.1',
     date: '2026-12-27',

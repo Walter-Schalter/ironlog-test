@@ -4,25 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Kennung der Fassung – bitte nicht entfernen: daran erkennt sw.js die App (Offline-Start, Updates) -->
-  <meta name="ironlog-build" content="4.7.1-pulse">
+  <meta name="ironlog-build" content="4.7.2-pulse">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#000000">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="IRONLOG">
-  <meta name="application-name" content="IRONLOG">
+  <meta name="apple-mobile-web-app-title" content="IRONLOG Test">
+  <meta name="application-name" content="IRONLOG Test">
   <meta name="format-detection" content="telephone=no">
   <meta name="description" content="IRONLOG – Krafttraining und Ernährung protokollieren: Trainingsplan, Geräte, Sätze, Fortschritt, Muskel-Heatmap, Kalorien und Makros. Läuft offline, Daten bleiben auf dem Gerät.">
-  <title>IRONLOG</title>
+  <title>IRONLOG Test</title>
   <link rel="manifest" id="manifest-link" href="./manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22116%22%20fill%3D%22%230a0a0c%22%2F%3E%20%3Crect%20x%3D%2214%22%20y%3D%2214%22%20width%3D%22484%22%20height%3D%22484%22%20rx%3D%22102%22%20fill%3D%22none%22%20stroke%3D%22%2334d399%22%20stroke-opacity%3D%22.22%22%20stroke-width%3D%224%22%2F%3E%20%3Cpath%20d%3D%22M176%20256h160M176%20172v168M112%20212v88M336%20172v168M400%20212v88%22%20fill%3D%22none%22%20stroke%3D%22%2334d399%22%20stroke-width%3D%2240%22%20stroke-linecap%3D%22round%22%2F%3E%20%3C%2Fsvg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22116%22%20fill%3D%22%230a0a0c%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2214%22%20width%3D%22484%22%20height%3D%22484%22%20rx%3D%22102%22%20fill%3D%22none%22%20stroke%3D%22%23ff8a1f%22%20stroke-opacity%3D%22.35%22%20stroke-width%3D%224%22%2F%3E%3Cg%20transform%3D%22translate%28256%20256%29%20scale%281%29%20translate%28-256%20-256%29%22%3E%3Cpath%20transform%3D%22translate%28-14%20-34%29%22%20d%3D%22M176%20256h160M176%20172v168M112%20212v88M336%20172v168M400%20212v88%22%20fill%3D%22none%22%20stroke%3D%22%23ff8a1f%22%20stroke-width%3D%2240%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%22374%22%20cy%3D%22362%22%20r%3D%2296%22%20fill%3D%22%230a0a0c%22%2F%3E%3Ccircle%20cx%3D%22374%22%20cy%3D%22362%22%20r%3D%2280%22%20fill%3D%22%23fff%22%2F%3E%3Cg%20transform%3D%22translate%28374%20362%29%20scale%284.7%29%20translate%28-12.1%20-11.9%29%22%3E%3Cpath%20d%3D%22M14.7%206.3a1%201%200%200%200%200%201.4l1.6%201.6a1%201%200%200%200%201.4%200l3.77-3.77a6%206%200%200%201-7.94%207.94l-6.91%206.91a2.12%202.12%200%200%201-3-3l6.91-6.91a6%206%200%200%201%207.94-7.94l-3.76%203.76z%22%20fill%3D%22%230a0a0c%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <script data-theme-boot>
     // Gespeichertes Farbschema sofort anwenden – noch bevor die Seite gezeichnet wird
     (function () {
       try {
-        var t = localStorage.getItem('ironlogtest_theme');
+        var t = localStorage.getItem('ironlogtest_theme') || 'orange';   // Test-App startet in Orange
         if (!/^(ozean|violett|limette|papier|sand|rot|gelb|orange)$/.test(t || '')) return;
         var e = document.documentElement;
         e.setAttribute('data-theme', t);
@@ -110,7 +110,7 @@
     <svg class="splash-mark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round">
       <path d="M20 32h24M20 18v28M10 24v16M44 18v28M54 24v16"/>
     </svg>
-    <span class="splash-word">IRONLOG</span>
+    <span class="splash-word">IRONLOG Test</span>
   </div>
 
   <div class="app" id="app">

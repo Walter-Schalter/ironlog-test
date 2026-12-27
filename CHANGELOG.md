@@ -2,6 +2,10 @@
 
 In der App: **Daten › Version · Was ist neu?**
 
+## 4.7.2 – 27.12.2026
+- Test-App klar erkennbar: heißt jetzt „IRONLOG Test“, oranges Symbol mit Schraubenschlüssel und Orange als Start-Farbe (unter Daten › Farbschema änderbar).
+- Adresse in einem Hinweis und die Begrüßung beim ersten Start stimmen jetzt (dort stand noch „IRONLOG 2.0 – Das ist neu“).
+
 ## 4.7.1 – 27.12.2026 (nur Test-App)
 - **Eigene Datenbank:** Die Test-App speichert getrennt von der Hauptversion. Was du hier einträgst oder löschst, ändert deine echten Daten nicht mehr. Sie startet deshalb leer; mit einem Backup aus der Hauptversion kannst du sie füllen.
 - **Stand der Hauptversion 4.7.0 übernommen.** Zusätzlich hier: Korrektur bei Körpergewicht-Übungen und Schutz des Ersatzspeichers aus 4.6.1.
