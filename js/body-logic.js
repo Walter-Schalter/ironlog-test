@@ -2,12 +2,13 @@
 
 import { MONTHS, MONTHS_SHORT } from './constants.js';
 import {
-  todayIso, isValidIso, addDays, isoTs, dayIndex, parseNum, clamp, meanOf, plural, uid
+  todayIso, isValidIso, addDays, isoTs, dayIndex, parseNum, clamp, fmtNum, meanOf, plural, uid
 } from './utils.js';
 import { isWorkoutSession } from './workout-math.js';
 import { sessionSummary } from './training-logic.js';
 import { str } from './state.js';
-import { fmtKg } from './view-body.js';
+
+export const fmtKg = (v, d = 1) => `${fmtNum(Math.round(v * Math.pow(10, d)) / Math.pow(10, d), d)} kg`;
 
 /* ---------- Körpergewicht: reine Berechnungen (ohne DOM, getestet in tests/) ------------- */
 const KCAL_PER_KG = 7700;
@@ -631,8 +632,6 @@ export function bodyFigureModel(all, profile) {
       };
     }
   }
-  const tensed = {};
-  for (const k of ['shoulders', 'chest']) { const t = firstLastValue(all, `${k}_t`); tensed[k] = t.last && parts[k].measured && t.last.date === parts[k].date ? t.last.value : null; }
   const kgs = kgList(all);
   const kg = kgs.length ? {
     value: kgs[kgs.length - 1].kg,
@@ -641,61 +640,7 @@ export function bodyFigureModel(all, profile) {
   } : null;
   const changed = Object.values(parts).some((x) => x.delta !== null && Math.abs(x.delta) >= 0.5)
     || FIGURE_LIMBS.some((b) => ['L', 'R'].some((sd) => sides[b][sd].delta !== null && Math.abs(sides[b][sd].delta) >= 0.5));
-  return { sex, sexKnown: !!p.sex, heightKnown: !!p.heightCm, heightCm: p.heightCm || ref.heightCm, parts, sides, tensed, kg, changed, measuredCount: Object.values(parts).filter((x) => x.measured).length };
-}
-
-/**
- * Farb-Einordnung der Zonen – grobe Einschätzung aus Maßband-Werten, keine Messung:
- *   Fett (Bauch & Hüfte): Taille ÷ Größe (Waist-to-Height-Ratio) – unter 0,5 schlank, ab 0,6 hoch.
- *   Muskel (Ober-/Unterarme, Brust, Ober-/Unterschenkel): Unterschied angespannt − entspannt; Schultern: Schulter- zu Taillenumfang.
- */
-export const FIGURE_CLASSES = {
-  'mus-high': { color: '#15803d', label: 'Überdurchschnittlich Muskel', group: 'mus' },
-  'mus-mid': { color: '#22c55e', label: 'Durchschnittlich Muskel', group: 'mus' },
-  'mus-low': { color: '#bbf7d0', label: 'Wenig Muskel erkennbar', group: 'mus' },
-  'fat-low': { color: '#38bdf8', label: 'Schlank', group: 'fat' },
-  'fat-mid': { color: '#fde047', label: 'Leicht erhöhter Fettanteil', group: 'fat' },
-  'fat-high': { color: '#fb923c', label: 'Erhöhter Fettanteil', group: 'fat' },
-  'fat-vhigh': { color: '#dc2626', label: 'Hoher Fettanteil', group: 'fat' },
-  none: { color: null, label: 'Keine Einschätzung (Wert fehlt)', group: 'none' }
-};
-const FIGURE_PUMP = {                                    // cm Unterschied angespannt − entspannt: [viel, durchschnittlich]
-  m: { arm: [3, 1.5], forearm: [1.5, 0.7], thigh: [2.5, 1.2], calf: [1.5, 0.7], chest: [3, 1.5] },
-  w: { arm: [2, 1], forearm: [1, 0.5], thigh: [2, 1], calf: [1.2, 0.6], chest: [2, 1] }
-};
-
-function classifyPump(relaxed, tensed, [hi, mid]) {
-  if (relaxed === null || relaxed === undefined || tensed === null || tensed === undefined) return 'none';
-  const d = tensed - relaxed;
-  if (d < 0) return 'none';                                // vertauschte oder fehlerhafte Werte nicht bewerten
-  return d >= hi ? 'mus-high' : d >= mid ? 'mus-mid' : 'mus-low';
-}
-
-export function bodyFigureZones(model) {
-  const P = model.parts;
-  const pump = FIGURE_PUMP[model.sex];
-  const z = {};
-  // Fett: nur mit echter Größe und Taille
-  // auf die angezeigte Genauigkeit runden – „0,50“ wird dann auch als 0,50 eingestuft
-  const whtr = model.heightKnown && P.waist.measured ? Math.round((P.waist.value / model.heightCm) * 100) / 100 : null;
-  const fat = whtr === null ? 'none' : whtr < 0.5 ? 'fat-low' : whtr < 0.55 ? 'fat-mid' : whtr < 0.6 ? 'fat-high' : 'fat-vhigh';
-  z.waist = fat;
-  z.hip = fat;
-  z.whtr = whtr;
-  // Schultern: Verhältnis Schulter- zu Taillenumfang
-  if (P.shoulders.measured && P.waist.measured) {
-    const r = P.shoulders.value / P.waist.value;
-    const [hi, mid] = model.sex === 'w' ? [1.4, 1.25] : [1.45, 1.3];
-    z.shoulders = r >= hi ? 'mus-high' : r >= mid ? 'mus-mid' : 'mus-low';
-  } else z.shoulders = 'none';
-  z.chest = classifyPump(P.chest.measured ? P.chest.value : null, model.tensed.chest, pump.chest);
-  for (const base of FIGURE_LIMBS) {
-    for (const side of ['L', 'R']) {
-      const sv = model.sides[base][side];
-      z[`${base}${side}`] = classifyPump(sv.value, sv.tensed, pump[base]);
-    }
-  }
-  return z;
+  return { sex, sexKnown: !!p.sex, heightKnown: !!p.heightCm, heightCm: p.heightCm || ref.heightCm, parts, sides, kg, changed, measuredCount: Object.values(parts).filter((x) => x.measured).length };
 }
 
 /** Catmull-Rom → kubische Bézier, glatte Kurve durch alle Punkte. */
@@ -786,41 +731,12 @@ export function bodyFigureGeometry(model, { cx = 170, top = 14, size = 270, use 
   const aR = armGeo(-1, arm.R, forearm.R);
   const headRx = (fem ? 7.2 : 7.8) * k;
   const headRy = 11.5 * k;
-  const anchors = {                                     // Andockpunkte der Beschriftungen
-    neck: [cx + w.neck * k, Y(0.152)],
-    shoulders: [cx - (w.shoulders + arm.R * 0.4) * k, Y(0.198)],
-    chest: [cx + w.chest * 0.6 * k, Y(0.275)],
-    arm: [cx + (aL.x + aL.w) * k, Y(0.265)],
-    forearm: [cx + (aL.fx + aL.fw) * k, Y(0.39)],
-    waist: [cx - w.waist * k, Y(yWaist)],
-    hip: [cx - w.hip * k, Y(yHip)],
-    thigh: [cx + (hl.legC + thigh.L) * k, Y(0.6)],
-    calf: [cx - (hr.legC + hr.calf) * k, Y(0.81)]          // links im Bild = rechte Körperseite
-  };
-  // Farbzonen (Pixel-Rechtecke, werden auf die Silhouette zugeschnitten)
-  const band = (y0, y1, x0 = cx - 80, x1 = cx + 80) => ({ x: x0, y: Y(y0), w: x1 - x0, h: Y(y1) - Y(y0) });
-  const zones = {
-    shoulders: band(0.17, 0.225),
-    chest: band(0.225, 0.325),
-    waist: band(0.325, (yWaist + yHip) / 2),
-    hip: band((yWaist + yHip) / 2, 0.545),
-    thighL: band(0.545, 0.72, cx, cx + 80),
-    thighR: band(0.545, 0.72, cx - 80, cx),
-    calfL: band(0.745, 0.925, cx, cx + 80),
-    calfR: band(0.745, 0.925, cx - 80, cx),
-    armL: band(0.18, 0.35, cx, cx + 120),
-    armR: band(0.18, 0.35, cx - 120, cx),
-    forearmL: band(0.35, 0.465, cx, cx + 130),
-    forearmR: band(0.35, 0.465, cx - 130, cx)
-  };
   return {
     body: smoothPath(pts, true),
     armL: aL.d,
     armR: aR.d,
     head: { cx, cy: Y(0.068), rx: headRx, ry: headRy },
     bun: fem ? { cx, cy: Y(0.068) - headRy * 0.95, r: headRx * 0.55 } : null,
-    anchors,
-    zones,
     widths: { ...w, armL: arm.L, armR: arm.R, forearmL: forearm.L, forearmR: forearm.R, thighL: thigh.L, thighR: thigh.R, calfL: calfW.L, calfR: calfW.R }
   };
 }

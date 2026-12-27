@@ -1,191 +1,199 @@
-/* Ansicht Verlauf. */
+/* Fortschritt › Einheiten: Monatskalender und alle Einträge dieses Monats. Ein Dialog je Tag zeigt, ändert und ergänzt alles. */
 
-import { WEEKDAYS_SHORT, MONTHS, SKIP_META } from './constants.js';
-import { raw, html, cls, icon, parseIso, weekdayOf, fmtDate, fmtNum, plural, patch } from './utils.js';
+import { MONTHS, SKIP_META, WEEKDAYS_SHORT } from './constants.js';
 import {
-  realSets, isWorkoutSession, unitLabel, fmtDurationShort, fmtDurationText, shortSplitName
-} from './workout-math.js';
-import { exerciseName, machineName, unitOf, sessionSummary } from './training-logic.js';
-import { S } from './state.js';
-import { renderView, emptyState } from './ui.js';
+  raw, html, cls, icon, pad2, parseIso, todayIso, weekdayOf, fmtDate, relativeDay, fmtNum, plural, haptic
+} from './utils.js';
+import { realSets, isWorkoutSession, fmtDurationShort, shortSplitName } from './workout-math.js';
+import {
+  splitForDate, exerciseName, machineName, unitOf, sessionSummary, buildDraftForSplit, draftFromSession, startedDraftFor,
+  openDay, removeSession, quickLogSplit, calendarMonth
+} from './training-logic.js';
+import { S, Idx, Persist } from './state.js';
+import { toast, Sheets, renderView, switchTab, actionSheet } from './ui.js';
 import { Actions } from './registry.js';
-import { guardUnsaved, deleteSessionWithUndo } from './view-training.js';
-import { openSessionInWorkout } from './view-stats.js';
-import { setPill } from './view-progress.js';
+import { calendarGrid, guardUnsaved, deleteSessionWithUndo } from './view-training.js';
+import { setsText } from './stats-parts.js';
 import { weightOn, sessionEnergy } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 
-/* ==========================================================================
-/* ==========================================================================
-   10 · VERLAUF
-   Nach Monaten gruppiert, kompakt zusammengefasst, Details auf Antippen.
-   Es werden zunächst nur die neuesten Einträge aufgebaut (vorher wurde bei
-   jedem Öffnen der komplette Verlauf auf einmal gerendert).
-   ========================================================================== */
-
-const HISTORY_PAGE = 40;
-
-/* Der Verlauf ist ein Bereich der Statistik (Übersicht · Fortschritt · Verlauf). */
-export const HistoryView = {
-  subtitle() {
-    const workouts = S.sessions.filter(isWorkoutSession).length;
-    const rest = S.sessions.length - workouts;
-    return S.sessions.length ? `${plural(workouts, 'Einheit', 'Einheiten')} · ${plural(rest, 'abgehakter Tag', 'abgehakte Tage')}` : '';
-  }
-};
-
-function restLabel(sess) {
-  if (sess.skipKind) return `${SKIP_META[sess.skipKind].label} · ${shortSplitName(sess.splitName)}`;
-  return /\(abgehakt\)/i.test(sess.splitName) ? shortSplitName(sess.splitName) : 'Pausentag';
-}
-
-export function historyMarkup() {
-  if (!S.sessions.length) {
-    return html`<div class="card">${emptyState({
-      iconName: 'history',
-      title: 'Noch keine Einträge',
-      text: 'Abgeschlossene Einheiten und abgehakte Pausentage erscheinen hier.',
-      action: html`<button type="button" class="btn btn--primary" data-act="tab" data-tab="workout">Zum Training</button>`
-    })}</div>`;
-  }
-
-  const monthTotals = new Map();
-  for (const s of S.sessions) {
-    const key = s.date.slice(0, 7);
-    if (!monthTotals.has(key)) monthTotals.set(key, { workouts: 0, rest: 0 });
-    monthTotals.get(key)[isWorkoutSession(s) ? 'workouts' : 'rest']++;
-  }
-
-  const visible = S.sessions.slice(0, S.ui.historyLimit);
-  const groups = [];
-  for (const s of visible) {
-    const key = s.date.slice(0, 7);
-    let g = groups[groups.length - 1];
-    if (!g || g.key !== key) { g = { key, items: [] }; groups.push(g); }
-    g.items.push(s);
-  }
-  const remaining = S.sessions.length - visible.length;
-
-  return html`
-    ${groups.map((g) => {
-      const [y, m] = g.key.split('-').map(Number);
-      const t = monthTotals.get(g.key);
-      return html`
-        <section class="hist-month" data-key="${g.key}">
-          <h2 class="month-head">
-            <span>${MONTHS[m - 1]} ${y}</span>
-            <span class="num">${plural(t.workouts, 'Einheit', 'Einheiten')}${t.rest ? ` · ${t.rest} abgehakt` : ''}</span>
-          </h2>
-          <div class="group">${g.items.map(logRow)}</div>
-        </section>`;
-    })}
-    ${remaining > 0 ? html`
-      <button type="button" class="btn btn--soft btn--lg btn--block" data-act="hist-more">
-        Ältere Einträge laden (${fmtNum(remaining, 0)} weitere)
-      </button>` : ''}`;
-}
-
-/** „≈ 310 kcal“ Trainingsverbrauch (netto) einer Einheit – mit dem an diesem Tag gültigen Körpergewicht. */
-export function sessionKcalText(sess) {
-  if (!isWorkoutSession(sess)) return '';
+/** „≈ 310 kcal“ Trainingsverbrauch (netto) einer Einheit, mit dem an diesem Tag gültigen Körpergewicht. */
+function sessionKcalText(sess) {
   const e = sessionEnergy(sess, weightOn(Nutri.weights, sess.date));
   return e.kcal ? `≈ ${fmtNum(e.kcal, 0)} kcal` : '';
 }
-
-function logRow(sess) {
-  const open = S.ui.historyOpen.has(sess.id);
-  const isWorkout = isWorkoutSession(sess);
+const isTicked = (sess) => /\(abgehakt\)/i.test(sess.splitName);
+function sessionTitle(sess) {
+  if (isWorkoutSession(sess) || isTicked(sess)) return shortSplitName(sess.splitName);
+  return sess.skipKind ? shortSplitName(sess.splitName) : 'Pausentag';
+}
+function sessionFacts(sess, { long = false } = {}) {
+  if (!isWorkoutSession(sess)) return sess.skipKind ? SKIP_META[sess.skipKind].label : isTicked(sess) ? 'Ohne Sätze abgehakt' : 'Abgehakt';
   const sum = sessionSummary(sess);
-  const title = isWorkout ? shortSplitName(sess.splitName) : restLabel(sess);
-  const sub = isWorkout
-    ? [plural(sum.exercises, 'Übung', 'Übungen'), sum.sets ? plural(sum.sets, 'Arbeitssatz', 'Arbeitssätze') : 'ohne Werte abgehakt', sess.duration ? fmtDurationShort(sess.duration) : '', sum.volumeKg ? `${fmtNum(sum.volumeKg, 0)} kg` : '', sessionKcalText(sess)].filter(Boolean).join(' · ')
-    : sess.skipKind === 'skip' ? 'Training ausgelassen' : sess.skipKind === 'sick' ? 'Krank' : (/\(abgehakt\)/i.test(sess.splitName) ? 'Ohne Sätze abgehakt' : 'Abgehakt');
-
-  return html`
-    <div class="${cls('log', isWorkout && 'is-workout', sess.skipKind && `is-${sess.skipKind}`, open && 'is-open')}" data-key="${sess.id}">
-      <button type="button" class="log-head" data-act="log-toggle" data-id="${sess.id}" aria-expanded="${open ? 'true' : 'false'}">
-        <span class="log-date" aria-hidden="true"><b class="num">${parseIso(sess.date).getDate()}</b><i>${WEEKDAYS_SHORT[weekdayOf(sess.date) - 1]}</i></span>
-        <span class="log-main">
-          <span class="log-title"><span>${title}</span>${isWorkout ? '' : icon(sess.skipKind ? SKIP_META[sess.skipKind].iconName : 'moon')}${sess.demo ? html`<span class="badge">Demo</span>` : ''}</span>
-          <span class="log-sub num"><span class="sr-only">${fmtDate(sess.date, 'long')}, </span>${sub}</span>
-        </span>
-        ${icon('chevron-down', 'log-chevron')}
-      </button>
-      <div class="log-body-wrap" ${open ? '' : raw('inert')}>
-        <div class="log-body" data-log-body>${open ? logBody(sess) : ''}</div>
-      </div>
-    </div>`;
+  return [
+    long && plural(sum.exercises, 'Übung', 'Übungen'),
+    sum.sets ? plural(sum.sets, 'Satz', 'Sätze') : 'ohne Werte abgehakt',
+    sess.duration ? fmtDurationShort(sess.duration) : '',
+    sum.volumeKg ? `${fmtNum(sum.volumeKg, 0)} kg` : '',
+    long && sessionKcalText(sess)
+  ].filter(Boolean).join(' · ');
 }
 
-/** Details eines Eintrags – werden erst beim Aufklappen aufgebaut (hält den Verlauf auch bei Jahren an Daten schnell). */
-function logBody(sess) {
-  const isWorkout = isWorkoutSession(sess);
-  const hasRecap = isWorkout && sessionSummary(sess).sets > 0;
-  return html`
-    ${isWorkout && sess.duration > 0 ? html`<p class="hint num">Trainingsdauer: ${fmtDurationText(sess.duration)}</p>` : ''}
-    ${sess.entries.map((e) => {
-      const unit = unitOf(e.machineId, e);
-      const real = realSets(e);
-      return html`
-        <div class="log-entry">
-          <div class="log-entry-head">
-            <span class="log-entry-name">${exerciseName(e.exerciseId, e)}</span>
-            <span class="log-entry-mach">${machineName(e.machineId, e)} · ${unitLabel(unit)}</span>
-          </div>
-          ${real.length
-            ? html`<div class="pills">${real.map((s) => setPill(s, unit))}</div>`
-            : html`<p class="hint">Ohne Werte abgehakt</p>`}
-        </div>`;
-    })}
-    <div class="btn-row" style="gap:6px">
-      <button type="button" class="btn btn--tonal" style="padding:0 12px;font-size:0.875rem" data-act="log-open" data-id="${sess.id}">${icon('pencil')}${isWorkout ? 'Bearbeiten' : 'Öffnen'}</button>
-      ${hasRecap ? html`<button type="button" class="btn btn--soft" style="padding:0 12px;font-size:0.875rem" data-act="log-recap" data-id="${sess.id}">${icon('image')}Recap</button>` : ''}
-      ${hasRecap
-        // drei Knöpfe: „Löschen“ nur als Symbol, damit „Bearbeiten“ und „Recap“ auch auf kleinen iPhones ganz lesbar bleiben
-        ? html`<button type="button" class="btn btn--ghost log-del" style="flex:0 0 48px;padding:0;color:var(--danger)" data-act="log-delete" data-id="${sess.id}" aria-label="Einheit löschen">${icon('trash')}</button>`
-        : html`<button type="button" class="btn btn--ghost" style="flex:0 0 auto;padding:0 10px;font-size:0.875rem;color:var(--danger)" data-act="log-delete" data-id="${sess.id}">${icon('trash')}Löschen</button>`}
-    </div>`;
-}
+/* ---------- Seite ------------------------------------------------------------------------------- */
+const monthOf = () => ({ y: S.ui.calYear, m: S.ui.calMonth });
+const isNowMonth = () => { const n = new Date(); return S.ui.calYear === n.getFullYear() && S.ui.calMonth === n.getMonth(); };
 
-/** Auf-/Zuklappen direkt am Element (kein komplettes Neu-Rendern nötig). */
-export function toggleFold(el, set, id, openClass = 'is-open') {
-  const box = el.closest('[data-key]');
-  if (!box) return;
-  const open = !set.has(id);
-  if (open) set.add(id); else set.delete(id);
-  box.classList.toggle(openClass, open);
-  el.setAttribute('aria-expanded', open ? 'true' : 'false');
-  const wrap = box.querySelector('.log-body-wrap, .plan-body-wrap, .lib-body-wrap');
-  if (wrap) { if (open) wrap.removeAttribute('inert'); else wrap.setAttribute('inert', ''); }
-}
-
-Actions['log-toggle'] = (el) => {
-  const id = el.dataset.id;
-  const box = el.closest('.log');
-  const body = box && box.querySelector('[data-log-body]');
-  if (!S.ui.historyOpen.has(id) && body && !body.hasChildNodes()) {
-    const sess = S.sessions.find((s) => s.id === id);
-    if (sess) patch(body, logBody(sess));
-    // erst im nächsten Frame aufklappen, damit die Höhe sauber animiert
-    requestAnimationFrame(() => { if (!S.ui.historyOpen.has(id)) toggleFold(el, S.ui.historyOpen, id); });
-    return;
+export const SessionsPage = {
+  header() { return { title: 'Einheiten' }; },
+  markup() {
+    const { y, m } = monthOf();
+    const cal = calendarMonth(y, m);
+    const key = `${y}-${pad2(m + 1)}`;
+    const list = S.sessions.filter((s) => s.date.startsWith(key));
+    const facts = [plural(cal.workouts, 'Training', 'Trainings'), cal.open ? `${cal.open} offen` : '', cal.skipped ? `${cal.skipped} ausgelassen` : '', cal.sick ? `${cal.sick} krank` : ''].filter(Boolean).join(' · ');
+    return html`
+      <section class="box pad" aria-label="Kalender">
+        <div class="box-nav box-nav--in">
+          <button type="button" class="icon-btn" data-act="cal-shift" data-dir="-1" aria-label="Ein Monat zurück">${icon('chevron-left')}</button>
+          <button type="button" class="box-title box-title--pick" data-act="cal-pick" aria-label="${MONTHS[m]} ${y}. Monat wählen">${MONTHS[m]} ${y}<small>${facts}</small></button>
+          <button type="button" class="icon-btn" data-act="cal-shift" data-dir="1" aria-label="Ein Monat weiter" ${isNowMonth() ? raw('disabled') : ''}>${icon('chevron-right')}</button>
+        </div>
+        ${calendarGrid(y, m, { act: 'cal-day' })}
+      </section>
+      ${list.length ? html`
+        <section class="box list" aria-label="Einträge im ${MONTHS[m]}">
+          ${list.map((s) => html`
+            <button type="button" class="${cls('row srec', s.skipKind && `is-${s.skipKind}`)}" data-act="cal-day" data-date="${s.date}" data-key="r-${s.id}" aria-label="${fmtDate(s.date, 'full')}: ${sessionTitle(s)}, ${sessionFacts(s)}">
+              <span class="srec-day"><b>${parseIso(s.date).getDate()}</b>${WEEKDAYS_SHORT[weekdayOf(s.date) - 1]}</span>
+              <span class="row-text"><span class="row-title">${sessionTitle(s)}${s.demo ? html` <span class="badge">Demo</span>` : ''}</span><span class="row-sub">${sessionFacts(s)}</span></span>
+              <span class="row-end">${icon('chevron-right')}</span>
+            </button>`)}
+        </section>` : html`<p class="hint" style="padding:2px 6px">In diesem Monat ist nichts eingetragen. Tippe auf einen Tag, um etwas nachzutragen.</p>`}`;
   }
-  toggleFold(el, S.ui.historyOpen, id);
 };
 
-Actions['hist-more'] = () => {
-  S.ui.historyLimit += HISTORY_PAGE;
+function goToMonth(y, m) {
+  const n = new Date();
+  if (y > n.getFullYear() || (y === n.getFullYear() && m > n.getMonth())) return;
+  S.ui.calYear = y;
+  S.ui.calMonth = m;
+  haptic();
   renderView('stats');
+}
+Actions['cal-shift'] = (el) => {
+  const d = new Date(S.ui.calYear, S.ui.calMonth + Number(el.dataset.dir), 1);
+  goToMonth(d.getFullYear(), d.getMonth());
+};
+Actions['cal-pick'] = async () => {
+  const counts = new Map();
+  const n = new Date();
+  counts.set(`${n.getFullYear()}-${pad2(n.getMonth() + 1)}`, 0);
+  for (const s of S.sessions) { const k = s.date.slice(0, 7); counts.set(k, (counts.get(k) || 0) + (isWorkoutSession(s) ? 1 : 0)); }
+  const cur = `${S.ui.calYear}-${pad2(S.ui.calMonth + 1)}`;
+  const pick = await actionSheet({
+    title: 'Monat wählen',
+    actions: [...counts].sort((a, b) => b[0].localeCompare(a[0])).map(([k, c]) => ({ value: k, label: `${MONTHS[Number(k.slice(5)) - 1]} ${k.slice(0, 4)}`, hint: plural(c, 'Training', 'Trainings'), icon: 'calendar', selected: k === cur }))
+  });
+  if (pick) goToMonth(Number(pick.slice(0, 4)), Number(pick.slice(5)) - 1);
 };
 
-Actions['log-open'] = async (el) => {
-  const sess = S.sessions.find((s) => s.id === el.dataset.id);
-  if (!sess) return;
-  if (!(await guardUnsaved())) return;
-  openSessionInWorkout(sess);
-};
+/* ---------- Ein Tag ------------------------------------------------------------------------------- */
+function sessionMarkup(sess) {
+  const workout = isWorkoutSession(sess);
+  const recap = workout && sessionSummary(sess).sets > 0;
+  return html`
+    <section class="day-rec" data-key="d-${sess.id}">
+      <h3>${sessionTitle(sess)}</h3>
+      <p class="day-rec-sub">${sessionFacts(sess, { long: true })}</p>
+      ${sess.entries.length ? html`<div class="day-rec-list">${sess.entries.map((e) => {
+        const real = realSets(e);
+        return html`<p><b>${exerciseName(e.exerciseId, e)}</b><small>${machineName(e.machineId, e)}</small>${real.length ? setsText(real, unitOf(e.machineId, e)) : html`<span class="sets">ohne Werte abgehakt</span>`}</p>`;
+      })}</div>` : ''}
+      <div class="btn-row">
+        <button type="button" class="btn btn--soft" data-day-open="${sess.id}">${icon('pencil')}${workout ? 'Bearbeiten' : 'Öffnen'}</button>
+        ${recap ? html`<button type="button" class="btn btn--soft" data-act="log-recap" data-id="${sess.id}">${icon('share')}Teilen</button>` : ''}
+        <button type="button" class="btn btn--soft btn--icon is-danger" data-day-delete="${sess.id}" aria-label="Eintrag löschen">${icon('trash')}</button>
+      </div>
+    </section>`;
+}
 
-Actions['log-delete'] = (el) => {
-  S.ui.historyOpen.delete(el.dataset.id);
-  deleteSessionWithUndo(el.dataset.id);
-};
+export function openDaySheet(date) {
+  const logs = Idx.sessionsOn(date);
+  const future = date > todayIso();
+  const trainSplits = S.splits.filter((sp) => !sp.isRest && sp.items.length > 0);
+  const planned = splitForDate(date);
+  const splits = trainSplits.slice().sort((a, b) => (b === planned) - (a === planned));
+  Sheets.open({
+    title: fmtDate(date, 'full'),
+    subtitle: relativeDay(date) || String(parseIso(date).getFullYear()),
+    className: logs.some((l) => l.entries.length) ? 'layer--tall' : '',
+    body: html`
+      ${logs.map(sessionMarkup)}
+      ${!logs.length && !future ? html`
+        <p class="form-intro">Nichts eingetragen. Trainiert? Dann übernimm die letzten Werte mit einem Tipp und ändere, was anders war.</p>
+        <div class="pick-group" style="margin-top:8px">
+          ${splits.map((sp) => html`
+            <button type="button" class="pick-item" data-day-quick="${sp.id}">
+              <span class="pick-main">${shortSplitName(sp.name)}${sp === planned ? html`<small>An diesem Tag geplant</small>` : ''}</span><span class="pick-end">${icon('plus')}</span>
+            </button>`)}
+        </div>` : ''}
+      ${!logs.length && future ? html`<p class="form-intro">Dieser Tag kommt erst noch.${planned && !planned.isRest ? ` Geplant ist ${shortSplitName(planned.name)}.` : ''}</p>` : ''}`,
+    footer: html`<button type="button" class="btn btn--soft btn--lg btn--block" data-day-train>${future ? 'Geplanten Tag ansehen' : logs.length ? html`${icon('plus')}Weitere Einheit eintragen` : 'Selbst eintragen'}</button>`,
+    onMount(el, h) {
+      el.addEventListener('click', async (e) => {
+        const at = (k) => { const b = e.target.closest(`[data-day-${k}]`); return b ? b.getAttribute(`data-day-${k}`) : null; };
+        const open = at('open');
+        const del = at('delete');
+        const quick = at('quick');
+        if (open) {
+          if (!(await guardUnsaved())) return;
+          const sess = S.sessions.find((s) => s.id === open);
+          h.close();
+          if (!sess) return;
+          S.draft = draftFromSession(sess);
+          Persist.draftNow();
+          switchTab('workout');
+        } else if (del) {
+          h.close();
+          deleteSessionWithUndo(del);
+        } else if (quick) {
+          const { record, skipped, withoutValues } = quickLogSplit(date, quick);
+          if (!record) { toast('Dieser Trainingstag enthält keine Übungen.', { type: 'warn' }); return; }
+          h.close();
+          afterQuickLog(record, withoutValues
+            ? `${shortSplitName(record.splitName)} ohne Werte abgehakt, es gibt noch keine Vorwerte`
+            : `${shortSplitName(record.splitName)} eingetragen${skipped ? `, ${plural(skipped, 'Übung', 'Übungen')} ohne Vorwerte ausgelassen` : ''}`);
+        } else if (at('train') !== null) {
+          if (!(await guardUnsaved())) return;
+          h.close();
+          if (Idx.sessionsOn(date).length) {
+            const split = splitForDate(date);
+            const splitId = split ? split.id : '';
+            S.draft = startedDraftFor(date, splitId) || buildDraftForSplit(splitId, date);   // angefangenen Entwurf nicht überschreiben
+          } else openDay(date);
+          Persist.draftNow();
+          switchTab('workout');
+        }
+      });
+    }
+  });
+}
+Actions['cal-day'] = (el) => openDaySheet(el.dataset.date);
+
+/** Nach dem Nachtragen im Kalender: Ansicht auffrischen und Rückgängig anbieten. */
+function afterQuickLog(record, message) {
+  if (S.draft && !S.draft.editingSessionId && !S.draft.touched && S.draft.date === record.date) { openDay(record.date); Persist.draftNow(); }
+  haptic('success');
+  renderView();
+  toast(message, {
+    type: 'success',
+    action: {
+      label: 'Rückgängig',
+      run: () => {
+        removeSession(record.id);
+        if (S.draft && S.draft.editingSessionId === record.id) { openDay(record.date); Persist.draftNow(); }
+        renderView();
+      }
+    }
+  });
+}

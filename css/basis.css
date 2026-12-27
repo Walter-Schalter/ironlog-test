@@ -35,10 +35,10 @@ html {
 }
 :root { color-scheme: only dark; }
 [data-kind="light"] { color-scheme: only light; }
-body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bg); font-size: 1rem; overflow-x: hidden; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bg); font-size: 1rem; word-spacing: 0.07em; overflow-x: hidden; }
 h1, h2, h3, h4, p, figure, fieldset, legend, ul, ol, dl, dd { margin: 0; padding: 0; }
 fieldset { border: 0; min-width: 0; }
-button, input, select, textarea { font: inherit; font-stretch: inherit; font-variant-numeric: inherit; color: inherit; margin: 0; letter-spacing: inherit; }
+button, input, select, textarea { font: inherit; font-stretch: inherit; font-variant-numeric: inherit; color: inherit; margin: 0; letter-spacing: inherit; word-spacing: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
 button:disabled { cursor: default; }
 input, textarea, select { border-radius: 0; }
@@ -80,6 +80,7 @@ html:not(.is-ready) .app { visibility: hidden; }
 .appbar-row { display: flex; align-items: center; gap: 8px; min-height: 56px; max-width: var(--page-max); margin: 0 auto; padding: 6px max(8px, env(safe-area-inset-right)) 4px max(16px, env(safe-area-inset-left)); }
 .appbar-titles { flex: 1; min-width: 0; }
 .appbar-title { font-size: 1.625rem; font-weight: 660; line-height: 1.15; letter-spacing: -0.012em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appbar-title:has(.bar-back) + .appbar-sub { padding-left: 18px; }
 .appbar-sub { color: var(--ink2); font-size: 0.90625rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .appbar-actions { display: flex; align-items: center; flex: none; }
 .appbar-extra { max-width: var(--page-max); margin: 0 auto; padding: 0 16px 10px; }

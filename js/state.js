@@ -28,22 +28,18 @@ export const S = {
   lsOrphans: null,            // Einträge, die nur im alten Ersatzspeicher (localStorage) liegen
   ui: {
     tab: 'workout',
-    statsTab: 'overview',     // overview | progress | body | history
-    body: { open: new Set(), limit: 20, listOpen: false, legendOpen: false, figInfo: false, info: false, viz: null, hmRange: 'week', hmMuscle: 'Brust' },
+    statsTab: 'overview',     // overview | week | exercises | exercise | muscles | sessions
+    body: { page: null, range: '8W', limit: 40, muscle: null, muscleRange: 'week' },
     planTab: 'plan',          // plan | library
     info: new Set(),          // geöffnete ⓘ-Erklärungen
     nutri: { tab: 'track', date: null, goalHistOpen: false, filter: 'all', range: '7', from: null, to: null, metric: 'kcal', bar: null, listLimit: 14 },
     calYear: new Date().getFullYear(),
     calMonth: new Date().getMonth(),
     prog: {
-      view: 'week',
-      exerciseId: null, filter: 'AUTO', metric: 'e1rm', range: '1M', listLimit: 40,
-      weekMonday: null, compareMode: 'prev', compareMonday: null, exFilter: 'all', exOpen: new Set(),
-      grpClosed: new Set()
+      exerciseId: null, filter: null, metric: 'e1rm', range: '3M', listLimit: 20,
+      weekMonday: null, compareMode: 'prev', compareMonday: null, exFilter: 'all'
     },
     folds: new Set(),
-    historyLimit: 40,
-    historyOpen: new Set(),
     planOpen: new Set(),
     libOpen: new Set()
   }

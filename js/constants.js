@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.9.0';
-export const APP_BUILD = '4.9.0-pulse';
+export const APP_VERSION = '4.10.0';
+export const APP_BUILD = '4.10.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,19 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.10.0',
+    date: '2026-12-27',
+    items: [
+      'Neue Reiter: „Körper“ steht jetzt für sich, „Statistik“ heißt „Fortschritt“. Einstellungen, Backup und Farbschema liegen im Plan hinter dem Zahnrad.',
+      'Fortschritt zeigt zuerst, was zählt: deine Sätze je Muskel, welche Übungen stärker werden und welche nicht vorankommen.',
+      'Jede Übung hat eine eigene Seite mit Diagramm, Bestwerten und allen Einheiten.',
+      'Muskeln: neu gezeichneter Körper von vorn und hinten. Tippe einen Muskel an, um die Übungen dazu zu sehen.',
+      'Kalender und Liste der Einheiten sind jetzt eine Seite. Tippe einen Tag an, um ihn anzusehen, zu ändern oder nachzutragen.',
+      'Körper: Dein Gewicht mit Messpunkten und Trend, dazu was dein Kalorienziel mit deinem Gewicht macht.',
+      'Tippe auf ein Maß, um seinen Verlauf zu sehen.'
+    ]
+  },
   {
     v: '4.9.0',
     date: '2026-12-27',

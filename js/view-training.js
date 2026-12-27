@@ -12,7 +12,7 @@ import {
   shortSplitName, detectSetPR, sessionPRs, calcE1RM
 } from './workout-math.js';
 import {
-  splitById, splitForDate, splitChipLabels, exerciseName, machineName, unitOf, categoryOf, fmtLoad, entryBwState,
+  splitById, splitForDate, splitChipLabels, exerciseName, machineName, unitOf, fmtLoad, entryBwState,
   effectiveDraftSet, fmtSetShort, sessionSummary, lastPerformance, recentPerformances, dayStatus, calendarMonth, draftKey, newDraftSet, buildSetRows,
   newDraftEntry, buildDraftForSplit, draftFromSession, startedDraftFor, openDay, touchDraftOf, draftElapsedSec,
   syncTimerInterval, pauseSec, reconcileTimerAfterUncheck, touchDraft, hasUnsavedEdits, ghostSet, completeSet, uncompleteSet,
@@ -27,7 +27,7 @@ import {
 } from './dialogs.js';
 import { App } from './view-data.js';
 import { Nutri } from './nutrition-store.js';
-import { openCheckinSheet } from './view-body.js';
+import { openCheckinSheet } from './view-body-sheets.js';
 import { requestPersistence } from './app.js';
 import { savedWorkSets } from './view-recap.js';
 

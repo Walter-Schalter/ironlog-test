@@ -13,13 +13,12 @@ import {
   saveSplit, createSplit, moveSplit, deleteSplit, addSplitItem, syncDraftWithTemplate
 } from './plan-logic.js';
 import {
-  toast, confirmDialog, actionSheet, formSheet, renderView, segmented, infoNote, emptyState
+  toast, confirmDialog, actionSheet, formSheet, renderView, segmented, infoNote, emptyState, toggleFold
 } from './ui.js';
 import { Actions, Views } from './registry.js';
 import {
   pickExercise, openCreateExercise, openEditExercise, confirmDeleteExercise, openCreateMachine, openEditMachine
 } from './dialogs.js';
-import { toggleFold } from './view-history.js';
 
 /* ==========================================================================
    11 · PLAN
@@ -32,6 +31,7 @@ Views.plan = {
   header() {
     return {
       title: 'Plan',
+      actions: html`<button type="button" class="icon-btn" data-act="open-data" aria-label="Einstellungen, Backup und Farbschema">${icon('gear')}</button>`,
       extra: segmented({
         act: 'plan-tab', value: S.ui.planTab, label: 'Bereich im Plan',
         options: [{ value: 'plan', label: 'Training' }, { value: 'library', label: 'Übungen' }]

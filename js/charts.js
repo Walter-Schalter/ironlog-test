@@ -1,13 +1,7 @@
-/* ==========================================================================
-   09 · DIAGRAMM
-   Abhängigkeitsfreies SVG-Liniendiagramm mit Fadenkreuz-Scrubber & OLED-Glow.
-   ========================================================================== */
+/* Liniendiagramm als SVG, ohne fremde Bibliothek: eine Linie, dazu auf Wunsch Punkte und eine Ziellinie. Antippen zeigt den Wert. */
 
 import { DAY_MS, MONTHS_SHORT } from './constants.js';
 import { clamp, esc, fmtDate } from './utils.js';
-
-export const VIZ_COLORS = ['var(--accent)', '#38bdf8', '#f472b6', '#fbbf24', '#2dd4bf', '#fb923c', '#a3e635', '#fb7185'];
-export const vizColor = (slot) => VIZ_COLORS[slot % VIZ_COLORS.length];
 
 function niceStep(span, target) {
   const rawStep = span / Math.max(1, target);
@@ -61,6 +55,10 @@ function timeTicks(xMin, xMax, maxTicks) {
   return candidates.find((c) => c.length >= 2 && c.length <= maxTicks) || candidates.find((c) => c.length <= maxTicks && c.length >= 1) || [];
 }
 
+/**
+ * series: [{ id, name?, kind?: 'line' | 'dots', points: [{ t, y, date, tip? }] }]
+ * goal:   { y, label } – waagerechte Ziellinie; liegt sie weit außerhalb der Werte, bleibt sie weg.
+ */
 export function renderLineChart(host, cfg) {
   if (!host) return;
   host._cfg = cfg;
@@ -95,10 +93,15 @@ function drawLineChart(host) {
   const W = Math.max(240, host.clientWidth || 320);
   const H = cfg.height || 220;
   const all = series.flatMap((s) => s.points);
-  const y = niceScale(Math.min(...all.map((p) => p.y)), Math.max(...all.map((p) => p.y)));
+  let lo = Math.min(...all.map((p) => p.y));
+  let hi = Math.max(...all.map((p) => p.y));
+  const reach = Math.max((hi - lo) * 1.2, Math.abs(hi) * 0.02);
+  const goal = cfg.goal && cfg.goal.y >= lo - reach && cfg.goal.y <= hi + reach ? cfg.goal : null;
+  if (goal) { lo = Math.min(lo, goal.y); hi = Math.max(hi, goal.y); }
+  const y = niceScale(lo, hi);
   const yLabels = y.ticks.map(cfg.formatTick);
-  const mL = Math.ceil(Math.max(...yLabels.map((l) => l.length)) * 6.6) + 12;
-  const mR = 16;
+  const mL = Math.ceil(Math.max(...yLabels.map((l) => l.length)) * 7) + 10;
+  const mR = 12;
   const mT = 24;
   const mB = 28;
   const pw = W - mL - mR;
@@ -108,25 +111,9 @@ function drawLineChart(host) {
   const sx = (t) => mL + ((t - xMin) / (xMax - xMin)) * pw;
   const sy = (v) => mT + (1 - (v - y.lo) / (y.hi - y.lo || 1)) * ph;
   const r1 = (n) => Math.round(n * 10) / 10;
-  const single = series.length === 1;
-  const gradId = `cg_${Math.random().toString(36).slice(2, 7)}`;
+  const main = series.find((q) => q.kind !== 'dots') || series[0];
 
   let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}" aria-hidden="true">`;
-  if (single) {
-    const c2 = series[0].color === 'var(--accent)' ? 'var(--accent-2)' : series[0].color;
-    svg += `<defs>`
-      + `<linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">`
-      + `<stop offset="0%" stop-color="${series[0].color}" stop-opacity="0.22"/>`
-      + `<stop offset="55%" stop-color="${c2}" stop-opacity="0.07"/>`
-      + `<stop offset="100%" stop-color="${c2}" stop-opacity="0"/>`
-      + `</linearGradient>`
-      + `<linearGradient id="${gradId}_ln" gradientUnits="userSpaceOnUse" x1="${mL}" y1="0" x2="${W - mR}" y2="0">`
-      + `<stop offset="0%" stop-color="${series[0].color}"/>`
-      + `<stop offset="100%" stop-color="${c2}"/>`
-      + `</linearGradient>`
-      + `</defs>`;
-  }
-
   y.ticks.forEach((v, i) => {
     const yy = r1(sy(v));
     svg += `<line class="${i === 0 ? 'chart-axis' : 'chart-grid'}" x1="${mL}" x2="${W - mR}" y1="${yy}" y2="${yy}"/>`;
@@ -139,32 +126,25 @@ function drawLineChart(host) {
     svg += `<text class="chart-tick" x="${xx}" y="${H - 8}" text-anchor="${anchor}">${esc(tk.label)}</text>`;
   });
 
+  if (goal) {
+    const gy = r1(sy(goal.y));
+    svg += `<line class="chart-goal" x1="${mL}" x2="${W - mR}" y1="${gy}" y2="${gy}"/><text class="chart-goal-label" x="${mL + 2}" y="${gy - 5}">${esc(goal.label)}</text>`;
+  }
   series.forEach((s) => {
     const pts = s.points.map((p) => [r1(sx(p.t)), r1(sy(p.y))]);
-    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('');
-    if (single && pts.length > 1) {
-      const base = r1(sy(y.lo));
-      svg += `<path d="${d}L${pts[pts.length - 1][0]} ${base}L${pts[0][0]} ${base}Z" fill="url(#${gradId})"/>`;
-    }
-    if (pts.length > 1) svg += `<path class="chart-line" d="${d}" stroke="${single ? `url(#${gradId}_ln)` : s.color}"/>`;
-    const dense = pts.length > 26;
-    pts.forEach((p, i) => {
-      if (dense && i !== pts.length - 1) return;
-      svg += `<circle class="chart-dot" cx="${p[0]}" cy="${p[1]}" r="3.6" fill="${s.color}"/>`;
-    });
+    if (s.kind === 'dots') { pts.forEach((p) => { svg += `<circle class="chart-raw" cx="${p[0]}" cy="${p[1]}" r="2.2"/>`; }); return; }
+    if (pts.length > 1) svg += `<path class="chart-line" d="${pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('')}"/>`;
+    const few = pts.length <= 26 && series.length === 1;
+    pts.forEach((p, i) => { if (few || i === pts.length - 1) svg += `<circle class="chart-dot" cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 4.5 : 3}"/>`; });
   });
 
-  if (single) {
-    const s = series[0];
-    const last = s.points[s.points.length - 1];
-    const lx = sx(last.t);
-    const ly = sy(last.y);
-    const anchor = lx > W - mR - 34 ? 'end' : 'middle';
-    svg += `<text class="chart-endlabel" x="${r1(anchor === 'end' ? Math.min(W - 2, lx + 6) : lx)}" y="${r1(Math.max(12, ly - 11))}" text-anchor="${anchor}">${esc(cfg.formatValue(last.y))}</text>`;
-  }
+  const last = main.points[main.points.length - 1];
+  const lx = sx(last.t);
+  const nearEnd = lx > W - mR - 34;
+  svg += `<text class="chart-endlabel" x="${r1(nearEnd ? W - 2 : lx)}" y="${r1(Math.max(13, sy(last.y) - 11))}" text-anchor="${nearEnd ? 'end' : 'middle'}">${esc(cfg.formatValue(last.y))}</text>`;
 
   svg += `<g class="chart-active" visibility="hidden"><line class="chart-cross" y1="${mT - 6}" y2="${H - mB}"/>`;
-  series.forEach((s) => { svg += `<circle class="chart-dot" r="5.5" fill="${s.color}" data-series="${esc(s.id)}"/>`; });
+  series.forEach((s) => { svg += `<circle class="chart-dot${s.kind === 'dots' ? ' is-raw' : ''}" r="5.5" data-series="${esc(s.id)}"/>`; });
   svg += '</g></svg>';
 
   host.innerHTML = `${svg}<div class="chart-tip" role="status"></div>`;
@@ -225,7 +205,7 @@ function setChartActive(host, idx) {
     row.className = 'chart-tip-row';
     const key = document.createElement('span');
     key.className = 'chart-tip-key';
-    key.style.background = s.color;
+    if (s.kind === 'dots') key.classList.add('is-raw');
     const val = document.createElement('span');
     val.className = 'chart-tip-val';
     val.textContent = host._cfg.formatValue(p.y);

@@ -411,7 +411,7 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     assert.ok(app.bodyFigureGeometry(w).bun);              // Frauenfigur mit Dutt
     assert.equal(app.bodyFigureModel([], null).sexKnown, false);
   });
-  test('Körperfigur: links/rechts getrennt und Farbzonen (Muskel/Fett)', () => {
+  test('Körperfigur: links/rechts getrennt', () => {
     const list = app.normWeightList([
       { id: 'a', date: '2026-10-01', m: { armL_r: 38, armR_r: 38.5, thigh_r: 60 } },
       { id: 'b', date: '2026-11-25', m: { waist_r: 102, shoulders_r: 123, chest_r: 110, chest_t: 113, armL_r: 38.5, armL_t: 41, armR_r: 39.6, armR_t: 40.2, thighL_r: 61, thighL_t: 63 } }
@@ -425,19 +425,6 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     assert.equal(m.sides.thigh.R.value, 60);                 // nur gemeinsamer Wert → gilt für rechts
     const g = app.bodyFigureGeometry(m);
     assert.ok(g.widths.armR > g.widths.armL);
-    const z = app.bodyFigureZones(m);
-    assert.equal(z.whtr, 0.56);                              // 102 / 182
-    assert.equal(z.waist, 'fat-high');
-    assert.equal(z.hip, 'fat-high');
-    assert.equal(z.armL, 'mus-mid');                         // +2,5 cm
-    assert.equal(z.armR, 'mus-low');                         // +0,6 cm
-    assert.equal(z.chest, 'mus-high');                       // +3 cm
-    assert.equal(z.shoulders, 'mus-low');                    // 123 / 102 = 1,21 < 1,3
-    assert.equal(z.thighL, 'mus-mid');                       // +2 cm
-    assert.equal(z.thighR, 'none');                          // kein angespannter Wert
-    // Ohne Größe keine Fett-Einordnung
-    assert.equal(app.bodyFigureZones(app.bodyFigureModel(list, { sex: 'm' })).waist, 'none');
-    assert.ok(app.FIGURE_CLASSES['fat-vhigh'].color);
   });
   test('Tagesstand danach: was mit diesem Eintrag noch fehlt oder drüber liegt', () => {
     const text = (...x) => String(app.bigMeter(...x)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -1046,19 +1033,6 @@ describe('Unabhängige Prüfung 3.2 – behobene Funde', () => {
     same(d('Beine'), { wds: [], badge: false, title: 'Beine' });
     assert.equal(d('Montag').title, 'Montag');                                               // nie ein leerer Titel
   });
-  test('Körperfigur: angespannt/entspannt nur aus demselben Check-in, vertauschte Werte werden nicht bewertet', () => {
-    const list = app.normWeightList([
-      { id: 'a', date: '2026-10-01', m: { armL_r: 38, armL_t: 44, chest_t: 120 } },
-      { id: 'b', date: '2026-11-25', m: { waist_r: 91, armL_r: 40, armR_r: 40, armR_t: 39, chest_r: 110 } }
-    ]);
-    const m = app.bodyFigureModel(list, { heightCm: 182, sex: 'm' });
-    assert.equal(m.sides.arm.L.tensed, null);                // 44 cm stammt vom 1.10., entspannt vom 25.11.
-    const z = app.bodyFigureZones(m);
-    assert.equal(z.armL, 'none');
-    assert.equal(z.armR, 'none');                            // angespannt < entspannt → keine Einordnung
-    assert.equal(z.chest, 'none');
-    assert.equal(z.whtr, 0.5);                               // 91 / 182 – Einordnung folgt dem angezeigten Wert
-  });
 });
 
 describe('Gewichtsziele und Prognose (3.4)', () => {
@@ -1395,20 +1369,6 @@ describe('Unterarm und Unterschenkel (4.1)', () => {
     assert.notEqual(g1.body, g0.body);
     assert.notEqual(g1.armL, g0.armL);
     near(g1.widths.calfL, 48 / Math.PI / 2, 1e-9);
-    for (const id of ['forearmL', 'forearmR', 'calfL', 'calfR']) assert.ok(g1.zones[id] && g1.zones[id].h > 0, `Farbzone ${id}`);
-    assert.ok(g1.anchors.forearm && g1.anchors.calf, 'Andockpunkte für die Beschriftung');
-    assert.ok(g1.zones.calfL.y > g1.zones.thighL.y + g1.zones.thighL.h, 'Unterschenkel-Zone liegt unter dem Oberschenkel (Knie bleibt frei)');
-  });
-  test('Farbzonen: angespannt − entspannt, je Seite; ohne angespannten Wert keine Einschätzung', () => {
-    const z = app.bodyFigureZones(model({ ...base, forearmL_r: 31, forearmL_t: 32.8, forearmR_r: 31.5, forearmR_t: 32.4, calfL_r: 41, calfL_t: 42.6, calfR_r: 40.5, calfR_t: 41 }));
-    assert.equal(z.forearmL, 'mus-high');     // +1,8 cm
-    assert.equal(z.forearmR, 'mus-mid');      // +0,9 cm
-    assert.equal(z.calfL, 'mus-high');        // +1,6 cm
-    assert.equal(z.calfR, 'mus-low');         // +0,5 cm
-    const none = app.bodyFigureZones(model({ ...base, forearm_r: 31, calf_r: 41 }));
-    same([none.forearmL, none.forearmR, none.calfL, none.calfR], ['none', 'none', 'none', 'none']);
-    const both = app.bodyFigureZones(model({ ...base, forearm_r: 31, forearm_t: 32, calf_r: 41, calf_t: 42.8 }));
-    same([both.forearmL, both.forearmR, both.calfL, both.calfR], ['mus-mid', 'mus-mid', 'mus-high', 'mus-high']);
   });
   test('Veränderung seit dem ersten Check-in je Seite; Zunahme zählt als Muskel', () => {
     const m = model({ ...base, forearmL_r: 31, forearmR_r: 31.5, calfL_r: 41, calfR_r: 40.5 }, { forearmL_r: 30.2, forearmR_r: 30.5, calfL_r: 40, calfR_r: 40.2 });
@@ -2045,5 +2005,42 @@ describe('Ersatzspeicher (localStorage-Modus): beschädigte Einträge werden nic
       Storage.onWriteError = null;
       globalThis.localStorage = prevLs;
     }
+  });
+});
+
+describe('Fortschritt (4.10)', () => {
+  const T = '2026-12-14';
+  const pt = (daysAgo, e1rm) => ({ date: app.addDays(T, -daysAgo), e1rm, t: -daysAgo });
+  test('strengthTrend: zwei beste Einheiten der letzten vier Wochen gegen die vier Wochen davor', () => {
+    const up = app.strengthTrend([pt(50, 100), pt(43, 98), pt(36, 80), pt(20, 104), pt(13, 106), pt(6, 90)], T);
+    assert.equal(up.state, 'up');
+    assert.equal(up.prev, 99); assert.equal(up.cur, 105);          // ein schlechter Tag zieht das Ergebnis nicht herunter
+    near(up.pct, 6.1, 1e-9);
+    assert.equal(app.strengthTrend([pt(40, 100), pt(5, 101)], T).state, 'same');      // unter 1,5 % ist Rauschen
+    assert.equal(app.strengthTrend([pt(40, 100), pt(5, 97)], T).state, 'down');
+    assert.equal(app.strengthTrend([pt(5, 97)], T).state, 'new');
+    assert.equal(app.strengthTrend([pt(60, 97)], T).state, 'idle');
+    assert.equal(app.strengthTrend([], T).last, null);
+    // lange Pause: verglichen wird mit den vier Wochen vor der Pause, nach vier Monaten gar nicht mehr
+    assert.equal(app.strengthTrend([pt(95, 100), pt(90, 102), pt(3, 90)], T).prev, 101);
+    assert.equal(app.strengthTrend([pt(200, 100), pt(3, 90)], T).state, 'new');
+  });
+  test('mainGroup: das zuletzt benutzte Gerät, bei Gleichstand das mit mehr Einheiten', () => {
+    const a = { name: 'A', points: [pt(9, 1), pt(3, 1)] };
+    const b = { name: 'B', points: [pt(1, 1)] };
+    const c = { name: 'C', points: [pt(1, 1), pt(1, 1)] };
+    assert.equal(app.mainGroup([a, b]).name, 'B');
+    assert.equal(app.mainGroup([a, b, c]).name, 'C');
+    assert.equal(app.mainGroup([]), null);
+  });
+  test('plannedPerWeek: Pausentage zählen nicht, ein Tag an zwei Wochentagen zählt doppelt', () => {
+    const items = [{ exerciseId: 'e' }];
+    assert.equal(app.plannedPerWeek([{ name: 'Mo & Do – Push', items }, { name: 'Di – Pull', items }, { name: 'Pause', isRest: true, items: [] }, { name: 'Beine', items }]), 4);
+    assert.equal(app.plannedPerWeek(null), 0);
+  });
+  test('goalEffect: was das Kalorienziel mit dem Gewicht macht', () => {
+    assert.equal(app.goalEffect(2700, 2690).kgPerWeek, 0);           // praktisch gleich
+    near(app.goalEffect(2140, 2690).kgPerWeek, -0.5, 1e-9);          // 550 kcal × 7 / 7.700
+    near(app.goalEffect(3020, 2690).kgPerWeek, 0.3, 1e-9);
   });
 });

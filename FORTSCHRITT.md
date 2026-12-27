@@ -9,7 +9,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 - [x] **1. Eigene Richtung finden:** „Strichliste“ gewählt, festgehalten in `docs/umbau/RICHTUNG.md` (Entwürfe auf Branch `entwuerfe`)
 - [x] **2. Training** (4.8.0): neue Grundgestaltung, `css/training.css`, Kalenderregeln `dayStatus`, Pause, Strichliste
 - [x] **3. Ernährung** (4.9.0): Tag, Eintragen, Verlauf, Ziele neu, `css/ernaehrung.css`, Gewohntes mit einem Tipp
-- [ ] **4. Auswertung und Körper**
+- [x] **4. Auswertung und Körper** (4.10.0): Reiter Körper und Fortschritt, Unterseiten Woche/Übungen/Muskeln/Einheiten, `css/fortschritt.css`
 - [ ] **5. Plan, Daten, Rest**
 - [ ] **6. Berechnungen**
 - [ ] **7. Eigene Ideen**
@@ -39,3 +39,10 @@ Nr. 7 geprüft, bleibt: Ohne Training gilt rückblickend das Ruhetag-Ziel, weil 
 - **Schalter Tracking/Übersicht:** Der Tag ist die Hauptseite, der Verlauf eine Seite dahinter.
 - **Ringe und aufklappbare Kacheln:** Balken zeigen dasselbe auf weniger Platz. Alle Werte stehen nach einem Tipp in einer Tabelle.
 - **Ernährungsziele unter Plan:** jetzt unter Ernährung › ⋯ › Tagesziele.
+- **Statistik mit vier Unterbereichen, Wochenring:** ersetzt durch eine Hauptseite mit drei Antworten und Unterseiten dahinter.
+- **Farbzonen der Figur samt Legende:** „viel Muskel / viel Fett“ aus dem Maßband war geraten.
+- **Beschriftung an der Figur:** jetzt eine lesbare Liste daneben, jedes Maß mit eigenem Verlauf.
+- **Mehrere Geräte in einem Diagramm:** Werte verschiedener Geräte sind nicht vergleichbar. Jetzt ein Gerät je Ansicht.
+- **Getrennter Kalender und Verlauf:** zeigten dasselbe zweimal. Jetzt eine Seite.
+- **Aufklappbare Check-in-Zeilen:** Antippen öffnet den Eintrag direkt zum Ändern.
+- **Foto-Tipp im Check-in:** hatte mit dem Eintragen nichts zu tun.

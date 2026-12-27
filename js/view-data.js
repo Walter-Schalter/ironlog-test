@@ -102,7 +102,7 @@ export function detectStandalone() {
 }
 
 Views.data = {
-  header() { return { title: 'Daten' }; },
+  header() { return { title: 'Einstellungen', titleMarkup: html`<button type="button" class="bar-back" data-act="sub-back" aria-label="Zurück zum Plan">${icon('chevron-left')}<span>Einstellungen</span></button>` }; },
   render() { patch($('#view-data'), dataMarkup()); }
 };
 
@@ -250,7 +250,7 @@ function dataMarkup() {
           <span class="row-icon">${icon('flask')}</span>
           <span class="row-text">
             <span class="row-title">${demo ? 'Demo-Verlauf entfernen' : 'Demo-Verlauf laden'}</span>
-            <span class="row-sub">${demo ? 'Löscht nur die Beispiel-Einheiten' : 'Beispiel-Einheiten zum Ausprobieren der Statistik'}</span>
+            <span class="row-sub">${demo ? 'Löscht nur die Beispiel-Einheiten' : 'Beispiel-Einheiten zum Ausprobieren'}</span>
           </span>
           <span class="row-end">${icon('chevron-right')}</span>
         </button>
@@ -651,7 +651,6 @@ async function startImport(text) {
     reportError(e, 'import');
     return false;
   }
-  S.ui.historyOpen.clear();
   S.ui.planOpen.clear();
   S.ui.libOpen.clear();
   S.ui.folds.clear();
@@ -659,8 +658,6 @@ async function startImport(text) {
   S.ui.prog.weekMonday = null;
   S.ui.prog.compareMonday = null;
   S.ui.prog.exFilter = 'all';
-  S.ui.prog.exOpen.clear();
-  S.ui.prog.grpClosed.clear();
   Sheets.closeAll();
   switchTab('workout');
   toast(`Backup geladen · ${plural(c.sessions, 'Eintrag', 'Einträge')}`, { type: 'success' });
@@ -843,7 +840,6 @@ Actions['clear-sessions'] = async () => {
   if (choice === 'backup') { Actions['backup-export'](); return; }
   if (choice !== 'delete') return;
   await clearAllSessions();
-  S.ui.historyOpen.clear();
   renderView('data');
   toast('Alle Einträge gelöscht');
 };
@@ -871,7 +867,6 @@ Actions['factory-reset'] = async () => {
   });
   if (!sure) return;
   await factoryReset();
-  S.ui.historyOpen.clear();
   S.ui.planOpen.clear();
   S.ui.libOpen.clear();
   S.ui.folds.clear();
@@ -879,8 +874,6 @@ Actions['factory-reset'] = async () => {
   S.ui.prog.weekMonday = null;
   S.ui.prog.compareMonday = null;
   S.ui.prog.exFilter = 'all';
-  S.ui.prog.exOpen.clear();
-  S.ui.prog.grpClosed.clear();
   switchTab('workout');
   toast('IRONLOG wurde zurückgesetzt');
 };

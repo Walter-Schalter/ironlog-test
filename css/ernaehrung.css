@@ -1,8 +1,6 @@
 /* Ernährung: Tagesstand, Woche, Dailys, Mahlzeiten, Schnellleiste, Dialoge, Verlauf, Ziele */
 
 /* ---------- Kopf ------------------------------------------------------------ */
-.bar-back { display: flex; align-items: center; gap: 4px; min-height: 44px; margin-left: -10px; padding-right: 10px; font: inherit; letter-spacing: inherit; }
-.bar-back .icon { width: 26px; height: 26px; color: var(--ink2); }
 .streak { display: inline-flex; align-items: center; gap: 4px; min-width: 44px; height: 44px; padding: 0 8px; justify-content: center; color: var(--ink2); font-size: 1rem; }
 .streak .icon { width: 18px; height: 18px; color: var(--ink3); }
 .streak.is-today b { color: var(--ink); }

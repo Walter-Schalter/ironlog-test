@@ -1,7 +1,7 @@
 /* Ernährung: Suchen, Menge, Schnell-Eintrag, Vortag, Produkt anlegen. */
 
 import {
-  raw, html, cls, icon, todayIso, isValidIso, addDays, fmtDate, relativeDay, fmtNum, numToInput, parseKcal, clamp,
+  raw, html, cls, icon, todayIso, isValidIso, addDays, fmtDate, relativeDay, fmtNum, numToInput, parseKcal,
   plural, uid, clone, haptic, patch
 } from './utils.js';
 import { parseNutriText } from './nutri-paste.js';

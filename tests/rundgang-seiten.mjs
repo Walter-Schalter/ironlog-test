@@ -5,8 +5,11 @@ export default ({ tab, act, seq, day }) => {
   const check = (n) => async (p) => { for (let i = 0; i < n; i++) { await later(i * 2.4)(p); await p.locator('.set:not(.is-done) [data-act="set-toggle"]').first().click(); await p.waitForTimeout(260); } };
   const wk = tab('workout');
   const nu = tab('nutrition');
+  const st = tab('stats');
+  const bo = tab('body');
   const tap = (sel, wait = 380) => async (p) => { await p.locator(sel).first().click(); await p.waitForTimeout(wait); };
   const fill = (sel, v) => async (p) => { await p.locator(sel).first().fill(v); await p.waitForTimeout(250); };
+  const page = (v) => tap(`[data-act="stats-page"][data-v="${v}"]`);
   return [
     ['training', wk],
     ['training-laeuft', seq(wk, check(6), later(13.7), async (p) => { await p.locator('.set-input').last().fill('9'); await p.waitForTimeout(200); })],
@@ -32,6 +35,14 @@ export default ({ tab, act, seq, day }) => {
     ['essen-verlauf', seq(nu, tap('[data-act="nutri-page"]'))],
     ['essen-verlauf30', seq(nu, tap('[data-act="nutri-page"]'), tap('[data-act="nutri-range"][data-v="30"]'), tap('.nbar-hit >> nth=20'))],
     ['essen-tag', seq(nu, tap('[data-act="nutri-page"]'), tap('[data-act="nutri-day-open"] >> nth=2'))],
-    ['essen-ziele', seq(nu, tap('[data-act="nutri-more"]'), tap('[data-value="goals"]'))]
+    ['essen-ziele', seq(nu, tap('[data-act="nutri-more"]'), tap('[data-value="goals"]'))],
+    ['fort', st], ['fort-ziele', seq(st, page('muscles'), tap('[data-act="volume-targets"]', 450))],
+    ['fort-woche', seq(st, page('week'))], ['fort-woche-item', seq(st, page('week'), tap('[data-act="week-item"]', 450))], ['fort-woche-wahl', seq(st, page('week'), tap('[data-act="week-base"]', 450))],
+    ['fort-uebungen', seq(st, page('exercises'))], ['fort-uebung', seq(st, tap('.srow'))], ['fort-uebung-tipp', seq(st, tap('.srow'), async (p) => { const b = await p.locator('#prog-chart').boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + 90); await p.waitForTimeout(250); })],
+    ['fort-muskeln', seq(st, page('muscles'))], ['fort-muskel', seq(st, page('muscles'), tap('[data-act="muscle-range"][data-v="4w"]'), tap('.mbox .mrow >> nth=1'))],
+    ['fort-einheiten', seq(st, page('sessions'))], ['fort-tag', seq(st, page('sessions'), tap('.srec', 450))], ['fort-nachtrag', seq(st, page('sessions'), tap('.cal-day.is-open, .cal-day.is-rest', 450))],
+    ['koerper', bo], ['koerper-alles', seq(bo, tap('[data-act="body-range"][data-v="ALL"]'))], ['koerper-info', seq(bo, tap('[data-act="body-info"]', 450))], ['koerper-ziel', seq(bo, tap('[data-act="weight-goals"]', 450))],
+    ['koerper-checkins', seq(bo, tap('[data-act="body-list"]'))], ['koerper-neu', seq(bo, tap('[data-act="body-checkin"]', 450))], ['koerper-masse', seq(bo, tap('[data-act="body-measure"]', 450))], ['koerper-mass', seq(bo, tap('.mline >> nth=2', 450))],
+    ['plan', tab('plan')], ['plan-uebungen', seq(tab('plan'), tap('[data-act="plan-tab"][data-v="library"]'))], ['einstellungen', seq(tab('plan'), tap('[data-act="open-data"]'))]
   ];
 };

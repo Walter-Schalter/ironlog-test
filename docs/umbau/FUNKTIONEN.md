@@ -73,76 +73,76 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | Unterbereiche | Übersicht, Fortschritt, Körper, Verlauf (`stats-tab`). | nein | – | – | – |
-| S2 | Diese Woche | Ring in %, x von y Arbeitssätzen, Muskelgruppen-Balken aufklappbar; Nebenmuskeln zählen 0,5. | nein | – | – | – |
-| S3 | Wochenziele je Muskel | 0–60 Sätze je Gruppe, „Sonstiges“ ohne Ziel (`volume-targets`). | nein | – | – | – |
-| S4 | Beständigkeit und Balance | Wochen-Serie mit Bestwert, Einheiten 28 Tage, Tonnage, 12-Wochen-Balken, Push/Pull, Ober-/Unterkörper. | nein | – | – | – |
-| S5 | Sprung zur Heatmap | `goto-heatmap`. | nein | – | – | – |
-| S6 | Wochenstand/Übungen | Umschalter im Fortschritt (`prog-view`). | nein | – | – | – |
-| S7 | Woche wählen | Pfeile (nicht in Zukunft), Liste, „Heute“ (`wr-shift`, `wr-today`). | nein | – | – | – |
-| S8 | Vergleichsbasis | Vorwoche, Schnitt 4 Wochen oder frei gewählte KW (`wr-mode`). | nein | – | – | – |
-| S9 | Wochen-Kopf | Überschrift, Anteil stärker/stabil/schwächer/neu, Volumen-Differenz, Sätze. | nein | – | – | – |
-| S10 | Wochenplan-Abgleich | Erledigt, nachgeholt/vorgezogen, nachholbar, offen, Skip, Krank, Zusatz-Einheit. | ja | – | – | – |
-| S11 | Muskelvolumen im Vergleich | Aufklappbar gegen die Vergleichsbasis. | nein | – | – | – |
-| S12 | Übungen der Woche | Filter Alle/Stärker/Schwächer/Stabil, je Einheit gruppiert, Details mit Sätzen beider Wochen (`wr-filter`). | nein | – | – | – |
-| S13 | Zum Übungsverlauf | „Übungsverlauf öffnen“ (`wr-open-ex`). | nein | – | – | – |
-| S14 | Übung wählen | Liste aller trainierten Übungen mit Anzahl (`prog-exercise`). | nein | – | – | – |
-| S15 | Gerät-Filter | Einzelgerät oder alle kg- bzw. alle Pin-Geräte, nie gemischt (`prog-filter`). | nein | – | – | – |
-| S16 | Messgröße und Zeitraum | 1RM, Max. Last, Volumen; 1M, 1J, Alle. | nein | – | – | – |
-| S17 | Diagramm und Kennzahlen | Linie je Gerät mit Legende; Start, Aktuell, Veränderung. | nein | – | – | – |
-| S18 | Bestwerte | Aufklappbare Bestwerte; Geräte-Notiz sichtbar. | nein | – | – | – |
-| S19 | Alle Einheiten der Übung | Liste mit Satz-Marken, 40 je Seite (`prog-more`). | nein | – | – | – |
-| S20 | Alte Körpergewicht-Sätze | Eigene Linie „alt (nur Zusatz)“, kein Vergleich mit Gesamtgewicht. | nein | – | – | – |
-| S21 | ⓘ-Erklärungen | 1RM, Volumen u. a. aufklappbar (`info-note`). | nein | – | – | – |
-| S22 | Recap-Bild | Drei Stile, mit geschätzten kcal; teilen, PNG laden oder Bild zum Abfotografieren; immer dunkel. | nein | – | – | – |
+| S1 | Unterbereiche | Übersicht, Fortschritt, Körper, Verlauf (`stats-tab`). | nein | neu | Reiter „Körper“ und „Fortschritt“ mit Unterseiten | – |
+| S2 | Diese Woche | Ring in %, x von y Arbeitssätzen, Muskelgruppen-Balken aufklappbar; Nebenmuskeln zählen 0,5. | nein | neu | Fortschritt, erste Karte (Striche je Muskel) | – |
+| S3 | Wochenziele je Muskel | 0–60 Sätze je Gruppe, „Sonstiges“ ohne Ziel (`volume-targets`). | nein | bleibt | Fortschritt › Muskeln › Wochenziele ändern | – |
+| S4 | Beständigkeit und Balance | Wochen-Serie mit Bestwert, Einheiten 28 Tage, Tonnage, 12-Wochen-Balken, Push/Pull, Ober-/Unterkörper. | nein | neu | Fortschritt „Seit … Wochen dabei“, Verhältnis unter Muskeln | – |
+| S5 | Sprung zur Heatmap | `goto-heatmap`. | nein | neu | Tipp auf die Muskelzeilen | – |
+| S6 | Wochenstand/Übungen | Umschalter im Fortschritt (`prog-view`). | nein | neu | Fortschritt › Vergleich mit der Vorwoche / Alle Übungen | – |
+| S7 | Woche wählen | Pfeile (nicht in Zukunft), Liste, „Heute“ (`wr-shift`, `wr-today`). | nein | bleibt | Pfeile auf der Hauptseite und in der Woche | – |
+| S8 | Vergleichsbasis | Vorwoche, Schnitt 4 Wochen oder frei gewählte KW (`wr-mode`). | nein | bleibt | Woche › „gegen Vorwoche“ | – |
+| S9 | Wochen-Kopf | Überschrift, Anteil stärker/stabil/schwächer/neu, Volumen-Differenz, Sätze. | nein | neu | Woche, erste Karte (stärker/gleich/schwächer) | – |
+| S10 | Wochenplan-Abgleich | Erledigt, nachgeholt/vorgezogen, nachholbar, offen, Skip, Krank, Zusatz-Einheit. | ja | bleibt | Woche › Geplant | – |
+| S11 | Muskelvolumen im Vergleich | Aufklappbar gegen die Vergleichsbasis. | nein | bleibt | Woche › Sätze je Muskel | – |
+| S12 | Übungen der Woche | Filter Alle/Stärker/Schwächer/Stabil, je Einheit gruppiert, Details mit Sätzen beider Wochen (`wr-filter`). | nein | bleibt | Woche, Tipp auf stärker/gleich/schwächer filtert | – |
+| S13 | Zum Übungsverlauf | „Übungsverlauf öffnen“ (`wr-open-ex`). | nein | bleibt | Woche › Übung › Verlauf dieser Übung | – |
+| S14 | Übung wählen | Liste aller trainierten Übungen mit Anzahl (`prog-exercise`). | nein | neu | Alle Übungen, nach Muskel, mit Richtung | – |
+| S15 | Gerät-Filter | Einzelgerät oder alle kg- bzw. alle Pin-Geräte, nie gemischt (`prog-filter`). | nein | neu | Übung: Chip je Gerät (nie gemischt) | – |
+| S16 | Messgröße und Zeitraum | 1RM, Max. Last, Volumen; 1M, 1J, Alle. | nein | bleibt | Übung: Kraft, Last, Volumen; 3 Monate, 1 Jahr, Alles | – |
+| S17 | Diagramm und Kennzahlen | Linie je Gerät mit Legende; Start, Aktuell, Veränderung. | nein | neu | Übung: Diagramm mit Urteil in der Überschrift | – |
+| S18 | Bestwerte | Aufklappbare Bestwerte; Geräte-Notiz sichtbar. | nein | bleibt | Übung › Bestwerte, Notiz darüber | – |
+| S19 | Alle Einheiten der Übung | Liste mit Satz-Marken, 40 je Seite (`prog-more`). | nein | bleibt | Übung › Einheiten | – |
+| S20 | Alte Körpergewicht-Sätze | Eigene Linie „alt (nur Zusatz)“, kein Vergleich mit Gesamtgewicht. | nein | bleibt | Eigener Chip „alt (nur Zusatz)“ | – |
+| S21 | ⓘ-Erklärungen | 1RM, Volumen u. a. aufklappbar (`info-note`). | nein | neu | Ein Satz direkt am Diagramm statt ⓘ | – |
+| S22 | Recap-Bild | Drei Stile, mit geschätzten kcal; teilen, PNG laden oder Bild zum Abfotografieren; immer dunkel. | nein | bleibt | Einheit › Teilen | – |
 
 
 ## Verlauf & Kalender
 
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
-| V1 | Monat wechseln | Vor/zurück und „Heute“ (`cal-shift`, `cal-today`). | nein | – | – | – |
-| V2 | Monats-Zahlen | Erledigt, Offen, Quote; Skip- und Krank-Zahl; Krank zählt nicht gegen Quote. | ja | – | – | – |
-| V3 | Tageszellen | Kürzel des Trainingstags, Symbole für Pause, Skip, Krank, verpasst, Legende, ⓘ. | ja | – | – | – |
-| V4 | Offen-Regel | Jeder vergangene Tag ohne Eintrag ab erstem Eintrag zählt „Offen“ (auch Plan-Ruhetage). | ja | – | – | – |
-| V5 | Tag antippen | Fenster mit Einheiten des Tages: öffnen oder löschen mit Rückgängig (`cal-day`). | ja | – | – | – |
-| V6 | Pausentag nachtragen | „Als Pausentag abhaken“ für leere vergangene Tage. | ja | – | – | – |
-| V7 | Mit letzten Werten abhaken | Je Plan-Tag; Übungen ohne Vorwerte fehlen (gar keine Werte: Tag ohne Werte). Rückgängig. | nein | – | – | – |
-| V8 | Zukunftstag | Geplanten Tag ansehen. | nein | – | – | – |
-| V9 | Weitere Einheit aus Kalender | Im Training eintragen; angefangener Entwurf wird genutzt. | nein | – | – | – |
-| V10 | Verlaufsliste | Nach Monaten mit Anzahl; Datum, Name, Übungen, Sätze, Dauer, kg-Volumen, ca. kcal, Demo-Marke. | nein | – | – | – |
-| V11 | Eintrag aufklappen | Alle Sätze als Marken, Dauer (`log-toggle`). | nein | – | – | – |
-| V12 | Bearbeiten/Öffnen | Öffnet Einheit im Training, mit Ungespeichert-Schutz (`log-open`). | ja | – | – | – |
-| V13 | Recap aus Verlauf | `log-recap`. | nein | – | – | – |
-| V14 | Löschen | Ohne Rückfrage, mit Rückgängig (`log-delete`). | nein | – | – | – |
-| V15 | Mehr laden | 40 je Seite (`hist-more`). | nein | – | – | – |
-| V16 | Leerer Verlauf | Hinweis mit „Zum Training“. | nein | – | – | – |
+| V1 | Monat wechseln | Vor/zurück und „Heute“ (`cal-shift`, `cal-today`). | nein | bleibt | Fortschritt › Einheiten; Tipp auf den Monat springt | – |
+| V2 | Monats-Zahlen | Erledigt, Offen, Quote; Skip- und Krank-Zahl; Krank zählt nicht gegen Quote. | ja | neu | Unter dem Monatsnamen | – |
+| V3 | Tageszellen | Kürzel des Trainingstags, Symbole für Pause, Skip, Krank, verpasst, Legende, ⓘ. | ja | neu | Einheiten und Training › Kalender | – |
+| V4 | Offen-Regel | Jeder vergangene Tag ohne Eintrag ab erstem Eintrag zählt „Offen“ (auch Plan-Ruhetage). | ja | neu | Offen sind nur verpasste Trainings (Bauplan 2.6) | – |
+| V5 | Tag antippen | Fenster mit Einheiten des Tages: öffnen oder löschen mit Rückgängig (`cal-day`). | ja | bleibt | Tag oder Zeile antippen | – |
+| V6 | Pausentag nachtragen | „Als Pausentag abhaken“ für leere vergangene Tage. | ja | weg | Pausentage zählen von selbst (Bauplan 2.6) | – |
+| V7 | Mit letzten Werten abhaken | Je Plan-Tag; Übungen ohne Vorwerte fehlen (gar keine Werte: Tag ohne Werte). Rückgängig. | nein | bleibt | Tag antippen, Plan-Tag wählen | – |
+| V8 | Zukunftstag | Geplanten Tag ansehen. | nein | bleibt | Tag antippen | – |
+| V9 | Weitere Einheit aus Kalender | Im Training eintragen; angefangener Entwurf wird genutzt. | nein | bleibt | Tag antippen › Weitere Einheit | – |
+| V10 | Verlaufsliste | Nach Monaten mit Anzahl; Datum, Name, Übungen, Sätze, Dauer, kg-Volumen, ca. kcal, Demo-Marke. | nein | neu | Einheiten, Liste zum gezeigten Monat | – |
+| V11 | Eintrag aufklappen | Alle Sätze als Marken, Dauer (`log-toggle`). | nein | neu | Zeile antippen, alles in einem Fenster | – |
+| V12 | Bearbeiten/Öffnen | Öffnet Einheit im Training, mit Ungespeichert-Schutz (`log-open`). | ja | bleibt | Tag › Bearbeiten | – |
+| V13 | Recap aus Verlauf | `log-recap`. | nein | bleibt | Tag › Teilen | – |
+| V14 | Löschen | Ohne Rückfrage, mit Rückgängig (`log-delete`). | nein | bleibt | Tag › Papierkorb | – |
+| V15 | Mehr laden | 40 je Seite (`hist-more`). | nein | neu | Monatsweise statt „mehr laden“ | – |
+| V16 | Leerer Verlauf | Hinweis mit „Zum Training“. | nein | bleibt | Fortschritt ohne Training | – |
 
 
 ## Körper
 
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
-| K1 | Gewicht-Kachel | Letztes Gewicht, Differenz, Datum, Mini-Zielbalken mit nächstem Ziel, Rest, Prognose; Tipp öffnet Ziele. | ja | – | – | – |
-| K2 | Trendgewicht | Trend oder 7-Tage-Schnitt, Änderung je Woche, 8-Wochen-Minikurve. | ja | – | – | – |
-| K3 | Geschätzter Tagesverbrauch | Gesamt, Trainings- und Ruhetag, Tage, Trainings, Ø Bilanz; Hinweis „Untergrenze“. | ja | – | – | – |
-| K4 | Verbrauch: Datenregeln | Braucht 3 Wiegungen über 7 Tage oder Größe+Geschlecht und 7 Ernährungstage; nur Tage über 800 kcal. | ja | – | – | – |
-| K5 | Größe und Geschlecht | 120–230 cm, bleiben gespeichert (`body-height`, `body-sex`). | ja | – | – | – |
-| K6 | So wird gerechnet | Grundumsatz und Körperfett erklärt (`body-info`). | ja | – | – | – |
-| K7 | Neuer Check-in | Gewicht 25–400 kg, Datum höchstens heute, Notiz 80 Zeichen; mindestens ein Wert (`body-checkin`). | ja | – | – | – |
-| K8 | Maße | Hals, Brust, Schultern, Taille, Hüfte, Arme, Beine; entspannt/angespannt; 10–300 cm. | ja | – | – | – |
-| K9 | Links/rechts getrennt | Arme und Beine; Voreinstellung wie beim letzten Check-in. | ja | – | – | – |
-| K10 | Eingabehilfe | „Zuletzt“-Werte als Platzhalter, Differenz live, Foto-Tipp (keine Fotos in der App). | ja | – | – | – |
-| K11 | Gleicher Tag | Zweiter Check-in wird zusammengeführt, mit Warnung. | ja | – | – | – |
-| K12 | Check-in bearbeiten und löschen | `body-edit`; Löschen ohne Rückfrage, mit Rückgängig. | ja | – | – | – |
-| K13 | Aktuelle Maße | Aufklappbar mit Veränderungen. | ja | – | – | – |
-| K14 | Check-in-Liste | Aufklappen, Einzelne öffnen, 20 weitere (`body-list-toggle`, `body-more`). | ja | – | – | – |
-| K15 | Figur | Silhouette nach Maßen, Beschriftung, L/R, Differenzen, gestrichelter Startumriss, Kennzahlen Gewicht/KFA/Bilanz. | nein | – | – | – |
-| K16 | Farbzonen der Figur | Muskel/Fett-Zonen, ⓘ und Legende (`body-fig-info`, `body-legend-toggle`). | nein | – | – | – |
-| K17 | Muskel-Heatmap | Umschalter Figur/Heatmap (`body-viz`); Muskel wählen; Woche oder 4 Wochen; auch ohne Check-in. | nein | – | – | – |
-| K18 | Gewichtsziel | Setzen, ändern (min. 0,05 kg Abstand), löschen mit Rückfrage; Start bleibt bei gleicher Richtung (`weight-goals`). | ja | – | – | – |
-| K19 | Zwischenziele | Anlegen, ändern, löschen (Rückgängig); müssen zwischen Start und Ziel liegen, keine Doppelten. | ja | – | – | – |
-| K20 | Ziel-Prognose | Balken, Trend kg/Woche, kcal/Tag, Datum ab 5 Check-ins über 10 Tage; Stillstand, falsche Richtung, erreicht. | ja | – | – | – |
+| K1 | Gewicht-Kachel | Letztes Gewicht, Differenz, Datum, Mini-Zielbalken mit nächstem Ziel, Rest, Prognose; Tipp öffnet Ziele. | ja | neu | Körper, oben | – |
+| K2 | Trendgewicht | Trend oder 7-Tage-Schnitt, Änderung je Woche, 8-Wochen-Minikurve. | ja | neu | Körper, Diagramm mit Messpunkten und Trend | – |
+| K3 | Geschätzter Tagesverbrauch | Gesamt, Trainings- und Ruhetag, Tage, Trainings, Ø Bilanz; Hinweis „Untergrenze“. | ja | neu | Körper, zweite Karte; auch Ernährung › Verlauf | – |
+| K4 | Verbrauch: Datenregeln | Braucht 3 Wiegungen über 7 Tage oder Größe+Geschlecht und 7 Ernährungstage; nur Tage über 800 kcal. | ja | bleibt | Körper, zweite Karte | – |
+| K5 | Größe und Geschlecht | 120–230 cm, bleiben gespeichert (`body-height`, `body-sex`). | ja | bleibt | Körper › So wird gerechnet | – |
+| K6 | So wird gerechnet | Grundumsatz und Körperfett erklärt (`body-info`). | ja | bleibt | Körper › So wird gerechnet | – |
+| K7 | Neuer Check-in | Gewicht 25–400 kg, Datum höchstens heute, Notiz 80 Zeichen; mindestens ein Wert (`body-checkin`). | ja | bleibt | Körper › Gewicht eintragen | – |
+| K8 | Maße | Hals, Brust, Schultern, Taille, Hüfte, Arme, Beine; entspannt/angespannt; 10–300 cm. | ja | bleibt | Körper › Maße | – |
+| K9 | Links/rechts getrennt | Arme und Beine; Voreinstellung wie beim letzten Check-in. | ja | bleibt | Maße eintragen, Schalter | – |
+| K10 | Eingabehilfe | „Zuletzt“-Werte als Platzhalter, Differenz live, Foto-Tipp (keine Fotos in der App). | ja | neu | Letzte Werte grau, Unterschied beim Tippen; ohne Foto-Tipp | – |
+| K11 | Gleicher Tag | Zweiter Check-in wird zusammengeführt, mit Warnung. | ja | bleibt | Hinweis nennt den vorhandenen Wert | – |
+| K12 | Check-in bearbeiten und löschen | `body-edit`; Löschen ohne Rückfrage, mit Rückgängig. | ja | bleibt | Körper › Alle Check-ins, Tipp öffnet | – |
+| K13 | Aktuelle Maße | Aufklappbar mit Veränderungen. | ja | neu | Körper › Maße, offen sichtbar; Tipp zeigt den Verlauf | – |
+| K14 | Check-in-Liste | Aufklappen, Einzelne öffnen, 20 weitere (`body-list-toggle`, `body-more`). | ja | neu | Körper › Alle Check-ins | – |
+| K15 | Figur | Silhouette nach Maßen, Beschriftung, L/R, Differenzen, gestrichelter Startumriss, Kennzahlen Gewicht/KFA/Bilanz. | nein | neu | Körper › Maße, Werte daneben statt an der Figur | – |
+| K16 | Farbzonen der Figur | Muskel/Fett-Zonen, ⓘ und Legende (`body-fig-info`, `body-legend-toggle`). | nein | weg | Schätzung aus dem Maßband ohne Aussagekraft | – |
+| K17 | Muskel-Heatmap | Umschalter Figur/Heatmap (`body-viz`); Muskel wählen; Woche oder 4 Wochen; auch ohne Check-in. | nein | neu | Fortschritt › Muskeln, neu gezeichnet | – |
+| K18 | Gewichtsziel | Setzen, ändern (min. 0,05 kg Abstand), löschen mit Rückfrage; Start bleibt bei gleicher Richtung (`weight-goals`). | ja | bleibt | Körper › Zielzeile | – |
+| K19 | Zwischenziele | Anlegen, ändern, löschen (Rückgängig); müssen zwischen Start und Ziel liegen, keine Doppelten. | ja | bleibt | Körper › Zielzeile | – |
+| K20 | Ziel-Prognose | Balken, Trend kg/Woche, kcal/Tag, Datum ab 5 Check-ins über 10 Tage; Stillstand, falsche Richtung, erreicht. | ja | bleibt | Körper › Zielzeile | – |
 
 
 ## Ernährung Tracking

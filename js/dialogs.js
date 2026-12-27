@@ -207,7 +207,7 @@ function bwFormBlock(cfg, { hasUnit = false } = {}) {
         if (!isOn || !prevEl) return;
         const bodyKg = weightOn(Nutri.weights, todayIso());
         if (bodyKg === null) {
-          prevEl.textContent = 'Noch kein Körpergewicht unter Statistik › Körper eingetragen – Basis wird automatisch berechnet, sobald ein Gewicht vorhanden ist.';
+          prevEl.textContent = 'Noch kein Körpergewicht im Reiter Körper eingetragen. Die Basis wird automatisch berechnet, sobald ein Gewicht vorhanden ist.';
           return;
         }
         const rawPct = parseNum(pctIn && pctIn.value);

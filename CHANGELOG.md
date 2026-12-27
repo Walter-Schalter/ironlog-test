@@ -1,6 +1,13 @@
 # IRONLOG – Änderungen
 
-In der App: **Daten › Version · Was ist neu?**
+In der App: **Plan › Zahnrad › Version · Was ist neu?**
+
+## 4.10.0 – 27.12.2026 (Umbau, Etappe 4)
+- **Fünf Reiter neu geordnet:** Training · Ernährung · Körper · Fortschritt · Plan. Einstellungen und Backup liegen hinter dem Zahnrad im Plan.
+- **Fortschritt neu** (`js/view-stats.js`, `view-week.js`, `view-exercise.js`, `view-muscles.js`, `view-history.js`, `css/fortschritt.css`): Sätze je Muskel als Striche, Kraftentwicklung je Übung (`strengthTrend`: Schnitt der zwei besten Einheiten der letzten vier Wochen gegen die vier davor, ab 1,5 % zählt es), Übungen, die nicht vorankommen, stehen oben.
+- **Muskelbild** neu gezeichnet, Tipp auf Figur oder Zeile zeigt die Übungen dazu.
+- **Kalender und Verlauf** sind eine Seite, ein Tag öffnet alles in einem Fenster.
+- **Körper** (`js/view-body.js`, `view-body-sheets.js`): Messpunkte und Trend, Wirkung des Kalorienziels in kg pro Woche, Verlauf je Körpermaß.
 
 ## 4.9.0 – 27.12.2026 (Umbau, Etappe 3)
 - **Ernährung neu aufgebaut** (`css/ernaehrung.css`, `js/nutri-parts.js`, `js/view-nutri-goals.js`, `js/view-nutri-import.js`): Tagesstand „Noch …“, Mahlzeiten nach Tageszeit, Leiste mit den letzten 7 Tagen, feste Eintrag-Leiste unten.

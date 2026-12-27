@@ -1048,8 +1048,11 @@ export function getCategoryTarget(catId) {
 }
 
 /** Arbeitssätze der laufenden Woche je Muskelgruppe (Sekundärmuskeln zählen 0,5×; Gesamt-Ring zählt nur reale Sätze). */
-export function weeklyVolume() {
-  const { monday, sunday, week } = currentWeek();
+export function weeklyVolume(ofMonday = null) {
+  const now = currentWeek();
+  const monday = ofMonday || now.monday;
+  const sunday = addDays(monday, 6);
+  const week = isoWeek(monday);
   const counts = Object.fromEntries(CATEGORY_IDS.map((c) => [c, 0]));
   let realTotal = 0;
   for (const sess of S.sessions) {
@@ -1105,6 +1108,7 @@ export function calendarMonth(year, month) {
     let label = '';
     if (kind === 'workout' || kind === 'skip' || kind === 'sick') label = shortSplitName(st.log.splitName);
     else if (st.split && kind !== 'none') label = labels.get(st.split.id) || shortSplitName(st.split.name);
+    if (label.length > 9) label = label.split(/\s*[&+/,]\s*/)[0];                // „Schultern & Arme“ passt nicht in ein Kalenderfeld
     cells.push({ date, day, kind, label, by: st.by || null, isToday: date === today, logs });
   }
   const due = n.workout + n.open + n.skip;

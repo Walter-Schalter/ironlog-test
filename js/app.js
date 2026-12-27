@@ -34,8 +34,6 @@ import './registry.js';
 import './dialogs.js';
 import { draftPrScope, draftSiblingSets, prChipLabel } from './view-training.js';
 import './view-stats.js';
-import './view-progress.js';
-import './view-history.js';
 import { planDayDisplay, initSortable } from './view-plan.js';
 import { storedTheme, applyTheme, App, detectStandalone } from './view-data.js';
 import {
@@ -46,7 +44,7 @@ import {
   hasSidedMeasures, BODY_KEYS, normWeight, prevBodyValue, checkinDeltas, latestBodyValues, mergeCheckins,
   normWeightList, weightOn, linSlope, weightStats, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit,
   weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint, ENERGY, weightTrendSeries,
-  sessionEnergy, eatByDate, bodyFigureModel, FIGURE_CLASSES, bodyFigureZones, smoothPath, bodyFigureGeometry,
+  sessionEnergy, eatByDate, bodyFigureModel, smoothPath, bodyFigureGeometry,
   normBodyProfile, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady, estimateTdee, proteinPerKg
 } from './body-logic.js';
 import { parseCsv, importDateTime, parseNutritionImport, mergeNutritionImport } from './nutrition-import.js';
@@ -62,7 +60,8 @@ import { searchFoods } from './view-nutrition-sheets.js';
 import { offToPrefill } from './view-scanner.js';
 import { netDraftFlush } from './view-net-analysis.js';
 import './view-nutrition-overview.js';
-import './view-body.js';
+import { goalEffect } from './view-body.js';
+import { strengthTrend, mainGroup, plannedPerWeek } from './progress-logic.js';
 import { savedWorkSets } from './view-recap.js';
 import './view-dailies.js';
 
@@ -345,7 +344,7 @@ async function maybeShowChangelogV2() {
     body: html`
       <ul class="cl-list">
         <li><span class="row-icon row-icon--accent">${icon('apple')}</span><span><b>Ernährung</b>Kalorien und Makros tracken, Barcode-Scan, Online-Suche, Netto-Analyse für Gekochtes – mit eigenen Tageszielen.</span></li>
-        <li><span class="row-icon row-icon--accent">${icon('target')}</span><span><b>Körper</b>Check-ins mit Gewicht und Umfängen unter Statistik › Körper, Eiweiß in g/kg und geschätzter Tagesverbrauch.</span></li>
+        <li><span class="row-icon row-icon--accent">${icon('target')}</span><span><b>Körper</b>Check-ins mit Gewicht und Umfängen im Reiter Körper, Eiweiß in g/kg und geschätzter Tagesverbrauch.</span></li>
         <li><span class="row-icon row-icon--accent">${icon('shield')}</span><span><b>Backup</b>Zuverlässiger sichern und Ernährung & Körper gezielt hinzufügen, z. B. aus Samsung Health.</span></li>
         <li><span class="row-icon row-icon--accent">${icon('calendar')}</span><span><b>Skip & Krank</b>Trainingstage ohne Sätze als ausgelassen oder krank markieren – mit eigener Farbe im Kalender.</span></li>
       </ul>
@@ -369,7 +368,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     maxAmountForKcal, netAnalysisCalc,
     normWeight, normWeightList, weightOn, weightStats, estimateTdee, proteinPerKg, linSlope,
     prevBodyValue, checkinDeltas, latestBodyValues, mergeCheckins, BODY_KEYS,
-    weightTrendSeries, sessionEnergy, eatByDate, ENERGY, parseKcal, planDayDisplay, bigMeter, mealsOf, usualFoods, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, bodyFigureZones, FIGURE_CLASSES, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady,
+    weightTrendSeries, sessionEnergy, eatByDate, ENERGY, parseKcal, planDayDisplay, bigMeter, mealsOf, usualFoods, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady,
     parseCsv, importDateTime, parseNutritionImport, mergeNutritionImport, parseJsonLenient,
     CHANGELOG, THEMES, themeById, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit, weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint,
     finishDraft, calendarMonth, dayStatus, pauseSec, upsertSession,
@@ -381,7 +380,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     normExercise, normMachine, DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, BW_BELT_KG,
     readBwFields, resolveBwConfig, calcBodyweightBase, calcBodyweightTotal, entryBwState,
     createExercise, updateExercise, createMachine, updateMachine, completeSet, draftFromSession, cleanDraftSet,
-    weeklyVolume, sessionPRs, effectiveDraftSet, progressionGroups
+    weeklyVolume, sessionPRs, effectiveDraftSet, progressionGroups, strengthTrend, mainGroup, plannedPerWeek, goalEffect
   });
 } else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

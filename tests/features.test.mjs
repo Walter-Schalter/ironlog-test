@@ -28,7 +28,7 @@ import {
   calcBodyweightBase,
   calcBodyweightTotal
 } from '../js/workout-math.js';
-import { computeMuscleHeatmap, renderHeatmapSvg, inferSubRegion } from '../js/heatmap.js';
+import { computeMuscleHeatmap, inferSubRegion } from '../js/heatmap.js';
 import { buildRecapData, recapAccent } from '../js/recap.js';
 import { normTemplateList, templateTotals } from '../js/meal-templates.js';
 import { parseNutriText } from '../js/nutri-paste.js';
@@ -57,8 +57,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.9.0');
-    assert.equal(APP_BUILD, '4.9.0-pulse');
+    assert.equal(APP_VERSION, '4.10.0');
+    assert.equal(APP_BUILD, '4.10.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -223,11 +223,6 @@ describe('Muskel-Heatmap & Recap', () => {
     assert.equal(hm.muscles.Brust.pct, 100);
     assert.equal(hm.muscles.Brust.tier, 3);
     assert.equal(hm.subSets.legs_back, 1);
-
-    const { frontSvg, backSvg } = renderHeatmapSvg(hm, 'Brust');
-    assert.match(frontSvg, /data-muscle="Brust"/);
-    assert.match(frontSvg, /hm-t3 is-selected/);
-    assert.match(backSvg, /data-muscle="Rücken"/);
   });
 
   test('buildRecapData erstellt vollständiges Telemetrie-Objekt', () => {

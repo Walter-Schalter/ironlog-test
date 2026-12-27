@@ -566,10 +566,11 @@ export function formSheet({ title, subtitle = '', intro = '', fields, submitLabe
 /* ---------- Tab-Navigation --------------------------------------------------- */
 const TABS = {
   workout: { title: 'Training' },
-  stats: { title: 'Statistik' },
   nutrition: { title: 'Ernährung' },
+  body: { title: 'Körper' },
+  stats: { title: 'Fortschritt' },
   plan: { title: 'Plan' },
-  data: { title: 'Daten' }
+  data: { title: 'Einstellungen', under: 'plan' }     // liegt hinter dem Zahnrad im Plan, nicht in der Leiste
 };
 const tabScroll = {};        // gemerkte Scroll-Position je Tab
 let tabBackId = null;
@@ -588,6 +589,8 @@ export function leaveSub() {
   subBackId = null;
   Back.remove(id);
 }
+Actions['sub-back'] = () => { if (subBackId === null) return; haptic(); leaveSub(); subBack(); };
+Actions['open-data'] = () => { haptic(); switchTab('data'); enterSub(() => switchTab('plan')); };
 
 export function switchTab(tab, { fromBack = false, keepScroll = false } = {}) {
   if (!TABS[tab]) return;
@@ -607,13 +610,10 @@ export function switchTab(tab, { fromBack = false, keepScroll = false } = {}) {
     view.classList.toggle('is-entering', active && prev !== tab);
   }
   $$('.tab').forEach((btn) => {
-    const active = btn.dataset.tab === tab;
+    const active = btn.dataset.tab === (TABS[tab].under || tab);
     btn.classList.toggle('is-active', active);
     if (active) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
   });
-  const tabIdx = Object.keys(TABS).indexOf(tab);
-  const tb = $('.tabbar');
-  if (tb && tabIdx >= 0) tb.style.setProperty('--tab-i', String(tabIdx));
 
   renderView(tab);
   if (prev !== tab) window.scrollTo(0, keepScroll ? (tabScroll[tab] || 0) : 0);
@@ -672,6 +672,18 @@ Actions['tab'] = (el) => {
 };
 
 /* ---------- Kleine Bausteine -------------------------------------------------- */
+/** Auf-/Zuklappen direkt am Element (kein komplettes Neu-Rendern nötig). */
+export function toggleFold(el, set, id, openClass = 'is-open') {
+  const box = el.closest('[data-key]');
+  if (!box) return;
+  const open = !set.has(id);
+  if (open) set.add(id); else set.delete(id);
+  box.classList.toggle(openClass, open);
+  el.setAttribute('aria-expanded', open ? 'true' : 'false');
+  const wrap = box.querySelector('.plan-body-wrap, .lib-body-wrap');
+  if (wrap) { if (open) wrap.removeAttribute('inert'); else wrap.setAttribute('inert', ''); }
+}
+
 /** Segment-Umschalter mit gleitender Markierung. */
 export function segmented({ act, value, options, label, small = false }) {
   const idx = Math.max(0, options.findIndex((o) => o.value === value));
