@@ -1,0 +1,702 @@
+/* Oberflächen-Kern: Delegation, Zurück-Stapel, Toasts, Sheets, Formulare, Tabs, kleine Bausteine. */
+
+import { $, $$, raw, html, cls, icon, clamp, prefersReducedMotion, haptic, patch } from './utils.js';
+import { Storage } from './storage.js';
+import { animateNumbers, animateRings } from './ui-motion.js';
+import { hasUnsavedEdits } from './training-logic.js';
+import { S, Persist } from './state.js';
+import { Actions, Changes, Inputs, Views } from './registry.js';
+
+/* ==========================================================================
+   05 · OBERFLÄCHEN-KERN
+   Ereignis-Delegation, Zurück-Stapel (Android-Zurück / Wischgeste),
+   Sheets & Dialoge, Toasts, Formular-Baukasten, Tab-Navigation.
+   ========================================================================== */
+
+/* ---------- Fehlerbehandlung ------------------------------------------------ */
+export function reportError(err, context = '') {
+  console.error('[IRONLOG]', context, err);
+  try { toast('Da ist etwas schiefgelaufen. Deine Daten sind unverändert.', { type: 'error' }); } catch (_) { /* Toast noch nicht bereit */ }
+}
+
+function runHandler(table, name, el, event) {
+  const fn = table[name];
+  if (!fn) return;
+  try {
+    const res = fn(el, event);
+    if (res && typeof res.catch === 'function') res.catch((e) => reportError(e, name));
+  } catch (e) {
+    reportError(e, name);
+  }
+}
+
+/**
+ * Mehrere Fenster: Hat ein anderes Fenster der App inzwischen gespeichert, ist der Stand dieses Fensters
+ * veraltet. Dann wird er neu geladen, statt mit alten Kopien weiterzuarbeiten – außer hier wird gerade
+ * gearbeitet (ungespeicherte Eingaben, offener Dialog): eigene Eingaben gehen vor.
+ */
+export function resyncIfStale() {
+  if (!Storage.changedElsewhere() || document.visibilityState !== 'visible') return false;
+  if (Persist.frozen || Persist.pending || hasUnsavedEdits() || Sheets.stack.length > 0) return false;
+  window.location.reload();
+  return true;
+}
+
+export function initDelegation() {
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+    if (resyncIfStale()) return;      // veralteter Stand → erst neu laden, dann handeln
+    runHandler(Actions, el.dataset.act, el, e);
+  });
+  document.addEventListener('change', (e) => {
+    const el = e.target.closest('[data-change]');
+    if (el) runHandler(Changes, el.dataset.change, el, e);
+  });
+  document.addEventListener('input', (e) => {
+    const el = e.target.closest('[data-input]');
+    if (el) runHandler(Inputs, el.dataset.input, el, e);
+  });
+  // Zahlenfelder: beim Antippen alles markieren → neuer Wert überschreibt direkt
+  document.addEventListener('focusin', (e) => {
+    const el = e.target;
+    if (el instanceof HTMLInputElement && el.hasAttribute('data-select-on-focus')) {
+      requestAnimationFrame(() => {
+        if (document.activeElement !== el) return;
+        try { el.select(); el.setSelectionRange(0, el.value.length); } catch (_) { /* egal */ }
+      });
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && Sheets.stack.length) {
+      const top = Sheets.top();
+      if (top && top.opts.dismissible !== false) { e.preventDefault(); Sheets.close(top); }
+      return;
+    }
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.target.dataset.enter) {
+      e.preventDefault();
+      runHandler(Actions, e.target.dataset.enter, e.target, e);
+    }
+  });
+}
+
+/* ---------- Zurück-Stapel ----------------------------------------------------
+   Offene Sheets und der Wechsel weg vom Training-Tab sollen von der
+   Zurück-Taste/-Geste abgefangen werden: erst das Sheet schließen bzw. zum
+   Training zurück, statt die ganze App zu beenden.
+
+   Umsetzung mit GENAU EINEM „Wächter“-Eintrag in der Browser-History, solange
+   irgendetwas offen ist. Das vermeidet Wettläufe zwischen history.back() und
+   pushState(), wenn ein Dialog schließt und sofort der nächste aufgeht. */
+export const Back = {
+  stack: [],
+  seq: 0,
+  guard: false,      // liegt unser Wächter-Eintrag gerade in der History?
+  releasing: false,  // läuft gerade unser eigenes history.back()?
+  timer: null,
+
+  init() {
+    // Die App merkt sich die Scroll-Position je Ansicht selbst. Ohne diese Zeile stellt der Browser nach dem
+    // Entfernen des Zurück-Wächters (history.back) die beim Anlegen gemerkte Position wieder her – die Ansicht
+    // sprang dadurch nach dem Schließen eines Dialogs oder nach einem Tab-Wechsel an eine alte Stelle.
+    try { history.scrollRestoration = 'manual'; } catch (_) { /* nicht unterstützt */ }
+    window.addEventListener('popstate', () => {
+      if (this.releasing) {            // unser eigenes Aufräumen
+        this.releasing = false;
+        this.guard = false;
+        this.sync();
+        return;
+      }
+      this.guard = false;              // Nutzer hat „Zurück“ ausgelöst → Wächter ist verbraucht
+      const top = this.stack.pop();
+      if (top) { try { top.onBack(); } catch (e) { reportError(e, 'back'); } }
+      this.sync();                     // ist noch etwas offen, Wächter erneut setzen
+    });
+  },
+
+  push(onBack) {
+    const id = ++this.seq;
+    this.stack.push({ id, onBack });
+    this.sync();
+    return id;
+  },
+
+  /** Eintrag entfernen, weil etwas per Button/Code geschlossen wurde. */
+  remove(id) {
+    const i = this.stack.findIndex((x) => x.id === id);
+    if (i < 0) return;
+    this.stack.splice(i, 1);
+    this.sync();
+  },
+
+  sync() {
+    if (this.releasing) return;        // erst das laufende Zurück abwarten
+    clearTimeout(this.timer);
+    const need = this.stack.length > 0;
+    if (need && !this.guard) {
+      try { history.pushState({ ironlog: 'guard' }, ''); this.guard = true; } catch (_) { /* z. B. file:// */ }
+    } else if (!need && this.guard) {
+      // leicht verzögert: „schließen → sofort wieder öffnen“ soll die History nicht anfassen
+      this.timer = setTimeout(() => {
+        if (this.stack.length === 0 && this.guard && !this.releasing) {
+          this.releasing = true;
+          try { history.back(); } catch (_) { this.releasing = false; this.guard = false; }
+        }
+      }, 80);
+    }
+  }
+};
+
+/* ---------- Tastatur-Abstand --------------------------------------------------
+   Fixierte Elemente (Sheets, Toasts) würden auf iOS von der Bildschirmtastatur
+   verdeckt. --kb enthält die Höhe des verdeckten Bereichs. */
+export function initViewportTracking() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const update = () => {
+    const hidden = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    // kleine Werte = Browserleisten; bei Pinch-Zoom schrumpft der sichtbare Bereich ebenfalls → keine Tastatur
+    const zoomed = Math.abs((vv.scale || 1) - 1) > 0.01;
+    const kb = !zoomed && hidden > 80 ? hidden : 0;
+    document.documentElement.style.setProperty('--kb', `${kb}px`);
+    document.documentElement.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
+    document.documentElement.classList.toggle('kb-open', kb > 0);
+  };
+  vv.addEventListener('resize', update);
+  vv.addEventListener('scroll', update);
+  update();
+}
+
+/* ---------- Toasts ----------------------------------------------------------- */
+const TOAST_ICONS = { success: 'check-circle', error: 'alert', warn: 'alert', info: 'info' };
+let toastTimer = null;
+
+/**
+ * Kurze Rückmeldung am unteren Rand. Optional mit EINER Aktion (z. B. „Rückgängig“).
+ * Für alles Wichtige gibt es Dialoge – Toasts verschwinden von selbst.
+ */
+export function toast(message, { type = 'info', action = null, duration = null } = {}) {
+  const host = $('#toast-root');
+  if (!host) return;
+  clearTimeout(toastTimer);
+  host.innerHTML = html`
+    <div class="${cls('toast', `toast--${type}`, action && String(message).length > 34 && 'toast--stack')}">
+      ${icon(TOAST_ICONS[type] || 'info', 'toast-icon')}
+      <span class="toast-msg">${message}</span>
+      ${action ? html`<button type="button" class="toast-action" data-toast-action>${action.label}</button>` : ''}
+    </div>`.s;
+  const el = host.firstElementChild;
+  const hide = () => {
+    if (!el.isConnected) return;
+    el.classList.add('is-leaving');
+    setTimeout(() => { if (el.isConnected) el.remove(); }, 200);
+  };
+  if (action) {
+    el.querySelector('[data-toast-action]').addEventListener('click', () => {
+      clearTimeout(toastTimer);
+      hide();
+      try { action.run(); } catch (e) { reportError(e, 'toast-action'); }
+    });
+  }
+  toastTimer = setTimeout(hide, duration || (action ? 10000 : 4000)); // mit Aktion bewusst lange sichtbar
+}
+
+/* ---------- Sheets & Dialoge --------------------------------------------------
+   Ein Stapel modaler Ebenen. Jede Ebene: role="dialog", Fokus wird hinein-
+   und beim Schließen zurückgesetzt, der Hintergrund ist „inert“ (nicht
+   bedienbar, nicht scrollbar), Escape/Zurück/Tippen daneben schließt. */
+export const Sheets = {
+  stack: [],
+  seq: 0,
+
+  top() { return this.stack[this.stack.length - 1] || null; },
+
+  /**
+   * opts: { title, subtitle, body, footer, variant: 'sheet' | 'dialog',
+   *         dismissible, className, onMount(el, handle), onClose(result) }
+   */
+  open(opts) {
+    const root = $('#sheet-root');
+    const staleToast = $('#toast-root');
+    if (staleToast) staleToast.textContent = ''; // alte Meldungen sollen kein neues Sheet überlagern
+    const id = `layer-${++this.seq}`;
+    const variant = opts.variant || 'sheet';
+    const wrap = document.createElement('div');
+    wrap.className = cls('layer', `layer--${variant}`, opts.className);
+    wrap.id = id;
+    wrap.innerHTML = html`
+      <div class="layer-backdrop" data-act="layer-dismiss"></div>
+      <section class="panel" role="dialog" aria-modal="true" aria-labelledby="${id}-title" tabindex="-1">
+        ${variant === 'sheet' ? html`<div class="panel-grab" aria-hidden="true"><i></i></div>` : ''}
+        <header class="panel-head">
+          <div class="panel-titles">
+            <h2 class="panel-title" id="${id}-title">${opts.title || ''}</h2>
+            ${opts.subtitle ? html`<p class="panel-sub">${opts.subtitle}</p>` : ''}
+          </div>
+          ${opts.dismissible === false ? '' : html`
+            <button type="button" class="icon-btn icon-btn--soft" data-act="layer-close" aria-label="Schließen">${icon('x')}</button>`}
+        </header>
+        <div class="panel-body">${opts.body || ''}</div>
+        ${opts.footer ? html`<footer class="panel-foot">${opts.footer}</footer>` : ''}
+      </section>`.s;
+
+    const handle = {
+      id, el: wrap, opts, closed: false, result: undefined,
+      restoreFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null,
+      backId: null,
+      close: (result) => Sheets.close(handle, result),
+      body: () => wrap.querySelector('.panel-body'),
+      setBody: (markup) => { patch(wrap.querySelector('.panel-body'), markup); }
+    };
+
+    // Hintergrund sperren
+    const below = this.top();
+    if (below) below.el.setAttribute('inert', '');
+    $('#app').setAttribute('inert', '');
+    document.documentElement.classList.add('is-locked');
+
+    root.appendChild(wrap);
+    this.stack.push(handle);
+    handle.backId = Back.push(() => Sheets._dispose(handle));
+
+    if (variant === 'sheet') initSheetDrag(handle);
+    if (typeof opts.onMount === 'function') opts.onMount(wrap, handle);
+
+    // Fokus: gewünschtes Feld oder das Panel selbst (synchron, damit iOS die Tastatur zeigt)
+    const auto = wrap.querySelector('[data-autofocus]');
+    const panel = wrap.querySelector('.panel');
+    try { (auto || panel).focus({ preventScroll: true }); } catch (_) { /* egal */ }
+    if (auto && typeof auto.select === 'function' && auto.dataset.autofocus === 'select') { try { auto.select(); } catch (_) { /* egal */ } }
+
+    requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('is-open')));
+    return handle;
+  },
+
+  close(handle = this.top(), result) {
+    if (!handle || handle.closed) return;
+    // Ebenen darüber zuerst schließen
+    while (this.top() && this.top() !== handle) this.close(this.top());
+    handle.result = result;
+    const backId = handle.backId;
+    this._dispose(handle);
+    Back.remove(backId);
+  },
+
+  closeAll() {
+    while (this.top()) this.close(this.top());
+  },
+
+  _dispose(handle) {
+    if (handle.closed) return;
+    handle.closed = true;
+    const i = this.stack.indexOf(handle);
+    if (i >= 0) this.stack.splice(i, 1);
+    const el = handle.el;
+    el.classList.remove('is-open');
+    el.classList.add('is-closing');
+    el.setAttribute('inert', '');
+    const below = this.top();
+    if (below) below.el.removeAttribute('inert');
+    else {
+      $('#app').removeAttribute('inert');
+      document.documentElement.classList.remove('is-locked');
+    }
+    const done = () => { if (el.isConnected) el.remove(); };
+    setTimeout(done, prefersReducedMotion() ? 0 : 280);
+    const rf = handle.restoreFocus;
+    if (rf && rf.isConnected && typeof rf.focus === 'function' && !(rf instanceof HTMLInputElement)) {
+      try { rf.focus({ preventScroll: true }); } catch (_) { /* egal */ }
+    }
+    if (typeof handle.opts.onClose === 'function') {
+      try { handle.opts.onClose(handle.result); } catch (e) { reportError(e, 'sheet-close'); }
+    }
+  }
+};
+
+Actions['layer-close'] = (el) => {
+  const layer = el.closest('.layer');
+  const handle = Sheets.stack.find((h) => h.el === layer);
+  if (handle) Sheets.close(handle);
+};
+Actions['layer-dismiss'] = (el) => {
+  const layer = el.closest('.layer');
+  const handle = Sheets.stack.find((h) => h.el === layer);
+  if (handle && handle.opts.dismissible !== false) Sheets.close(handle);
+};
+
+/** Sheet am Griff / Kopfbereich nach unten ziehen zum Schließen. */
+function initSheetDrag(handle) {
+  if (handle.opts.dismissible === false) return;
+  const panel = handle.el.querySelector('.panel');
+  const zones = [handle.el.querySelector('.panel-grab'), handle.el.querySelector('.panel-head')].filter(Boolean);
+  let startY = 0;
+  let lastY = 0;
+  let lastT = 0;
+  let velocity = 0;
+  let dragging = false;
+
+  const onMove = (e) => {
+    if (!dragging) return;
+    const rawDy = e.clientY - startY;
+    const dy = rawDy < 0 ? rawDy * 0.16 : rawDy;
+    const now = performance.now();
+    if (now > lastT) velocity = (e.clientY - lastY) / (now - lastT);
+    lastY = e.clientY; lastT = now;
+    panel.style.transform = `translate3d(0, ${dy}px, 0)`;
+  };
+  const onEnd = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    panel.classList.remove('is-dragging');
+    const dy = Math.max(0, e.clientY - startY);
+    panel.style.transform = '';
+    if (dy > Math.min(140, panel.offsetHeight * 0.35) || (velocity > 0.6 && dy > 24)) Sheets.close(handle);
+  };
+  for (const zone of zones) {
+    zone.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, input, select, a')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      dragging = true;
+      startY = lastY = e.clientY;
+      lastT = performance.now();
+      velocity = 0;
+      panel.classList.add('is-dragging');
+      try { zone.setPointerCapture(e.pointerId); } catch (_) { /* egal */ }
+    });
+    zone.addEventListener('pointermove', onMove);
+    zone.addEventListener('pointerup', onEnd);
+    zone.addEventListener('pointercancel', onEnd);
+  }
+}
+
+/* ---- Bestätigung -----------------------------------------------------------
+   Ersetzt confirm(): klare Überschrift, Folgen im Text, benannte Buttons.
+   Rückgabe: Promise<boolean> */
+export function confirmDialog({ title, message = '', details = null, confirmLabel = 'OK', cancelLabel = 'Abbrechen', danger = false, iconName = null }) {
+  return new Promise((resolve) => {
+    Sheets.open({
+      title,
+      variant: 'sheet',
+      className: 'layer--confirm',
+      body: html`
+        ${iconName ? html`<div class="confirm-icon ${danger ? 'is-danger' : ''}">${icon(iconName)}</div>` : ''}
+        ${message ? html`<p class="confirm-msg">${message}</p>` : ''}
+        ${details || ''}
+        <div class="btn-stack">
+          <button type="button" class="btn ${danger ? 'btn--danger-soft' : 'btn--primary'} btn--lg btn--wrap" data-confirm="yes">${confirmLabel}</button>
+          <button type="button" class="btn ${danger ? 'btn--soft' : 'btn--ghost'} btn--lg" data-confirm="no">${cancelLabel}</button>
+        </div>`,
+      onMount(el, handle) {
+        el.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-confirm]');
+          if (b) handle.close(b.dataset.confirm === 'yes');
+        });
+      },
+      onClose(result) { resolve(result === true); }
+    });
+  });
+}
+
+/* ---- Auswahl-Menü (ersetzt die Reihen winziger Icon-Buttons) ---------------
+   actions: [{ value, label, icon, danger, disabled, hint }] · Rückgabe: Promise<value|null> */
+export function actionSheet({ title, subtitle = '', actions }) {
+  return new Promise((resolve) => {
+    Sheets.open({
+      title,
+      subtitle,
+      variant: 'sheet',
+      className: 'layer--menu',
+      body: html`
+        <div class="menu-list">
+          ${actions.filter(Boolean).map((a) => (a.separator ? html`<div class="menu-sep" role="separator"></div>` : html`
+            <button type="button" class="${cls('menu-item', a.danger && 'is-danger', a.selected && 'is-selected')}" data-value="${a.value}"
+                    ${a.disabled ? raw('disabled') : ''} ${a.selected ? raw('aria-current="true"') : ''}>
+              ${a.icon ? icon(a.icon, 'menu-icon') : ''}
+              <span class="menu-label">${a.label}${a.hint ? html`<small>${a.hint}</small>` : ''}</span>
+              ${a.selected ? icon('check', 'menu-check') : ''}
+            </button>`))}
+        </div>`,
+      onMount(el, handle) {
+        el.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-value]');
+          if (b && !b.disabled) handle.close(b.dataset.value);
+        });
+      },
+      onClose(result) { resolve(typeof result === 'string' ? result : null); }
+    });
+  });
+}
+
+/* ---- Formular-Sheet (ersetzt prompt()-Ketten) ------------------------------
+   fields: [{ name, label, type: text|textarea|select|choice|stepper|switch|custom,
+              value, placeholder, options: [{value,label}], required, hint,
+              min, max, autofocus, render, read }]
+   Rückgabe: Promise<{…werte} | null> */
+export function formSheet({ title, subtitle = '', intro = '', fields, submitLabel = 'Speichern', danger = false, extra = null, validate = null, onMount: onFormMount = null }) {
+  return new Promise((resolve) => {
+    const fid = `form-${++Sheets.seq}`;
+    const fieldHtml = (f) => {
+      const id = `${fid}-${f.name}`;
+      if (f.type === 'custom') return f.render(id);
+      const hint = f.hint ? html`<p class="field-hint">${f.hint}</p>` : '';
+      if (f.type === 'select') {
+        return html`
+          <div class="field">
+            <label class="field-label" for="${id}">${f.label}</label>
+            <div class="select-wrap">
+              <select class="input" id="${id}" name="${f.name}">
+                ${f.options.map((o) => html`<option value="${o.value}" ${String(o.value) === String(f.value) ? raw('selected') : ''}>${o.label}</option>`)}
+              </select>
+              ${icon('chevron-down', 'select-chevron')}
+            </div>
+            ${hint}
+          </div>`;
+      }
+      if (f.type === 'choice') {
+        return html`
+          <fieldset class="field">
+            <legend class="field-label">${f.label}</legend>
+            <div class="choice" role="radiogroup">
+              ${f.options.map((o) => html`
+                <label class="choice-opt">
+                  <input type="radio" name="${f.name}" value="${o.value}" ${String(o.value) === String(f.value) ? raw('checked') : ''}>
+                  <span><b>${o.label}</b>${o.hint ? html`<small>${o.hint}</small>` : ''}</span>
+                </label>`)}
+            </div>
+            ${hint}
+          </fieldset>`;
+      }
+      if (f.type === 'stepper') {
+        return html`
+          <div class="field">
+            <label class="field-label" for="${id}">${f.label}</label>
+            <div class="stepper" data-stepper data-min="${f.min ?? 0}" data-max="${f.max ?? 99}">
+              <button type="button" class="stepper-btn" data-step="-1" aria-label="Weniger">${icon('minus')}</button>
+              <input class="stepper-input" id="${id}" name="${f.name}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off"
+                     value="${f.value ?? 0}" data-select-on-focus>
+              <button type="button" class="stepper-btn" data-step="1" aria-label="Mehr">${icon('plus')}</button>
+            </div>
+            ${hint}
+          </div>`;
+      }
+      if (f.type === 'switch') {
+        return html`
+          <label class="switch-row">
+            <span class="switch-text"><b>${f.label}</b>${f.hint ? html`<small>${f.hint}</small>` : ''}</span>
+            <input type="checkbox" class="switch" name="${f.name}" ${f.value ? raw('checked') : ''}>
+          </label>`;
+      }
+      if (f.type === 'textarea') {
+        return html`
+          <div class="field">
+            <label class="field-label" for="${id}">${f.label}</label>
+            <textarea class="input input--area" id="${id}" name="${f.name}" rows="${f.rows || 6}" placeholder="${f.placeholder || ''}"
+              autocomplete="off" autocapitalize="off" spellcheck="false" ${f.autofocus ? raw('data-autofocus') : ''}>${f.value || ''}</textarea>
+            ${hint}
+          </div>`;
+      }
+      return html`
+        <div class="field">
+          <label class="field-label" for="${id}">${f.label}</label>
+          <input class="input" id="${id}" name="${f.name}" type="text" value="${f.value ?? ''}" placeholder="${f.placeholder || ''}"
+                 autocomplete="off" autocapitalize="sentences" enterkeyhint="done" maxlength="${f.maxlength || 80}" ${f.inputmode ? raw(`inputmode="${f.inputmode}"`) : ''}
+                 ${f.autofocus ? raw(`data-autofocus="${f.autofocus === 'select' ? 'select' : '1'}"`) : ''}>
+          ${hint}
+        </div>`;
+    };
+
+    Sheets.open({
+      title,
+      subtitle,
+      variant: 'sheet',
+      body: html`
+        <form class="form" id="${fid}" novalidate>
+          ${intro ? html`<p class="form-intro">${intro}</p>` : ''}
+          ${fields.filter(Boolean).map(fieldHtml)}
+          <p class="form-error" role="alert" hidden></p>
+          <button type="submit" class="btn ${danger ? 'btn--danger' : 'btn--primary'} btn--lg btn--block">${submitLabel}</button>
+          ${extra || ''}
+        </form>`,
+      onMount(el, handle) {
+        const form = el.querySelector('form');
+        const errEl = el.querySelector('.form-error');
+        if (typeof onFormMount === 'function') onFormMount(form, el, handle);
+        el.addEventListener('click', (e) => {
+          const step = e.target.closest('[data-step]');
+          if (step) {
+            const box = step.closest('[data-stepper]');
+            const input = box.querySelector('input');
+            const next = clamp((parseInt(input.value, 10) || 0) + Number(step.dataset.step), Number(box.dataset.min), Number(box.dataset.max));
+            input.value = String(next);
+            haptic();
+          }
+          const ex = e.target.closest('[data-form-extra]');
+          if (ex) handle.close({ __extra: ex.dataset.formExtra });
+        });
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const values = {};
+          for (const f of fields.filter(Boolean)) {
+            if (f.type === 'custom') { if (typeof f.read === 'function') f.read(form, values); }
+            else if (f.type === 'switch') values[f.name] = form.elements[f.name].checked;
+            else if (f.type === 'choice') values[f.name] = (form.querySelector(`input[name="${f.name}"]:checked`) || {}).value ?? f.value;
+            else if (f.type === 'stepper') values[f.name] = clamp(parseInt(form.elements[f.name].value, 10) || 0, f.min ?? 0, f.max ?? 99);
+            else values[f.name] = String(form.elements[f.name].value || '').trim();
+          }
+          let error = null;
+          const missing = fields.filter(Boolean).find((f) => f.required && !values[f.name]);
+          if (missing) error = `Bitte „${missing.label}“ ausfüllen.`;
+          if (!error && typeof validate === 'function') error = validate(values);
+          if (error) {
+            errEl.textContent = error;
+            errEl.hidden = false;
+            haptic('warn');
+            const bad = missing ? form.elements[missing.name] : null;
+            if (bad && bad.focus) bad.focus();
+            return;
+          }
+          handle.close(values);
+        });
+      },
+      onClose(result) { resolve(result && typeof result === 'object' ? result : null); }
+    });
+  });
+}
+
+/* ---------- Tab-Navigation --------------------------------------------------- */
+const TABS = {
+  workout: { title: 'Training' },
+  stats: { title: 'Statistik' },
+  nutrition: { title: 'Ernährung' },
+  plan: { title: 'Plan' },
+  data: { title: 'Daten' }
+};
+const tabScroll = {};        // gemerkte Scroll-Position je Tab
+let tabBackId = null;
+
+export function switchTab(tab, { fromBack = false, keepScroll = false } = {}) {
+  if (!TABS[tab]) return;
+  const prev = S.ui.tab;
+  if (prev !== tab) tabScroll[prev] = window.scrollY;
+  S.ui.tab = tab;
+
+  for (const name of Object.keys(TABS)) {
+    const view = $(`#view-${name}`);
+    if (!view) continue;
+    const active = name === tab;
+    view.hidden = !active;
+    view.classList.toggle('is-entering', active && prev !== tab);
+  }
+  $$('.tab').forEach((btn) => {
+    const active = btn.dataset.tab === tab;
+    btn.classList.toggle('is-active', active);
+    if (active) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
+  });
+  const tabIdx = Object.keys(TABS).indexOf(tab);
+  const tb = $('.tabbar');
+  if (tb && tabIdx >= 0) tb.style.setProperty('--tab-i', String(tabIdx));
+
+  renderView(tab);
+  if (prev !== tab) window.scrollTo(0, keepScroll ? (tabScroll[tab] || 0) : 0);
+
+  // Zurück führt von jedem Tab zuerst zum Training
+  if (!fromBack) {
+    if (tab !== 'workout' && tabBackId === null) {
+      tabBackId = Back.push(() => { tabBackId = null; switchTab('workout', { fromBack: true }); });
+    } else if (tab === 'workout' && tabBackId !== null) {
+      const id = tabBackId;
+      tabBackId = null;
+      Back.remove(id);
+    }
+  }
+}
+
+export function renderView(tab = S.ui.tab) {
+  const view = Views[tab];
+  if (!view) return;
+  try {
+    view.render();
+    renderAppBar();
+    const viewEl = $(`#view-${tab}`);
+    animateNumbers(viewEl);
+    animateRings(viewEl);
+  } catch (e) {
+    reportError(e, `render:${tab}`);
+  }
+}
+
+/** Kopfzeile: Titel, Untertitel, Aktionen und (im Training) der Fortschritt. */
+function renderAppBar() {
+  const tab = S.ui.tab;
+  const view = Views[tab] || {};
+  const info = typeof view.header === 'function' ? view.header() : {};
+  $('#bar-title').textContent = info.title || TABS[tab].title;
+  const sub = $('#bar-sub');
+  sub.textContent = info.subtitle || '';
+  sub.hidden = !info.subtitle;
+  patch($('#bar-actions'), info.actions || '');
+  patch($('#bar-extra'), info.extra || '');
+  $('#bar-extra').hidden = !info.extra;
+  const prog = $('#bar-progress');
+  const pct = typeof info.progress === 'number' ? clamp(info.progress, 0, 1) : null;
+  prog.hidden = pct === null;
+  if (pct !== null) {
+    prog.firstElementChild.style.transform = `scaleX(${pct})`;
+    prog.setAttribute('aria-valuenow', String(Math.round(pct * 100)));
+  }
+  const bar = $('#appbar');
+  if (bar && bar.offsetHeight) document.documentElement.style.setProperty('--bar-h', `${bar.offsetHeight}px`);
+}
+
+Actions['tab'] = (el) => {
+  const tab = el.dataset.tab;
+  if (tab === S.ui.tab) { window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); return; }
+  haptic();
+  switchTab(tab, { keepScroll: true });
+};
+
+/* ---------- Kleine Bausteine -------------------------------------------------- */
+/** Segment-Umschalter mit gleitender Markierung. */
+export function segmented({ act, value, options, label, small = false }) {
+  const idx = Math.max(0, options.findIndex((o) => o.value === value));
+  return html`
+    <div class="${cls('seg', small && 'seg--sm')}" role="group" aria-label="${label}" style="--seg-n:${options.length};--seg-i:${idx}">
+      ${options.map((o) => html`
+        <button type="button" class="${cls('seg-btn', o.value === value && 'is-active')}" aria-pressed="${o.value === value ? 'true' : 'false'}"
+                data-act="${act}" data-v="${o.value}">${o.label}</button>`)}
+    </div>`;
+}
+
+/** Fortschritts-Ring als SVG (Anteil 0–1). Die Füllung animiert über stroke-dashoffset. */
+/** ⓘ-Erklärung: dezenter Knopf, Text erst auf Wunsch (Zustand je id, bleibt bis zum Neustart). */
+export function infoNote(id, text, label = 'Erklärung') {
+  const open = S.ui.info.has(id);
+  return html`
+    <div class="info-note" data-key="info-${id}">
+      <button type="button" class="info-note-btn" data-act="info-note" data-id="${id}" aria-expanded="${open ? 'true' : 'false'}">${icon('info')}<span>${label}</span></button>
+      ${open ? html`<p class="info-note-text">${text}</p>` : ''}
+    </div>`;
+}
+
+export function emptyState({ iconName = 'info', title, text = '', action = null }) {
+  return html`
+    <div class="empty">
+      <div class="empty-icon">${icon(iconName)}</div>
+      <h3 class="empty-title">${title}</h3>
+      ${text ? html`<p class="empty-text">${text}</p>` : ''}
+      ${action || ''}
+    </div>`;
+}
+
+export function isFoldOpen(id) {
+  return S.ui.folds.has(id);
+}
+
+Actions['fold-card'] = (el) => {
+  const id = el.dataset.fold;
+  if (!id) return;
+  if (S.ui.folds.has(id)) S.ui.folds.delete(id);
+  else S.ui.folds.add(id);
+  haptic();
+  renderView(S.ui.tab || 'stats');
+};
