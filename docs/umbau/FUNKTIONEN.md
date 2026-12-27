@@ -1,0 +1,361 @@
+# Funktionen von IRONLOG 4.7.2
+
+Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.7.2 (`js/app.js` und Hilfsdateien).
+
+- **Pflicht** = „ja“: steht in BAUPLAN 2.1, 2.2, 2.5–2.8, oder die Funktion gibt es heute im Ernährungs-Tab (mit allen seinen Fenstern). Gewicht, geschätzter Tagesverbrauch und Check-ins sind auch Pflicht.
+- **Urteil**, **Neuer Ort**, **Geprüft** bleiben vorerst leer („–“).
+- Namen wie `set-toggle` sind Aktionen im Code (`data-act`, `Changes`) zum Wiederfinden.
+- Die kleine Pausenzeit zwischen Sätzen (BAUPLAN 2.5) gibt es in 4.7.2 noch nicht. Sie ist neu zu bauen und steht deshalb nicht in den Tabellen.
+
+
+## Training
+
+| Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
+| --- | --- | --- | --- | --- | --- | --- |
+| T1 | Wochenleiste | „KW n“ mit Datumsbereich, Woche vor/zurück (`week-shift`), sieben Tage (`pick-day`) mit Marken für Training, Pause, Skip, Krank, Entwurf, heute. | nein | – | – | – |
+| T2 | Datum wählen | Beliebiges Datum, auch Zukunft (`pick-date`). | nein | – | – | – |
+| T3 | Zurück zu heute | „Heute“-Knopf, wenn ein anderer Tag offen ist (`go-today`). | nein | – | – | – |
+| T4 | Trainingstag wählen | Chips der Plan-Tage, eindeutige Kurznamen, zeigen „schon gespeichert“, Mond für Pause (`pick-split`). | nein | – | – | – |
+| T5 | Kopf der Einheit | Datum relativ, Tagesname, Status Entwurf/Gespeichert/Ungespeichert, Dauer, Ring x von y Sätzen, Fortschrittsbalken oben. | nein | – | – | – |
+| T6 | Automatisch richtiger Tag | Zeigt gespeicherte Einheit, sonst angefangenen Entwurf, sonst Plan-Tag nach Wochentag. | nein | – | – | – |
+| T7 | Entwurf je Datum und Tag | Eingaben werden sofort gesichert; auch nach Schließen oder Neuladen da. Leere Ansichten werden nicht gespeichert. | ja | – | – | – |
+| T8 | Wiedereinstieg | Beim Start heute; anderer Tag nur, wenn vor weniger als 3 Stunden verlassen. | nein | – | – | – |
+| T9 | Ungespeichert-Hinweis | Bei Änderungen an gespeicherter Einheit, mit „Verwerfen“ (`discard-edits`). | nein | – | – | – |
+| T10 | Schutz beim Wechseln | Anderer Tag mit ungespeicherten Änderungen: Speichern, Verwerfen oder Zurück. | nein | – | – | – |
+| T11 | Speicher-Warnung | Hinweis, wenn nur Ersatzspeicher oder nur Arbeitsspeicher verfügbar ist. | ja | – | – | – |
+| T12 | iPhone-Safari-Hinweis | Warnt vor Datenverlust nach 7 Tagen; Anleitung; wegklicken für 14 Tage (`ios-hint-dismiss`). | nein | – | – | – |
+| T13 | Recap-Banner | Nach dem Speichern „Recap ansehen“ (`open-recap`); nur mit Arbeitssätzen, gesperrt bei ungespeicherten Änderungen. | nein | – | – | – |
+| T14 | Pausentag abhaken | Ruhetag-Karte mit einem Tipp abhaken; „Markierung entfernen“ mit Rückgängig (`rest-unlog`). | nein | – | – | – |
+| T15 | Skip/Krank-Karte | Gespeicherter Skip oder Krank-Tag wird angezeigt und kann entfernt werden. | ja | – | – | – |
+| T16 | Übungskarte ein/ausklappen | Zeigt Kategorie, erledigt/gesamt (ohne Aufwärmsätze), zugeklappt eine Kurzfassung (`toggle-entry`). | nein | – | – | – |
+| T17 | Letzte Werte vorausgefüllt | Grau je Satz aus letzter Einheit mit gleicher Übung und Gerät, nicht aus der Zukunft; sonst nächste spätere. | ja | – | – | – |
+| T18 | Zeile „Zuletzt“ | Datum und Sätze der letzten Leistung. | ja | – | – | – |
+| T19 | Satz abhaken | Ein Tipp übernimmt graue Werte samt Partials und Drops (`set-toggle`). Ungültig: Wackeln, Feld markiert, Meldung. | ja | – | – | – |
+| T20 | Haken entfernen | Übernommene Werte verschwinden wieder, wenn seitdem nichts geändert wurde. | ja | – | – | – |
+| T21 | Last und Wdh. eingeben | Komma-Zahlen; Antippen markiert alles; unlesbare Eingabe entfernt den Haken. | ja | – | – | – |
+| T22 | Tastatur-Ablauf | Enter im Gewicht springt zu Wdh.; Enter in Wdh. hakt nur ab, wenn etwas getippt wurde. | ja | – | – | – |
+| T23 | Partials | Tipp zählt 0 bis 5 im Kreis; erster Tipp auf grauen Wert übernimmt ihn (`set-partials`). | ja | – | – | – |
+| T24 | Satzart | Arbeitssatz, Aufwärmsatz (W) oder Dropsatz (D) im Satz-Menü (`set-menu`). | ja | – | – | – |
+| T25 | Nach unten kopieren | Kopiert Werte (auch graue) in nächsten Satz, überschreibt und enthakt ihn oder hängt an. | ja | – | – | – |
+| T26 | Satz hinzufügen | Art richtet sich nach letzter Leistung, Dropsatz mit gleicher Stufenzahl (`add-set`). | ja | – | – | – |
+| T27 | Satz entfernen | Im Satz-Menü, mit Rückgängig. | ja | – | – | – |
+| T28 | Drop-Stufen | Stufe hinzufügen oder entfernen (`drop-add`, `drop-remove`), ohne Rückgängig. | ja | – | – | – |
+| T29 | Gerät wählen | Auswahl je Übung; zuletzt genutztes ist vorgewählt; ohne Eingaben werden Zeilen neu aufgebaut (`entry-machine`). | ja | – | – | – |
+| T30 | kg/Pin umschalten | Ein Tipp, mit Rückgängig; gilt für das Gerät samt Verlauf, Zahlen bleiben (`toggle-unit`). | ja | – | – | – |
+| T31 | Einstell-Notiz | Je Gerät ansehen, anlegen, ändern (max. 120 Zeichen, `machine-note`). | ja | – | – | – |
+| T32 | Körpergewicht mitrechnen | Basisleiste; je Satz Zusatz (auch negativ) und Gesamtgewicht. | ja | – | – | – |
+| T33 | Basis anpassen | „Anpassen“ Einstellungen ändern; ohne Gewicht „Eintragen“ öffnet Check-in (`bw-edit`, `bw-add-weight`). | ja | – | – | – |
+| T34 | Vorwerte übernehmen | Füllt alle Sätze der Übung; Rückgängig, wenn schon etwas getippt war (`entry-menu`). | ja | – | – | – |
+| T35 | Übung tauschen | Nur für diese Einheit, Rückfrage bei Eingaben, Satzzahl bleibt. | ja | – | – | – |
+| T36 | Übung/Gerät aus der Karte bearbeiten | Übung bearbeiten, Gerät bearbeiten, neues Gerät anlegen (wird gewählt). | ja | – | – | – |
+| T37 | Reihenfolge in der Einheit | Nach oben oder unten. | nein | – | – | – |
+| T38 | Übung aus Einheit entfernen | Mit Rückgängig. | nein | – | – | – |
+| T39 | Spontane Übung | „Übung hinzufügen“ mit 2 Sätzen, nur diese Einheit, neue Übung anlegbar (`add-exercise`). | ja | – | – | – |
+| T40 | Übungs-Auswahl | Nach Muskelgruppe, Suche ab 13 Übungen, Gerätezahl, aktuelle markiert, „Neue Übung anlegen“. | ja | – | – | – |
+| T41 | Bestwert (PR) | Beim Abhaken: Gewichts- oder 1RM-Bestwert (Pin: Stufe/Bestwert), Animation, Meldung, Pokal am Satz. | nein | – | – | – |
+| T42 | Auto-Zuklappen | Letzter Arbeitssatz fertig: Karte klappt zu, springt weiter (nicht beim Bearbeiten). | nein | – | – | – |
+| T43 | Trainingszeit starten | Erster Tipp startet; beim ersten abgehakten Satz automatisch; Haken alle weg setzt Autostart zurück. | ja | – | – | – |
+| T44 | Timer-Menü | Pause/Weiter, Minuten ändern, zurücksetzen (`timer-menu`); Selbststopp nach 3,5 Stunden. | ja | – | – | – |
+| T45 | Trainingszeit nachtragen | Bei gespeicherter Einheit 0–360 min, 0 entfernt; wird sofort gespeichert. | nein | – | – | – |
+| T46 | Abschließen | „Training abschließen“, „Tag ohne Sätze abhaken“ oder „Änderungen speichern“ (`finish`); danach Meldung mit Sätzen und Dauer. | ja | – | – | – |
+| T47 | Unvollständige Zeilen | Dialog: zurück und ergänzen (springt hin) oder ohne diese Zeile speichern. | ja | – | – | – |
+| T48 | Nicht abgehakte Sätze | „Alle speichern“ (fehlende Werte aus grauen), „Nur abgehakte“ oder „Zurück“. | ja | – | – | – |
+| T49 | Zukunftsdatum | Speichern fragt nach. | nein | – | – | – |
+| T50 | Skip oder Krank | Trainingstag ohne Sätze: Skip (Spruch wörtlich) oder Krank wählen. | ja | – | – | – |
+| T51 | Entwurf zurücksetzen | Nur ungespeichert mit Eingaben, mit Rückfrage (`reset-draft`). | nein | – | – | – |
+| T52 | Gespeicherte Einheit ändern | Werte jedes früheren Tages bearbeiten und speichern. | ja | – | – | – |
+| T53 | Weitere Einheit am Tag | Zweite Einheit beginnen; angefangener Entwurf wird wieder geöffnet (`saved-menu`). | nein | – | – | – |
+| T54 | Einheit löschen | Aus dem Menü, mit Rückgängig. | nein | – | – | – |
+| T55 | Planänderung während Training | Wirkt nur auf unberührte Entwürfe; neue Übung wird angehängt, Eingaben bleiben. | ja | – | – | – |
+
+
+## Statistik/Fortschritt
+
+| Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
+| --- | --- | --- | --- | --- | --- | --- |
+| S1 | Unterbereiche | Übersicht, Fortschritt, Körper, Verlauf (`stats-tab`). | nein | – | – | – |
+| S2 | Diese Woche | Ring in %, x von y Arbeitssätzen, Muskelgruppen-Balken aufklappbar; Nebenmuskeln zählen 0,5. | nein | – | – | – |
+| S3 | Wochenziele je Muskel | 0–60 Sätze je Gruppe, „Sonstiges“ ohne Ziel (`volume-targets`). | nein | – | – | – |
+| S4 | Beständigkeit und Balance | Wochen-Serie mit Bestwert, Einheiten 28 Tage, Tonnage, 12-Wochen-Balken, Push/Pull, Ober-/Unterkörper. | nein | – | – | – |
+| S5 | Sprung zur Heatmap | `goto-heatmap`. | nein | – | – | – |
+| S6 | Wochenstand/Übungen | Umschalter im Fortschritt (`prog-view`). | nein | – | – | – |
+| S7 | Woche wählen | Pfeile (nicht in Zukunft), Liste, „Heute“ (`wr-shift`, `wr-today`). | nein | – | – | – |
+| S8 | Vergleichsbasis | Vorwoche, Schnitt 4 Wochen oder frei gewählte KW (`wr-mode`). | nein | – | – | – |
+| S9 | Wochen-Kopf | Überschrift, Anteil stärker/stabil/schwächer/neu, Volumen-Differenz, Sätze. | nein | – | – | – |
+| S10 | Wochenplan-Abgleich | Erledigt, nachgeholt/vorgezogen, nachholbar, offen, Skip, Krank, Zusatz-Einheit. | ja | – | – | – |
+| S11 | Muskelvolumen im Vergleich | Aufklappbar gegen die Vergleichsbasis. | nein | – | – | – |
+| S12 | Übungen der Woche | Filter Alle/Stärker/Schwächer/Stabil, je Einheit gruppiert, Details mit Sätzen beider Wochen (`wr-filter`). | nein | – | – | – |
+| S13 | Zum Übungsverlauf | „Übungsverlauf öffnen“ (`wr-open-ex`). | nein | – | – | – |
+| S14 | Übung wählen | Liste aller trainierten Übungen mit Anzahl (`prog-exercise`). | nein | – | – | – |
+| S15 | Gerät-Filter | Einzelgerät oder alle kg- bzw. alle Pin-Geräte, nie gemischt (`prog-filter`). | nein | – | – | – |
+| S16 | Messgröße und Zeitraum | 1RM, Max. Last, Volumen; 1M, 1J, Alle. | nein | – | – | – |
+| S17 | Diagramm und Kennzahlen | Linie je Gerät mit Legende; Start, Aktuell, Veränderung. | nein | – | – | – |
+| S18 | Bestwerte | Aufklappbare Bestwerte; Geräte-Notiz sichtbar. | nein | – | – | – |
+| S19 | Alle Einheiten der Übung | Liste mit Satz-Marken, 40 je Seite (`prog-more`). | nein | – | – | – |
+| S20 | Alte Körpergewicht-Sätze | Eigene Linie „alt (nur Zusatz)“, kein Vergleich mit Gesamtgewicht. | nein | – | – | – |
+| S21 | ⓘ-Erklärungen | 1RM, Volumen u. a. aufklappbar (`info-note`). | nein | – | – | – |
+| S22 | Recap-Bild | Drei Stile, mit geschätzten kcal; teilen, PNG laden oder Bild zum Abfotografieren; immer dunkel. | nein | – | – | – |
+
+
+## Verlauf & Kalender
+
+| Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
+| --- | --- | --- | --- | --- | --- | --- |
+| V1 | Monat wechseln | Vor/zurück und „Heute“ (`cal-shift`, `cal-today`). | nein | – | – | – |
+| V2 | Monats-Zahlen | Erledigt, Offen, Quote; Skip- und Krank-Zahl; Krank zählt nicht gegen Quote. | ja | – | – | – |
+| V3 | Tageszellen | Kürzel des Trainingstags, Symbole für Pause, Skip, Krank, verpasst, Legende, ⓘ. | ja | – | – | – |
+| V4 | Offen-Regel | Jeder vergangene Tag ohne Eintrag ab erstem Eintrag zählt „Offen“ (auch Plan-Ruhetage). | ja | – | – | – |
+| V5 | Tag antippen | Fenster mit Einheiten des Tages: öffnen oder löschen mit Rückgängig (`cal-day`). | ja | – | – | – |
+| V6 | Pausentag nachtragen | „Als Pausentag abhaken“ für leere vergangene Tage. | ja | – | – | – |
+| V7 | Mit letzten Werten abhaken | Je Plan-Tag; Übungen ohne Vorwerte fehlen (gar keine Werte: Tag ohne Werte). Rückgängig. | nein | – | – | – |
+| V8 | Zukunftstag | Geplanten Tag ansehen. | nein | – | – | – |
+| V9 | Weitere Einheit aus Kalender | Im Training eintragen; angefangener Entwurf wird genutzt. | nein | – | – | – |
+| V10 | Verlaufsliste | Nach Monaten mit Anzahl; Datum, Name, Übungen, Sätze, Dauer, kg-Volumen, ca. kcal, Demo-Marke. | nein | – | – | – |
+| V11 | Eintrag aufklappen | Alle Sätze als Marken, Dauer (`log-toggle`). | nein | – | – | – |
+| V12 | Bearbeiten/Öffnen | Öffnet Einheit im Training, mit Ungespeichert-Schutz (`log-open`). | ja | – | – | – |
+| V13 | Recap aus Verlauf | `log-recap`. | nein | – | – | – |
+| V14 | Löschen | Ohne Rückfrage, mit Rückgängig (`log-delete`). | nein | – | – | – |
+| V15 | Mehr laden | 40 je Seite (`hist-more`). | nein | – | – | – |
+| V16 | Leerer Verlauf | Hinweis mit „Zum Training“. | nein | – | – | – |
+
+
+## Körper
+
+| Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
+| --- | --- | --- | --- | --- | --- | --- |
+| K1 | Gewicht-Kachel | Letztes Gewicht, Differenz, Datum, Mini-Zielbalken mit nächstem Ziel, Rest, Prognose; Tipp öffnet Ziele. | ja | – | – | – |
+| K2 | Trendgewicht | Trend oder 7-Tage-Schnitt, Änderung je Woche, 8-Wochen-Minikurve. | ja | – | – | – |
+| K3 | Geschätzter Tagesverbrauch | Gesamt, Trainings- und Ruhetag, Tage, Trainings, Ø Bilanz; Hinweis „Untergrenze“. | ja | – | – | – |
+| K4 | Verbrauch: Datenregeln | Braucht 3 Wiegungen über 7 Tage oder Größe+Geschlecht und 7 Ernährungstage; nur Tage über 800 kcal. | ja | – | – | – |
+| K5 | Größe und Geschlecht | 120–230 cm, bleiben gespeichert (`body-height`, `body-sex`). | ja | – | – | – |
+| K6 | So wird gerechnet | Grundumsatz und Körperfett erklärt (`body-info`). | ja | – | – | – |
+| K7 | Neuer Check-in | Gewicht 25–400 kg, Datum höchstens heute, Notiz 80 Zeichen; mindestens ein Wert (`body-checkin`). | ja | – | – | – |
+| K8 | Maße | Hals, Brust, Schultern, Taille, Hüfte, Arme, Beine; entspannt/angespannt; 10–300 cm. | ja | – | – | – |
+| K9 | Links/rechts getrennt | Arme und Beine; Voreinstellung wie beim letzten Check-in. | ja | – | – | – |
+| K10 | Eingabehilfe | „Zuletzt“-Werte als Platzhalter, Differenz live, Foto-Tipp (keine Fotos in der App). | ja | – | – | – |
+| K11 | Gleicher Tag | Zweiter Check-in wird zusammengeführt, mit Warnung. | ja | – | – | – |
+| K12 | Check-in bearbeiten und löschen | `body-edit`; Löschen ohne Rückfrage, mit Rückgängig. | ja | – | – | – |
+| K13 | Aktuelle Maße | Aufklappbar mit Veränderungen. | ja | – | – | – |
+| K14 | Check-in-Liste | Aufklappen, Einzelne öffnen, 20 weitere (`body-list-toggle`, `body-more`). | ja | – | – | – |
+| K15 | Figur | Silhouette nach Maßen, Beschriftung, L/R, Differenzen, gestrichelter Startumriss, Kennzahlen Gewicht/KFA/Bilanz. | nein | – | – | – |
+| K16 | Farbzonen der Figur | Muskel/Fett-Zonen, ⓘ und Legende (`body-fig-info`, `body-legend-toggle`). | nein | – | – | – |
+| K17 | Muskel-Heatmap | Umschalter Figur/Heatmap (`body-viz`); Muskel wählen; Woche oder 4 Wochen; auch ohne Check-in. | nein | – | – | – |
+| K18 | Gewichtsziel | Setzen, ändern (min. 0,05 kg Abstand), löschen mit Rückfrage; Start bleibt bei gleicher Richtung (`weight-goals`). | ja | – | – | – |
+| K19 | Zwischenziele | Anlegen, ändern, löschen (Rückgängig); müssen zwischen Start und Ziel liegen, keine Doppelten. | ja | – | – | – |
+| K20 | Ziel-Prognose | Balken, Trend kg/Woche, kcal/Tag, Datum ab 5 Check-ins über 10 Tage; Stillstand, falsche Richtung, erreicht. | ja | – | – | – |
+
+
+## Ernährung Tracking
+
+| Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
+| --- | --- | --- | --- | --- | --- | --- |
+| N1 | Kopf | Untertitel mit Anzahl Einträge, „Heute“-Knopf (`nutri-today`), Umschalter Tracking/Übersicht (`nutri-tab`). | ja | – | – | – |
+| N2 | Ladefehler | Meldung mit „Erneut versuchen“ (`nutri-retry`). | ja | – | – | – |
+| N3 | Datum blättern | Heute/Gestern mit Datum, vor/zurück; vorwärts an heute gesperrt (`nutri-day`). | ja | – | – | – |
+| N4 | Datum wählen | Höchstens heute; Zukunft wird auf heute gesetzt (`nutri-pick-date`). | ja | – | – | – |
+| N5 | Mahlzeiten-Serie | Flamme; Meldung mit Anzahl und Bestwert; läuft ab gestern weiter, solange heute offen (`nutri-streak`). | ja | – | – | – |
+| N6 | Kalorien und Eiweiß | Große Anzeige mit Ring in %, Rest oder „drüber +“; Eiweiß darüber gilt als gut. | ja | – | – | – |
+| N7 | Eiweiß pro kg | Mit dem Gewicht, das an diesem Tag galt. | ja | – | – | – |
+| N8 | Anzeige antippen | Gegessen, Ziel, Erreicht, Offen/Über, pro kg; nur eine offen (`nutri-meter`). | ja | – | – | – |
+| N9 | KH, Fett, Ballaststoffe | Kleine Werte mit Balken. | ja | – | – | – |
+| N10 | Trainingstag-Ziel-Hinweis | Zeigt, wenn heute das Trainingstag-Ziel gilt. | ja | – | – | – |
+| N11 | Ohne Ziele | „Tagesziele festlegen“ springt zu Plan › Ernährung (`nutri-goto-goals`). | ja | – | – | – |
+| N12 | Fünf Hauptknöpfe | Eintragen, Schnell, Scan, Daily, Import (`nutri-add`, `nutri-quick`, `nutri-scan`, `nutri-dailies`, `nutri-paste`). | ja | – | – | – |
+| N13 | Daily-Marke | Zeigt erledigt/fällig am Knopf; „fertig“-Zustand. | ja | – | – | – |
+| N14 | Eintragsliste | Nach Uhrzeit sortiert: Zeit, Name, Netto-Marke, Menge/Portion/„Schnell eingetragen“, kcal, Eiweiß. | ja | – | – | – |
+| N15 | Uhrzeit direkt ändern | Zeit antippen, Auswahlfeld, gilt sofort; ungültig wird zurückgesetzt (`nutri-time`). | ja | – | – | – |
+| N16 | Eintrag bearbeiten | Zeile antippen öffnet Mengen- oder Schnell-Fenster (`nutri-entry`). | ja | – | – | – |
+| N17 | Leerer Tag | Hinweistexte, auch auf „Vortag“ unter Eintragen. | ja | – | – | – |
+
+
+## Ernährung Dialoge
+
+| Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
+| --- | --- | --- | --- | --- | --- | --- |
+| D1 | Such-Fenster | Suchfeld sofort aktiv, Leeren-Knopf, Untertitel mit Datum wenn nicht heute. | ja | – | – | – |
+| D2 | Werkzeuge im Suchfenster | Schnell und Neu (übernehmen Suchtext als Name), Netto, Vortag (gesperrt, wenn leer). | ja | – | – | – |
+| D3 | Filter | Alle, Produkte, Netto; wird gemerkt. | ja | – | – | – |
+| D4 | Reihenfolge eigene Lebensmittel | Ohne Suchtext: zuletzt genutzt, Häufigkeit, Name. | ja | – | – | – |
+| D5 | Suche und Sortierung | Alle Wörter in Name+Marke, ohne Akzente; Barcode ab 4 Ziffern zuerst; Namensanfang und Häufigkeit zählen. | ja | – | – | – |
+| D6 | Trefferliste | Marke, kcal, Eiweiß je 100 g oder Portion; 40 je Seite „Weitere anzeigen“. | ja | – | – | – |
+| D7 | Lebensmittel-Menü ⋯ | Werte bzw. Netto-Analyse bearbeiten, Rezept duplizieren, löschen (Tagebuch bleibt, Rückgängig). | ja | – | – | – |
+| D8 | Enter in der Suche | Wählt ersten Treffer, sonst Online-Suche. | ja | – | – | – |
+| D9 | Online-Suche | Open Food Facts: automatisch nach 0,7 s ab 3 Zeichen oder per Knopf; nicht im Netto-Filter. | ja | – | – | – |
+| D10 | Online-Zustände | Lädt, offline/Fehler mit Wiederholen, nichts gefunden. | ja | – | – | – |
+| D11 | Online-Treffer | Bis 12 (de), ohne kcal und schon gespeicherte Barcodes ausgeblendet; erst nach Prüfen gespeichert. | ja | – | – | – |
+| D12 | Menge: Vorbelegung | Letzte Menge/Portion dieses Lebensmittels, sonst erste Portion bis 5000 g, sonst 100 g. | ja | – | – | – |
+| D13 | Menge: Eingabe | Gramm-Feld markiert; Chips 100 g, Portionen (nochmal tippen: Faktor +1, max. 99), bis 3 letzte freie Mengen. | ja | – | – | – |
+| D14 | Portions-Faktor | Z. B. 0,8×; getippte Gramm behalten Portion bei glattem Vielfachen. | ja | – | – | – |
+| D15 | Gericht in Portionen | Schnell-Gerichte: Portionen (max. 50) statt Gramm. | ja | – | – | – |
+| D16 | Uhrzeit beim Eintragen | Vorbelegt mit jetzt, änderbar. | ja | – | – | – |
+| D17 | Live-Vorschau | kcal, Eiweiß, KH, Fett, Ballaststoffe. | ja | – | – | – |
+| D18 | „Danach heute“ | kcal und Eiweiß nach dem Eintrag, %, Balken, Rest/drüber, Anteil. | ja | – | – | – |
+| D19 | Menge bis Kalorienziel | „max. X g“ mit Übernehmen; Meldungen bei voll, drüber, ohne kcal. | ja | – | – | – |
+| D20 | Mengen-Grenze und Fehler | Höchstens 5000 g; Fehlertexte. | ja | – | – | – |
+| D21 | Eintragen | Fügt hinzu, kurze Meldung ohne Rückgängig. | ja | – | – | – |
+| D22 | Eintrag ändern | Menge und Zeit ändern; rechnet mit den damals gespeicherten Werten. | ja | – | – | – |
+| D23 | Nochmal eintragen | Gleicher Tag, jetzige Zeit, mit Rückgängig. | ja | – | – | – |
+| D24 | Eintrag löschen | Mit Rückgängig. | ja | – | – | – |
+| D25 | Schnell-Eintrag | Name optional; kcal bis 9000 („1.200“ = 1200), KH/Eiweiß/Fett/Ballaststoffe bis 1000; mindestens ein Wert. | ja | – | – | – |
+| D26 | Als Gericht merken | Schalter speichert Schnell-Gericht mit Portionen; Live-Wirkung wird angezeigt. | ja | – | – | – |
+| D27 | Schnell-Eintrag bearbeiten | Zeigt Gesamtwerte, nochmal/löschen; Speichern setzt auf 1 Portion. | ja | – | – | – |
+| D28 | Gemerktes Gericht bearbeiten | „Gericht bearbeiten“; frühere Einträge unverändert. | ja | – | – | – |
+| D29 | Schnell-Eintrag antippen | Mit gemerktem Gericht: Mengen-Fenster; ohne: Schnell-Fenster. | ja | – | – | – |
+| D30 | Import: Zwischenablage | „Aus Zwischenablage einfügen“ prüft sofort; Meldungen bei blockiert oder leer. | ja | – | – | – |
+| D31 | Import: Text | Textfeld; Bezeichnungen (de/en), Tabellen mit Kopfzeile oder Kurzform „kcal, KH, Eiweiß, Fett, Ballaststoffe“. | ja | – | – | – |
+| D32 | Import: Erkennung | Erste Zeile als Name; kJ, mg, ml, %, „pro 100 g“ werden ignoriert. | ja | – | – | – |
+| D33 | Import: Prüfen | Öffnet vorbelegtes Fenster „Import prüfen“, erst dann gespeichert. | ja | – | – | – |
+| D34 | Vortag übernehmen | Vom Tag vor dem angezeigten; Einzelne oder Alle/Keine; heute jetzige Zeit, sonst Originalzeit; Rückgängig. | ja | – | – | – |
+| D35 | Eigenes Lebensmittel | Name, Marke, Barcode, Werte je 100 g (kcal Pflicht, max. 900; andere max. 100). | ja | – | – | – |
+| D36 | Doppelter Barcode | Wird abgelehnt. | ja | – | – | – |
+| D37 | Plausibilitäts-Prüfung | Warnung, wenn Makros nicht zu kcal passen; Fehler bei Summe über 100,5 g. | ja | – | – | – |
+| D38 | Portionen verwalten | Bis 12 (Name+Gramm), hinzufügen und entfernen. | ja | – | – | – |
+| D39 | Editor-Modi | Neu, Online prüfen, Bearbeiten, Zutat; „Nicht gefunden“-Hinweis; Enter springt weiter; passender Speichern-Knopf. | ja | – | – | – |
+| D40 | Scanner öffnen | Kamera nur nach Tipp, schließt nach Treffer oder Schließen; Rückkamera. | ja | – | – | – |
+| D41 | Kamera-Optionen | iPhone wählt Makrokamera, Dauerfokus, Zoom bis 2×, Licht nur wenn unterstützt (Meldung bei Fehler). | ja | – | – | – |
+| D42 | Code-Erkennung | EAN-13/8, UPC-A/E; Ersatz-Bibliothek lokal; Tipp „Unscharf?“ nach 6 s. | ja | – | – | – |
+| D43 | Barcode tippen | Von Hand ab 6 Ziffern. | ja | – | – | – |
+| D44 | Kamera-Fehler | Keine Kamera, verweigert (iPhone-Anleitung), Android-App-Hinweis. | ja | – | – | – |
+| D45 | Bekannter Barcode | Sofort Mengen-Fenster, auch offline. | ja | – | – | – |
+| D46 | Unbekannter Barcode | „Wird gesucht“ (abbrechbar), OFF de dann weltweit, 9 s; Editor vorbefüllt inkl. Portionen; sonst leer. | ja | – | – | – |
+| D47 | Netto-Analyse | Name, Zutaten mit Gramm; Zutat über Suche, „Werte“ (einmalig) oder Scan. | ja | – | – | – |
+| D48 | Zutaten ändern | Name/100-g-Werte bearbeiten, entfernen ohne Rückgängig; Enter springt weiter, speichert nicht. | ja | – | – | – |
+| D49 | Brutto und Netto | Netto = Brutto vorbelegt, „Wieder Brutto übernehmen“, Verlust/Zunahme in %, Werte je 100 g. | ja | – | – | – |
+| D50 | Netto-Vorschau und Prüfung | Gesamtwerte, „Danach“, Menge; Name, Zutat, Gramm bis 50000, Netto größer 0, unmögliche Werte abgelehnt. | ja | – | – | – |
+| D51 | Netto speichern | „Speichern & eintragen“ oder „Speichern“; als Rezept mit Portion „Ganzes Gericht“. | ja | – | – | – |
+| D52 | Angefangenes Gericht | Neuer Entwurf wird automatisch gesichert (auch beim Verlassen), fortgesetzt oder verworfen. | ja | – | – | – |
+| D53 | Rezept ändern/kopieren | Bearbeiten ohne Eintragen oder „(Kopie)“; alte Einträge bleiben. | ja | – | – | – |
+| D54 | Daily-Fenster | Für angezeigten Tag: fällige abhaken/enthaken, Stift zum Ändern (`nutri-dailies`). | ja | – | – | – |
+| D55 | Nicht fällige Dailys | Gesperrt, mit „Wieder …“ oder „Startet am …“. | ja | – | – | – |
+| D56 | Standard-Daily | „Creatine“ täglich; alte Creatine-Haken werden übernommen. | ja | – | – | – |
+| D57 | Daily anlegen/ändern | Name bis 60 mit Vorschlägen; täglich, alle 2–30 Tage oder Wochentage; Startdatum; Vorschau 3 Termine. | ja | – | – | – |
+| D58 | Daily löschen | Mit Rückfrage, Verlauf der Haken weg, kein Rückgängig. | ja | – | – | – |
+| D59 | Fenster-Bedienung im Tab | Schließen per X, Hintergrund, Ziehen, Zurück-Taste; Fenster stapeln sich. | ja | – | – | – |
+
+
+## Ernährung Übersicht
+
+| Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
+| --- | --- | --- | --- | --- | --- | --- |
+| U1 | Körper-Kurzkarte | Gewicht, Trend je Woche, Verbrauch Training/Ruhe, Grundlage; Tipp zu Körper (`goto-body`). | ja | – | – | – |
+| U2 | Zeitraum | 7, 30, Alle oder eigener (`nutri-range`). | ja | – | – | – |
+| U3 | Eigener Zeitraum | Von/bis (Start 14 Tage), vertauscht wird gedreht, höchstens heute. | ja | – | – | – |
+| U4 | Durchschnitt | Nur Tage mit Einträgen; 5 Werte gegen Ø-Ziel mit %-Balken. | ja | – | – | – |
+| U5 | Eiweiß pro kg und Bilanz | Ø g/kg, Ziel g/kg, kcal-Bilanz zur Zielsumme. | ja | – | – | – |
+| U6 | Diagramm | Wert wählbar (`nutri-metric`), Ziel-Stufenlinie, über Ziel markiert; ab 62 Tagen Wochenmittel. | ja | – | – | – |
+| U7 | Balken antippen | Zeigt Wert (`nutri-bar`). | ja | – | – | – |
+| U8 | Tageswerte | Aufklappbare Liste, 30 je Seite (`nutri-log-more`). | ja | – | – | – |
+| U9 | Tag aufklappen | Makros gegen Ziel, Einträge, erledigte Dailys (`nutri-log-toggle`). | ja | – | – | – |
+| U10 | Tag öffnen | Springt ins Tracking (`nutri-open-day`). | ja | – | – | – |
+| U11 | Leere Übersicht | Hinweis mit „Zum Tracking“. | ja | – | – | – |
+
+
+## Plan & Übungen
+
+| Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
+| --- | --- | --- | --- | --- | --- | --- |
+| P1 | Unterbereiche | Training, Übungen, Ernährung (`plan-tab`). | nein | – | – | – |
+| P2 | Wochentag aus Namen | „Montag – …“ setzt Vorschlag für den Tag; Erklärung sichtbar. | nein | – | – | – |
+| P3 | Tageskarten | Wochentags-Marke, „Heute“, aufklappen (`plan-toggle`). | nein | – | – | – |
+| P4 | Tag anlegen | Name, Schalter Pausentag; wird nach Wochentag einsortiert (`plan-add-day`). | nein | – | – | – |
+| P5 | Tag ändern | Umbenennen/Art, hoch, runter, löschen (min. 1 Tag, Verlauf bleibt) (`plan-day-menu`). | nein | – | – | – |
+| P6 | Übung zum Tag | Übung wählen, Zielsätze 1–12 (`plan-add-item`). | ja | – | – | – |
+| P7 | Übung im Plan | Sätze ändern, dauerhaft tauschen, hoch/runter, entfernen mit Rückgängig (`plan-item-menu`). | nein | – | – | – |
+| P8 | Ziehen zum Sortieren | Mit automatischem Scrollen. | nein | – | – | – |
+| P9 | Übung anlegen | Name, Muskelgruppe, Nebenmuskeln, erstes Gerät, kg/Pin, Körpergewicht. | ja | – | – | – |
+| P10 | Körpergewicht-Einstellung | Anteil 1–200 %, Kleidung 0–20 kg, Gürtel +1 kg, Vorschau; nur bei kg. | ja | – | – | – |
+| P11 | Übung bearbeiten | Name, Gruppe, Nebenmuskeln, Körpergewicht. | ja | – | – | – |
+| P12 | Übung löschen | Rückfrage mit Zahlen; Verlauf bleibt lesbar; aus Plan entfernt. | nein | – | – | – |
+| P13 | Übungsbibliothek | Nach Muskelgruppe, aufklappen, Marken, „Neue Übung“. | nein | – | – | – |
+| P14 | Gerät anlegen | Name, Einheit, Körpergewicht, Einstell-Notiz (`lib-add-machine`). | ja | – | – | – |
+| P15 | Gerät bearbeiten | Name, Notiz, Einheit (gilt auch für alte Sätze), Körpergewicht. | ja | – | – | – |
+| P16 | Gerät löschen | Verlauf behält Namen; letztes Gerät wird durch „Standard-Gerät“ ersetzt. | nein | – | – | – |
+
+
+## Ziele
+
+| Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
+| --- | --- | --- | --- | --- | --- | --- |
+| Z1 | Tagesziele Ernährung | 5 Felder (leer = keins), Speichern beim Verlassen mit Meldung; „2.500“ erlaubt. | ja | – | – | – |
+| Z2 | Trainingstag-Ziel | Schalter; leere Felder nehmen Ruhetag-Werte; zeigt Art von heute (`nutri-goal-train`). | ja | – | – | – |
+| Z3 | Gültig ab heute | Frühere Tage behalten ihr Ziel; „Gültig seit“, ⓘ. | ja | – | – | – |
+| Z4 | Ziel-Historie | Aufklappbar (`nutri-goal-hist`). | ja | – | – | – |
+| Z5 | Was ist ein Trainingstag | Training gespeichert oder heute Satz abgehakt; heute/Zukunft nach Wochenplan; Vergangenheit ohne Eintrag = Ruhetag. | ja | – | – | – |
+
+
+## Daten/Backup
+
+| Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
+| --- | --- | --- | --- | --- | --- | --- |
+| B1 | Backup-Status | Alter der letzten Sicherung, Warnung ab 30 Tagen (7 im iPhone-Tab). | ja | – | – | – |
+| B2 | Alter Ersatzspeicher | Fund ansehen: übernehmen, ausblenden oder später (`ls-rescue`). | ja | – | – | – |
+| B3 | Backup sichern | Speichern unter, Teilen, Herunterladen, als Text teilen/kopieren/anzeigen, Android-App-Brücke (`backup-export`). | ja | – | – | – |
+| B4 | In Teilen kopieren | Für große Backups; zusammengesetzt wieder ladbar. | ja | – | – | – |
+| B5 | Ehrliche Bestätigung | Zählt erst, wenn bestätigt („Ist die Datei angekommen?“). | ja | – | – | – |
+| B6 | Backup aus Datei oder Text | `backup-file`, `backup-paste`; ungültig: Meldung; Umbrüche werden toleriert. | ja | – | – | – |
+| B7 | Laden: Auswahl | Ernährung zusammenführen oder alles ersetzen oder abbrechen; Vorher/Nachher-Zahlen und verworfene Datensätze. | ja | – | – | – |
+| B8 | Alte Backups | Fehlen Ernährung oder Teile davon, bleiben vorhandene Daten erhalten. | ja | – | – | – |
+| B9 | Ernährung & Körper hinzufügen | Mehrere Dateien/Text: JSON, IRONLOG-Backup, Samsung-Health-CSV; Vorschau, Doppelte übersprungen (`nutri-import`). | ja | – | – | – |
+| B10 | Import-Regeln | Check-ins füllen nur Lücken; Ziele, Profil, Gewichtsziel nur, wenn noch keine da. | ja | – | – | – |
+| B11 | Sicherung vor Update | Als Datei, zurückspielen (Rückfrage, Neustart) oder entfernen (`preupdate-open`). | ja | – | – | – |
+| B12 | Farbschema | 9 Schemata, je Gerät gespeichert, nicht im Backup; Samsung-Internet-Hinweis (`theme`). | nein | – | – | – |
+| B13 | App neu laden | `app-reload`. | nein | – | – | – |
+| B14 | App installieren | Knopf oder Anleitung iOS/Android, Status „installiert“ (`install-app`, `install-help`). | nein | – | – | – |
+| B15 | Speicher-Status | Anzeige, ob dauerhaft gespeichert wird. | ja | – | – | – |
+| B16 | Demo-Daten | 32 Beispiel-Einheiten hinzufügen (Rückfrage), entfernen (`demo-toggle`). | nein | – | – | – |
+| B17 | Verlauf löschen | Erst Backup oder direkt löschen; kein Rückgängig (`clear-sessions`). | nein | – | – | – |
+| B18 | Ernährung & Körper löschen | Mit Rückfrage (`nutri-clear`). | ja | – | – | – |
+| B19 | Werkseinstellungen | Zwei Stufen, alles zurück auf Start-Plan (`factory-reset`). | nein | – | – | – |
+| B20 | Version und Neuigkeiten | „Was ist neu?“ und Datenzahlen (`changelog`). | nein | – | – | – |
+
+
+## App-weit
+
+| Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
+| --- | --- | --- | --- | --- | --- | --- |
+| A1 | Offline | App startet ohne Netz; Netz nur für Open Food Facts. | ja | – | – | – |
+| A2 | Update | Meldung „Neue Version – Neu starten“; Prüfung beim Zurückkehren (höchstens alle 30 min) und Zeile unter Daten. | ja | – | – | – |
+| A3 | Fünf Tabs | Training, Statistik, Ernährung, Plan, Daten; Scrollposition je Tab; aktiven Tab tippen scrollt nach oben. | nein | – | – | – |
+| A4 | Zurück-Taste | Schließt oberstes Fenster; von anderen Tabs erst zum Training. | ja | – | – | – |
+| A5 | Fenster | X, Hintergrund, Griff herunterziehen, Escape; Fokus kommt zurück; Hintergrund gesperrt. | ja | – | – | – |
+| A6 | Dialoge und Formulare | Bestätigen, Auswählen, Menü, Formular mit Pflichtfeldern und +/−-Feldern. | ja | – | – | – |
+| A7 | Meldungen | 4 s, mit Aktion 10 s; neues Fenster räumt sie weg; Rückgängig-Knopf. | ja | – | – | – |
+| A8 | Sofort speichern | Beim Verlassen oder Ausblenden werden Entwürfe gesichert. | ja | – | – | – |
+| A9 | Speicherfehler | Meldung bei fehlgeschlagenem Schreiben; Daten bleiben unverändert. | ja | – | – | – |
+| A10 | Mehrere Fenster | Veraltetes Fenster lädt neu, außer bei offener Eingabe; Farbschema wird mitgezogen. | ja | – | – | – |
+| A11 | Tageswechsel | Nach langer Pause wird heute geöffnet (ohne offenes Fenster). | nein | – | – | – |
+| A12 | Dauerhafter Speicher | Wird beim Browser angefragt. | ja | – | – | – |
+| A13 | Willkommen | Einmalige Meldung beim ersten Start. | nein | – | – | – |
+| A14 | Fehlerbildschirm | Bei Startfehler mit „Neu laden“; Aktionsfehler als Meldung. | ja | – | – | – |
+| A15 | Tastatur und Safe Areas | Fenster bleiben über der Bildschirmtastatur; Eingaben mindestens 16 px. | ja | – | – | – |
+
+
+## Verhalten, das man leicht vergisst
+
+**Training**
+- Graue Werte sind nur Vorschau. Gespeichert wird erst mit Haken oder über „Alle speichern“.
+- Beim Nachtragen älterer Tage zählen nie spätere Werte, außer es gibt gar keine früheren.
+- Aufwärm- und Arbeitssätze werden getrennt nach ihrer Reihenfolge zugeordnet.
+- Es entstehen mindestens so viele Zeilen wie Zielsätze, mehr, wenn letztes Mal mehr gemacht wurden.
+- Körpergewicht: Das Feld enthält nur den Zusatz (leer = 0). Gespeichert werden Gesamtlast, Basis und Zusatz; die Basis bleibt beim Bearbeiten fest.
+- Pin und kg werden nie gemischt oder ins Volumen addiert (Volumen nur kg).
+- Eine gespeicherte Einheit kennt Namen und Einheit auch, wenn Übung oder Gerät gelöscht wurden.
+- Zweite Einheit am selben Tag: Der andere Entwurf bleibt beim Speichern erhalten.
+- Timer startet nicht automatisch bei Pausentagen, beim Bearbeiten oder wenn schon Zeit erfasst ist.
+- Wer den Timer selbst startet, behält ihn auch ohne abgehakte Sätze.
+- Skip-Spruch wörtlich: „Weak stay weak, skip halt du skinny bitch.“
+
+**Kalender und Ziele**
+- Im Kalender zählt ein Training immer vor Skip/Krank am selben Tag.
+- Der Kalender kennt weder automatische Ruhetage noch „nachgeholt“ (nur der Wochenstand). BAUPLAN 2.6 verlangt beides neu.
+
+**Ernährung**
+- Einträge speichern ihre 100-g-Werte selbst. Ändern oder Löschen eines Lebensmittels ändert alte Tage nicht.
+- Ziele gelten ab dem Tag der Änderung.
+- Online-Treffer und Scans werden erst nach dem Prüfen gespeichert.
+- Der Filter im Suchfenster bleibt gemerkt.
+
+**Daten**
+- Backup-Format `IRONLOG_GYM_TRACKER` v10; neue Felder nur optional.
+- Entwürfe stehen im Backup nur, wenn wirklich etwas eingetragen wurde.
+- Mahlzeiten-Vorlagen (`nutriTemplates`) haben keine Oberfläche mehr, müssen aber in Speicher und Backup erhalten bleiben.

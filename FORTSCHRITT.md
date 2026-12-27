@@ -1,0 +1,30 @@
+# Fortschritt beim Umbau (BAUPLAN.md)
+
+Neuer Chat? Erst `BAUPLAN.md` und `CLAUDE.md`, dann hier beim ersten offenen Punkt weitermachen.
+Hilfen: `node tests/rundgang.mjs --aus ORDNER` fotografiert die ganze App mit Demo-Daten (`tests/demo-daten.mjs`).
+Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dann `--wurzel ../alt472`.
+
+## Etappen
+- [x] **0. Bestandsaufnahme:** alle Tests von 4.7.2 grün (214 + 44), Rundgang-Skript, `docs/umbau/FUNKTIONEN.md` (256 Funktionen)
+- [ ] **1. Eigene Richtung finden:** drei Entwürfe auf Branch `entwuerfe` (a Strichliste, b Fokus, c Tafel)
+- [ ] **2. Training**
+- [ ] **3. Ernährung**
+- [ ] **4. Auswertung und Körper**
+- [ ] **5. Plan, Daten, Rest**
+- [ ] **6. Berechnungen**
+- [ ] **7. Eigene Ideen**
+- [ ] **8. Runden bis es sitzt**
+- [ ] **Abnahme und Version 5.0.0**
+
+## Fehler aus 4.7.2, die mitbehoben werden
+1. Kalender zählt Pausentage als „offen“, nachgeholte Einheiten kennt er nicht (Bauplan 2.6).
+2. Schnell-Eintrag mit mehreren Portionen verliert beim Ändern die Portionszahl.
+3. Ohne erfasste Dauer schlägt das Feld 45 Minuten vor: Bestätigen speichert eine erfundene Zeit.
+4. Ein Tipp auf kg/Pin deutet den ganzen Verlauf eines Geräts um.
+5. Drop-Stufe und Timer-Zurücksetzen haben kein „Rückgängig“.
+6. Recap einer sehr kurzen Einheit: 6 Sekunden, aber ≈ 81 kcal.
+7. Zeitpunkt des Trainings geraten: verpasster Trainingstag wird mit Ruhetag-Ziel verglichen (prüfen, was richtig ist).
+8. Hinweis nennt „Plan › Ernährungsziele“, der Reiter heißt „Ernährung“.
+
+## Streichungen (mit Grund)
+Noch keine.

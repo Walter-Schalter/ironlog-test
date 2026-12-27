@@ -37,9 +37,17 @@ try { SEITEN = (await import(join(root, 'tests/rundgang-seiten.mjs'))).default({
   const st = (v) => seq(tab('stats'), act(`[data-act="stats-tab"][data-v="${v}"]`));
   SEITEN = [
     ['training', tab('workout')],
-    ['training-laeuft', seq(tab('workout'), async (p) => { for (let i = 0; i < 4; i++) { await p.locator('[data-act="toggle-set"]:not(.is-done):not(.is-on)').nth(i).click(); await p.waitForTimeout(150); } })],
+    ['training-laeuft', seq(tab('workout'), async (p) => { for (let i = 0; i < 4; i++) { await p.locator('.set-row [data-act="set-toggle"]').nth(i).click(); await p.waitForTimeout(150); } })],
     ['statistik-uebersicht', st('overview')], ['statistik-fortschritt', st('progress')], ['statistik-koerper', st('body')], ['statistik-verlauf', st('history')],
-    ['ernaehrung', tab('nutrition')], ['plan', tab('plan')], ['daten', tab('data')]
+    ['fortschritt-vorwoche', seq(st('progress'), act('[data-act="week-prev"], [data-act="wr-prev"], #view-stats button[aria-label*="orherige"]'))],
+    ['fortschritt-uebungen', seq(st('progress'), async (p) => { await p.locator('#view-stats button', { hasText: 'Übungen' }).first().click(); await p.waitForTimeout(300); })],
+    ['koerper-offen', seq(st('body'), async (p) => { for (const t of ['Aktuelle Maße', 'Check-ins', 'Körper-Analyse']) { await p.locator('#view-stats button', { hasText: t }).first().click(); await p.waitForTimeout(300); } })],
+    ['ernaehrung', tab('nutrition')],
+    ['ernaehrung-uebersicht', seq(tab('nutrition'), async (p) => { await p.locator('#view-nutrition button, #bar-extra button', { hasText: 'Übersicht' }).first().click(); await p.waitForTimeout(300); })],
+    ['plan', tab('plan')],
+    ['plan-uebungen', seq(tab('plan'), async (p) => { await p.locator('#app button', { hasText: 'Übungen' }).first().click(); await p.waitForTimeout(300); })],
+    ['plan-ernaehrung', seq(tab('plan'), async (p) => { await p.locator('#view-plan button, #bar-extra button', { hasText: 'Ernährung' }).first().click(); await p.waitForTimeout(300); })],
+    ['daten', tab('data')]
   ];
 }
 
