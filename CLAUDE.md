@@ -3,7 +3,7 @@
 Gym- und Ernährungs-Tracker als **Offline-Web-App (PWA)** ohne Build-Schritt.
 Online: https://walter-schalter.github.io/ironlog-test/ (GitHub Pages, Branch `main`, Wurzelordner).
 Besitzer: Leon (Android, Galaxy S25 Ultra). Die App muss weiterhin auch auf dem iPhone laufen.
-Das ist der **Teststand**. Die Hauptversion ist `Walter-Schalter/Gym-Tracker`; Stand 4.7.1 entspricht Gym-Tracker 4.7.0 plus eigener Datenbank, Korrektur der Bestwerte bei Körpergewicht-Übungen und Schutz des Ersatzspeichers. Deshalb nie ganze Dateien hinüberkopieren.
+Das ist der **Teststand**. Die Hauptversion ist `Walter-Schalter/Gym-Tracker`; ab 4.7.1 sind beide inhaltlich gleich, nur die Speichernamen unterscheiden sich. Deshalb nie ganze Dateien hinüberkopieren.
 
 ## Sprache und Zusammenarbeit
 - Antworten, Commit-Texte, CHANGELOG und Texte in der App auf **Deutsch** (du-Form, Zahlen deutsch: 62,5 · 2.500).
