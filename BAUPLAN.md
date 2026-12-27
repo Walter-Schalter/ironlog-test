@@ -13,8 +13,12 @@ Es muss nicht in einer Nacht fertig werden. Qualität geht vor Tempo und Limit.
 ## 2. Was fest ist
 
 1. **Ernährung:** Alles aus dem heutigen Ernährungs-Tab muss weiter gehen. Aussehen, Ort und Weg dorthin dürfen sich ändern, die Funktionen nicht verschwinden.
-   Eintragen, Suche, eigene Lebensmittel und Portionen, Schnell, Scan, Netto-Analyse, Vortag übernehmen, Import, Daily, Serie, Ziele samt Trainingstag-Ziel, Übersicht mit Verlauf.
-2. **Training:** Sätze mit Last und Wiederholungen abhaken, dazu Partials, Aufwärmsätze, Dropsätze, Geräte, kg/Pin, Einstell-Notiz, Körpergewicht mitrechnen, letzte Werte vorausgefüllt.
+   Eintragen, Suche, eigene Lebensmittel und Portionen, Schnell, Scan, Netto-Analyse, Vortag übernehmen, Import, Daily, Serie, Ziele samt Trainingstag-Ziel und Ziel-Historie, Übersicht mit Verlauf.
+   Dazu Online-Suche (Open Food Facts), Einträge und Uhrzeit ändern, löschen, nochmal eintragen, „Danach heute“, Menge bis zum Ziel, freier Zeitraum, Tageswerte.
+   Gewicht und geschätzter Tagesverbrauch stehen auch in der Ernährungs-Übersicht: Beides samt Check-ins muss deshalb bleiben.
+   Die Aufzählung ist nicht vollständig. Es zählt, was 4.7.2 im Tab wirklich kann.
+2. **Training:** Sätze mit Last und Wiederholungen abhaken, dazu Partials, Aufwärmsätze, Dropsätze, Geräte, kg/Pin, Einstell-Notiz, Körpergewicht mitrechnen, letzte Werte vorausgefüllt,
+   Satz hinzufügen und löschen, Übung tauschen, spontane Übungen, vergangene Einheiten ändern.
    Ein Satz mit unveränderten Werten kostet heute einen Tipp. Mehr darf es nie werden.
 3. **Übrige Funktionen:** freie Wahl. Zusammenlegen, umbauen, ersetzen oder streichen, wenn es die App besser macht. Jede Streichung mit Grund in `FORTSCHRITT.md`.
 4. **Charakter:** minimalistisch und zielorientiert, nicht verspielt.
@@ -25,12 +29,12 @@ Es muss nicht in einer Nacht fertig werden. Qualität geht vor Tempo und Limit.
 9. Offline, ohne CDN, ohne Kosten, ohne Konto. Android zuerst, iPhone muss weiter gehen. Repo ist öffentlich: nur Demo-Daten.
 
 **Abgelehnt, auch nicht in Abwandlung:** Gewichtsblock zum Ziehen, wachsender Stein, Plakat mit riesigen Zahlen, „Ziellinie“ (schwarz-weiß, Balken laufen auf eine Linie zu).
-Leon fand diese Entwürfe viel schlechter als die jetzige App. Sie waren zu leer und zu weit weg von dem, was funktioniert.
+Leon fand diese Entwürfe viel schlechter als die jetzige App.
 
 **Mag er an 4.7.2:** Satz-Tabelle zum Abhaken, Wochenleiste und Trainingstage oben, Karten und Aufteilung der Seiten, Auswahl aus 9 Farbschemata.
 Das ist kein Verbot, etwas zu ändern. Wer es ersetzt, muss beweisen, dass der Ersatz im Bild und in der Bedienung klar besser ist. Sonst bleibt es.
 
-Dieser Plan geht bei Gestaltung und Aufbau den Regeln in `CLAUDE.md` vor. Die Regeln zu Daten, Backup, Offline, Build-Kennung, Zahlen-Eingabe, Tippflächen und Kontrast gelten weiter.
+Dieser Plan geht bei Gestaltung, Aufbau und Funktionsumfang den Regeln in `CLAUDE.md` vor, auch der Regel „Keine Funktion darf verloren gehen“. Die Regeln zu Daten, Backup, Offline, Build-Kennung, Zahlen-Eingabe, Tippflächen und Kontrast gelten weiter.
 
 ## 3. Was beim Rundgang durch 4.7.2 aufgefallen ist
 
@@ -56,6 +60,7 @@ Es läuft durch, ohne Rückfragen. Der Kreislauf für jeden Bereich:
 4. **Vergleichen:** Neu und 4.7.2 nebeneinander legen. Ist neu nicht klar besser, wird es überarbeitet oder verworfen.
 5. **Benutzen:** Den Weg selbst durchspielen und Tipps zählen.
 6. **Sichern:** passende Tests grün, `FORTSCHRITT.md` aktualisieren, Commit, Push auf `main`. Dort liegt immer eine benutzbare App.
+   Tests nur ändern, wenn sich das gewollte Verhalten ändert, nie um einen Fehler zu verstecken.
 
 **Agenten**
 - Unteragenten nutzen, sobald sich Arbeit sinnvoll teilen lässt. Meist 1 bis 5, nie mehr als 10 je Etappe. Kleines allein.
@@ -66,18 +71,18 @@ Es läuft durch, ohne Rückfragen. Der Kreislauf für jeden Bereich:
 
 **Limit und lange Laufzeit**
 - Stand so sichern, dass jederzeit ein neuer Chat weitermachen kann.
-- Nach einem Limit von selbst weitermachen, wenn das technisch geht. Wird der Chat zu lang, neuen Chat starten und Stand übergeben. Nie zwei Chats gleichzeitig an diesem Repo.
+- Nach einem Limit von selbst weitermachen, wenn das technisch geht. Wird der Chat zu lang, neuen Chat starten, Stand übergeben und im alten aufhören. Nie zwei Chats gleichzeitig an diesem Repo.
 
 ## 5. Etappen
 
 **0. Bestandsaufnahme.** Alle Tests laufen lassen. Rundgang-Skript schreiben, das jede Seite und jeden Dialog fotografiert und später wiederverwendet wird.
 `docs/umbau/FUNKTIONEN.md`: jede Funktion mit Urteil und neuem Ort. Alles aus 2.1 und 2.2 ist dort als „Pflicht“ markiert.
 
-**1. Eigene Richtung finden.** Drei wirklich verschiedene Richtungen für den Trainingsbildschirm als echte, bedienbare Ansicht bauen, dazu je den Ernährungsbildschirm. Nur lokal, nicht online.
+**1. Eigene Richtung finden.** Drei wirklich verschiedene Richtungen für den Trainingsbildschirm als echte, bedienbare Ansicht bauen, dazu je den Ernährungsbildschirm. Nicht auf `main`, sondern zur Sicherung auf dem Branch `entwuerfe`.
 Mit 4.7.2 vergleichen, einen frischen Prüfer dazu befragen, dann selbst eine wählen, verbessern oder mischen. Kurz festhalten: Farben, Schrift, Formen, Abstände, Bewegung.
 Ist keine klar besser als 4.7.2, neue Runde statt Kompromiss.
 
-**2. Training.** Komplett, mit allen Dialogen und der Pausenzeit. Der Test, der Pausen-Timer sperrt, prüft danach die Regeln aus 2.5.
+**2. Training.** Vorher `js/app.js` aufteilen (siehe Agenten). Dann komplett, mit allen Dialogen und der Pausenzeit. Der Test, der Pausen-Timer sperrt, prüft danach die Regeln aus 2.5.
 
 **3. Ernährung.** Alle Pflichtfunktionen, weniger Tipps für das, was täglich passiert.
 
