@@ -2,6 +2,11 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.36.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 17)
+- **Text-Import:** Der eingefügte Text steht über den Werten, lässt sich aufklappen und mit einem Tipp ändern. So fällt ein Lesefehler sofort auf. Dazu „3 Bier à 0,5 l, je 215 kcal“, „pro Teller“ und „anderthalb“.
+- **Plan:** Ein neuer Trainingstag für heute erscheint mit der ersten Übung sofort im Training, vorher erst nach einem Neustart.
+- **Tests:** Der Verlauf-Test wartet auf das Fenster statt eine feste Zeit (war auf GitHub zweimal zufällig rot).
+
 ## 4.35.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 16)
 - **Text-Import:** Mengen wie „2x … je“, „ich hatte 2 Stück“ und „1/2 … à“ werden eingerechnet. Unklare Mengen stehen im Hinweis, mit Knopf („× 2: 482 kcal“, „Nur dieser Teil: 600 kcal“). Zufallstest um Mengen erweitert.
 - **Wochenvergleich:** „auf dasselbe Körpergewicht gerechnet“, wenn die Differenz nicht zu den echten Volumen darüber passt.

@@ -38,6 +38,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 15 (an 4.33.0): Stil und Rechnungen ohne nennenswerten Fund. Nennenswert: „Ziel ausrechnen“ bei 320 px abgeschnitten, Text-Import (Summe doppelt, Minus addiert, Tabelle mit Mengenspalte). Zählt nicht.
   - 4.34.0: alle Funde aus Runde 15 behoben, Text-Import mit Zufallstest abgesichert.
   - Prüfrunde 16 (an 4.34.0): Aussehen, Trainingstag, Statistik, Backup, Offline und Update sauber. Nennenswert: Text-Import rechnete „2x … je“ nicht mit; Differenz im Wochenvergleich bei Körpergewicht unerklärt. Behoben in 4.35.0. Zählt nicht.
+  - Prüfrunde 17 (an 4.35.0): Aussehen und Rechnungen ohne nennenswerten Fund. Nennenswert: neuer Trainingstag für heute erst nach Neustart im Training; drei Schreibweisen im Text-Import. Behoben in 4.36.0, der Prüfdialog zeigt jetzt den eingefügten Text. Zählt nicht.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

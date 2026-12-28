@@ -8,7 +8,7 @@ import {
 } from './workout-math.js';
 import {
   splitById, insertIndexForNewSplit, exerciseName, machineName, unitOf, ensureMachine, buildSetRows, newDraftEntry,
-  buildDraftForSplit, openDay, entryBwState
+  buildDraftForSplit, openDay, splitForDate, entryBwState
 } from './training-logic.js';
 import { S, Idx, normalizeSplitOrder, normSecondaryCategories, entryHasInput, Persist } from './state.js';
 
@@ -498,7 +498,14 @@ export function addSplitItem(splitId, exerciseId, targetSets) {
  */
 export function syncDraftWithTemplate(split, { added = null } = {}) {
   const d = S.draft;
-  if (!d || d.editingSessionId || d.splitId !== split.id) return;
+  if (!d || d.editingSessionId) return;
+  if (d.splitId !== split.id) {
+    // Ein leerer Tag zählt noch nicht als geplant. Mit der ersten Übung gilt er für heute: „Pause“ macht ihm Platz
+    if (d.touched || d.free || d.entries.length) return;
+    const planned = splitForDate(d.date);
+    if (planned && planned.id === split.id) { openDay(d.date); Persist.draftNow(); }
+    return;
+  }
   if (!d.touched) {
     S.draft = buildDraftForSplit(split.id, d.date);
   } else if (added) {

@@ -2616,6 +2616,26 @@ check('Text-Import: der eingefügte Text steht über den Werten, lässt sich auf
   assert.equal(await top(p).locator('.nsource').count(), 0);
 });
 
+check('Neuer Trainingstag für heute steht nach der ersten Übung sofort im Training', async (p) => {
+  await p.clock.setFixedTime(new Date('2026-12-16T10:00:00+01:00'));                    // Mittwoch, laut Standardplan Pause
+  await open(p); await closeChangelog(p);
+  assert.match(await p.locator('#view-workout').innerText(), /Heute ist Pause/);
+  const add = async (name) => {
+    await toTab(p, 'plan');
+    await p.getByText('Trainingstag hinzufügen').first().click(); await p.waitForTimeout(400);
+    await top(p).locator('input[type="text"]').first().fill(name);
+    await top(p).locator('.wdays-opt', { hasText: 'Mi' }).click(); await p.waitForTimeout(100);
+    await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(500);
+    await p.locator('#view-plan').getByText('Übung hinzufügen').first().click(); await p.waitForTimeout(400);
+    await top(p).locator('button', { hasText: 'Brustpresse' }).first().click(); await p.waitForTimeout(500);
+    if (await top(p).count()) { await p.keyboard.press('Escape'); await p.waitForTimeout(350); }
+    await toTab(p, 'workout');
+  };
+  await add('Ganzkörper');
+  assert.match(await p.locator('.appbar-title').innerText(), /Ganzkörper/);
+  assert.match(await p.locator('#view-workout').innerText(), /Brustpresse/);
+});
+
 check('Zugeklappte Übung mit verschiedenen Pins nennt „Pin“ einmal', async (p) => {
   await open(p);
   await closeChangelog(p);
