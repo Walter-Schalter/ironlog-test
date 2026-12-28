@@ -7,8 +7,8 @@ Leon hat am 28.12.2026 ausdrücklich verlangt, die Arbeit nach Rollen auf eigene
 | IRONLOG 02 · Leitung | führt zusammen, Version, `main`, Berichte an Leon | `claude/charming-ride-9wrzsf` | alles, was unten keinem anderen gehört, dazu `CHANGELOG`, `FORTSCHRITT.md`, `MORGEN-LESEN.md`, Build-Kennung |
 | IRONLOG 03 · Design | bringt den Stil von 4.7.2 zurück | `claude/ironlog-03-design` | `css/**`, `index.html`, `js/view-*.js`, `js/ui.js`, `js/dialogs.js`, `js/*-parts.js`, `js/recap.js`, `docs/umbau/RICHTUNG.md` |
 | IRONLOG 04 · Bauen | behebt Funktionsfehler, schreibt Tests | `claude/ironlog-04-bauen` | übrige `js/*.js` (Rechnen, Speicher, Import), `tests/*.test.mjs`, `tests/e2e.mjs`, `docs/umbau/RECHNUNGEN.md` |
-| IRONLOG 05 · Denken | prüft Rechnungen und Bedienung, schreibt Vorschläge | `claude/ironlog-05-denken` | nur `docs/aufgaben/05-ergebnis.md` |
-| IRONLOG 06 · Prüfen | prüft alle Pflichtfunktionen in der laufenden App | `claude/ironlog-06-pruefen` | nur `docs/aufgaben/06-ergebnis.md` |
+| IRONLOG 05 · Denken | prüft Rechnungen und Bedienung, schreibt Vorschläge | `claude/ironlog-05-denken` | nur `docs/aufgaben/05-ergebnis.md` und `runde-NN-05.md` |
+| IRONLOG 06 · Prüfen | prüft alle Pflichtfunktionen in der laufenden App | `claude/ironlog-06-pruefen` | nur `docs/aufgaben/06-ergebnis.md` und `runde-NN-06.md` |
 
 ## Regeln für alle
 - Zuerst `CLAUDE.md`, `BAUPLAN.md` Abschnitt 2 („Was fest ist“), `docs/umbau/RICHTUNG.md` und die eigene Aufgabe lesen.

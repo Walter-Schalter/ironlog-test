@@ -53,7 +53,7 @@ const WORD = { up: 'stärker', down: 'schwächer' };
 export function strengthRow(x) {
   const t = x.trend;
   const unit = x.group.unit;
-  const val = t.state === 'idle' ? 'Pause' : t.pct === null ? (x.group.points[0].date > addDays(todayIso(), -56) ? 'neu' : 'offen') : t.state === 'same' ? 'gleich' : unit === 'pin' ? WORD[t.state] : signed(t.pct, 1, ' %');
+  const val = t.state === 'idle' ? 'Pause' : t.pct === null ? (x.group.points[0].date > addDays(todayIso(), -56) ? 'neu' : 'wenig Daten') : t.state === 'same' ? 'gleich' : unit === 'pin' ? WORD[t.state] : signed(t.pct, 1, ' %');
   return html`
     <button type="button" class="row srow" data-act="stats-exercise" data-ex="${x.id}" data-mach="${x.group.machineId}" data-key="s-${x.id}">
       <span class="row-text"><span class="row-title">${x.name}</span><span class="row-sub">${unit === 'pin' ? `Pin ${fmtSetShort(t.last.topSet)}` : fmtSetShort(t.last.topSet).replace(/^[\d.,]+/, '$& kg')} · ${fmtDate(t.last.date, 'short')}</span></span>

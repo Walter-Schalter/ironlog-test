@@ -2,6 +2,12 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.33.0 – 28.12.2026 (Umbau, Etappe 8c: Anschlüsse an die neuen Rechnungen)
+- **Zielgewicht:** „Am … zum ersten Mal 78 kg gewogen. Erreicht ist es, sobald der Trend dort ist.“
+- **Ziel ausrechnen:** eigene Zeile, wenn Eiweiß und Fett schon mehr Kalorien ergeben als das Ziel.
+- **Übungen:** „wenig Daten“ statt „neu“, wenn die Übung länger da ist, für einen Vergleich aber Einheiten fehlen. Hinweis, dass Abnehmen die Kraftkurve bei Körpergewicht-Übungen senkt.
+- **Tests:** Fehlerausgabe nennt Werte und Zeile.
+
 ## 4.32.0 – 28.12.2026 (Umbau, Etappe 8c: Rechnungen und Reste)
 - **Übungen mit Körpergewicht:** 81,5 kg × 10/9/8 → 82 kg × 10/7/6 galt als „stärker“ und Bestwert. Jetzt entscheiden Zusatzgewicht und Wiederholungen; die Gesamtlast bleibt sichtbar und zählt fürs Volumen.
 - **Wochenvergleich:** kein „schwächer“ mehr neben einem Bestwert für denselben Satz. „4 stärker, 2 gleich“ statt „4 von 6 stärker“.

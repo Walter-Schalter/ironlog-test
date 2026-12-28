@@ -35,6 +35,8 @@ const browser = await chromium.launch({
   args: ['--no-sandbox']
 });
 
+/** Fehlertext für die Ausgabe: erwartete und gefundene Werte samt Zeile, damit ein seltener Fehler auf GitHub auffindbar ist */
+const why = (err) => `${err.message.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 6).join(' | ').slice(0, 500)} (Zeile ${(/e2e\.mjs:(\d+)/.exec(err.stack || '') || [])[1] || '?'})`;
 const results = [];
 /** Heute kann laut Standardplan ein Pausentag sein (Mi, Sa, So) – dann für den Test einen Trainingstag wählen. */
 async function trainingDay(p) {
@@ -65,7 +67,7 @@ async function run(name, fn, ctxOptions) {
     assert.deepEqual(errors, [], 'keine Skriptfehler');
     results.push([true, name]);
   } catch (err) {
-    results.push([false, name, err.message.split('\n')[0]]);
+    results.push([false, name, why(err)]);
     if (process.env.E2E_ONLY) console.error(err.stack);
     try { await page.screenshot({ path: join(tmpdir(), `ironlog-e2e-fehler-${results.length}.png`) }); } catch (_) { /* egal */ }
   } finally {
@@ -1108,7 +1110,7 @@ function ean13Modules(code) {
     assert.deepEqual(errors, [], 'keine Skriptfehler');
     results.push([true, name]);
   } catch (err) {
-    results.push([false, name, err.message.split('\n')[0]]);
+    results.push([false, name, why(err)]);
     if (process.env.E2E_ONLY) console.error(err.stack);
   } finally {
     if (cam) await cam.close();
@@ -1148,7 +1150,7 @@ function ean13Modules(code) {
     }
     results.push([true, name]);
   } catch (err) {
-    results.push([false, name, err.message.split('\n')[0]]);
+    results.push([false, name, why(err)]);
     if (process.env.E2E_ONLY) console.error(err.stack);
   } finally {
     if (fd) await fd.close();
