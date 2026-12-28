@@ -37,7 +37,17 @@ export function weightGoalView(today = todayIso()) {
   const trend = weightTrend(Nutri.weights, today);
   const fc = (step) => weightForecast(trend, step.kg, today, status.dir);
   const target = status.steps.find((x) => x.kind === 'target') || null;
-  return { today, status, trend, fc, nextFc: status.next ? fc(status.next) : null, target, finalFc: target && !status.reached ? fc(target) : null };
+  /** Geschaffter Weg bis zu einem Ziel. Nur einmal so gewogen zählt der Trend; voll (100 %) ist er erst, wenn das Ziel erreicht ist. */
+  const way = (step) => {
+    if (!step || status.startKg === null || status.doneKg === null) return null;
+    const total = Math.abs(step.kg - status.startKg);
+    if (status.reached || step.reachedAt || !total) return { pct: 100, doneKg: total, totalKg: total };
+    const byTrend = Boolean(step.touchedAt && trend.ok);
+    const done = clamp(byTrend ? status.dir * (trend.trendKg - status.startKg) : status.doneKg, 0, total);
+    const pct = Math.min(99, Math.round((done / total) * 100));
+    return { pct, doneKg: done, totalKg: total, byTrend };
+  };
+  return { today, status, trend, fc, way, nextFc: status.next ? fc(status.next) : null, target, finalFc: target && !status.reached ? fc(target) : null };
 }
 
 /** Spanne und ungefähres Datum; ist sie noch unsicher, wäre ein Datum geraten. */
@@ -74,7 +84,8 @@ export function openWeightGoals() {
         </div>`;
     }
 
-    const pct = Math.round((s.progress || 0) * 100);
+    const way = v.way(v.target) || { pct: 0, doneKg: 0, totalKg: 0 };
+    const pct = way.pct;
     const pos = (kg) => (s.totalKg > 0 ? clamp((s.dir * (kg - s.startKg)) / s.totalKg, 0, 1) * 100 : 0);
     const head = s.startKg === null
       ? html`<div class="notice">${icon('info')}<div>Ziel: <b>${fmtKg(s.targetKg)}</b>. Trag dein Gewicht ein, ab dann zählt der Fortschritt.</div></div>`
@@ -89,7 +100,7 @@ export function openWeightGoals() {
             <i class="wg-bar-fill" style="width:${pct}%"></i>
             ${s.steps.filter((x) => x.kind === 'milestone' && !x.off).map((x) => html`<i class="wg-tick" style="left:${pos(x.kg).toFixed(1)}%"></i>`)}
           </div>
-          <p class="wg-prog num"><b>${pct} %</b> · ${fmtKg(s.doneKg)} von ${fmtKg(s.totalKg)} ${s.dir < 0 ? 'abgenommen' : 'zugenommen'}</p>
+          <p class="wg-prog num"><b>${pct} %</b> · ${fmtKg(way.doneKg)} von ${fmtKg(way.totalKg)} ${s.dir < 0 ? 'abgenommen' : 'zugenommen'}${way.byTrend ? ', nach dem Trend' : ''}</p>
         </section>`;
 
     const kcal = v.trend.ok ? Math.round(Math.abs(v.trend.kcalPerDay) / 10) * 10 : 0;
