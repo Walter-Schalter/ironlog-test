@@ -2,6 +2,11 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.40.0 – 28.12.2026 (Umbau, Etappe 8c: Fund aus Prüfrunde 22)
+- **Fortschritt:** Ohne feste Wochentage zählt, was gemacht wurde („3 Trainings“ statt „1 von 1“), die Wochenseite listet jede Einheit. Mit festen Tagen steht Zusätzliches dabei („4 von 4 Trainings, 1 extra“).
+- **Training:** Ein Plan ganz ohne Wochentage schlägt das Training vor, das am längsten her ist, statt immer das erste.
+- **Kleinigkeiten:** Spalte „bisher“ in „Ziel ausrechnen“ nach langer Pause, passender Satz bei 0 g Kohlenhydraten.
+
 ## 4.39.0 – 28.12.2026 (Umbau, Etappe 8c: Fund aus Prüfrunde 21)
 - **Körper und Ziel ausrechnen:** Ziel und Verbrauch rechnen mit einem gemeinsamen Anteil der Trainingstage. Ohne feste Wochentage kommt er aus den letzten vier Wochen („Trainierst du wie zuletzt, …“).
 - **Ziel ausrechnen:** Bei sehr niedrigem Ziel sinkt vorgeschlagenes Eiweiß auf 1,6 g je Kilo statt 0 g Kohlenhydrate übrig zu lassen.

@@ -34,7 +34,7 @@ export function splitById(id) {
 
 /**
  * Der laut Plan vorgesehene Tag für ein Datum (auch ein Pausentag). Hat der Plan feste Wochentage, ist ein Datum ohne
- * Eintrag Pause (null). Ein Plan ganz ohne Wochentage schlägt seinen ersten Tag vor.
+ * Eintrag Pause (null). Ein Plan ganz ohne Wochentage schlägt das Training vor, das am längsten her ist.
  */
 export function splitForDate(iso) {
   const wd = weekdayOf(iso);
@@ -43,7 +43,14 @@ export function splitForDate(iso) {
   const split = S.splits.find((s) => splitWeekdays(s).has(wd));
   // Der neue Wochentag gilt erst später (diese Woche ist das Training schon gemacht)
   if (split && split.daySince && split.daySince[wd] > iso && split.daySince[wd] > todayIso()) return null;
-  return split || (S.splits.some((s) => splitWeekdays(s).size) ? null : S.splits[0] || null);
+  return split || (S.splits.some((s) => splitWeekdays(s).size) ? null : longestAgo(iso) || S.splits[0] || null);
+}
+/** Trainingstag, der vor iso am längsten nicht dran war. Noch nie gemachte zuerst, bei Gleichstand nach der Reihenfolge im Plan. */
+function longestAgo(iso) {
+  const last = new Map();
+  for (const s of S.sessions) if (s.date < iso && isWorkoutSession(s) && s.date > (last.get(s.splitId) || '')) last.set(s.splitId, s.date);
+  const at = (sp) => last.get(sp.id) || '';
+  return S.splits.filter((sp) => !sp.isRest && sp.items && sp.items.length).reduce((a, sp) => (a === null || at(sp) < at(a) ? sp : a), null);
 }
 
 const calendar = (today = todayIso()) => planCalendar({ splits: S.splits, sessions: S.sessions, today, sessionsOn: (iso) => Idx.sessionsOn(iso) });

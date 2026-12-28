@@ -65,7 +65,9 @@ function weekBox() {
         <h2 class="box-title" id="week-title">${weekName(monday)}<small>${fmtWeekRange(monday)}</small></h2>
         <button type="button" class="icon-btn" data-act="stats-week" data-dir="1" aria-label="Eine Woche weiter" ${monday === cur ? raw('disabled') : ''}>${icon('chevron-right')}</button>
       </div>
-      <p class="week-sum"><span>${p.plannedCount ? html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings` : html`<b>${plural(review.totals.workouts, 'Training', 'Trainings')}</b>`}</span>
+      <p class="week-sum"><span>${!p.plannedCount || p.loose ? html`<b>${plural(review.totals.workouts, 'Training', 'Trainings')}</b>`
+        : review.totals.workouts > p.doneCount ? html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings, ${review.totals.workouts - p.doneCount} extra`
+        : html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings`}</span>
         <span>${plural(vol.total, 'Satz', 'Sätze')}</span></p>
       <button type="button" class="mrows" data-act="stats-page" data-v="muscles" aria-label="Sätze je Muskel ansehen">
         ${vol.rows.filter((r) => r.count || r.target).map((r) => html`

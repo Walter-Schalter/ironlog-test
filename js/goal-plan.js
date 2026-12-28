@@ -81,7 +81,7 @@ export function openGoalPlan() {
   const before = (k, train) => {
     if (!rec) return null;
     if (train && rec.trainOn) return rec.train[k] || rec[k];
-    if (st.split || !rec.trainOn) return rec[k];
+    if ((st.split && t.train !== null) || !rec.trainOn) return rec[k];
     return rec[k] ? Math.round(rec[k] + weekShare(t).share * ((rec.train[k] || rec[k]) - rec[k])) : null;
   };
   const cell = (k, v, train) => {
@@ -92,6 +92,7 @@ export function openGoalPlan() {
   /** Was mit Eiweiß und Fett wirklich passiert: Bei sehr niedrigem Ziel wird zuerst am Fett gespart. */
   const macroNote = (p) => {
     if (!rec || !(rec.protein || rec.fat)) return p.base.protein < kg * 1.9 ? 'Eiweiß liegt unter 2 g je Kilo, das reicht hier. Kohlenhydrate füllen auf.' : 'Eiweiß mit rund 2 g je Kilo Körpergewicht, Kohlenhydrate füllen auf.';
+    if (!p.base.carbs) return 'Dein Eiweiß und Fett füllen das Ziel schon aus, für Kohlenhydrate bleibt nichts übrig.';
     const was = (train) => (train && rec.trainOn && rec.train && rec.train.fat) || rec.fat;
     const less = rec.fat && (p.base.fat < was(false) || (p.train && p.train.fat < was(true)));
     return less ? 'Eiweiß bleibt wie bei dir, Fett ist niedriger, damit noch Kohlenhydrate übrig bleiben.' : 'Eiweiß und Fett bleiben wie bei dir, Kohlenhydrate füllen auf.';

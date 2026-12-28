@@ -847,6 +847,11 @@ describe('Skip & Krank', () => {
       assert.equal(app.S.draft.entries.length, 0);
       app.S.splits.forEach((s) => { s.name = s.name.split(' – ')[1]; s.weekdays = []; });
       assert.equal(app.splitForDate('2026-12-05').id, 'push', 'ein Plan ganz ohne Wochentage schlägt den ersten Tag vor');
+      setSessions([einheit('2026-12-04', app.S.splits[0].id)]);
+      const naechster = app.splitForDate('2026-12-05');
+      assert.ok(naechster.id !== app.S.splits[0].id && !naechster.isRest, 'danach das Training, das am längsten her ist');
+      setSessions(app.S.splits.filter((s) => !s.isRest && s.items.length).map((s, i) => einheit(`2026-12-0${i + 1}`, s.id)));
+      assert.equal(app.splitForDate('2026-12-10').id, app.S.sessions.slice().sort((x, y) => x.date.localeCompare(y.date))[0].splitId, 'alle einmal gemacht: von vorn');
     });
   });
   test('Plan geändert: Vergangene Wochen bleiben, wie sie waren (Wochentag verlegt, gelöscht, Pause, ohne festen Tag)', () => {
@@ -1081,6 +1086,15 @@ describe('Skip & Krank', () => {
     const danach = fr(liste, '2026-11-23');
     same([danach.plan.doneCount, danach.plan.plannedCount], [1, 1]);
     assert.match(danach.sessionGroups.find((g) => g.date === '2026-11-23').catchupLabel, /nachgeholt \(Plan: Fr, 20\.11\.\)/);
+  });
+  test('Plan ohne feste Wochentage: Jede Einheit der Woche ist zu sehen, geplant bleibt einmal', () => {
+    const frei = [{ id: 'gk', name: 'Ganzkörper', isRest: false, weekdays: [], items: [{ exerciseId: 'ex1', defaultMachineId: 'm1' }] }];
+    const liste = [einheit('2026-11-16', 'gk'), einheit('2026-11-18', 'gk'), einheit('2026-11-20', 'gk')];
+    const r = app.computeWeekReview({ sessions: liste, exercises: [], machines: [], splits: frei, today: TODAY, weekMonday: '2026-11-16', compareMode: 'prev' });
+    same([r.plan.loose, r.plan.doneCount, r.plan.plannedCount, r.totals.workouts], [true, 1, 1, 3]);
+    same(r.plan.items.map((x) => x.note), ['Mo', 'Mi, noch einmal', 'Fr, noch einmal']);
+    const fest = app.computeWeekReview({ sessions: liste, exercises: [], machines: [], splits: [{ ...frei[0], name: 'Mo – Ganzkörper', weekdays: undefined }], today: TODAY, weekMonday: '2026-11-16', compareMode: 'prev' });
+    same([fest.plan.loose, fest.plan.doneCount, fest.plan.plannedCount], [false, 1, 1]);
   });
   test('Drop-Stufen: graue Werte gelten auch bei neuer Last, halb ausgefüllte gehen nicht still verloren', () => {
     setSessions([app.normSession({ id: 'alt', date: '2026-11-23', splitId: 'x', splitName: 'x', entries: [{ exerciseId: 'exd', machineId: 'md', sets: [{ weight: 60, reps: 8, type: 'dropset', drops: [{ weight: 40, reps: 6 }, { weight: 30, reps: 5 }] }] }] })]);

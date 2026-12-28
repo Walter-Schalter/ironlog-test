@@ -80,7 +80,7 @@ export const WeekPage = {
           </section>`)}`}
       ${r.plan.items.length ? html`
         <section class="box list">
-          <div class="list-head"><h2>Geplant</h2><span>${r.plan.doneCount} von ${r.plan.plannedCount}</span></div>
+          <div class="list-head"><h2>${r.plan.loose && t.workouts ? 'Trainings' : 'Geplant'}</h2><span>${r.plan.loose && t.workouts ? t.workouts : `${r.plan.doneCount} von ${r.plan.plannedCount}`}</span></div>
           ${r.plan.items.map((p) => html`
             <div class="${cls('plan-line', `is-${p.status}`)}"><span class="plan-line-mark">${PLAN_ICON[p.status] ? icon(PLAN_ICON[p.status]) : ''}</span><b>${p.name}</b><span>${p.note}</span></div>`)}
         </section>` : ''}

@@ -2673,6 +2673,9 @@ check('Nach Trainingspause: Wirkung des Kalorienziels bleibt gleich, Fortschritt
     await new Promise((ok) => { st.transaction.oncomplete = ok; });
   });
   assert.match(await at(0, 'body'), /Trainierst du wie zuletzt, verlierst du etwa 0,2 kg pro Woche/);
+  const woche = await at(0, 'stats');
+  assert.match(woche, /4 Trainings 52 Sätze/);
+  assert.doesNotMatch(woche, /von \d+ Trainings/);
   assert.match(await at(40, 'stats'), /Dafür brauchst du Training in den letzten vier Wochen/);
 });
 

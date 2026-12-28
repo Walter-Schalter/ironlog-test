@@ -355,15 +355,20 @@ function buildPlanStatus({ splits, sessions, weekWorkouts, weekSkips, targetMond
   };
 
   // Trainingstage ohne festen Wochentag: einmal je Woche. Was schon für die Vorwoche zählt, zählt nicht noch einmal
+  const again = [];
+  const loose = !planItems.length;
   for (const split of cal.looseIn(targetMonday)) {
     const done = weekWorkouts.filter((w) => w.splitId === split.id && !usedFor(w));
     const skip = weekSkips.find((s) => s.splitId === split.id);
     done.forEach((w) => sessionMeta.set(w.id, { status: 'done', catchupLabel: '' }));
+    done.sort((a, b) => a.date.localeCompare(b.date));
     if (done.length) push(split, 'done', wd(done[0].date), done[0].date);
     else if (skip) push(split, skip.skipKind, skip.skipKind === 'sick' ? 'Krank' : 'Geskippt', skip.date);
     else push(split, targetSunday >= today ? 'pending' : 'missed', 'Offen');
+    for (const w of done.slice(1)) again.push({ splitId: split.id, name: shortSplitName(split.name), plannedWdLabel: '', status: 'extra', note: `${wd(w.date)}, noch einmal`, date: w.date });
   }
   const plannedCount = planItems.length;
+  planItems.push(...again);                                                  // öfter als einmal: sichtbar, zählt aber nicht als geplant
 
   // Alles andere: nachgeholt oder vorgezogen (auch für die Nachbarwoche) oder zusätzlich
   for (const w of weekWorkouts) {
@@ -381,7 +386,7 @@ function buildPlanStatus({ splits, sessions, weekWorkouts, weekSkips, targetMond
     sessionMeta.set(w.id, { status: 'extra', catchupLabel: 'Zusatz-Einheit' });
   }
 
-  return { planItems, sessionMeta, pendingExerciseIds, plannedCount };
+  return { planItems, sessionMeta, pendingExerciseIds, plannedCount, loose: loose && plannedCount > 0 };
 }
 
 /**
@@ -805,6 +810,7 @@ export function computeWeekReview({
     plan: {
       items: plan.planItems,
       plannedCount: plan.plannedCount,
+      loose: plan.loose,                                    // kein Training mit festem Wochentag: Es zählt, was gemacht wurde
       doneCount: donePlanCount,
       openCount: openPlanCount,
       catchupItems

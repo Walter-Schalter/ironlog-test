@@ -150,7 +150,8 @@ export function weekShare(t) {
   const real = S.splits.filter((s) => !s.isRest && s.items && s.items.length);
   const fixed = Array.from({ length: 7 }, (_, i) => isTrainingDay(addDays(today, i))).filter(Boolean).length;
   const free = real.some((s) => !splitWeekdays(s).size);
-  return { share: trainShare(fixed, free, t.share), planned: fixed > 0 && !free };
+  const share = trainShare(fixed, free, t.share);
+  return { share, planned: fixed > 0 && share <= fixed / 7 };              // planned: Es zählen die geplanten Tage, nicht der Rückblick
 }
 /**
  * Kalorienziel und Verbrauch im Schnitt der Woche. Mit eigenem Ziel an Trainingstagen (train) gilt für beide derselbe Anteil,

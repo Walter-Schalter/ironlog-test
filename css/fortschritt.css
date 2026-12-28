@@ -38,8 +38,9 @@
 .box-nav .box-title small { display: block; color: var(--ink2); font-size: 0.90625rem; font-weight: 450; letter-spacing: 0; line-height: 1.35; }
 .box-title--pick { min-height: 48px; border-radius: var(--r-ctl); }
 .box-title--pick:active { background: var(--s2); }
-.week-sum { display: flex; justify-content: space-between; margin: 8px 16px 0; padding: 11px 0 8px; border-top: 1px solid var(--line); color: var(--ink2); font-size: 0.96875rem; }
+.week-sum { display: flex; justify-content: space-between; gap: 8px; margin: 8px 16px 0; padding: 11px 0 8px; border-top: 1px solid var(--line); color: var(--ink2); font-size: 0.96875rem; }
 .week-sum b { color: var(--ink); }
+.week-sum > span:last-child { flex: none; }
 .mrows { display: block; width: 100%; padding: 0 0 8px; }
 .mrows:active { background: var(--s2); }
 .mrow { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr) 3.4rem; align-items: center; gap: 10px; width: 100%; min-height: 35px; padding: 0 16px; font-size: 1rem; font-weight: 600; text-align: left; }
