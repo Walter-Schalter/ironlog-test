@@ -3,7 +3,7 @@
 import { DAY_MS, WEEKDAYS_SHORT } from './constants.js';
 import { todayIso, isValidIso, addDays, weekdayOf, clamp, uid } from './utils.js';
 import { Storage } from './storage.js';
-import { normMealTemplate, normTemplateList } from './meal-templates.js';
+import { MAX_TEMPLATES, normMealTemplate, normTemplateList } from './meal-templates.js';
 import { dedupeById } from './state.js';
 import {
   NUTRI_KEYS, normFood, normNutriEntry, normGoal, isTrainingDay, normGoalList, normNetDraft
@@ -382,11 +382,13 @@ export const Nutri = {
     this.weights = normWeightList(weights);
     this.touch();
   },
+  /** true = gespeichert, false = nicht: ohne Name oder Lebensmittel, oder es gibt schon MAX_TEMPLATES (die Ansicht sagt es dann). */
   saveTemplate(tpl) {
     const clean = normMealTemplate(tpl);
-    if (!clean) return;
+    if (!clean || (this.templates.length >= MAX_TEMPLATES && !this.templates.some((t) => t.id === clean.id))) return false;
     this.templates = upsertById(this.templates, [clean]);
     this._persist('nutriTemplates', (stored) => normTemplateList(upsertById(stored, [clean])));
+    return true;
   },
   deleteTemplate(id) {
     this.templates = removeIds(this.templates, [id]);

@@ -2556,6 +2556,28 @@ describe('Datensicherheit und Training: eingetragene Werte bleiben, was sie sind
   });
 });
 
+test('Vorlagen: leere Liste steht im Backup, bei 80 fällt keine still weg', async () => {
+  const before = app.Nutri.templates;
+  const tpl = (i) => ({ id: `v${i}`, name: `Vorlage ${i}`, createdAt: 1, items: [{ name: 'Quark', grams: 250, per100: { kcal: 67 } }] });
+  try {
+    app.Nutri.templates = [];
+    const file = app.buildBackupPayload();
+    same(file.data.nutrition.templates, []);
+    app.Nutri.templates = app.normTemplateList([tpl(1)]);
+    await app.applyBackup(app.parseBackup(JSON.stringify(file)).data);
+    same(app.Nutri.templates, [], 'beim Einspielen gilt der Stand der Datei');
+    app.Nutri.templates = app.normTemplateList([tpl(1)]);
+    delete file.data.nutrition.templates;                             // Datei aus einer älteren Fassung
+    await app.applyBackup(app.parseBackup(JSON.stringify(file)).data);
+    assert.equal(app.Nutri.templates.length, 1);
+    app.Nutri.templates = app.normTemplateList(Array.from({ length: 80 }, (_, i) => tpl(i)));
+    assert.equal(app.Nutri.saveTemplate(tpl(99)), false, 'voll');
+    assert.equal(app.Nutri.templates.length, 80);
+    assert.equal(app.Nutri.saveTemplate({ ...tpl(5), name: 'Neu' }), true, 'Ändern geht weiter');
+    assert.equal(app.Nutri.templates.find((t) => t.id === 'v5').name, 'Neu');
+  } finally { app.Nutri.templates = before; }
+});
+
 describe('Fortschritt (4.10)', () => {
   const T = '2026-12-14';
   const pt = (daysAgo, e1rm) => ({ date: app.addDays(T, -daysAgo), e1rm, t: -daysAgo });
