@@ -2,6 +2,14 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.31.0 – 28.12.2026 (Umbau, Etappe 8c: Stil von 4.7.2)
+- **Stil von 4.7.2 ist zurück:** farbiger Schein im Hintergrund, Verläufe, getönte Zweitknöpfe, Abzeichen, Kacheln für Uhrzeit, Datum und Gerät, Nährstofffarben, gestrichelter „Satz“-Knopf, Plan-Tage als eigene Karten, Muskelfigur in Farbstufen, Milchglas hinter Fenstern, gleitende Markierung in der Leiste.
+- **Kaloriendiagramm:** Säulen ab 5 % über dem Ziel sind wieder gelb, wie in der Tagesliste.
+- **Text-Import:** 19 weitere Schreibweisen („1'250“, „1,250 kcal“, „cal“, Notizlisten mit Überschrift, „Protein-Riegel (60 g)“, „davon Zucker“). Gericht oder Portion lässt sich im Prüfdialog wählen.
+- **Gerät gelöscht oder Körpergewicht geändert, während ein Training oder eine alte Einheit offen ist:** Eingetragene Sätze werden nicht mehr umgedeutet.
+- **Einspielen bei vollem Speicher:** ganz oder gar nicht. Fehlende Haken-Listen lassen keine alten Haken stehen.
+- **Training über Mitternacht:** Am nächsten Morgen öffnet sich wieder der neue Tag.
+
 ## 4.30.0 – 28.12.2026 (Umbau, Etappe 8, vierzehnte Prüfrunde nach 8b)
 - **Text-Import:** Zeilen mit „… vom Tagesziel/Tagesbedarf“ und „Übrig gebliebene Pizza“ fielen seit 4.29.0 still weg. Sie zählen wieder; echte Angaben zu Ziel oder Rest stehen als „Nicht mitgezählt“ da.
 - **Nicht gespeichert:** Gewicht und Maße sowie der Produkt-Editor lassen sich nach versehentlichem Schließen mit „Weiter eintragen“ zurückholen.
