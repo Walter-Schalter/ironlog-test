@@ -612,12 +612,139 @@ const TIMES = `${COUNT}\\s*(?:[x×*]|mal(?!\\p{L}))\\s*`;
 const TIMES_KCAL = new RegExp(`${TIMES}${AMOUNT}kcal(?!\\p{L}|\\s*[)\\]]?\\s*=)`, 'giu');
 const TIMES_GRAM = new RegExp(`${TIMES}${AMOUNT}g${MACRO_WORD}`, 'giu');
 const KCAL_TIMES = new RegExp(`(^|[^\\d.,])${AMOUNT}kcal\\s*[x×*]\\s*(\\d{1,2})(?![\\d.,\\p{L}]|\\s*(?:g|ml|kcal|=))`, 'giu');
-const EACH_KCAL = new RegExp(`${COUNT}(\\s+(?!(?:ml|kg|el|tl|personen|leute|kcal|von|bis)(?!\\p{L}))\\p{L}[\\p{L}-]+(?: \\p{L}[\\p{L}-]+){0,2})(?:\\s*[,(]\\s*|\\s+)(?:à|a|je|jeweils|x|×)\\s+(?:(?:ca|etwa)\\.?\\s*|[~≈]\\s*)?${AMOUNT}kcal(?!\\p{L}|\\s*=)`, 'giu');
+// Was man zählt: „2 Stück“, „1,5 Portionen“
+const UNIT = '(?:stück(?:e|en)?|stücken|stk\\.?|portion(?:en)?|scheiben?|riegel|bechern?|packung(?:en)?|dosen?|flaschen?|glas|gläser|teller|kugeln?|tassen?|tüten?|beutel|tafeln?|schüsseln?|pieces?|servings?|slices?)(?!\\p{L})';
+const WORDS = { zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, anderthalb: 1.5, eineinhalb: 1.5, zweieinhalb: 2.5 };
+const NUM = `(\\d{1,2}(?:[.,]\\d{1,2})?|${Object.keys(WORDS).join('|')})`;
+const numOf = (t) => WORDS[t.toLowerCase()] || parseNum(t) || 0;
+const START = '(?:^|[^\\d.,/\\p{L}])';
+const COUNT_X = new RegExp(`${START}${NUM}\\s*(?:[x×*]|mal(?!\\p{L}))(?!\\p{L})`, 'giu');
+const COUNT_UNIT = new RegExp(`${START}${NUM}\\s*${UNIT}`, 'giu');
+const COUNT_NAME = new RegExp(`${START}${NUM}\\s+(?!(?:g|gramm|ml|cl|l|kg|el|tl|personen|leute|kcal|von|bis|uhr|min|minuten)(?!\\p{L}))\\p{L}[\\p{L}-]+(?:\\s\\p{L}[\\p{L}-]*){0,3}$`, 'giu');
+const ABOUT = '(?:(?:mit|ca|etwa|rund)\\.?\\s*|[~≈]\\s*){0,2}';
+// „je 300 kcal“, „à 250 kcal“, „pro Stück: 95 kcal“ und „400 kcal das Stück“: Werte für eins
+const EACH = new RegExp(`([,:]?\\s*)(?:(?:^|[^\\p{L}])(?:à|a|je|jeweils|[x×]|(?:pro|je|per)\\s+${UNIT})\\s*[:=]?\\s*${ABOUT}(\\d+(?:[.,]\\d+)*)\\s*kcal(?!\\p{L}|\\s*=)|(\\d+(?:[.,]\\d+)*)\\s*kcal\\s*(?:(?:das|die|pro|je|per)\\s+|\\/\\s*)${UNIT})`, 'giu');
+const NOT_EATEN = /(?:für|ergibt|ergeben|reicht|rezept|macht)\P{L}*$/iu;
+
+/** Anzahl vor einem Stückwert: „2x Wrap“, „Wrap 2x“, „5 Stück“, „2 Eier“. Ein Komma dazwischen trennt zwei Sachen. */
+function countIn(before) {
+  const open = before.lastIndexOf('(');
+  const inner = open > before.lastIndexOf(')') ? before.slice(0, open) : '';          // „2 Eier (Größe M, je 80 kcal)“: sonst vor der Klammer
+  const part = before.replace(/[\s,(:–-]+$/u, '');
+  const said = /^[^\p{L}\d]*(?:anzahl|menge)\s*:\s*(\d{1,2}(?:[.,]\d{1,2})?)$/iu.exec(part);
+  if (said) return { n: numOf(said[1]), unit: true };
+  for (const re of [COUNT_X, COUNT_UNIT, COUNT_NAME]) {
+    const m = [...part.matchAll(re)].pop();
+    if (m && !/[,;+]\s/.test(part.slice(m.index + m[0].length)) && !NOT_EATEN.test(part.slice(0, m.index + 1))) return { n: numOf(m[1]), unit: re !== COUNT_X };
+  }
+  const h = HALF.exec(part);
+  return h && !/[,;+]\s/.test(part.slice(h.index + h[0].length)) ? { n: partOf(h[1]) } : inner ? countIn(inner) : null;
+}
+/** „2x Cheeseburger (je 300 kcal)“, „400 kcal das Stück, 2 Stück“: Stückwerte mal Anzahl, samt den Makros dahinter. */
+function multiplyEach(line, previous, whole, seen, done) {
+  let out = '';
+  let from = 0;
+  const found = [...line.matchAll(EACH)];
+  found.forEach((m, i) => {
+    const cut = line.slice(0, m.index).search(/kcal(?![\s\S]*kcal)/i);
+    const before = line.slice(Math.max(from, cut < 0 ? 0 : cut + 4), m.index);
+    const end = m.index + m[0].length;
+    const next = line.slice(end).search(/\d[\d.,]*\s*kcal/i);
+    const after = line.slice(end, next < 0 ? line.length : end + next);
+    const portion = /(?:pro|je|per|das|die|\/)\s*(?:portion|serving)/iu.test(m[0]);
+    let count = countIn(before);
+    if (!count && (!/\p{L}/u.test(before) || /^\P{L}*(?:kalorien|kcal|energie|brennwert)\P{L}*$/iu.test(before)) && previous && !/\d\s*kcal/i.test(previous)) count = countIn(previous);
+    if (!count && !portion && /^\s*[,(]/.test(after)) { const c = [...after.matchAll(COUNT_UNIT)][0]; if (c && !NOT_EATEN.test(after.slice(0, c.index + 1)) && !EATEN.test(after)) count = { n: numOf(c[1]) }; }
+    if (!count || !(count.n > 0) || count.n === 1 || (portion && count.unit)) return;      // „4 Portionen, pro Portion 550 kcal“ ist ein Rezept
+    const one = parseKcal(m[2] || m[3]);
+    const all = Math.round(count.n * one);
+    if (!(one > 0) || new RegExp(`(?:^|[^\\d.,])${all}\\s*kcal`, 'i').test(whole.replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1'))) return;
+    const macros = /^[^\n)]*/.exec(after)[0];
+    const more = macros.replace(/(\d+(?:[.,]\d+)?)(?=\s*g(?!\p{L}))/giu, (v) => String(Math.round(count.n * parseNum(v) * 10) / 10).replace('.', ','));
+    seen.push(`${fmtNum(count.n, 2)} × ${fmtNum(one, 0)}\u00a0kcal sind ${fmtNum(all, 0)}\u00a0kcal.`);
+    done.push(count.n);
+    out += `${line.slice(from, m.index)}${/\($/.test(m[0].slice(0, m[0].search(/\p{L}|\d/u))) ? ' (' : m[3] ? m[1] : /\p{L}\)?$|\d$|[xX×]$/u.test(line.slice(0, m.index).trim()) ? ': ' : ' '}${all} kcal${more}`;
+    from = end + macros.length;
+  });
+  return out + line.slice(from);
+}
+
+// „Ich hatte 2 Portionen“, „2 Stück davon gegessen“, „nur die Hälfte“
+const EATEN = /(?:^|[^\p{L}])(?:hatte|gegessen|gehabt|aß|ass|esse|genommen|nehme|nahm|verputzt|verdrückt|getrunken|trinke|davon|nur|ate|had)(?!\p{L})/iu;
+const HALF = /(?:^|[^\p{L}\d])(halbe[nrsm]?|hälfte|1\/2|½|(?:ein(?:e[nm]?)?\s+)?(?:drittel|viertel)|1\/3|1\/4|geteilt)(?![\p{L}\d]|\s*(?:stunden?|std|jahr|liter|l)(?!\p{L}))/iu;
+const partOf = (t) => (/drittel|1\/3/i.test(t) ? 1 / 3 : /viertel|1\/4/i.test(t) ? 0.25 : 0.5);
+const FILL = new RegExp(`^(?:ich|hab|habe|mir|die|der|das|den|ein|eine|einen|einem|etwa|ca|circa|heute|aber|und|noch|insgesamt|menge|anzahl|gegessene?|stück|leider|geschafft|durch|mit|${UNIT.replace('(?!\\p{L})', '')})$`, 'iu');
+/** Mengen, die weder eingerechnet noch schon enthalten sind: [{ n, text, each }]. „2 Eier 150 kcal“ enthält die Menge, „Pizza 600 kcal, halbe gegessen“ nicht. */
+function quantities(text, done, name, raw) {
+  const out = [];
+  const left = [...done];
+  const used = (n) => { const i = left.indexOf(n); if (i >= 0) left.splice(i, 1); return i >= 0; };
+  const list = [...energies(text), ...energies(raw)].map((x) => x.v);
+  const inside = (n) => list.some((v) => list.some((w) => w !== v && Math.abs(w - n * v) <= Math.max(2, w * 0.02)));
+  const title = named(name || '').map((w) => w.toLowerCase());
+  let past = false;                                                           // stand schon eine Kalorienzahl davor?
+  for (const l of text.split('\n')) {
+    for (const m of l.matchAll(COUNT_X)) {
+      const n = numOf(m[1]);
+      const rest = l.slice(m.index + m[0].length);
+      if (n === 1 || !(n > 0) || used(n) || inside(n) || /^\s*(?:(?:pro|täglich|am|in|die|der|wöchentlich)(?!\p{L})|\d+\s*(?:wdh|wiederholungen|kcal))/iu.test(rest) || ASIDE.test(l) || (/\d\s*kcal/i.test(l) === false && !past && !/\d\s*kcal/i.test(text))) continue;
+      out.push({ n, text: `${fmtNum(n, 2)}x`, listed: true });
+    }
+    for (const part of l.split(/[.!?;]\s+|[.!?;]$|,\s+|\s[–-]\s|\s+(?:und|aber)\s+/u)) {
+      if (/\d\s*kcal/i.test(part)) { past = true; continue; }
+      if (NOT_EATEN.test(part.replace(/\d.*/, '')) || /[()]/.test(part) || tokenize(part).some((x) => x.t === 'label')) continue;
+      const c = [...part.matchAll(COUNT_UNIT)][0] || [...part.matchAll(new RegExp(`${START}${NUM}(?=\\s+(?:davon|gegessen)(?!\\p{L})|\\s*$)`, 'giu'))].filter((m) => EATEN.test(part) || /davon/i.test(part.slice(m.index)))[0];
+      const h = c ? null : HALF.exec(part);
+      if (!c && !h) continue;
+      const words = named(part.replace(new RegExp(UNIT, 'giu'), ' ')).filter((w) => !FILL.test(w) && !EATEN.test(w) && !WORDS[w.toLowerCase()] && !HALF.test(w) && !title.includes(w.toLowerCase()));
+      if (words.length > (EATEN.test(part) ? 1 : 0) || (!past && !EATEN.test(part))) continue;
+      const n = c ? numOf(c[1]) : partOf(h[1]);
+      if (n === 1 || !(n > 0) || used(n)) continue;
+      out.push({ n, other: words.length > 0, text: (c ? c[0] : /^h/i.test(h[1]) ? part.slice(h.index).replace(EATEN, ' ') : h[1]).replace(/^[^\p{L}\d½]+|\s+$/gu, '').replace(/\s+/g, ' ').slice(0, 30) });
+    }
+  }
+  return out;
+}
+const scale = (vals, n) => { const v = Object.fromEntries(Object.entries(vals).map(([k, x]) => [k, k === 'kcal' ? Math.round(x * n) : Math.round(x * n * 10) / 10])); return sum([v]) && v; };
+// Der Wert gilt ausdrücklich für eins: „1 Portion = 520 kcal“, „pro Stück 95 kcal“, „400 kcal das Stück“
+const FOR_ONE = new RegExp(`(?:^|[^\\p{L}\\d])(?:1|eine?|pro|je|per)\\s+${UNIT}[^\\d\\n]{0,14}(?:\\([^)\\n]*\\)[^\\d\\n]{0,8})?(?:\\n[^\\d\\n]{0,14})?\\d[\\d.,]*\\s*kcal|kcal\\s*(?:(?:das|die|pro|je|per)\\s+|\\/\\s*)${UNIT}`, 'iu');
+
+/** Endkontrolle für Mengen: eindeutig wird gerechnet, sonst steht die Menge im Hinweis und das Ergebnis dafür zur Wahl. */
+function applyAmount(text, hit, done, raw) {
+  const kcal = hit.vals.kcal;
+  if (!(kcal > 0)) return hit;
+  const add = (note, more = {}) => ({ ...hit, ...more, note: [hit.note, note].filter(Boolean).join('\n') });
+  const single = energies(text).filter((x) => !PER100.test(x.line) && !BUDGET.test(x.line)).length < 2 || /für eine Portion/.test(hit.note);
+  const all = quantities(text, done, hit.name, raw);
+  if (all.length) {
+    const [q] = all;
+    // „Pancakes: 4 Stück, 520 kcal“ und „Ich hatte 3 davon“: drei von vier
+    const whole = !q.listed && q.n > 0.99 && !FOR_ONE.test(text) ? [...text.split(/\n|,\s+|[.!?;]\s+/).filter((l) => !EATEN.test(l)).join('\n').matchAll(COUNT_UNIT)].map((m) => numOf(m[1])).find((n) => n > q.n) : 0;
+    if (whole && all.length === 1) { q.n /= whole; q.text += ` von ${fmtNum(whole, 0)}`; }
+    const says = [...new Set(all.map((x) => x.text))].join(', ');
+    const vals = single && all.length === 1 && !q.other ? scale(hit.vals, q.n) : null;
+    const times = q.n < 1 ? '' : `${fmtNum(q.n, 2)} × ${fmtNum(kcal, 0)}\u00a0kcal sind ${fmtNum(kcal * q.n, 0)}\u00a0kcal.`;
+    if (vals && !q.listed && q.n > 1 && FOR_ONE.test(text)) { const { alt, ...rest } = hit; return { ...rest, vals, note: times, alt: { vals: hit.vals, label: `Nur eins: ${fmtNum(kcal, 0)} kcal`, note: `Menge im Text: ${says}. Gerechnet ist eins.` } }; }
+    const note = `Menge im Text: ${says}. ${q.listed ? 'Die Kalorien sind so übernommen, wie sie dastehen.' : q.other ? 'Nicht eingerechnet.' : q.n < 1 ? 'Gerechnet ist alles.' : single ? 'Gerechnet ist eins.' : 'Nicht eingerechnet.'}`;
+    return add(note, vals && !hit.alt ? { alt: { vals, label: q.n < 1 ? `Nur dieser Teil: ${fmtNum(vals.kcal, 0)} kcal` : `× ${fmtNum(q.n, 2)}: ${fmtNum(vals.kcal, 0)} kcal`, note: times || `Gerechnet für: ${says}.` } } : {});
+  }
+  // „Nudeln 250 g, 100 g = 150 kcal“: Der Wert gilt für 100 g, gegessen wurde eine andere Menge
+  const flat = text;
+  const per100 = single && (/100\s*(?:g|ml)\)?\s*(?:[:=]|sind|haben|hat)?\s*(?:ca\.?\s*)?(\d[\d.]*)\s*kcal/i.exec(flat) || /(\d[\d.]*)\s*kcal\s*(?:pro|je|per|auf|\/)\s*100\s*(?:g|ml)/i.exec(flat));
+  const grams = per100 && Math.round(parseKcal(per100[1])) === Math.round(kcal) ? [...new Set([...flat.replace(per100[0], ' ').matchAll(/(?:^|[^\d.,])(\d{2,4})\s*(?:g|ml|gramm)(?!\p{L})(?!\s*(?:eiwei|protein|kohlenh|kh|fett|ew|ballast|zucker|carbs|fat|[EFKP](?!\p{L})))/giu)].filter((m) => !/(?:eiweiß|protein|kohlenhydrate|kh|fett|ew|ballaststoffe|zucker|carbs|fat)[ \t:=]*$/iu.test(flat.replace(per100[0], ' ').slice(0, m.index + 1))).map((m) => Number(m[1])))].filter((g) => g !== 100) : [];
+  if (grams.length !== 1 || grams[0] < 10) return hit;
+  const vals = scale(hit.vals, grams[0] / 100);
+  return add(`Menge im Text: ${grams[0]} g. Gerechnet sind 100 g.`, vals && !hit.alt ? { alt: { vals, label: `Für ${grams[0]} g: ${fmtNum(vals.kcal, 0)} kcal`, note: `Gerechnet für ${grams[0]} g.` } } : {});
+}
+
 /** „3 x 150 kcal“, „150 kcal x 3“ und „2 Eier à 80 kcal“ ausrechnen. Steht das Ergebnis schon in der Zeile, bleibt sie, wie sie ist. */
 function multiply(input) {
   const seen = [];
-  const text = input.split('\n').map((line) => multiplyLine(line, seen)).join('\n');
-  return { text, seen };
+  const done = [];                                                            // schon eingerechnete Mengen
+  const lines = input.split('\n').map((line) => multiplyLine(line, seen));
+  const text = lines.map((line, i) => multiplyEach(line, lines.slice(0, i).reverse().find((l) => l.trim()), input, seen, done)).join('\n');
+  if (done.length && lines.some((l) => { const hit = !/\d\s*kcal/i.test(l) && parseLabels(l, tokenize(l)); return hit && hit.vals.kcal === undefined; })) seen.push('Die anderen Werte sind nicht malgenommen.');
+  return { text, seen, done };
 }
 const INLINE_SUM = /(\d[\d.]*)(\s*kcal)?(\s*[)*]*\s*)([:=])\s*([^\n=]*)$/iu;
 /** „Mittagessen 612 kcal: Reis 260 kcal, Hähnchen 280 kcal, Soße 72 kcal“ und „Frühstück 450 = 300 + 150“: Die Teile stehen hinter der Summe. */
@@ -643,8 +770,7 @@ function multiplyLine(raw, seen) {
   };
   let text = input
     .replace(TIMES_KCAL, (m, before, n, v) => { const r = kcal(n, v); return r ? before + r : m; })
-    .replace(KCAL_TIMES, (m, before, v, n) => { const r = kcal(n, v); return r ? before + r : m; })
-    .replace(EACH_KCAL, (m, before, n, name, v, at, line) => { const r = /(?:für|ergibt|reicht|rezept)\P{L}*$/iu.test(line.slice(0, at + before.length)) ? null : kcal(n, v); return r ? `${before}${n}${name}: ${r}` : m; });
+    .replace(KCAL_TIMES, (m, before, v, n) => { const r = kcal(n, v); return r ? before + r : m; });
   if (seen.slice(start).some((x) => x.includes('×'))) text = text.replace(TIMES_GRAM, (m, before, n, v) => `${before}${String(Math.round(parseNum(n) * parseNum(v) * 10) / 10).replace('.', ',')} g`);
   if (seen.length > start && /\d\s*g(?!\p{L})/iu.test(input) && !new RegExp(TIMES_GRAM.source, 'iu').test(input) && seen.slice(start).some((x) => x.includes('×'))) seen.push('Die anderen Werte sind nicht malgenommen.');
   return text;
@@ -708,7 +834,7 @@ function audit(text, { known = [], ...hit }) {
 
 /** Wie parseNutriText, dazu im Klartext, wie gerechnet wurde: { note, alt? } mit alt = alles zusammengezählt. */
 export function readNutriText(input) {
-  const { text, seen } = multiply(String(input || ''));
+  const { text, seen, done } = multiply(String(input || ''));
   const clean = normalize(text);
   const lines = clean.split('\n');
   const kcal = lines.filter((l) => /\d\s*(?:kcal|kalorien)/i.test(l));
@@ -718,7 +844,8 @@ export function readNutriText(input) {
   const found = read || interpret(clean);
   if (!found) return null;
   const burned = read ? `Nicht verrechnet: ${off.flatMap((l) => energies(l)).map((x) => `${cleanName(x.name)}\u00a0${thousands(x.v)}`.trim()).join(', ')}.` : '';
-  return audit(clean, { ...found, note: [seen.join(' '), found.note, burned].filter(Boolean).join('\n') });
+  const { known, ...hit } = applyAmount(clean, { ...found, note: [seen.join(' '), found.note, burned].filter(Boolean).join('\n') }, done, String(input || ''));
+  return audit(clean, { ...hit, known });
 }
 
 const normalize = (input) => tidyLines(splitItems(joinPairs(midRange(expandShort(unify(String(input || '').replace(/\s*\([^()\n]*\d\s*%[^()\n]*(?:ziel|bedarf|tag|RDA|NRV|empf)[^()\n]*\)/gi, '').replace(/\s+(?:je|à)\s+\d[^=\n]*=\s*(?=\d[^\n]*kcal)/gi, ': ').replace(/gesamt-?(?=(?:fett|eiweiß|eiweiss|protein|kohlenhydrate|ballaststoffe)(?!\p{L}))/giu, '').replace(/(?:\d[\d.,]*\s*(?:kcal|g)?\s*\+\s*)+\d[\d.,]*\s*(?:kcal|g)?\s*=\s*(?=\d)/gi, '').normalize('NFC').replace(/(^|[^\d.,])([1-9])[ \u00a0](?=\d{3}\s*kcal)/gi, '$1$2').replace(/\r\n?/g, '\n').replace(/(\d)[\u202f\u2009](?=\d{3}(?!\d))/g, '$1').trim()))))));

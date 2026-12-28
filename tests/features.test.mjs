@@ -739,6 +739,21 @@ describe('Nährwert-Import aus Text', () => {
     ]) { const r = readNutriText(t); assert.equal(r.vals.kcal, kcal, t); assert.match(r.note, note, t); }
   });
 
+  test('Mengen mit „je“, „à“ und „pro Stück“ werden eingerechnet, unklare stehen im Hinweis, enthaltene nicht', () => {
+    for (const [t, kcal] of [
+      ['2× Cheeseburger (je 300 kcal)', 600], ['2x Cheeseburger je 300 kcal', 600], ['Cheeseburger 2x (je 300 kcal)', 600], ['2 mal Cheeseburger à 300 kcal', 600],
+      ['3x Wrap à 250 kcal\nCola 140 kcal', 890], ['Cola 140 kcal, 2x Wrap à 250 kcal', 640], ['Joghurt 2 x 150 g je 95 kcal', 190], ['2x Döner\nje 850 kcal', 1700],
+      ['400 kcal das Stück, ich hatte 2 Stück', 800], ['Gulasch: 1 Portion = 520 kcal. Ich hatte 2 Portionen.', 1040], ['halbe Portion à 400 kcal', 200], ['2 Stück\nKalorien pro Stück: 300 kcal', 600],
+      ['2× Cheeseburger (je 300 kcal)\n1× Chicken Nuggets 9 Stk. 410 kcal\n1× Süß-Sauer-Soße 50 kcal', 1060]
+    ]) { const r = readNutriText(t); assert.equal(r.vals.kcal, kcal, t); assert.match(r.note, /×/, t); assert.doesNotMatch(r.note, /Menge im Text/, t); }
+    assert.deepEqual(readNutriText('2 Cheeseburger (je 300 kcal, 15 g Eiweiß)').vals, { kcal: 600, protein: 30 });
+    for (const [t, kcal, menge, alt] of [
+      ['Snickers (50 g): 241 kcal\n2 Stück davon gegessen', 241, /2 Stück/, 482], ['Pizza (1/2) 1200 kcal\nnur die Hälfte gegessen', 1200, /Hälfte/, 600], ['Skyr 500 g Becher: 315 kcal\nhalber Becher', 315, /halber Becher/, 158],
+      ['Pancakes: 4 Stück, 520 kcal\nIch hatte 3 davon', 520, /3 von 4/, 390], ['2x Cola 0,33 l (139 kcal)', 139, /2x/, 278], ['Nudeln 250 g, 100 g = 150 kcal', 150, /250 g/, 375]
+    ]) { const r = readNutriText(t); assert.equal(r.vals.kcal, kcal, t); assert.match(r.note, new RegExp(`Menge im Text: ${menge.source}`), t); assert.equal(r.alt.vals.kcal, alt, t); }
+    for (const t of ['2 Eier 150 kcal', '200 g Reis 260 kcal', 'Kekse 5 Stück 250 kcal', '1/2 Pizza 650 kcal', '2 Portionen\n520 kcal', 'Für 2 Portionen\nPro Portion: 520 kcal', 'Wrap 600 kcal\nIch hatte 1 Portion', 'Kalorien: 700 kcal\nDie Hälfte der Zwiebeln anbraten und mit Wasser ablöschen', '2 x Döner je 525 kcal = 1.050 kcal']) assert.doesNotMatch(readNutriText(t).note, /Menge im Text/, t);
+  });
+
   test('Zufallstexte: nie eine falsche Summe ohne Hinweis, keine Kalorienzahl verschwindet still', () => {
     let seed = 20261228;
     const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -756,7 +771,8 @@ describe('Nährwert-Import aus Text', () => {
       Gruppen: () => { const g = MEALS.slice(0, int(2, 3)).map((m) => [m, food(int(2, 3))]); const all = g.reduce((n, [, l]) => n + add(l), 0); return [[...(rnd() < 0.4 ? [`Heute: ${all} kcal`] : []), ...g.flatMap(([m, l]) => [`${m}: ${add(l)} kcal`, ...list(l)])], all]; },
       Zwischensummen: () => { const g = MEALS.slice(0, int(2, 3)).map((m) => [m, food(int(2, 3))]); const all = g.reduce((n, [, l]) => n + add(l), 0); return [[...g.flatMap(([m, l]) => [m, ...list(l), `Gesamt: ${add(l)} kcal`, '']), ...(rnd() < 0.5 ? [`Tagessumme: ${all} kcal`] : [])], all]; },
       Tabelle: () => { const l = food(int(2, 5)); const cols = pick([['Zutat', 'kcal'], ['Menge', 'Zutat', 'Kalorien'], ['Kalorien', 'Zutat'], ['Zutat', 'kcal', 'Menge']]); const sep = pick([' | ', '\t', ';']); return [[cols, ...l.map((x) => cols.map((c) => (c === 'Zutat' ? x.name : c === 'Menge' ? `${int(2, 40) * 10} g` : x.v)))].map((r) => r.join(sep)), add(l)]; },
-      Mengen: () => { const l = food(int(1, 3)).map((x) => ({ name: x.name.replace(/^\d+ | \(?\d.*/g, ''), one: int(41, 300), n: int(2, 6) })); return [l.map((x) => pick([`${x.name} ${x.n} x ${x.one} kcal`, `${x.name}: ${x.n} Stück, je ${x.one} kcal`, `${x.name}: ${x.n} Portionen à ${x.one} kcal`])), l.reduce((n, x) => n + x.n * x.one, 0)]; },
+      Mengen: () => { const l = food(int(1, 3)).map((x) => ({ name: x.name.replace(/^\d+ | \(?\d.*/g, ''), one: int(41, 300), n: int(2, 6) })); return [l.map((x) => pick([`${x.name} ${x.n} x ${x.one} kcal`, `${x.name}: ${x.n} Stück, je ${x.one} kcal`, `${x.name}: ${x.n} Portionen à ${x.one} kcal`, `${x.n}x ${x.name} je ${x.one} kcal`, `${x.n}× ${x.name} (je ${x.one} kcal)`, `${x.name} ${x.n}x (je ${x.one} kcal)`, `${x.n} ${x.name} à ${x.one} kcal`, `${x.name} ${x.n} x 150 g je ${x.one} kcal`, `${x.name}, ${x.n} Stück, ${x.one} kcal pro Stück`])), l.reduce((n, x) => n + x.n * x.one, 0)]; },
+      Gegessen: () => { const v = int(41, 900); const n = int(2, 5); const f = pick(FOOD).replace(/^\d+ | \(?\d.*/g, ''); return pick([[[`${f}: 1 Portion = ${v} kcal. Ich hatte ${n} Portionen.`], v * n], [[`${f}: ${v} kcal das Stück, ich hatte ${n} Stück`], v * n], [[`${f}: ${v} kcal`, `${n} Stück davon gegessen`], v * n], [[`${f}: ${v} kcal`, pick(['nur die Hälfte gegessen', 'halbe Portion', 'davon die Hälfte'])], v / 2], [[`${n}x ${f} ${v} kcal`], v * n]]); },
       Fließtext: () => { const l = food(int(2, 3)); const w = l.map((x) => `${x.name} (${x.v} kcal)`); return [[`Ich hatte ${w.slice(0, -1).join(', ')} und ${w[w.length - 1]}.`], add(l)]; }
     };
     const extras = ['', '', 'Tagesziel: 2601 kcal', 'Sport: -311 kcal', 'Pro 100 g: 151 kcal', 'Noch 651 kcal übrig', 'mit Sahne: 81 kcal', 'Tipp: Ohne Nachtisch sparst du 73 kcal.'];
@@ -770,7 +786,7 @@ describe('Nährwert-Import aus Text', () => {
       assert.ok(r, text);
       const plain = r.note.replace(/\./g, '');
       const ok = Math.abs(r.vals.kcal - kcal) <= 1;
-      if (kind !== 'Fließtext') { listed++; right += ok ? 1 : 0; }
+      if (kind !== 'Fließtext' && kind !== 'Gegessen') { listed++; right += ok ? 1 : 0; }
       assert.ok(ok || plain, `falsch ohne Hinweis: ${text} → ${r.vals.kcal} statt ${kcal}`);
       const more = /(\d+) kcal/.exec(extra);
       if (more && Number(more[1]) !== r.vals.kcal) assert.ok(plain.includes(more[1]), `${more[1]} fehlt im Hinweis: ${text}\n${r.note}`);
