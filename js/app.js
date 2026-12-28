@@ -64,7 +64,7 @@ import { planGoals } from './goal-plan.js';
 import { offToPrefill } from './view-scanner.js';
 import { netDraftFlush } from './view-net-analysis.js';
 import './view-nutrition-overview.js';
-import { goalEffect, goalVsBurn } from './view-body.js';
+import { goalEffect, goalVsBurn, trainShare } from './view-body.js';
 import { strengthTrend, mainGroup, plannedPerWeek } from './progress-logic.js';
 import { savedWorkSets } from './view-recap.js';
 import './view-dailies.js';
@@ -412,7 +412,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     normExercise, normMachine, DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, BW_BELT_KG,
     readBwFields, resolveBwConfig, calcBodyweightBase, calcBodyweightTotal, entryBwState,
     createExercise, updateExercise, deleteExercise, createMachine, updateMachine, deleteMachine, completeSet, draftFromSession, cleanDraftSet,
-    weeklyVolume, sessionPRs, effectiveDraftSet, progressionGroups, strengthTrend, mainGroup, plannedPerWeek, goalEffect, goalVsBurn, fmtSignedKg
+    weeklyVolume, sessionPRs, effectiveDraftSet, progressionGroups, strengthTrend, mainGroup, plannedPerWeek, goalEffect, goalVsBurn, trainShare, fmtSignedKg
   });
 } else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

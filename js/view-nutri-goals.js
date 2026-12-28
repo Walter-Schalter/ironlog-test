@@ -103,7 +103,7 @@ Changes['nutri-goal'] = (el) => {
   if (!NUTRI_KEYS.includes(k)) return;
   const rawV = String(el.value || '').trim();
   // Kalorien mit Tausenderpunkt („2.500“) wie überall bei kcal lesen – parseNum allein ergäbe 2,5
-  const v = rawV === '' ? null : nonNeg(k === 'kcal' ? parseKcal(rawV) : rawV);
+  const v = rawV === '' ? null : nonNeg(k === 'kcal' ? parseKcal(rawV) : rawV, k === 'kcal' ? 20000 : 2000);
   if (rawV !== '' && v === null) { toast('Bitte eine Zahl eintragen.', { type: 'warn' }); renderView('nutrition'); return; }
   const next = nextGoalFromToday();
   const isTrain = el.dataset.set === 'train';

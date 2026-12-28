@@ -91,12 +91,12 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 
 ### 10. Ziel ausrechnen (neu seit 4.13.0)
 - Verbrauch ± Tempo × 7.700 ÷ 7, auf 50 kcal gerundet. Beispiel: Ruhetag 2.560, 0,5 kg weniger pro Woche: 2.560 − 550 = 2.010 → 2.000 kcal.
-- Ohne eigene Werte 2 g Eiweiß und 0,9 g Fett je Kilo, 30 g Ballaststoffe. Üblich sind 1,6–2,2 g Eiweiß je Kilo beim Krafttraining (Morton u. a. 2018) (A). Bei bekannter Größe zählt höchstens das Gewicht bei BMI 30, weil Körperfett kein Eiweiß braucht (180 kg bei 180 cm: 195 statt 360 g).
+- Ohne eigene Werte 2 g Eiweiß und 0,9 g Fett je Kilo, 30 g Ballaststoffe. Üblich sind 1,6–2,2 g Eiweiß je Kilo beim Krafttraining (Morton u. a. 2018) (A). Bei bekannter Größe zählt höchstens das Gewicht bei BMI 30, weil Körperfett kein Eiweiß braucht (180 kg bei 180 cm: 195 statt 360 g). Blieben bei sehr niedrigem Ziel unter 50 g Kohlenhydrate, sinken Fett auf 0,7 und vorgeschlagenes Eiweiß auf 1,6 g je Kilo.
 - Tempo höchstens 0,75 kg pro Woche beim Abnehmen und 0,3 kg beim Zunehmen. Unter dem Grundumsatz steht ein Hinweis. Liegen die Makros durch eigenes Eiweiß und Fett mehr als 50 kcal über dem Ziel, liefert die Rechnung den Abstand (`over`).
 - Weniger als 1.200 kcal schlägt die App nicht vor. Dann gilt das Tempo aus diesen 1.200 kcal (`pace`, `floored`), nicht das gewählte: 1.730 − 1.200 = 530 kcal am Tag = 0,48 kg pro Woche. Das Datum rechnet wie die Gewichtsziele mit nachlassendem Tempo (`hallDays`).
 
 ### 11. Genauigkeit in der Anzeige
-- Körperfett ohne Nachkommastelle und mit Hinweis „auf 3 bis 4 Punkte genau“. Tagesverbrauch mit wahrscheinlicher Spanne unter „So wird gerechnet“. Wirkung des Kalorienziels auf 0,1 kg pro Woche, unter 80 kcal Abstand heißt es „hältst du dein Gewicht“. Mit eigenem Ziel an Trainingstagen zählt der Verbrauch dieselben geplanten Tage wie das Ziel (`goalVsBurn`), sonst kippt die Aussage nach einer Trainingspause.
+- Körperfett ohne Nachkommastelle und mit Hinweis „auf 3 bis 4 Punkte genau“. Tagesverbrauch mit wahrscheinlicher Spanne unter „So wird gerechnet“. Wirkung des Kalorienziels auf 0,1 kg pro Woche, unter 80 kcal Abstand heißt es „hältst du dein Gewicht“. Mit eigenem Ziel an Trainingstagen rechnen Ziel und Verbrauch mit demselben Anteil der Trainingstage (`trainShare`, `goalVsBurn`): geplante Tage der nächsten Woche, bei Trainings ohne festen Wochentag der Anteil der letzten 28 Tage. Sonst kippt die Aussage nach einer Pause oder bei freiem Plan.
 
 ## Geprüft und belassen
 

@@ -8,7 +8,8 @@ import { renderLineChart } from './charts.js';
 import { S } from './state.js';
 import { toast, Sheets, switchTab, renderView, segmented, emptyState, enterSub, leaveSub } from './ui.js';
 import { Actions, Changes, Views } from './registry.js';
-import { sumEntries } from './nutrition-logic.js';
+import { sumEntries, isTrainingDay } from './nutrition-logic.js';
+import { splitWeekdays } from './workout-math.js';
 import { barMarkup } from './nutri-parts.js';
 import {
   BODY_SINGLE, BODY_PAIRS, kgList, checkinDeltas, latestBodyValues, weightStats, weightTrend, trendCurve,
@@ -139,26 +140,35 @@ Actions['body-range'] = (el) => { S.ui.body.range = el.dataset.v; haptic(); rend
 
 /* ---------- Tagesverbrauch -------------------------------------------------------------------------- */
 /**
- * Kalorienziel im Schnitt der nächsten sieben Tage und der Verbrauch dazu, null ohne Ziel. Eine Änderung gilt so sofort ganz.
- * Mit eigenem Ziel an Trainingstagen zählt der Verbrauch dieselben Tage: Der Schnitt der letzten Wochen passt nach einer Pause nicht zum Plan.
- * days: Zielwerte je Tag { kcal, restKcal, trainDay }, t: Schätzung mit tdee, rest, train.
+ * Anteil der Trainingstage an der Woche, mit dem Ziel UND Verbrauch rechnen.
+ * fixed: geplante Trainingstage der nächsten sieben Tage, free: im Plan steht ein Training ohne festen Tag,
+ * recent: Trainings je Tag in den letzten Wochen. Ohne feste Tage weiß nur der Rückblick, wie oft trainiert wird.
  */
-export function goalVsBurn(days, t) {
-  const list = days.filter((d) => d.kcal > 0);
-  if (!list.length) return null;
-  const split = list.some((d) => d.trainDay);
-  const burnOf = (d) => {
-    if (!split) return t.tdee;
-    if (!d.trainDay) return t.rest;
-    return t.train !== null ? t.train : t.rest + Math.max(0, d.kcal - (d.restKcal || d.kcal));      // lange kein Training: Mehr-Essen deckt das Training
-  };
-  const mean = (f) => list.reduce((a, d) => a + f(d), 0) / list.length;
-  return { goal: mean((d) => d.kcal), burn: mean(burnOf), split };
+export const trainShare = (fixed, free, recent) => Math.min(1, free || !fixed ? Math.max(fixed / 7, recent || 0) : fixed / 7);
+export function weekShare(t) {
+  const today = todayIso();
+  const real = S.splits.filter((s) => !s.isRest && s.items && s.items.length);
+  const fixed = Array.from({ length: 7 }, (_, i) => isTrainingDay(addDays(today, i))).filter(Boolean).length;
+  const free = real.some((s) => !splitWeekdays(s).size);
+  return { share: trainShare(fixed, free, t.share), planned: fixed > 0 && !free };
 }
-const weekGoal = (t) => goalVsBurn(Array.from({ length: 7 }, (_, i) => {
-  const date = addDays(todayIso(), i);
-  return { ...Nutri.goalFor(date), restKcal: (Nutri.goalRecord(date) || {}).kcal };
-}), t);
+/**
+ * Kalorienziel und Verbrauch im Schnitt der Woche. Mit eigenem Ziel an Trainingstagen (train) gilt für beide derselbe Anteil,
+ * sonst passt der Verbrauch der letzten Wochen nach einer Pause nicht zum Ziel. t: Schätzung mit tdee, rest, train.
+ */
+export function goalVsBurn({ rest, train = null }, share, t) {
+  if (train === null) return { goal: rest, burn: t.tdee };
+  const more = t.train !== null ? t.train - t.rest : Math.max(0, train - rest);      // lange kein Training: Mehr-Essen deckt das Training
+  return { goal: rest + share * (train - rest), burn: t.rest + share * more };
+}
+/** Das heute gültige Ziel, eine Änderung gilt so sofort ganz. null ohne Ziel. */
+function weekGoal(t) {
+  const g = Nutri.goalRecord(todayIso());
+  if (!g || !(g.kcal > 0)) return null;
+  const w = weekShare(t);
+  const split = Boolean(g.trainOn && w.share > 0);
+  return { ...goalVsBurn({ rest: g.kcal, train: split ? (g.train.kcal || g.kcal) : null }, w.share, t), how: !split ? 'Damit' : w.planned ? 'Trainierst du nach Plan,' : 'Trainierst du wie zuletzt,' };
+}
 /** Was das eigene Kalorienziel auf Dauer mit dem Gewicht macht. Unter 80 kcal ist es Halten (0,1 kg pro Woche sind 110, gerundet wird auf 50). */
 export function goalEffect(goalKcal, tdee) {
   const diff = goalKcal - tdee;
@@ -184,13 +194,12 @@ function energyBox() {
   }
   const w = weekGoal(t);
   const eff = w ? goalEffect(w.goal, w.burn) : null;
-  const how = w && w.split ? 'Trainierst du nach Plan,' : 'Damit';
   return html`
     <section class="box" aria-label="Tagesverbrauch">
       <div class="energy">
         <span class="big"><span class="big-head">Du verbrauchst am Tag etwa</span><span class="big-val"><b>${fmtNum(t.tdee, 0)}</b> kcal</span></span>
         <p class="burn"><span>An Ruhetagen <b>${fmtNum(t.rest, 0)}</b></span>${t.train !== null ? html`<span>an Trainingstagen <b>${fmtNum(t.train, 0)}</b></span>` : ''}</p>
-        ${eff ? html`<p class="box-text">Dein Kalorienziel liegt im Schnitt bei <b>${fmtNum(w.goal, 0)} kcal</b>. ${how} ${eff.kgPerWeek === 0
+        ${eff ? html`<p class="box-text">Dein Kalorienziel liegt im Schnitt bei <b>${fmtNum(w.goal, 0)} kcal</b>. ${w.how} ${eff.kgPerWeek === 0
           ? 'hältst du dein Gewicht etwa.'
           : html`${eff.kgPerWeek < 0 ? 'verlierst' : 'gewinnst'} du etwa <b>${fmtNum(Math.abs(eff.kgPerWeek), 1)} kg pro Woche</b>.`}</p>` : ''}
       </div>

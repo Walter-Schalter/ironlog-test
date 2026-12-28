@@ -840,6 +840,7 @@ export function estimateTdee(all, kcalByDate, today, sessions = [], profile = nu
     result.rest = Math.round(rest / 10) * 10;
     result.train = sessionCount ? Math.round((rest + eatAvg) / 10) * 10 : null;
     result.tdee = Math.round((rest + eatTotal / trainDays) / 10) * 10;
+    result.share = sessionCount / trainDays;                // Trainings je Tag, für den Schnitt der Woche
     result.sd = Math.round(sd);
     result.avgIntake = intakeAvg;
     result.balance = intakeAvg === null ? null : Math.round(intakeAvg - result.tdee);

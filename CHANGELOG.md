@@ -2,6 +2,11 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.39.0 – 28.12.2026 (Umbau, Etappe 8c: Fund aus Prüfrunde 21)
+- **Körper und Ziel ausrechnen:** Ziel und Verbrauch rechnen mit einem gemeinsamen Anteil der Trainingstage. Ohne feste Wochentage kommt er aus den letzten vier Wochen („Trainierst du wie zuletzt, …“).
+- **Ziel ausrechnen:** Bei sehr niedrigem Ziel sinkt vorgeschlagenes Eiweiß auf 1,6 g je Kilo statt 0 g Kohlenhydrate übrig zu lassen.
+- **Kleinigkeiten:** klarer Text im Fortschritt beim ersten Training nach langer Pause, die Meldung bei übergroßen Tageszielen nennt den gespeicherten Wert.
+
 ## 4.38.0 – 28.12.2026 (Umbau, Etappe 8c: Fund aus Prüfrunde 20)
 - **Körper:** Mit eigenem Ziel an Trainingstagen zählen Ziel und Verbrauch dieselben geplanten Tage. Vorher kippte der Satz nach einer Trainingspause auf „hältst du dein Gewicht“.
 - **Ziel ausrechnen:** Eiweiß und Fett rechnen höchstens mit dem Gewicht bei BMI 30. Ziel in wenigen Tagen erreicht: „in den nächsten Tagen“.

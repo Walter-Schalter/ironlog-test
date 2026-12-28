@@ -2635,17 +2635,24 @@ describe('Fortschritt (4.10)', () => {
   });
   test('goalVsBurn: Ziel und Verbrauch zählen dieselben Trainingstage, auch nach einer Trainingspause', () => {
     // Plan mit vier Trainingstagen (2.350 / 2.600), zuletzt kaum trainiert: Schnitt 2.590, nach Plan aber 2.681
-    const days = [1, 0, 1, 0, 1, 1, 0].map((x) => ({ kcal: x ? 2600 : 2350, restKcal: 2350, trainDay: Boolean(x) }));
-    const w = app.goalVsBurn(days, { tdee: 2590, rest: 2550, train: 2780 });
+    const own = { rest: 2350, train: 2600 };
+    const w = app.goalVsBurn(own, app.trainShare(4, false, 1 / 28), { tdee: 2590, rest: 2550, train: 2780 });
     near(w.goal, (4 * 2600 + 3 * 2350) / 7, 1e-9);
     near(w.burn, (4 * 2780 + 3 * 2550) / 7, 1e-9);
     assert.equal(app.goalEffect(w.goal, w.burn).kgPerWeek, -0.2);
     // vier Wochen gar kein Training: Verbrauch am Trainingstag unbekannt, das Mehr-Essen gilt als Ausgleich
-    const none = app.goalVsBurn(days, { tdee: 2550, rest: 2550, train: null });
+    const none = app.goalVsBurn(own, 4 / 7, { tdee: 2550, rest: 2550, train: null });
     near(none.goal - none.burn, -200, 1e-9);
     // ohne eigenes Ziel an Trainingstagen bleibt es beim Schnitt der letzten Wochen
-    assert.equal(app.goalVsBurn([{ kcal: 2400, restKcal: 2400, trainDay: false }], { tdee: 2590, rest: 2550, train: 2780 }).burn, 2590);
-    assert.equal(app.goalVsBurn([{}], { tdee: 2590, rest: 2550, train: null }), null);
+    assert.equal(app.goalVsBurn({ rest: 2400 }, 4 / 7, { tdee: 2590, rest: 2550, train: 2780 }).burn, 2590);
+    // Plan ohne feste Wochentage: Anteil der letzten 28 Tage (12 Trainings), auch wenn heute schon eines zählt
+    for (const today of [0, 1]) {
+      const free = app.goalVsBurn({ rest: 2050, train: 2350 }, app.trainShare(today, true, 12 / 28), { tdee: 2450, rest: 2320, train: 2620 });
+      near(free.goal, (16 * 2050 + 12 * 2350) / 28, 1e-9);
+      assert.equal(app.goalEffect(free.goal, free.burn).kgPerWeek, -0.2);
+    }
+    assert.equal(app.trainShare(3, true, 2 / 28), 3 / 7);            // teils feste Tage: mindestens die festen
+    assert.equal(app.trainShare(0, false, 0), 0);
     assert.equal(app.goalEffect(2250, 2160).kgPerWeek, 0.1);         // Tempo 0,1 bleibt nach dem Runden sichtbar
   });
   test('goalEffect: was das Kalorienziel mit dem Gewicht macht', () => {
@@ -2759,6 +2766,8 @@ test('Ziel ausrechnen: Kalorien aus Verbrauch und Tempo, Makros passen dazu, Eig
   near(both.pace, ((1225 - 1700) * 7) / 7700, 1e-9);
   assert.deepEqual([cut.floored, cut.pace], [false, -0.5]);
   assert.equal(floor.pace, 0);
+  const lowCarb = app.planGoals({ tdee: 1900, rest: 1900, kg: 82, rate: -0.75, heightCm: 165 });              // vorher 165 g Eiweiß und 0 g Kohlenhydrate
+  assert.deepEqual([lowCarb.base.kcal, lowCarb.base.protein, lowCarb.base.fat, lowCarb.base.carbs, lowCarb.over], [1200, 130, 55, 30, 0]);
   const heavy = app.planGoals({ tdee: 3600, rest: 3600, kg: 180, rate: -0.5, heightCm: 180 });                  // BMI 30 bei 180 cm sind 97,2 kg
   assert.deepEqual([heavy.base.protein, heavy.base.fat], [195, 85]);
   assert.equal(app.planGoals({ ...base, heightCm: 180 }).base.protein, 160);

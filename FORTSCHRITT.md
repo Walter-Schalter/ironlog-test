@@ -42,6 +42,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - **Prüfrunde 18 (an 4.36.0): beide Prüfer ohne nennenswerten Fund. Erste saubere Runde.** Zwei Kleinigkeiten an Texten in 4.36.1 behoben, der Rest steht in den Berichten.
   - Prüfrunde 19 (an 4.36.1): Aussehen neben 4.7.2 ohne Fund. Nennenswert: „Ziel ausrechnen“ nannte an der Untergrenze ein zu frühes Datum. Behoben in 4.37.0. Zählt nicht, die Zählung beginnt neu.
   - Prüfrunde 20 (an 4.37.0): 06 sauber. 05: Der Satz zur Wirkung des Kalorienziels kippte nach einer Trainingspause. Behoben in 4.38.0. Zählt nicht.
+  - Prüfrunde 21 (an 4.38.0): 05: Derselbe Satz stimmte nicht bei Plänen ohne feste Wochentage. Behoben in 4.39.0 an der Wurzel (ein gemeinsamer Anteil der Trainingstage). Zählt nicht.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

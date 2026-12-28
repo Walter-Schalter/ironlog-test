@@ -2664,7 +2664,16 @@ check('Nach Trainingspause: Wirkung des Kalorienziels bleibt gleich, Fortschritt
   for (const days of [0, 9, 18, 24]) assert.match(await at(days, 'body'), /Trainierst du nach Plan, verlierst du etwa 0,2 kg pro Woche/, `${days} Tage`);
   assert.match(await at(18, 'body'), /Am 14\. Dez\./i);
   assert.match(await at(420, 'body'), /Am 14\.12\.2026/i);                   // über ein Jahr her: mit Jahr
-  assert.match(await at(40, 'stats'), /In den letzten vier Wochen hast du nicht trainiert/);
+  // Plan ohne feste Wochentage: gleiche Aussage, der Anteil kommt aus den letzten Wochen
+  await p.evaluate(async () => {
+    const db = await new Promise((ok) => { const r = indexedDB.open('IronlogTestDB'); r.onsuccess = () => ok(r.result); });
+    const st = db.transaction('splits', 'readwrite').objectStore('splits');
+    const all = await new Promise((ok) => { const r = st.getAll(); r.onsuccess = () => ok(r.result); });
+    for (const [i, x] of all.entries()) st.put({ ...x, name: x.isRest ? 'Frei' : `Tag ${i + 1}`, weekdays: [] });
+    await new Promise((ok) => { st.transaction.oncomplete = ok; });
+  });
+  assert.match(await at(0, 'body'), /Trainierst du wie zuletzt, verlierst du etwa 0,2 kg pro Woche/);
+  assert.match(await at(40, 'stats'), /Dafür brauchst du Training in den letzten vier Wochen/);
 });
 
 check('Zugeklappte Übung mit verschiedenen Pins nennt „Pin“ einmal', async (p) => {

@@ -1,13 +1,13 @@
 /* Ernährung › Ziele: Kalorienziel aus dem gemessenen Verbrauch und dem gewünschten Tempo ausrechnen. */
 
-import { raw, html, cls, icon, clamp, todayIso, addDays, mondayOf, fmtNum, haptic } from './utils.js';
+import { raw, html, cls, icon, clamp, todayIso, addDays, fmtNum, haptic } from './utils.js';
 import { toast, Sheets, renderView } from './ui.js';
 import { Actions } from './registry.js';
 import { NUTRI_KEYS, NUTRI_META, fmtN, kcalFromMacros } from './nutrition-logic.js';
 import { fmtKg, fmtApproxDate, hallDays } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { weightGoalView, openCheckinSheet } from './view-body-sheets.js';
-import { tdeeNow } from './view-body.js';
+import { tdeeNow, weekShare } from './view-body.js';
 
 /** Tempo in kg pro Woche. Obergrenze ist 1 % des Körpergewichts, darüber geht vermehrt Muskelmasse verloren. */
 export const PACES = { lose: [0.25, 0.5, 0.75], gain: [0.1, 0.2, 0.3] };
@@ -31,6 +31,7 @@ export function planGoals({ tdee, rest, train = null, kg, rate = 0, own = null, 
     const fill = (m) => step((kcal - kcalFromMacros({ ...m, carbs: 0 })) / 4, 5);
     let m = pick(own);
     if (fill(m) < 50) m = { ...m, fat: Math.min(m.fat, step(ref * 0.7, 5)) };      // sehr niedriges Ziel: erst am Fett sparen
+    if (fill(m) < 50 && !(own && own.protein)) m = { ...m, protein: step(ref * 1.6, 5) };                  // dann Eiweiß an die untere Grenze, eigene Werte bleiben
     return { kcal, carbs: Math.max(0, fill(m)), ...m };
   };
   const two = split && train !== null && train > rest;
@@ -81,8 +82,7 @@ export function openGoalPlan() {
     if (!rec) return null;
     if (train && rec.trainOn) return rec.train[k] || rec[k];
     if (st.split || !rec.trainOn) return rec[k];
-    const week = Array.from({ length: 7 }, (_, i) => (Nutri.goalFor(addDays(mondayOf(today), i)) || {})[k]).filter((x) => x > 0);
-    return week.length ? Math.round(week.reduce((a, b) => a + b, 0) / week.length) : null;
+    return rec[k] ? Math.round(rec[k] + weekShare(t).share * ((rec.train[k] || rec[k]) - rec[k])) : null;
   };
   const cell = (k, v, train) => {
     const old = before(k, train);
@@ -91,7 +91,7 @@ export function openGoalPlan() {
 
   /** Was mit Eiweiß und Fett wirklich passiert: Bei sehr niedrigem Ziel wird zuerst am Fett gespart. */
   const macroNote = (p) => {
-    if (!rec || !(rec.protein || rec.fat)) return p.base.protein < kg * 1.9 ? 'Eiweiß passend zu deiner Größe, Kohlenhydrate füllen auf.' : 'Eiweiß mit rund 2 g je Kilo Körpergewicht, Kohlenhydrate füllen auf.';
+    if (!rec || !(rec.protein || rec.fat)) return p.base.protein < kg * 1.9 ? 'Eiweiß liegt unter 2 g je Kilo, das reicht hier. Kohlenhydrate füllen auf.' : 'Eiweiß mit rund 2 g je Kilo Körpergewicht, Kohlenhydrate füllen auf.';
     const was = (train) => (train && rec.trainOn && rec.train && rec.train.fat) || rec.fat;
     const less = rec.fat && (p.base.fat < was(false) || (p.train && p.train.fat < was(true)));
     return less ? 'Eiweiß bleibt wie bei dir, Fett ist niedriger, damit noch Kohlenhydrate übrig bleiben.' : 'Eiweiß und Fett bleiben wie bei dir, Kohlenhydrate füllen auf.';
