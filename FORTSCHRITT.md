@@ -32,8 +32,9 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 12 nach 8b (4.28.0): Gestaltung selbst ohne nennenswerten Fund. Zwei nennenswerte Funde: Wochenvergleich „stärker“ trotz weggelassenem Satz (schon in 4.7.2), Text-Import ließ lange Namen aus. Dazu 11 Kleinigkeiten behoben. Zählt nicht.
   - Prüfrunde 13 nach 8b (an 4.28.0): Gestaltung und Funktionen **ohne nennenswerten Fund**, zählt als erste von zwei. Kleinigkeiten in 4.29.0 behoben.
   - Prüfrunde 14 nach 8b (4.30.0): Gestaltung ohne Fund, ein nennenswerter Fund im Text-Import (Rückschritt aus 4.29.0). Zählt nicht, die Zählung beginnt neu.
-- [ ] **8c Stil von 4.7.2 zurückholen** (Rückmeldung Leon): Meine Prüfrunden hatten das Fehlen von Schein, Verläufen und Tönungen zu Unrecht durchgewunken. Aufgeteilt auf die Chats 03 bis 06, siehe `docs/aufgaben/README.md`. Danach zwei neue Prüfrunden.
-  - 4.31.0: Stil in allen Bereichen zurück. Offen: Funde aus `05-ergebnis.md` (Rechnungen) und `06-ergebnis.md` (Maß-Unterschied, Quote, Netto-Marke und Kleinigkeiten).
+- [x] **8c Stil von 4.7.2 zurückholen** (Rückmeldung Leon): Meine Prüfrunden hatten das Fehlen von Schein, Verläufen und Tönungen zu Unrecht durchgewunken. Aufgeteilt auf die Chats 03 bis 06, siehe `docs/aufgaben/README.md`. Danach zwei neue Prüfrunden.
+  - 4.31.0: Stil in allen Bereichen zurück.
+  - 4.32.0: Funde aus `05-ergebnis.md` und `06-ergebnis.md` behoben. Bewusst belassen: UPC-E bei der Ersatz-Erkennung (hier unüblich, Nummer tippen geht). Beide Chats zählen nicht als Prüfrunde.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon
@@ -76,5 +77,4 @@ Nr. 7 geprüft, bleibt: Ohne Training gilt rückblickend das Ruhetag-Ziel, weil 
 - **Aufklappbare Plan-Tage und Übungen:** jetzt eigene Seiten, die Liste bleibt kurz.
 - **Frage nach der Satzzahl beim Hinzufügen:** wird vorgeschlagen und lässt sich mit einem Tipp ändern.
 - **Drei rote Löschzeilen:** liegen hinter „Daten löschen“.
-- **Kalorien auf dem Teilen-Bild:** waren grob geschätzt und bei kurzen Einheiten falsch (Fehler 6).
 - **Stile „Nebula Glow“ und „Telemetrie“:** ersetzt durch Hell und ein Bild ohne Hintergrund.
