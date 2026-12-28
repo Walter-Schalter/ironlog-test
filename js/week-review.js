@@ -118,6 +118,7 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
   let status = 'same';
   let kind = 'same';
   let badge = 'gleich';
+  let scope = 'sum';                                                          // Wiederholungen: alle Sätze zusammen oder nur der beste
 
   if (wDiff > wEps) {
     // Gewicht erhöht: weniger Wiederholungen gehören dazu (80×10 → 85×8). Entscheidend ist, ob die geschätzte Kraft hält
@@ -132,40 +133,43 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
     } else {
       status = 'down';
       kind = 'volume_down';
-      const pctDrop = Math.round(Math.abs(volPct < 0 ? volPct : avgVolPct));
-      badge = `−${fmtNum(pctDrop, 0)} % Vol.`;
+      if (volPct <= -1) badge = `−${fmtNum(Math.round(-volPct), 0)} % Vol.`;
+      else { badge = fmtRepDelta('−', Math.abs(topRepDiff)); scope = 'top'; }
     }
   } else if (Math.abs(wDiff) <= wEps) {
-    if ((totRepDiff >= 0.49 && volPct >= 1.5) || (topRepDiff >= 0.49 && avgVolPct >= 1.5) || (isBodyweight && totRepDiff >= 0.49)) {
-      if (setDiff >= 0.49 && Math.abs(topRepDiff) < 0.49 && avgVolPct < 1.5) {
-        status = 'up';
-        kind = 'volume_up';
-        badge = volPct >= 1
-          ? `+${fmtNum(Math.round(volPct), 0)} % Vol.`
-          : `+${fmtNum(setDiff, 1)} ${Math.abs(setDiff - 1) < 0.1 ? 'Satz' : 'Sätze'}`;
-      } else {
-        const shownRep = (Math.abs(topRepDiff) >= 0.49 && Math.abs(totRepDiff) < 0.49) ? topRepDiff : totRepDiff;
-        status = 'up';
-        kind = 'reps_up';
-        badge = fmtRepDelta('+', shownRep);
-      }
-    } else if (volPct >= 2.5 || avgVolPct >= 2.5) {
+    // Gleiche Last: Es zählt, was insgesamt geschafft wurde, und der beste Satz. Der Schnitt je Satz steigt schon,
+    // wenn der schwächste Satz wegfällt, und macht deshalb nie allein eine Einheit stärker.
+    const topUp = topRepDiff >= 0.49 && (avgVolPct >= 1.5 || isBodyweight);
+    const topDown = topRepDiff <= -0.49 && (avgVolPct <= -1.5 || isBodyweight);
+    const moreReps = totRepDiff >= 0.49 && (volPct >= 1.5 || isBodyweight);
+    const lessReps = totRepDiff <= -0.49 && (volPct <= -1.5 || isBodyweight);
+    if (moreReps && setDiff >= 0.49 && Math.abs(topRepDiff) < 0.49 && avgVolPct < 1.5) {
       status = 'up';
       kind = 'volume_up';
-      badge = `+${fmtNum(Math.round(Math.max(volPct, avgVolPct)), 0)} % Vol.`;
-    } else if ((totRepDiff <= -0.49 && volPct <= -1.5) || (topRepDiff <= -0.49 && avgVolPct <= -1.5) || volPct <= -2.5 || avgVolPct <= -2.5 || (isBodyweight && totRepDiff <= -0.49)) {
-      if (setDiff <= -0.49 && Math.abs(avgVolPct) < 2.5 && volPct <= -2.5) {
-        status = 'down';
+      badge = volPct >= 1
+        ? `+${fmtNum(Math.round(volPct), 0)} % Vol.`
+        : `+${fmtNum(setDiff, 1)} ${Math.abs(setDiff - 1) < 0.1 ? 'Satz' : 'Sätze'}`;
+    } else if (moreReps || topUp) {
+      status = 'up';
+      kind = 'reps_up';
+      badge = fmtRepDelta('+', totRepDiff >= 0.49 ? totRepDiff : topRepDiff);
+      scope = totRepDiff >= 0.49 ? 'sum' : 'top';
+    } else if (volPct >= 2.5) {
+      status = 'up';
+      kind = 'volume_up';
+      badge = `+${fmtNum(Math.round(volPct), 0)} % Vol.`;
+    } else if (lessReps || topDown || volPct <= -2.5) {
+      status = 'down';
+      if (setDiff <= -0.49 && volPct <= -2.5 && !topDown) {
         kind = 'volume_down';
         badge = `−${fmtNum(Math.round(Math.abs(volPct)), 0)} % Vol.`;
-      } else if (totRepDiff <= -0.49) {
-        status = 'down';
+      } else if (totRepDiff <= -0.49 || topDown) {
         kind = 'reps_down';
-        badge = fmtRepDelta('−', Math.abs(totRepDiff));
+        badge = fmtRepDelta('−', Math.abs(totRepDiff <= -0.49 ? totRepDiff : topRepDiff));
+        scope = totRepDiff <= -0.49 ? 'sum' : 'top';
       } else {
-        status = 'down';
         kind = 'volume_down';
-        badge = `−${fmtNum(Math.round(Math.abs(volPct <= -2.5 ? volPct : avgVolPct)), 0)} % Vol.`;
+        badge = `−${fmtNum(Math.round(Math.abs(volPct)), 0)} % Vol.`;
       }
     }
   } else {
@@ -193,6 +197,7 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
     status,
     kind,
     badge,
+    scope,
     wDiff: Math.round(wDiff * 100) / 100,
     topRepDiff: Math.round(topRepDiff * 10) / 10,
     totRepDiff: Math.round(totRepDiff * 10) / 10,

@@ -107,7 +107,7 @@
 .cmp-two dd { margin: 3px 0 0; font-size: 1.0625rem; line-height: 1.5; }
 .cmp-two + .facts-in { margin-top: 14px; }
 .sets { font-weight: 540; }
-.sets span { white-space: nowrap; }
+.sets span { white-space: pre; }
 .sets .is-warmup { color: var(--ink2); font-weight: 450; }
 .sets .sep { color: var(--ink3); font-style: normal; }
 .sets small { color: var(--ink2); font-size: 0.875rem; font-weight: 450; }

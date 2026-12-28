@@ -2,6 +2,12 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.28.0 – 28.12.2026 (Umbau, Etappe 8, zwölfte Prüfrunde nach 8b)
+- **Wochenvergleich bei gleichem Gewicht:** Der Schnitt je Satz macht eine Einheit nicht mehr allein „stärker“. 80 × 10/9/7 → 80 × 10/9 zeigte „+10 % Vol.“, richtig sind −27 %. Das war schon in 4.7.2 so. Ist nur der beste Satz besser, steht „bester Satz“ dabei.
+- **Text-Import:** lange Namen ohne Doppelpunkt („Nudeln mit Tomatensoße und Käse 650 kcal“), Kalorien vor dem Namen („650 kcal Döner“), „Portion (400 g): …“ neben „100 g: …“. „Nicht mitgezählt“ steht deutlicher in eigener Zeile, dazu der Knopf „Alles zusammenzählen“.
+- **Barcode:** eigene Überschriften für falsche Ziffer, offline und nicht erreichbar; das Feld zeigt bei großer Schrift alle Ziffern.
+- **Kleinigkeiten:** „Trend ab 10 Tagen“, wenn es an den Tagen fehlt; Trennpunkt mittig; Pfeil bei langen Tagesnamen; sehr lange Wörter im Tagesfenster; Tagesfenster bei 320 px; kürzere Meldung bei „Ziel ausrechnen“.
+
 ## 4.27.0 – 28.12.2026 (Umbau, Etappe 8, elfte Prüfrunde nach 8b)
 - **Nährwerte aus Text zeigt, was gezählt wurde:** „Zusammengezählt: …“, „Als Teile davon gelesen: …“, „Nicht mitgezählt: …“, „Werte für 100 g“. Bei Zweifel schaltet ein Knopf auf die andere Lesart um und zurück.
 - **Text-Import:** Portion vor 100 g (Zeilen, Blöcke, Tabellen, Etiketten mit zwei Spalten), Werte nur in Klammern, „je … = …“, „zwischen … und …“, Bereiche ohne Einheit und in Tabellen, „1 Wrap / 2 Wraps“, Zeilen nur mit Zahl. Die erste Zeile gilt nur noch als Summe, wenn mehr dafür spricht als die passende Zahl. 117 weitere Beispieltexte als Test.

@@ -12,7 +12,7 @@ import { sumEntries } from './nutrition-logic.js';
 import { barMarkup } from './nutri-parts.js';
 import {
   BODY_SINGLE, BODY_PAIRS, kgList, checkinDeltas, latestBodyValues, weightStats, weightTrend, trendCurve,
-  fmtKg, fmtForecastSpan, forecastHint, bodyFigureModel, bodyFigureGeometry, sidesFilled, estimateTdee
+  fmtKg, fmtForecastSpan, forecastHint, bodyFigureModel, bodyFigureGeometry, sidesFilled, estimateTdee, WG
 } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { goalPlanRow } from './goal-plan.js';
@@ -85,7 +85,7 @@ function weightBox(today) {
     <section class="box" aria-label="Gewicht">
       <div class="stand-two pad">
         <span class="big"><span class="big-head">Gewogen ${when(last.date)}</span><span class="big-val"><b>${fmtNum(last.value, 2)}</b> kg</span><span class="big-foot">${last.delta === null ? 'erster Wert' : `${fmtSignedKg(last.delta)} seit zuletzt`}</span></span>
-        <span class="big"><span class="big-head">${tr.ok ? 'Trend' : 'Schnitt 7 Tage'}</span><span class="big-val"><b>${mean !== null ? fix1(mean) : '–'}</b> kg</span><span class="big-foot">${rate !== null ? `${fmtSignedKg(rate)} pro Woche` : 'Trend ab 5 Werten'}</span></span>
+        <span class="big"><span class="big-head">${tr.ok ? 'Trend' : 'Schnitt 7 Tage'}</span><span class="big-val"><b>${mean !== null ? fix1(mean) : '–'}</b> kg</span><span class="big-foot">${rate !== null ? `${fmtSignedKg(rate)} pro Woche` : tr.n < WG.minCheckins ? `Trend ab ${WG.minCheckins} Werten` : `Trend ab ${WG.minSpanDays} Tagen`}</span></span>
       </div>
       <div class="chart" id="weight-chart" data-morph-skip></div>
       <div class="chart-ctl">${segmented({ act: 'body-range', value: S.ui.body.range, label: 'Zeitraum', options: Object.entries(RANGES).map(([value, [label]]) => ({ value, label })) })}</div>

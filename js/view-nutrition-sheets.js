@@ -672,7 +672,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
         </div>
         ${guess() && !entry ? html`<p class="hint">Kalorien leer: Es zählen ${fmtNum(guess(), 0)} kcal aus den Makros.</p>` : ''}
         ${guess() && entry ? html`<button type="button" class="text-btn" data-n="guess" data-g="${guess()}">Aus den Makros: ${fmtNum(guess(), 0)} kcal übernehmen</button>` : ''}
-        ${note ? html`<p class="hint nread">${note}</p>` : ''}
+        ${note ? html`<p class="hint nread">${note.split('\n').map((l) => html`<span class="${cls(/^(?:Nicht|Achtung)/.test(l) && 'is-strong')}">${l}</span>`)}</p>` : ''}
         ${other ? html`<button type="button" class="text-btn" data-n="other">${other.label}</button>` : ''}
         ${filled ? html`<p class="hint">Im Text standen keine Kalorien. Sie sind aus den Makros gerechnet.</p>` : ''}
       </fieldset>
@@ -969,7 +969,7 @@ export function openFoodEditor({ food = null, prefill = {}, source = '', then = 
         ${source === 'off' ? html`
           <div class="notice">${icon('info')}<div class="notice-text"><b>Werte von Open Food Facts</b><span>Bitte mit der Verpackung abgleichen und bei Bedarf korrigieren.</span></div></div>` : ''}
         ${source === 'notfound' ? html`
-          <div class="notice notice--warn">${icon('alert')}<div class="notice-text"><b>Produkt nicht gefunden</b><span>${prefill.reason || 'Bitte die Werte von der Verpackung eintragen.'}</span></div></div>` : ''}
+          <div class="notice notice--warn">${icon('alert')}<div class="notice-text"><b>${prefill.head || 'Produkt nicht gefunden'}</b><span>${prefill.reason || 'Bitte die Werte von der Verpackung eintragen.'}</span></div></div>` : ''}
         <div class="field">
           <label class="field-label" for="nf-name">Name</label>
           <input class="input" id="nf-name" type="text" value="${st.name}" maxlength="80" autocomplete="off" autocapitalize="sentences" data-n-input="name"

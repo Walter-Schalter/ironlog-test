@@ -74,7 +74,7 @@ const validEan = (code) => !/^(?:\d{8}|\d{12,13})$/.test(code)
  * dann world als Rückfall. Rückgabe: { ok, prefill } | { ok:false, reason }
  */
 async function fetchOpenFoodFacts(code) {
-  if (!navigator.onLine) return { ok: false, reason: 'Keine Internetverbindung. Die Werte bitte von der Verpackung eintragen.' };
+  if (!navigator.onLine) return { ok: false, head: 'Du bist offline', reason: 'Ohne Internet lässt sich das Produkt nicht suchen. Die Werte bitte von der Verpackung eintragen.' };
   let reached = false;
   let timedOut = false;
   for (const host of OFF_HOSTS) {
@@ -90,9 +90,9 @@ async function fetchOpenFoodFacts(code) {
       if (err && err.name === 'AbortError') timedOut = true;
     }
   }
-  if (reached && !validEan(code)) return { ok: false, reason: 'In diesem Barcode stimmt eine Ziffer nicht. Prüf ihn noch einmal oder trag die Werte von der Verpackung ein.' };
+  if (reached && !validEan(code)) return { ok: false, head: 'Barcode prüfen', reason: 'Eine Ziffer stimmt nicht. Vergleich ihn noch einmal oder trag die Werte von der Verpackung ein.' };
   if (reached) return { ok: false, reason: 'Open Food Facts kennt diesen Barcode nicht. Die Werte bitte von der Verpackung eintragen.' };
-  return { ok: false, reason: timedOut ? 'Open Food Facts antwortet nicht. Die Werte bitte von der Verpackung eintragen.' : 'Open Food Facts ist gerade nicht erreichbar. Die Werte bitte von der Verpackung eintragen.' };
+  return { ok: false, head: 'Suche nicht möglich', reason: timedOut ? 'Open Food Facts antwortet nicht. Die Werte bitte von der Verpackung eintragen.' : 'Open Food Facts ist gerade nicht erreichbar. Die Werte bitte von der Verpackung eintragen.' };
 }
 
 /**
@@ -138,7 +138,7 @@ async function handleBarcode(code, { mode = 'track', date = nutriDate(), onPick 
   if (res.ok) {
     openFoodEditor({ prefill: res.prefill, source: 'off', then: mode === 'pick' ? 'pick' : 'track', date, onPick });
   } else {
-    openFoodEditor({ prefill: { barcode: clean, reason: res.reason }, source: 'notfound', then: mode === 'pick' ? 'pick' : 'track', date, onPick });
+    openFoodEditor({ prefill: { barcode: clean, reason: res.reason, head: res.head }, source: 'notfound', then: mode === 'pick' ? 'pick' : 'track', date, onPick });
   }
 }
 

@@ -129,8 +129,8 @@ html.kb-open .foot { visibility: hidden; }
 .foot-long { font-style: normal; }
 
 /* ---------- Tageswerte-Dialog --------------------------------------------------- */
-.vals { width: 100%; border-collapse: collapse; font-size: min(1rem, 5vw); }
-.vals th, .vals td { padding: 9px 0 9px 8px; text-align: right; white-space: nowrap; }
+.vals { width: 100%; border-collapse: collapse; font-size: min(1rem, 4.7vw); }
+.vals th, .vals td { padding: 9px 0 9px min(8px, 1.9vw); text-align: right; white-space: nowrap; }
 .vals thead th { padding-top: 0; color: var(--ink2); font-size: 0.875rem; font-weight: 500; }
 .vals tbody th { padding-left: 0; text-align: left; font-weight: 500; }
 .vals tbody tr { border-top: 1px solid var(--line); }
@@ -148,6 +148,9 @@ html.kb-open .foot { visibility: hidden; }
 .day-list li + li { border-top: 1px solid var(--line); }
 .day-list li > span:first-child, .day-list small { color: var(--ink2); font-size: 0.875rem; }
 .day-list small { display: block; }
+.day-list li > span { overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 12 5 4; }
+.nread > span { display: block; }
+.nread .is-strong { color: var(--ink); }
 .day-list b { font-weight: 560; white-space: nowrap; }
 .day-dailies { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
 .day-dailies .icon { width: 16px; height: 16px; color: var(--acc-ink); }
@@ -382,3 +385,7 @@ fieldset.field > legend { margin-bottom: 5px; }
 .namount-factor .field-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .namount-factor .input { min-height: 56px; font-size: 1.25rem; font-weight: 620; }
 .namount-more { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px; }
+
+@media (max-width: 20em) {
+  .nfood-two { grid-template-columns: minmax(0, 1fr); }                         /* Barcode ganz zu sehen */
+}

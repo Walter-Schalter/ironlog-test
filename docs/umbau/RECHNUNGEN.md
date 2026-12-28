@@ -29,7 +29,7 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 
 ### 3. Wochenvergleich bei anderem Gewicht
 - **Alt:** Mehr Gewicht galt schon mit der Hälfte der Wiederholungen als „stärker“. 80 × 10 → 85 × 5 war ein Fortschritt.
-- **Neu:** Ändert sich das Gewicht, entscheidet das geschätzte Maximum des besten Satzes. Bis 2,5 % darunter bleibt es ein Fortschritt (80 × 10 → 85 × 8: 106,7 → 105,5), bis 7,5 % „gleich“, darunter „schwächer“ (85 × 5: 95,6). Bei gleichem Gewicht zählen weiter Wiederholungen und Volumen. Angezeigt werden immer die echten Werte.
+- **Neu:** Ändert sich das Gewicht, entscheidet das geschätzte Maximum des besten Satzes. Bis 2,5 % darunter bleibt es ein Fortschritt (80 × 10 → 85 × 8: 106,7 → 105,5), bis 7,5 % „gleich“, darunter „schwächer“ (85 × 5: 95,6). Bei gleichem Gewicht zählen die Wiederholungen aller Sätze zusammen, das Volumen und der beste Satz. Der Schnitt je Satz zählt nicht mehr allein: Er steigt schon, wenn der schwächste Satz wegfällt (80 × 10/9/7 → 80 × 10/9 galt bis 4.27.0 als „+10 % Vol.“, richtig sind −27 %). Angezeigt werden immer die echten Werte.
 
 ### 4. Verhältnis Drücken/Ziehen und Ober-/Unterkörper
 - **Alt:** nur Hauptmuskeln. **Neu:** Nebenmuskeln halb, wie überall sonst in der App. Vorher widersprachen sich zwei Zahlen auf derselben Seite.

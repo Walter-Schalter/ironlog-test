@@ -38,7 +38,7 @@ export function planGoals({ tdee, rest, train = null, kg, rate = 0, own = null, 
 export function openGoalPlan() {
   const t = tdeeNow();
   if (!t.ok && Nutri.weights.some((w) => w.kg)) {
-    toast('Dein Tagesverbrauch ist noch nicht bekannt. Mit Größe und Geschlecht geht es sofort, sonst nach sieben Tagen mit Kalorien.', { duration: 9000, action: { label: 'Angeben', run: () => Actions['body-info']() } });
+    toast('Dafür fehlen noch Größe und Geschlecht. Sonst klappt es nach sieben Tagen mit Kalorien.', { duration: 9000, action: { label: 'Angeben', run: () => Actions['body-info']() } });
     return;
   }
   if (!t.ok) {

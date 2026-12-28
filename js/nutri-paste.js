@@ -199,6 +199,10 @@ const named = (s) => (s.match(/\p{L}+/gu) || []).filter((w) => !NO_NAME.test(w) 
 // Überschriften, die keine Zutat sind: „Eine Portion enthält“, „Ganze Packung“
 const SECTION_NO = /(?:^|[^\p{L}])(?:pro|je|per|\p{L}*portion\p{L}*|\p{L}*packung|enth[aä]lt\p{L}*|nährwert\p{L}*|\p{L}*schätzung|makros)(?!\p{L})/iu;
 
+/** „Nudeln mit Tomatensoße und Käse 650 kcal“: langer Name, dahinter nur noch Werte, kein Satz. */
+const isListing = (l, name) => !/(?:^|[^\p{L}])(?:hat|haben|hatte|ist|sind|war|enth[aä]lt\p{L}*|liefert|komm\p{L}*|bringt|braucht|brauchst|wär\p{L}*|sollte\p{L}*|hättest|landest|verbrenn\p{L}*|du|dein\p{L}*|dir)(?!\p{L})/iu.test(name)
+  && tokenize(l.slice(l.indexOf(name) + name.length)).every((x) => x.t !== 'word' || /^(?:g|gramm|ca|circa|etwa|und)$/.test(x.s));
+
 /** Eine Zeile einordnen: Zutat, Summe, Angabe ohne Namen („Kalorien: 650“) oder nichts davon. */
 function readLine(l) {
   if (PER.test(l) || PORTION.test(l) || /^[^\p{L}\d]*(?:ca\.?\s*)?\d[\d.,]*\s*kcal\s*(?:pro|je|per|\/)\s*100(?!\d)/iu.test(l)) return { kind: 'per' };
@@ -221,7 +225,7 @@ function readLine(l) {
   if (!words.length) return { kind: 'bare', vals: hit.vals };
   const clear = hit.clear || /[:(|–—=-][\s*]*(?:(?:ca|circa|etwa)\b\.?|[~≈])?\s*$/i.test(hit.name) || /\d\s*(?:g|gramm|ml|el|tl|stück|scheiben?)(?!\p{L})/iu.test(hit.name) || /^\s*[-•*+]\s/.test(l);
   return clear ? (words.length <= 8 ? { kind: 'item', vals: hit.vals, name: hit.name } : { kind: 'text', said: hit.vals })
-    : words.length <= 3 ? { kind: 'item', vals: hit.vals, name: hit.name } : { kind: 'text', said: hit.vals };
+    : words.length <= 3 || (words.length <= 8 && isListing(l, hit.name)) ? { kind: 'item', vals: hit.vals, name: hit.name } : { kind: 'text', said: hit.vals };
 }
 
 /** Einrückung einer Zeile: ohne Zeichen, dann „1.“, dann „-“; Leerzeichen davor zählen dazu. */
@@ -229,14 +233,14 @@ const depth = (l) => /^\s*/.exec(l)[0].length * 3 + (/^\s*[-–•*+]\s/.test(l)
 const near = (all, parts, low = 0.9) => parts.length > 1 && all > 0 && sum(parts) && sum(parts).kcal >= all * low && sum(parts).kcal <= all * 1.1;
 
 /** Steht alles gleich weit links, spricht nur mehr als die passende Zahl dafür, dass oben das ganze Gericht steht:
-    ein „ca.“ nur oben, mehrere Makros nur oben, oder der Name nennt die Teile („Hähnchen mit Reis“, „Reis“, „Hähnchen“).
+    ein „ca.“ nur oben (allein noch nicht sicher), mehrere Makros nur oben, oder der Name nennt die Teile („Hähnchen mit Reis“, „Reis“, „Hähnchen“).
     „Burger 600, Pommes 400, Cola 200“ sind dagegen drei Sachen. */
-function isHeader([first, ...rest], lines) {
+function isHeader([first, ...rest], lines, sure = false) {
   const about = (x) => /(?:^|[^\p{L}])(?:ca|circa|etwa|rund|ungefähr)(?!\p{L})|[~≈]/iu.test(lines[x.at]);
   const macros = (v) => Object.keys(v).length;
   const words = (t) => named(t.replace(/\([^)]*\)/g, ' ')).filter((w) => w.length > 3).map((w) => w.toLowerCase());
   const name = words(first.name);
-  return /(?:^|[^\p{L}])menü(?!\p{L})/iu.test(first.name) || (about(first) && !rest.some(about)) || (macros(first.vals) > 2 && !rest.some((x) => macros(x.vals) > 1))
+  return /(?:^|[^\p{L}])menü(?!\p{L})/iu.test(first.name) || (!sure && about(first) && !rest.some(about)) || (macros(first.vals) > 2 && !rest.some((x) => macros(x.vals) > 1))
     || rest.filter((x) => words(x.name).some((w) => name.includes(w))).length > 1;
 }
 
@@ -252,7 +256,7 @@ function dropBreakdown(items, lines) {
     let under = items.slice(i + 1, end);
     let low = 0.8;
     if (!i && !under.length && items.length > 2 && isHeader(items, lines)) { under = items.slice(1); low = 0.9; }
-    if (near(x.vals.kcal, under.map((y) => y.vals), low)) { out.push({ ...x, vals: fill(x.vals, under.map((y) => y.vals)), whole: true, own: isHeader([x, ...under], lines) ? null : x.vals, under }); i += under.length; } else out.push(x);
+    if (near(x.vals.kcal, under.map((y) => y.vals), low)) { out.push({ ...x, vals: fill(x.vals, under.map((y) => y.vals)), whole: true, own: isHeader([x, ...under], lines, true) ? null : x.vals, under }); i += under.length; } else out.push(x);
   }
   return out;
 }
@@ -351,12 +355,15 @@ function midRange(text) {
 /** Was wurde gezählt, was nicht? Steht im Prüfdialog, damit ein falsch gelesener Text auffällt. */
 function explain({ vals, how = '', parts = [], alt = null, altName = '' }, text) {
   const n = (v) => String(Math.round(v)).replace(/\B(?=(?:\d{3})+$)/g, '.');
-  const short = (t) => cleanName(t.replace(/\([^)]*\)/g, ' ')).replace(/^\d+[.)]\s*/, '').slice(0, 28).trim() || 'ohne Namen';
+  const short = (t) => cleanName(t.replace(/\([^)]*\)/g, ' ')).replace(/^\d+[.)]\s*/, '').replace(/^(.{20,32})\s.{4,}$/u, '$1 …').replace(/^(.{34}).+$/u, '$1 …') || 'ohne Namen';
   const list = parts.map((p) => `${short(p.name || '')}\u00a0${n(p.vals.kcal || 0)}`);
   const all = list.length > 6 ? `${list.slice(0, 6).join(', ')} und ${list.length - 6} weitere` : list.join(', ');
   const known = [vals.kcal, ...parts.flatMap((p) => [p.vals.kcal, ...(p.under || []).map((u) => u.vals.kcal)])].map((v) => Math.round(v || 0));
+  const more = [];                                                            // ganze Zeilen, die nicht gezählt sind und Essen sein könnten
   const left = text.split('\n').filter((l) => !ASIDE.test(l) && !PER100.test(l)).flatMap((l) => {
     const m = [...l.matchAll(/(\d+(?:[.,]\d+)*)\s*kcal/gi)].map((x) => parseKcal(x[1])).filter((v) => v !== null && !known.includes(Math.round(v)));
+    const hit = m.length && !known.includes(Math.round(parseKcal((/(\d+(?:[.,]\d+)*)\s*kcal/i.exec(l) || [])[1] || '') || 0)) && !PER.test(l) && (!ASIDE_START.test(l) || /^[^\p{L}]*(?:extra|dazu)(?!\p{L})/iu.test(l)) && !TOTAL.test(l) ? parseLabels(l, tokenize(l)) : null;
+    if (hit && hit.vals.kcal) more.push(hit.vals);
     return m.length ? [`${short(l.slice(0, l.search(/\d[\d.,]*\s*kcal/i)))}\u00a0${n(m[0])}`] : [];
   });
   const notes = [];
@@ -366,8 +373,27 @@ function explain({ vals, how = '', parts = [], alt = null, altName = '' }, text)
   else if (how === '' && PER100.test(text) && !/portion|gesamt/i.test(text) && /(?:pro|je|per)\s*100\s*(?:g|ml)/i.test(text)) notes.push('Achtung: Das sind Werte für 100 g.');
   if (left.length && how !== 'portion') notes.push(`Nicht mitgezählt: ${left.slice(0, 4).join(', ')}${left.length > 4 ? ' …' : ''}.`);
   const together = how === 'whole' && alt ? sum([alt, ...parts.map((p) => p.vals)]) : null;
-  const other = together ? { vals: together, label: `Alles zusammenzählen: ${n(together.kcal)} kcal` } : how === 'sum' && alt ? { vals: alt, label: `Nur „${short(altName)}“: ${n(alt.kcal)} kcal` } : null;
-  return { note: notes.join(' '), ...(other ? { alt: other } : {}) };
+  const plus = more.length && how !== 'portion' && vals.kcal ? sum([vals, ...more]) : null;
+  const whole = (v) => ({ vals: v, label: `Alles zusammenzählen: ${n(v.kcal)} kcal`, note: 'Alle Zeilen sind zusammengezählt.' });
+  const other = together ? whole(together) : how === 'sum' && alt ? { vals: alt, label: `Nur „${short(altName)}“: ${n(alt.kcal)} kcal`, note: `Nur „${short(altName)}“ zählt.` } : plus ? whole(plus) : null;
+  return { note: notes.join('\n'), ...(other ? { alt: other } : {}) };
+}
+
+const KCAL_FIRST = /^[^\p{L}\d]*((?:(?:ca|circa|etwa)\.?\s*|[~≈]\s*)?\d[\d.]*\s*kcal)[\s:–-]+(\p{L}[^\d\n]*)$/iu;
+const SMALL = /^[^\p{L}\d]*(?:(?:pro|je|per)\s+)?100\s*(?:g|ml|gramm)\s*[:=]\s*(?=\D*\d[^\n]*kcal|\d[^\n]*kcal)/iu;
+const LARGE = /^[^\p{L}\d]*(?:(?:pro|je|per|für|die|meine?|deine?|eine?|ganze|gesamte|1)\s+)*(?:portion|packung|teller|(?!100\s*(?:g|ml))\d+\s*(?:g|ml|gramm)(?!\p{L}))\s*(?:\([^)]*\)\s*)?[:=]\s*(?=[^\n]*\d\s*kcal)/iu;
+/** Zwei übliche Schreibweisen vereinheitlichen: „650 kcal Döner“ und „100 g: 175 kcal“ neben „Portion (400 g): 700 kcal“. */
+function tidyLines(text) {
+  const lines = text.split('\n');
+  const full = lines.filter((l) => l.trim());
+  if (full.length > 1 && full.every((l) => { const m = KCAL_FIRST.exec(l); return m && named(m[2]).length + (TOTAL.test(m[2]) ? 1 : 0) > 0 && !tokenize(m[2]).some((x) => x.t === 'label'); })) return lines.map((l) => l.replace(KCAL_FIRST, '$2: $1')).join('\n');
+  const at = lines.flatMap((l, i) => (/\d\s*kcal/i.test(l) ? [i] : []));
+  const small = at.filter((i) => SMALL.test(lines[i]));
+  const large = at.filter((i) => LARGE.test(lines[i]));
+  if (at.length !== 2 || small.length !== 1 || large.length !== 1) return text;
+  lines[small[0]] = lines[small[0]].replace(SMALL, 'Pro 100 g: ');
+  lines[large[0]] = lines[large[0]].replace(LARGE, 'Pro Portion: ');
+  return lines.join('\n');
 }
 
 /** Etikett mit zwei Spalten „pro 100 g“ und „pro Portion“: nur die Spalte der Portion behalten. */
@@ -400,7 +426,7 @@ export function parseNutriText(input) {
 
 /** Wie parseNutriText, dazu im Klartext, wie gerechnet wurde: { note, alt? } mit alt = alles zusammengezählt. */
 export function readNutriText(input) {
-  const text = midRange(expandShort(String(input || '').replace(/\s+(?:je|à)\s+\d[^=\n]*=\s*(?=\d[^\n]*kcal)/gi, ': ').replace(/gesamt-?(?=(?:fett|eiweiß|eiweiss|protein|kohlenhydrate|ballaststoffe)(?!\p{L}))/giu, '').replace(/(?:\d[\d.,]*\s*(?:kcal|g)?\s*\+\s*)+\d[\d.,]*\s*(?:kcal|g)?\s*=\s*(?=\d)/gi, '').normalize('NFC').replace(/(^|[^\d.,])([1-9])[ \u00a0](?=\d{3}\s*kcal)/gi, '$1$2').replace(/\r\n?/g, '\n').replace(/(\d)[\u202f\u2009](?=\d{3}(?!\d))/g, '$1').trim()));
+  const text = tidyLines(midRange(expandShort(String(input || '').replace(/\s+(?:je|à)\s+\d[^=\n]*=\s*(?=\d[^\n]*kcal)/gi, ': ').replace(/gesamt-?(?=(?:fett|eiweiß|eiweiss|protein|kohlenhydrate|ballaststoffe)(?!\p{L}))/giu, '').replace(/(?:\d[\d.,]*\s*(?:kcal|g)?\s*\+\s*)+\d[\d.,]*\s*(?:kcal|g)?\s*=\s*(?=\d)/gi, '').normalize('NFC').replace(/(^|[^\d.,])([1-9])[ \u00a0](?=\d{3}\s*kcal)/gi, '$1$2').replace(/\r\n?/g, '\n').replace(/(\d)[\u202f\u2009](?=\d{3}(?!\d))/g, '$1').trim())));
   if (!text) return null;
   const twoCols = pickPortion(text);
   if (twoCols) return { ...twoCols, ...explain(twoCols, text) };

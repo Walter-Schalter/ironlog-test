@@ -74,7 +74,7 @@ export const WeekPage = {
                   <span class="row-title">${it.exerciseName}${it.isWeightPR ? html` ${icon('trophy', 'cmp-pr')}` : ''}</span>
                   <span class="row-sub">${it.base ? html`<span class="one">${it.base.topLabel} →</span> <span class="one">${it.cur.topLabel}</span>` : it.cur.topLabel}</span>
                 </span>
-                <span class="${cls('cmp-val', `is-${it.status}`)}">${it.badge}${it.base && it.cur.setCount > 1 && /Wdh\.$/.test(it.badge) ? html`<small>zusammen</small>` : ''}</span>
+                <span class="${cls('cmp-val', `is-${it.status}`)}">${it.badge}${it.base && it.cur.setCount > 1 && /Wdh\.$/.test(it.badge) ? html`<small>${it.cmp && it.cmp.scope === 'top' ? 'bester Satz' : 'zusammen'}</small>` : ''}</span>
               </button>`)}
           </section>`)}`}
       ${r.plan.items.length ? html`

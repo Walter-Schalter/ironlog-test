@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.27.0');
-    assert.equal(APP_BUILD, '4.27.0-pulse');
+    assert.equal(APP_VERSION, '4.28.0');
+    assert.equal(APP_BUILD, '4.28.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -507,6 +507,17 @@ describe('Nährwert-Import aus Text', () => {
 
   // Text, Kalorien, Eiweiß, Kohlenhydrate, Fett (null = nicht geprüft)
   const more = [
+    ['Nudeln mit Tomatensoße und Käse 650 kcal\nSalat 80 kcal\nCola 140 kcal', 870, null, null, null],
+    ['Hähnchen mit Reis und Brokkoli 660 kcal, 45 g Eiweiß\nBanane 110 kcal', 770, null, null, null],
+    ['Vollkornbrot mit Käse und Gurke 320 kcal, 14 g Eiweiß\nSkyr 150 kcal, 25 g Eiweiß\nApfel 80 kcal', 550, 39, null, null],
+    ['Pro 100 g: 175 kcal | E 10 g | KH 20 g | F 5,5 g\nPortion (400 g): 700 kcal | E 40 g | KH 80 g | F 22 g', 700, 40, 80, 22],
+    ['Lasagne (400 g)\n100 g: 175 kcal, 10 g Eiweiß\nDeine Portion: 700 kcal, 40 g Eiweiß, 80 g KH, 22 g Fett', 700, 40, 80, 22],
+    ['Pro 100 g: 175 kcal, 10 g Eiweiß\nFür 400 g: 700 kcal, 40 g Eiweiß', 700, 40, null, null],
+    ['100 g: 175 kcal, 10 g Eiweiß\n1 Portion (400 g): 700 kcal, 40 g Eiweiß', 700, 40, null, null],
+    ['pro 100 g: 175 kcal, 10 g Eiweiß\nganze Packung (400 g): 700 kcal, 40 g Eiweiß', 700, 40, null, null],
+    ['Magerquark 250 g\n100 g = 67 kcal, 12 g Eiweiß\n250 g = 168 kcal, 30 g Eiweiß', 168, 30, null, null],
+    ['650 kcal Döner\n360 kcal Pommes\n300 kcal Cola', 1310, null, null, null],
+    ['ca. 650 kcal – Döner\nca. 360 kcal – Pommes', 1010, null, null, null],
     ['Hey! Hier meine Einschätzung für deinen Teller 😊\n\n🍝 **Pasta mit Hähnchen**\n\n• Kalorien: ~610 kcal\n• Eiweiß: ~38 g\n• Kohlenhydrate: ~70 g\n• Fett: ~18 g\n\nWenn du mehr Eiweiß willst, nimm 50 g Hähnchen mehr (+55 kcal).', 610, 38, 70, 18],
     ['Döner (ca. 750 kcal, 40 g Eiweiß) + Ayran (ca. 185 kcal, 17 g Eiweiß)\nGesamt: ca. 935 kcal, 57 g Eiweiß', 935, 57, null, null],
     ['Döner 850\nCola 140\nBaklava 150', 1140, null, null, null],
@@ -639,6 +650,10 @@ describe('Nährwert-Import aus Text', () => {
     const b = readNutriText('Burger 600 kcal\nPommes 400 kcal\nCola 200 kcal');
     assert.deepEqual([b.vals.kcal, b.alt.vals.kcal], [1200, 600]);
     assert.match(b.note, /^Zusammengezählt: Burger\s600, Pommes\s400, Cola\s200\.$/);
+    const c = readNutriText('Döner: ca. 650 kcal\nPommes: 400 kcal\nCola: 250 kcal');
+    assert.deepEqual([c.vals.kcal, c.alt.vals.kcal], [650, 1300], '„ca.“ nur oben reicht nicht, um sicher zu sein');
+    const d = readNutriText('Burrito Bowl 750 kcal\nEiweiß 42 g\nExtra Käse 80 kcal');
+    assert.deepEqual([d.vals.kcal, d.alt.vals.kcal], [750, 830], 'was nicht gezählt ist, lässt sich dazunehmen');
     assert.match(readNutriText('Whey je 100 g: 386 kcal, 76 g Eiweiß').note, /Werte für 100 g/);
     assert.equal(readNutriText('Döner: 850 kcal, 35 g Eiweiß').note, '');
   });
@@ -810,6 +825,20 @@ describe('Wochenstand (week-review)', () => {
     assert.equal(cmp([85, 7], [80, 10]), 'same');
     assert.equal(cmp([80, 10], [85, 5]), 'up', 'und umgekehrt ein Fortschritt');
     assert.equal(cmp([75, 10], [80, 10]), 'down');
+
+    // 8. Gleiche Last, ein Satz weniger: Der Schnitt je Satz steigt, stärker war die Einheit deshalb nicht
+    const more = (kg, a, b) => compareExercisePerf(summarizeExerciseSets(a.map((x) => mkSet(kg, x))), summarizeExerciseSets(b.map((x) => mkSet(kg, x))), 'kg');
+    assert.deepEqual([more(80, [10, 9], [10, 9, 7]).status, more(80, [10, 9], [10, 9, 7]).badge], ['down', '−27 % Vol.']);
+    assert.equal(more(80, [10], [10, 9, 8]).badge, '−63 % Vol.');
+    const best = more(80, [13], [10, 9]);                    // weniger Sätze, aber der beste ist besser geworden
+    assert.deepEqual([best.status, best.badge, best.scope], ['up', '+3 Wdh.', 'top']);
+    assert.equal(more(0, [10], [10, 9]).status, 'down', 'auch ohne Zusatzgewicht');
+    for (const base of [[10, 9, 7], [10, 10], [8, 8, 8, 8], [12]]) for (const cur of [[10, 9], [10], [9, 9, 9], [7, 7, 6], [10, 5, 5], [12, 12], [13]]) {
+      const c = more(80, cur, base);
+      if (/Vol/.test(c.badge)) assert.equal(c.badge[0] === '+', c.volPct > 0, `${base} → ${cur}: ${c.badge}, Volumen ${c.volPct} %`);
+      if (c.status === 'up') assert.ok(c.volPct > 0 || c.topRepDiff > 0, `${base} → ${cur}`);
+      assert.doesNotMatch(c.badge, /[+−]-/);
+    }
   });
 
   test('Nachhol-Erkennung (Mo verpasst → Mi nachgeholt) & fairer Zwischenstand', () => {
