@@ -292,6 +292,15 @@ function measureLines(values) {
   }
   return rows;
 }
+const partKeys = (base) => (BODY_SINGLE.some(([k]) => k === base) ? [base] : ['', 'L', 'R'].flatMap((sd) => [`${base}${sd}_r`, `${base}${sd}_t`]));
+/** Verlauf eines Körperteils, entspannt oder angespannt: Mittel der gemessenen Seiten je Check-in. */
+function partSeries(base, tensed = false) {
+  const keys = partKeys(base).filter((k) => k.endsWith('_t') === tensed);
+  return sidesFilled(Nutri.weights).map((c) => {
+    const v = c.m ? keys.filter((k) => c.m[k] !== undefined).map((k) => c.m[k]) : [];
+    return v.length ? { t: isoTs(c.date), date: c.date, y: v.reduce((a, b) => a + b, 0) / v.length } : null;
+  }).filter(Boolean);
+}
 function measuresBox(values) {
   const model = bodyFigureModel(Nutri.weights, Nutri.profile);
   const t = tdeeNow();
@@ -302,16 +311,20 @@ function measuresBox(values) {
     if (p && p.measured && p.delta !== null) return { ...p, k: base };
     return null;
   };
-  const lines = measureLines(values).map((r) => ({ ...r, sum: sum(change(r.base)) }));
+  // Nur angespannt gemessen: steht dabei, verglichen wird angespannt mit angespannt
+  const tensed = (r) => r.vals.every(([, , k]) => k.endsWith('_t'));
+  const flexed = (base) => { const pts = partSeries(base, true); return pts.length > 1 ? { k: base, measured: true, delta: Math.round((pts[pts.length - 1].y - pts[0].y) * 10) / 10 } : null; };
+  const lines = measureLines(values).map((r) => ({ ...r, tensed: tensed(r), sum: sum(tensed(r) ? flexed(r.base) : change(r.base)) }));
+  const allTensed = lines.every((r) => r.tensed);
   const first = !lines.some((r) => r.sum);                                    // erste Messung: noch nichts zu vergleichen
   return html`
     <section class="box" aria-labelledby="m-title">
-      <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, entspannt. ${first ? 'Ab der zweiten Messung steht rechts die Änderung.' : html`Rechts die Änderung seit der ersten Messung<span class="fig-only">, gestrichelt der Umriss von damals</span>.`}</p></div>
+      <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, ${allTensed ? 'angespannt' : lines.some((r) => r.tensed) ? 'entspannt, wenn nichts dabeisteht' : 'entspannt'}. ${first ? 'Ab der zweiten Messung steht rechts die Änderung.' : html`Rechts die Änderung seit der ersten Messung<span class="fig-only">, gestrichelt der Umriss von damals</span>.`}</p></div>
       <div class="measure">
         ${figureSvg(model)}
         <div class="${cls('measure-list', first && 'measure-list--first')}">${lines.map((r) => html`
           <button type="button" class="${cls('mline', r.vals.length === 2 && 'mline--pair')}" data-act="body-part" data-k="${r.base}" data-key="ml-${r.base}">
-            <span>${r.label}</span>
+            <span>${r.label}${r.tensed && !allTensed ? html`<small class="mline-t">angespannt</small>` : ''}</span>
             <b>${r.vals.length === 2 ? html`<small>L</small> ${fmtNum(r.vals[0][1].value, 1)} <small>R</small> ${fmtNum(r.vals[1][1].value, 1)}` : fmtNum(r.vals[0][1].value, 1)}</b>
             ${r.sum}
           </button>`)}</div>
@@ -327,7 +340,7 @@ function measureTable(keys, list) {
   const cols = groups.flatMap(([, l]) => l);
   const side = (k) => ({ L: 'links', R: 'rechts' })[k.slice(0, -2).slice(-1)] || (cols.length > groups.length ? 'beide' : 'cm');
   return html`<table class="vals mtable">
-    <thead>${groups.length > 1 ? html`<tr><td></td>${groups.map(([name, l]) => html`<th scope="colgroup" colspan="${l.length}">${name}</th>`)}</tr>` : ''}
+    <thead>${groups.length > 1 || groups[0][0] === 'angespannt' ? html`<tr><td></td>${groups.map(([name, l]) => html`<th scope="colgroup" colspan="${l.length}">${name}</th>`)}</tr>` : ''}
       <tr><th scope="col"><span class="sr-only">Datum</span></th>${cols.map(([k]) => html`<th scope="col">${side(k)}</th>`)}</tr></thead>
     <tbody>${list.slice().reverse().map((c) => html`<tr><th scope="row">${fmtDate(c.date, 'short')}</th>${cols.map(([k]) => html`<td>${c.m[k] === undefined ? '–' : fmtNum(c.m[k], 1)}</td>`)}</tr>`)}</tbody>
   </table>`;
@@ -340,11 +353,14 @@ Actions['body-part'] = (el) => {
   const pair = BODY_PAIRS.find(([k]) => k === base);
   const keys = single ? [[base, '']] : ['', 'L', 'R'].flatMap((sd) => [[`${base}${sd}_r`, ['', 'links', 'rechts'][['', 'L', 'R'].indexOf(sd)]], [`${base}${sd}_t`, `${['', 'links ', 'rechts '][['', 'L', 'R'].indexOf(sd)]}angespannt`]]);
   const list = Nutri.weights.filter((c) => c.m && keys.some(([k]) => c.m[k] !== undefined));
-  const relaxed = (c) => { const v = keys.filter(([k]) => !k.endsWith('_t') && c.m[k] !== undefined).map(([k]) => c.m[k]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-  const pts = sidesFilled(list).map((c) => ({ t: isoTs(c.date), date: c.date, y: relaxed(c) })).filter((p) => p.y !== null);
+  const calm = partSeries(base);
+  const flex = partSeries(base, true);
+  const tensed = calm.length < 2 && flex.length > calm.length;                 // nur (oder öfter) angespannt gemessen
+  const pts = tensed ? flex : calm;
+  const suf = tensed ? 't' : 'r';
   Sheets.open({
     title: (single || pair)[1],
-    subtitle: pts.length > 1 ? `${pair && list.some((c) => c.m[`${base}L_r`] !== undefined || c.m[`${base}R_r`] !== undefined) ? 'Mittel aus links und rechts, ' : ''}${fmtDelta(pts[pts.length - 1].y - pts[0].y, 'cm')} seit ${fmtDate(pts[0].date, 'dayMonth')}` : 'Ein Messwert',
+    subtitle: pts.length > 1 ? `${tensed ? 'Angespannt, ' : ''}${pair && list.some((c) => c.m[`${base}L_${suf}`] !== undefined || c.m[`${base}R_${suf}`] !== undefined) ? 'Mittel aus links und rechts, ' : ''}${fmtDelta(pts[pts.length - 1].y - pts[0].y, 'cm')} seit ${fmtDate(pts[0].date, 'dayMonth')}` : 'Ein Messwert',
     body: html`
       ${pts.length > 1 ? html`<div class="chart" data-part-chart></div>` : ''}
       ${measureTable(keys, list)}`,

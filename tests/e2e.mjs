@@ -814,6 +814,31 @@ check('Nachgeholte Trainings: Name bleibt in einer Zeile, Angabe steht darunter;
     assert.deepEqual(bad, [], `Name zerfällt bei ${width}`);
     if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}-${width}.png`, fullPage: true });
   }
+  // Karte „Geplant“: langer Zusatz rutscht unter den Namen. Und: An einem Plan-Tag etwas anderes gemacht, das Geplante bleibt offen
+  await p.evaluate(() => new Promise((ok) => {
+    const r = indexedDB.open('IronlogTestDB');
+    r.onsuccess = () => {
+      const tx = r.result.transaction('sessions', 'readwrite'); const st = tx.objectStore('sessions');
+      st.getAll().onsuccess = (e) => {
+        for (const s of e.target.result) {
+          if (s.date === '2026-12-04') st.put({ ...s, date: '2026-12-07' });
+          if (/Pull/.test(s.splitName) && s.date >= '2026-12-07') st.delete(s.id);
+        }
+      };
+      tx.oncomplete = () => ok();
+    };
+  }));
+  await p.reload(); await p.waitForSelector('html.is-ready');
+  await openStats(p, 'week');
+  for (const width of [320, 360, 412]) {
+    await p.setViewportSize({ width, height: 800 }); await p.waitForTimeout(80);
+    const bad = await p.locator('.plan-line b').evaluateAll((list) => list.filter((h) => { const x = document.createRange(); x.selectNodeContents(h); return x.getBoundingClientRect().height > 50; }).map((h) => h.textContent));
+    assert.deepEqual(bad, [], `Geplant zerfällt bei ${width}`);
+    if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}g-${width}.png`, fullPage: true });
+  }
+  await openStats(p, 'sessions');
+  assert.match(await p.locator('.month-hint').first().innerText(), /Offen ist auch Pull vom 8\. Dez\., da hast/);
+  if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}k.png`, fullPage: true });
   await openStats(p, 'exercises');
   const dips = p.locator('#view-stats .row', { hasText: 'Dips' }).first();
   assert.match(await dips.innerText(), /ohne Gewicht/);
@@ -836,11 +861,27 @@ check('Einmal pro Woche gewogen: Trend, Tempo und Prognose sind da', async (p) =
   await p.click('[data-act="weight-goals"]'); await p.waitForTimeout(350);
   assert.match(await top(p).innerText(), /Trend aus 8 Check-ins in acht Wochen: −0,4\d kg/);
   assert.match(await run(14, 7), /Trend 7\d,\d kg −0,4 kg pro Woche/i, 'alle zwei Wochen, zuletzt vor zehn Tagen');
-  const rare = await run(30, 14);
-  assert.match(rare, /Trend ab 4 Werten in acht Wochen/);
-  assert.match(rare, /Prognose ab 4 Check-ins in acht Wochen/);
-  if (process.env.BILD) await p.screenshot({ path: process.env.BILD });
+  const rare = await run(30, 14 - 50);
+  assert.match(rare, /Trend nach der nächsten Wiegung/i);
+  assert.match(rare, /Prognose nach der nächsten Wiegung/);
 }, { viewport: { width: 320, height: 760 } });
+
+check('Nur angespannt gemessen: steht dabei, mit Änderung und Verlauf', async (p) => {
+  await p.clock.setFixedTime('2026-12-17T09:00:00');
+  await open(p);
+  const m = (i) => ({ armL_t: [38, 38.6, 39.4][i], armR_t: [38.5, 39, 39.6][i], waist_r: [88, 86.5, 85][i] });
+  await putMeta(p, [['seenChangelogV2', true], ['bodyWeights', ['2026-10-15', '2026-11-14', '2026-12-14'].map((date, i) => ({ id: `m${i}`, date, kg: 82, m: m(i) }))]]);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await toTab(p, 'body'); await p.waitForTimeout(300);
+  const arm = p.locator('.mline[data-k="arm"]');
+  assert.match((await arm.innerText()).replace(/\s+/g, ' '), /Oberarm angespannt L 39,4 R 39,6 \+1,3/);
+  assert.match(await p.locator('.box-sub', { hasText: 'In cm' }).innerText(), /entspannt, wenn nichts dabeisteht/);
+  assert.doesNotMatch(await p.locator('.mline[data-k="waist"]').innerText(), /angespannt/);
+  if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}m1.png`, fullPage: true });
+  await arm.click(); await p.waitForTimeout(400);
+  assert.match(await top(p).innerText(), /Angespannt, Mittel aus links und rechts, \+1,3 cm/);
+  assert.equal(await top(p).locator('[data-part-chart] svg').count(), 1);
+  if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}m2.png` });
+}, { viewport: { width: 360, height: 760 } });
 
 check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansicht, bleibt nach Neuladen und Backup', async (p) => {
   await open(p);

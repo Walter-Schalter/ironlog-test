@@ -57,7 +57,7 @@ export function openWeightGoals() {
       <button type="button" class="${cls('info-btn info-btn--row', st.info && 'is-open')}" data-n="info" aria-expanded="${st.info ? 'true' : 'false'}">${icon('info')}<span>So wird gerechnet</span></button>
       ${st.info ? html`
         <div class="binfo wg-info">
-          <p class="hint"><b>Trend:</b> Jede Wiegung liegt etwas daneben, durch Wasser, Essen und Uhrzeit. IRONLOG schätzt aus allen Wiegungen, was du wirklich wiegst und wie schnell es sich ändert. Neue Werte zählen am meisten, einzelne Ausreißer wenig. Nötig sind 5 Wiegungen über 10 Tage.</p>
+          <p class="hint"><b>Trend:</b> Jede Wiegung liegt etwas daneben, durch Wasser, Essen und Uhrzeit. IRONLOG schätzt aus allen Wiegungen, was du wirklich wiegst und wie schnell es sich ändert. Neue Werte zählen am meisten, einzelne Ausreißer wenig. Nötig sind 5 Wiegungen über 10 Tage, bei seltenem Wiegen genügen 4 über drei Wochen.</p>
           <p class="hint"><b>Prognose:</b> Wer leichter wird, verbraucht weniger, deshalb lässt das Tempo mit der Zeit nach. Das rechnet IRONLOG ein.${v.finalFc && v.finalFc.status === 'ok' && v.finalFc.days.mid >= 14
             ? ` Bis zu deinem Ziel sind es so etwa ${plural(Math.round(v.finalFc.days.mid / 7), 'Woche', 'Wochen')}, bei gleichem Tempo wären es ${fmtNum(Math.round(v.finalFc.linearDays / 7), 0)}.` : ''} Fehlende Kalorien-Einträge stören nicht, gerechnet wird nur mit dem Gewicht.</p>
           <p class="hint"><b>Spanne:</b> So unsicher ist dein Tempo noch. Sie wird kleiner, je öfter du dich wiegst, und gilt, solange du isst und trainierst wie zuletzt.</p>
@@ -94,7 +94,7 @@ export function openWeightGoals() {
 
     const kcal = v.trend.ok ? Math.round(Math.abs(v.trend.kcalPerDay) / 10) * 10 : 0;
     const trendLine = v.trend.ok
-      ? html`<p class="wg-trend num">Trend aus ${plural(v.trend.n, 'Check-in', 'Check-ins')} in ${v.trend.days > WG.windowDays ? 'acht' : 'vier'} Wochen: <b>${fmtKgRate(v.trend.ratePerWeek)}</b>${kcal >= 50 ? `, das sind etwa ${v.trend.kcalPerDay > 0 ? '+' : '−'}${fmtNum(kcal, 0)} kcal am Tag` : ''}. Dass sich das Tempo nach und nach abschwächt, ist eingerechnet.</p>`
+      ? html`<p class="wg-trend num">Trend aus ${plural(v.trend.n, 'Check-in', 'Check-ins')} in ${{ 28: 'vier Wochen', 56: 'acht Wochen' }[v.trend.days] || 'vier Monaten'}: <b>${fmtKgRate(v.trend.ratePerWeek)}</b>${kcal >= 50 ? `, das sind etwa ${v.trend.kcalPerDay > 0 ? '+' : '−'}${fmtNum(kcal, 0)} kcal am Tag` : ''}. Dass sich das Tempo nach und nach abschwächt, ist eingerechnet.</p>`
       : '';
 
     // Was für alle Ziele gilt (zu wenige Messungen, Stillstand, falsche Richtung), steht einmal oben

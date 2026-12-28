@@ -39,7 +39,7 @@ function sessionFacts(sess, { long = false } = {}) {
     long && plural(sum.exercises, 'Übung', 'Übungen'),
     sum.sets ? plural(sum.sets, 'Satz', 'Sätze') : warm ? plural(warm, 'Aufwärmsatz', 'Aufwärmsätze') : 'ohne Werte abgehakt',
     sess.duration ? fmtDurationShort(sess.duration) : '',
-    sum.volumeKg ? `${fmtNum(sum.volumeKg, 0)} kg bewegt${long && usesPin(sess) ? ' (ohne Pin-Geräte)' : ''}` : '',
+    sum.volumeKg ? `${fmtNum(sum.volumeKg, 0)} kg${long ? ` bewegt${usesPin(sess) ? ' (ohne Pin-Geräte)' : ''}` : ''}` : '',
     long && sessionKcalText(sess)
   ].filter(Boolean).join(' · ');
 }
@@ -71,6 +71,7 @@ export const SessionsPage = {
             <div><dt>Offen</dt><dd class="${cls(cal.open && 'is-warn')}">${cal.open}</dd></div>
             <div><dt>Quote</dt><dd class="is-acc">${cal.rate}<small> %</small></dd></div>
           </dl>
+          ${cal.missed.length ? html`<p class="hint month-hint">${cal.missed.length === 1 ? 'Offen ist' : 'Offen sind'} auch ${cal.missed.map((x) => `${x.name} vom ${fmtDate(x.date, 'dayMonth')}`).join(', ')}, da hast du etwas anderes trainiert.</p>` : ''}
           ${cal.sick ? html`<p class="hint month-hint">Krank und Pausen zählen nicht gegen die Quote.</p>` : ''}`}
       </section>
       ${list.length ? html`

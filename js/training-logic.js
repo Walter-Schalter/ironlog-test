@@ -53,7 +53,14 @@ function longestAgo(iso) {
   return S.splits.filter((sp) => !sp.isRest && sp.items && sp.items.length).reduce((a, sp) => (a === null || at(sp) < at(a) ? sp : a), null);
 }
 
-const calendar = (today = todayIso()) => planCalendar({ splits: S.splits, sessions: S.sessions, today, sessionsOn: (iso) => Idx.sessionsOn(iso) });
+/** Einmal gerechnet für alle Tage; neu, sobald sich Verlauf, Plan oder Datum ändern. */
+let calMemo = { key: [], cal: null };
+const calendar = (today = todayIso()) => {
+  Idx.ensure();
+  const key = [today, S.sessions, S.sessions.length, Idx.sessByDate, JSON.stringify(S.splits.map((s) => [s.id, s.name, s.isRest, (s.items || []).length, s.weekdays, s.daySince, s.past]))];
+  if (!calMemo.cal || key.some((v, i) => v !== calMemo.key[i])) calMemo = { key, cal: planCalendar({ splits: S.splits.map((s) => ({ ...s })), sessions: S.sessions, today, sessionsOn: (iso) => Idx.sessionsOn(iso) }) };
+  return calMemo.cal;
+};
 
 /** Trainingstag, der laut Plan ausdrücklich an diesem Datum liegt (ohne Rückfall) – sonst null. */
 export const plannedSplitOn = (iso) => calendar().plannedOn(iso);
@@ -69,8 +76,9 @@ export function dayStatus(iso, today = todayIso()) {
   const logs = Idx.sessionsOn(iso);
   const cal = calendar(today);
   const workout = logs.find(isWorkoutSession);
-  if (workout) return { kind: 'workout', split: cal.plannedOn(iso), log: workout };
   const slot = cal.slot(iso);
+  // Etwas anderes trainiert, und das geplante Training fiel ganz aus: Der Tag gilt als trainiert, das Training als offen
+  if (workout) return { kind: 'workout', split: cal.plannedOn(iso), log: workout, missed: slot && slot.kind === 'open' ? slot.split : null };
   if (!slot) {
     const marked = logs.find((x) => x.skipKind);
     return { kind: marked ? marked.skipKind : 'rest', split: null, log: marked || logs[0] || null };
@@ -1128,6 +1136,7 @@ export function calendarMonth(year, month) {
   const offset = (new Date(year, month, 1).getDay() + 6) % 7;
   const labels = splitChipLabels();
   const cells = [];
+  const missed = [];                                     // offen, obwohl an dem Tag etwas anderes trainiert wurde
   const n = { workout: 0, open: 0, skip: 0, sick: 0, madeup: 0, rest: 0 };
   for (let day = 1; day <= daysInMonth; day++) {
     const date = `${year}-${pad2(month + 1)}-${pad2(day)}`;
@@ -1136,14 +1145,16 @@ export function calendarMonth(year, month) {
     let kind = st.kind;
     if (kind === 'rest' && (date > today || !firstLog || date < firstLog)) kind = 'none';
     if (kind in n) n[kind]++;
+    if (st.missed) missed.push({ date, name: shortSplitName(st.missed.name) });
     let label = '';
     if (kind === 'workout' || kind === 'skip' || kind === 'sick') label = shortSplitName(st.log.splitName);
     else if (st.split && kind !== 'none') label = labels.get(st.split.id) || shortSplitName(st.split.name);
     if (label.length > 9) label = label.split(/\s*[&+/,]\s*/)[0];                // „Schultern & Arme“ passt nicht in ein Kalenderfeld
     cells.push({ date, day, kind, label, by: st.by || null, isToday: date === today, logs });
   }
+  n.open += missed.length;
   const due = n.workout + n.open + n.skip;
-  return { offset, cells, workouts: n.workout, open: n.open, skipped: n.skip, sick: n.sick, madeup: n.madeup, rest: n.rest, rate: due > 0 ? Math.round((n.workout / due) * 100) : null };
+  return { offset, cells, workouts: n.workout, open: n.open, missed, skipped: n.skip, sick: n.sick, madeup: n.madeup, rest: n.rest, rate: due > 0 ? Math.round((n.workout / due) * 100) : null };
 }
 
 /** Alle Übungen, zu denen es mindestens einen Arbeitssatz gibt. */

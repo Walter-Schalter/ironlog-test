@@ -164,6 +164,7 @@ html.kb-open .foot { visibility: hidden; }
 .day-list li + li { border-top: 1px solid var(--line); }
 .day-list li > span:first-child, .day-list small { color: var(--ink2); font-size: 0.875rem; }
 .day-list small { display: block; }
+.day-list li > span:first-child { font-size: min(0.875rem, 4.4vw); white-space: nowrap; }
 .day-list li > span { overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 12 5 4; }
 .nsource { padding: 10px 14px 2px; border-radius: var(--r-ctl); background: var(--s2); box-shadow: inset 0 0 0 1px var(--line); }
 .nsource .text-btn { margin-left: -4px; }
@@ -226,7 +227,8 @@ html.kb-open .foot { visibility: hidden; }
 .nlive { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .after-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 1rem; font-weight: 620; }
 .after-head span { color: var(--ink2); font-size: 0.90625rem; font-weight: 450; }
-.after .big-val b { font-size: 1.5rem; }
+.after .big-val { font-size: min(1rem, 4.4vw); }
+.after .big-val b { font-size: min(1.5rem, 7.4vw); }
 .after { padding: 13px 14px 14px; border-radius: 18px; background: var(--done-wash); box-shadow: inset 0 0 0 1px var(--acc-soft2); }
 .after-head { color: var(--acc-ink); }
 .nmax { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; color: var(--ink2); font-size: 0.9375rem; line-height: 1.35; }
@@ -361,7 +363,7 @@ fieldset.field > legend { margin-bottom: 5px; }
 .goal-cap { color: var(--ink2); font-size: min(0.84375rem, 15px); font-weight: 600; letter-spacing: -0.02em; text-align: center; }
 .goal-name { min-width: 0; font-weight: 620; line-height: 1.25; }
 .goal-name small { display: block; padding-left: 15px; color: var(--ink2); font-size: 0.875rem; font-weight: 450; }
-.goal-grid .input { padding: 0 8px; text-align: center; font-family: var(--font-num); font-weight: 700; }
+.goal-grid .input { padding: 0 4px; font-size: max(16px, min(1.0625rem, 5vw)); text-align: center; font-family: var(--font-num); font-weight: 700; }
 .goal-notes { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
 .goal-check { color: var(--ink2); font-size: 0.9375rem; line-height: 1.4; }
 .goal-check::first-letter { text-transform: uppercase; }

@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.45.0';
-export const APP_BUILD = '4.45.0-pulse';
+export const APP_VERSION = '4.46.0';
+export const APP_BUILD = '4.46.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,16 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.46.0',
+    date: '2026-12-28',
+    items: [
+      'Gewichtstrend bleibt auch bei seltenem oder unregelmäßigem Wiegen durchgehend stehen.',
+      'Maße, die du nur angespannt misst, sind so beschriftet und zeigen Änderung und Verlauf.',
+      'Nachgeholtes zählt zuerst für dieselbe Woche. An einem Plan-Tag etwas anderes trainiert? Das ausgefallene Training steht jetzt unter „Nachholen“ und im Kalender als offen.',
+      'Kalender und Einheiten öffnen schneller, wenn du oft an anderen Tagen trainierst.'
+    ]
+  },
   {
     v: '4.45.0',
     date: '2026-12-28',

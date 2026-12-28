@@ -223,9 +223,9 @@ body:has(#view-workout:not([hidden])) { background-image: radial-gradient(74% 23
 .cal-day:active { background: var(--s3) padding-box; }
 .month-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 0; }
 .month-sum div { padding: 10px 6px 9px; border-radius: 16px; background: var(--s2) var(--card-sheen); text-align: center; }
-.month-sum dt { color: var(--ink2); font-size: 0.75rem; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; }
-.month-sum dd { margin: 0; font-family: var(--font-num); font-size: 1.5rem; font-weight: 750; line-height: 1.25; letter-spacing: -0.02em; }
-.month-sum dd small { color: var(--ink2); font-size: 0.9375rem; font-weight: 600; }
+.month-sum dt { color: var(--ink2); font-size: min(0.75rem, 3.5vw); font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; }
+.month-sum dd { margin: 0; font-family: var(--font-num); font-size: min(1.5rem, 7.4vw); font-weight: 750; line-height: 1.25; letter-spacing: -0.02em; }
+.month-sum dd small { color: var(--ink2); font-size: min(0.9375rem, 4.4vw); font-weight: 600; }
 .month-sum .is-acc { color: var(--acc-ink); }
 .month-sum .is-warn { color: var(--warn); }
 .month-hint { margin-top: 8px; text-align: center; }
@@ -253,6 +253,7 @@ body:has(#view-workout:not([hidden])) { background-image: radial-gradient(74% 23
   .bar-wd { display: none; }                                               /* der Wochentag steht in der Woche darunter */
   .cal-day small { font-size: 0.6875rem; }
 }
+@media (max-width: 21em) { .cal-day small { font-size: 0.625rem; } }
 @media (max-width: 24.3125em) { .cal-day small { letter-spacing: -0.045em; } }
 @media (max-width: 21.875em) {
   .wday-name { letter-spacing: -0.06em; }

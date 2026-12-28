@@ -2,6 +2,14 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.46.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 28)
+- **Körper, Trend:** Bei Wiegen am 1. und 15., alle zwei bis vier Wochen oder mit ausgefallenen Terminen verschwand der Trend immer wieder für ein paar Tage. Das Fenster wächst jetzt nach Bedarf (vier Wochen, acht Wochen, vier Monate). Fehlt nur noch eine Wiegung, steht das genau so da.
+- **Körper, Maße:** Nur angespannt gemessene Maße hießen „entspannt“ und zeigten weder Änderung noch Verlauf.
+- **Plan und Kalender:** Dasselbe Training an mehreren Tagen: Nachgeholtes zählt zuerst für dieselbe Woche, erst dann für die Vorwoche. In 4.45.0 stand sonst „1 von 2“, obwohl beides gemacht war. Wird an einem Plan-Tag etwas anderes trainiert und fällt das geplante Training ganz aus, steht es unter „Nachholen“ und zählt im Kalender als offen. Einen nie trainierten Tag zu löschen ändert alte Monate nicht mehr.
+- **Tempo:** Der Kalender rechnet die Zuordnung einmal statt für jeden Tag neu.
+- **Wochenseite:** In der Karte „Geplant“ zerfielen Namen auf schmalen Handys in Buchstaben. Klar weniger Volumen gilt nicht mehr als „stärker“, nur weil der erste Satz eine Teilwiederholung mehr hatte.
+- **Große Schrift:** Zielwerte, Reiter-Namen und die Köpfe beim Maße-Eintragen werden nicht mehr abgeschnitten.
+
 ## 4.45.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 27)
 - **Körper:** Reichen vier Wochen nicht für fünf Wiegungen, genügen vier in acht Wochen. So steht der Trend auch bei Wiegen alle 7, 10 oder 14 Tage und mit ausgelassenen Wochen durchgehend da. Ein einzelner Tippfehler (10 kg daneben) verbiegt den Trend kaum noch: Vorher lag er in rund 15 % der Fälle mehr als 1 kg daneben, jetzt fast nie.
 - **Plan und Kalender:** Dasselbe Training an mehreren Wochentagen: Nachgeholtes wird der Reihe nach zugeordnet, das Älteste zuerst. Plan-Tage, die noch nie trainiert wurden, zählen als verpasst, sobald nach dem Plan trainiert wird (wie 4.7.2). Zwei Trainings am selben Wochentag (nur in Plänen aus 4.7.2 möglich) zählen beide.

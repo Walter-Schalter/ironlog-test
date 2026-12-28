@@ -166,7 +166,7 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
       : topRepDiff;
     const strongerTop = e1Pct >= E1_TOL || (e1Pct > 0 && bestRepDiff >= 0.99);  // über 10 Wdh. ist eine mehr weniger als 2,5 %
     const weakerTop = e1Pct <= -E1_TOL && volPct <= 0;
-    const topUp = topRepDiff >= 0.49 && (avgVolPct >= 1.5 || isBodyweight);
+    const topUp = topRepDiff >= 0.49 && volPct > -E1_TOL && (avgVolPct >= 1.5 || isBodyweight);   // nicht, wenn insgesamt klar weniger geschafft wurde
     const topDown = topRepDiff <= -0.49 && (avgVolPct <= -1.5 || isBodyweight);
     const moreReps = totRepDiff >= 0.49 && (volPct >= 1.5 || isBodyweight);
     const lessReps = totRepDiff <= -0.49 && (volPct <= -1.5 || isBodyweight);

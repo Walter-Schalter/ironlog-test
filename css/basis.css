@@ -137,7 +137,7 @@ body::after { content: ""; position: fixed; right: 0; bottom: 0; left: 0; z-inde
 body:has(.view:not([hidden]) .foot)::after { display: none; }   /* dort deckt die Fußleiste selbst ab */
 .tabbar { position: fixed; right: 0; bottom: var(--tab-bottom); left: 0; z-index: 30; display: grid; --tab-u: calc((100% - 8px) / 5.14); grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr) minmax(0, 0.92fr) minmax(0, 1.22fr) minmax(0, 0.78fr); width: min(calc(100% - 20px), 460px); height: var(--tabbar-h); margin: 0 auto; padding: 4px; border-radius: var(--r-full); box-shadow: var(--tab-shadow), 0 0 0 1px var(--line2); }
 .tabbar::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--tab-bg); -webkit-backdrop-filter: saturate(190%) blur(28px); backdrop-filter: saturate(190%) blur(28px); }
-.tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; border-radius: var(--r-full); color: var(--ink2); font-size: 0.8125rem; font-weight: 550; letter-spacing: -0.03em; line-height: 1.2; text-align: center; transition: color var(--t2) ease; }
+.tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; border-radius: var(--r-full); color: var(--ink2); font-size: min(0.8125rem, 3.8vw); font-weight: 550; letter-spacing: -0.03em; line-height: 1.2; text-align: center; transition: color var(--t2) ease; }
 .tab .icon { position: relative; width: 22px; height: 22px; stroke-width: 1.85; transition: transform var(--t2) var(--ease); }
 .tab:active .icon { transform: scale(0.88); }
 .tab-label { position: relative; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -389,7 +389,7 @@ html.is-locked.toast-top .toast-root { bottom: auto; top: calc(var(--sat) + 10px
 
 @media (min-width: 900px) { :root { --page-max: 720px; } }
 @media (max-width: 21.875em) {
-  .tab { font-size: 0.75rem; letter-spacing: -0.055em; }
+  .tab { font-size: min(0.75rem, 3.8vw); letter-spacing: -0.055em; }
   .tab-label { text-overflow: clip; }
   .appbar-row { padding-left: 12px; }
 }

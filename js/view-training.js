@@ -284,7 +284,8 @@ function missedLately(date) {
   for (let i = 1; i <= 7; i++) {
     const iso = addDays(date, -i);
     const st = dayStatus(iso);
-    if (['open', 'skip', 'sick'].includes(st.kind) && st.split && !st.split.gone) out.push({ iso, split: st.split, kind: st.kind });
+    if (st.missed && !st.missed.gone) out.push({ iso, split: st.missed, kind: 'open' });
+    else if (['open', 'skip', 'sick'].includes(st.kind) && st.split && !st.split.gone) out.push({ iso, split: st.split, kind: st.kind });
   }
   return out;
 }

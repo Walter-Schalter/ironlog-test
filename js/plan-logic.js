@@ -347,7 +347,8 @@ function moveDays(sp, list, wasRest, stolen = false) {
   if (stolen) sp.planLost = { monday, days: [...lost, ...open.filter((d) => !days.includes(d))] }; else delete sp.planLost;
 
   // 2. Aufschreiben: frühere Wochen · diese Woche · ab nächster Woche
-  const used = S.sessions.some((s) => s.splitId === sp.id);
+  // Zählte der alte Plan schon? Auch ein nie gemachter Tag war in früheren Wochen offen und bleibt es
+  const used = S.sessions.some((s) => s.splitId === sp.id || (sp.items.length > 0 && s.date < monday && isWorkoutSession(s)));
   const past = [];
   const since = {};
   const keep = (p) => { const until = p.until < monday ? p.until : monday; if (!(p.from >= until)) past.push({ ...p, until }); };

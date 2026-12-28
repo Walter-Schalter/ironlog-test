@@ -310,8 +310,8 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
   };
   /**
    * An welchem anderen Tag wurden die Plan-Tage dieses Trainings nachgeholt oder vorgezogen? Jede Einheit gilt nur für einen
-   * Plan-Tag, höchstens sieben Tage entfernt. Erst nachgeholt: der Reihe nach, das Älteste zuerst. Was übrig bleibt, ist für
-   * den nächsten Plan-Tag vorgezogen.
+   * Plan-Tag, höchstens sieben Tage entfernt. Erst nachgeholt: in derselben Woche der Reihe nach, das Älteste zuerst, dann
+   * über die Wochengrenze. Was übrig bleibt, ist für den nächsten Plan-Tag vorgezogen.
    */
   const madeMemo = new Map();
   function madeUp(split) {
@@ -328,9 +328,10 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
       .sort().filter((d) => isPlanned(d) && !didIt(d, split));
     const left = new Set(extras);
     const between = (a, b, fn) => { for (let d = addDays(a, 1); d < b; d = addDays(d, 1)) if (isPlanned(d) && fn(d)) return true; return false; };
-    for (const p of missed) {
-      // Über einen gemachten Plan-Tag hinweg nur in derselben Woche: Danach gehört die Einheit zum nächsten
-      const by = extras.find((d) => left.has(d) && d > p && d <= addDays(p, 7) && (mondayOf(d) === mondayOf(p) || !between(p, d, (x) => didIt(x, split))));
+    for (const sameWeek of [true, false]) for (const p of missed) {
+      if (out.has(p)) continue;
+      // Über einen erledigten Plan-Tag hinweg nur in derselben Woche: Danach gehört die Einheit zum nächsten
+      const by = extras.find((d) => left.has(d) && d > p && d <= addDays(p, 7) && (sameWeek ? mondayOf(d) === mondayOf(p) : !between(p, d, (x) => didIt(x, split) || out.has(x))));
       if (by) { out.set(p, by); left.delete(by); }
     }
     for (const p of missed) {
@@ -354,7 +355,7 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
     if (iso >= today) return { kind: 'planned', split, log: null, by: null };
     if (logs.length && !logs.some(isWorkoutSession)) return { kind: 'checked', split, log: logs[0], by: null };
     // Verpasst ist ein Plan-Tag erst, wenn schon nach diesem Plan trainiert wurde und es ihn damals gab
-    const known = (sessions || []).some((s) => s.date <= iso && isWorkoutSession(s) && (belongs(s, split) || (usable(split) && madeOn(split) <= iso && ids.has(s.splitId))));
+    const known = (sessions || []).some((s) => s.date <= iso && isWorkoutSession(s) && (belongs(s, split) || ((usable(split) || split.gone) && madeOn(split) <= iso && ids.has(s.splitId))));
     return { kind: known ? 'open' : 'fresh', split, log: null, by: null };
   }
   /** Ohne eigenen Wochentag: gar keiner festgelegt, oder (Pläne aus 4.7.2) ein anderes Training steht schon an diesem Tag. */
