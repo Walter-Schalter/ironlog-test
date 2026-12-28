@@ -48,7 +48,9 @@ describe('Grundlagen', () => {
   });
   test('Zahlen mit Komma und Punkt', () => {
     assert.equal(app.parseNum('82,5'), 82.5);
+    assert.deepEqual([app.parseNum('+7,5'), app.parseNum('+'), app.parseNum('+-3'), app.parseNum('-10')], [7.5, null, null, -10]);
     assert.equal(app.parseNum('82.5'), 82.5);
+    assert.deepEqual([app.parseNum('+7,5'), app.parseNum('+'), app.parseNum('+-3'), app.parseNum('-10')], [7.5, null, null, -10]);
     assert.equal(app.parseNum(''), null);
     assert.equal(app.parseNum('abc'), null);
   });
@@ -1327,7 +1329,9 @@ describe('Unabhängige Prüfung 3.2 – behobene Funde', () => {
     assert.equal(app.parseNum('1.234,5'), 1234.5);
     assert.equal(app.parseNum('1,234.5'), 1234.5);
     assert.equal(app.parseNum('82,5'), 82.5);
+    assert.deepEqual([app.parseNum('+7,5'), app.parseNum('+'), app.parseNum('+-3'), app.parseNum('-10')], [7.5, null, null, -10]);
     assert.equal(app.parseNum('82.5'), 82.5);
+    assert.deepEqual([app.parseNum('+7,5'), app.parseNum('+'), app.parseNum('+-3'), app.parseNum('-10')], [7.5, null, null, -10]);
   });
   test('Kalorien: „2.500“ ist zweitausendfünfhundert, „2,5“ bleibt zweieinhalb', () => {
     assert.equal(app.parseKcal('2.500'), 2500);

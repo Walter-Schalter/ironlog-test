@@ -155,6 +155,7 @@ export function parseNum(val) {
   const ld = s.lastIndexOf('.');
   if (lc >= 0 && ld >= 0) s = lc > ld ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
   else if (lc >= 0) s = s.replace(',', '.');
+  if (/^\+[\d.]/.test(s)) s = s.slice(1);                       // „+7,5“ in der Spalte „+ kg“
   if (!/^-?\d*\.?\d+$/.test(s) && !/^-?\d+\.?$/.test(s)) return null;
   const num = Number.parseFloat(s);
   return Number.isFinite(num) ? num : null;

@@ -2585,6 +2585,8 @@ check('Wochenvergleich: Körpergewicht zeigt das Zusatzgewicht, die Gesamtlast s
   assert.doesNotMatch(sub, /\d{2},?\d* × /);
   await dips.click(); await p.waitForTimeout(350);
   assert.match(await top(p).locator('.cmp-two').innerText(), /[6-9]\d(,\d+)? \(\+/);
+  // Die Differenz gehört zu gleichem Körpergewicht, nicht zu den echten Volumen darüber: Das muss dabeistehen
+  assert.match(await top(p).innerText(), /\+174 kg\), auf dasselbe Körpergewicht gerechnet/);
 });
 
 check('Zugeklappte Übung mit verschiedenen Pins nennt „Pin“ einmal', async (p) => {

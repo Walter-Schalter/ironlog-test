@@ -122,6 +122,8 @@ Actions['week-item'] = (el) => {
   const r = current();
   const it = r.sessionGroups.flatMap((g) => g.items).find((x) => x.key === el.dataset.item);
   if (!it) return;
+  // Der Vergleich rechnet beide Wochen auf dasselbe Körpergewicht um. Weicht das von den echten Volumen darüber ab, steht es dabei.
+  const sameBase = it.cmp && it.base && Math.abs((it.cur.totalVolume - it.base.totalVolume) - it.cmp.volDiff) > 1;
   const vol = (v) => (it.unit === 'pin' ? `Volumen ${fmtNum(v, 0)}` : `${fmtNum(v, 0)} kg`);
   Sheets.open({
     title: it.exerciseName,
@@ -133,7 +135,7 @@ Actions['week-item'] = (el) => {
           <dd>${it.base.sets.length ? setsText(it.base.sets, it.unit) : `Im Schnitt ${fmtNum(it.base.setCount, 1)} Sätze mit zusammen ${fmtNum(it.base.totalEffReps, 1)} Wiederholungen`}</dd></div>` : ''}
       </dl>
       ${it.badge === 'nach Pause' ? html`<p class="facts-in" style="padding-inline:0">In den vier Wochen davor nicht trainiert.</p>` : ''}
-      ${it.cmp ? html`<p class="facts-in" style="padding-inline:0">Volumen <b>${signed(it.cmp.volPct, 1, ' %')}</b> (${signed(it.cmp.volDiff, 0, it.unit === 'pin' ? '' : ' kg')})</p>` : ''}`,
+      ${it.cmp ? html`<p class="facts-in" style="padding-inline:0">Volumen <b>${signed(it.cmp.volPct, 1, ' %')}</b> (${signed(it.cmp.volDiff, 0, it.unit === 'pin' ? '' : ' kg')})${sameBase ? ', auf dasselbe Körpergewicht gerechnet' : ''}</p>` : ''}`,
     footer: html`<button type="button" class="btn btn--soft btn--lg btn--block" data-go>${icon('chart')}Verlauf dieser Übung</button>`,
     onMount(box, handle) {
       box.querySelector('[data-go]').addEventListener('click', () => {
