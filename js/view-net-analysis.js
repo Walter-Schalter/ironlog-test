@@ -98,7 +98,7 @@ export function openNetAnalysis({ food: source = null, date = nutriDate(), thenT
             </span>
           </div>
         </div>
-        <p class="field-hint">${st.netTouched
+        <p class="field-hint">${st.netTouched && String(st.net).trim()
           ? html`${loss > 0.05 ? `Koch-/Wasserverlust ${fmtNum(r1(loss), 1)} %. ` : loss < -0.05 ? `Gewichtszunahme ${fmtNum(r1(-loss), 1)} % (z. B. Wasser beim Kochen). ` : ''}<button type="button" class="text-btn" data-n="net-reset">Wieder Brutto übernehmen</button>`
           : 'Nach dem Kochen wiegen: Wasser verdampft oder kommt dazu. Leer lassen, wenn sich nichts ändert.'}</p>
         ${c.gross > 0 ? html`<div class="nnet-result">

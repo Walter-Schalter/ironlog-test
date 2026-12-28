@@ -12,7 +12,7 @@ import { sumEntries } from './nutrition-logic.js';
 import { barMarkup } from './nutri-parts.js';
 import {
   BODY_SINGLE, BODY_PAIRS, kgList, checkinDeltas, latestBodyValues, weightStats, weightTrend, trendCurve,
-  fmtKg, fmtForecastSpan, forecastHint, bodyFigureModel, bodyFigureGeometry, estimateTdee
+  fmtKg, fmtForecastSpan, forecastHint, bodyFigureModel, bodyFigureGeometry, sidesFilled, estimateTdee
 } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { goalPlanRow } from './goal-plan.js';
@@ -140,10 +140,10 @@ function drawWeightChart() {
 Actions['body-range'] = (el) => { S.ui.body.range = el.dataset.v; haptic(); renderView('body'); };
 
 /* ---------- Tagesverbrauch -------------------------------------------------------------------------- */
-/** Kalorienziel im Schnitt der laufenden Woche (Trainingstag-Ziel eingerechnet), null ohne Ziel. */
+/** Kalorienziel im Schnitt von heute an sieben Tage (Trainingstag-Ziel eingerechnet), null ohne Ziel. Eine Änderung gilt so sofort ganz. */
 function weekGoalKcal() {
-  const mon = mondayOf(todayIso());
-  const g = Array.from({ length: 7 }, (_, i) => (Nutri.goalFor(addDays(mon, i)) || {}).kcal).filter((x) => x > 0);
+  const today = todayIso();
+  const g = Array.from({ length: 7 }, (_, i) => (Nutri.goalFor(addDays(today, i)) || {}).kcal).filter((x) => x > 0);
   return g.length ? g.reduce((a, b) => a + b, 0) / g.length : null;
 }
 /** Was das eigene Kalorienziel auf Dauer mit dem Gewicht macht. */
@@ -283,7 +283,7 @@ Actions['body-part'] = (el) => {
   const keys = single ? [[base, '']] : ['', 'L', 'R'].flatMap((sd) => [[`${base}${sd}_r`, ['', 'links', 'rechts'][['', 'L', 'R'].indexOf(sd)]], [`${base}${sd}_t`, `${['', 'links ', 'rechts '][['', 'L', 'R'].indexOf(sd)]}angespannt`]]);
   const list = Nutri.weights.filter((c) => c.m && keys.some(([k]) => c.m[k] !== undefined));
   const relaxed = (c) => { const v = keys.filter(([k]) => !k.endsWith('_t') && c.m[k] !== undefined).map(([k]) => c.m[k]); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-  const pts = list.map((c) => ({ t: isoTs(c.date), date: c.date, y: relaxed(c) })).filter((p) => p.y !== null);
+  const pts = sidesFilled(list).map((c) => ({ t: isoTs(c.date), date: c.date, y: relaxed(c) })).filter((p) => p.y !== null);
   Sheets.open({
     title: (single || pair)[1],
     subtitle: pts.length > 1 ? `${fmtDelta(pts[pts.length - 1].y - pts[0].y, 'cm')} seit ${fmtDate(pts[0].date, 'dayMonth')}` : 'Ein Messwert',

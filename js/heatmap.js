@@ -2,7 +2,7 @@
 
 import { CATEGORIES } from './constants.js';
 import { addDays, dayIndex, mondayOf } from './utils.js';
-import { calcSetVolume, isWorkingSet, isWorkoutSession } from './workout-math.js';
+import { calcSetVolume, isWorkingSet, isWorkoutSession, muscleSource } from './workout-math.js';
 
 export const HEATMAP_MUSCLES = CATEGORIES.filter((c) => c.id !== 'Sonstiges').map((c) => ({
   id: c.id,
@@ -72,7 +72,7 @@ export function computeMuscleHeatmap({ sessions, exercises, machines, volumeTarg
   for (const sess of sessions || []) {
     if (!isWorkoutSession(sess) || sess.date < from || sess.date > today) continue;
     for (const entry of sess.entries || []) {
-      const ex = exMap.get(entry.exerciseId);
+      const ex = muscleSource(exMap.get(entry.exerciseId), entry);
       const cat = (ex && ex.category) || 'Sonstiges';
       const mach = machMap.get(entry.machineId);
       const unit = (mach && mach.unit) || entry.unit || 'kg';
@@ -98,7 +98,7 @@ export function computeMuscleHeatmap({ sessions, exercises, machines, volumeTarg
         prevEx.direct += entryWork;
         bucket.exSets.set(exName, prevEx);
 
-        const sub = inferSubRegion(ex, cat);
+        const sub = inferSubRegion({ category: cat, name: exName });
         if (sub in subSets) subSets[sub] += entryWork;
       }
 

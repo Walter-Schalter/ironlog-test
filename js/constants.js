@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.16.1';
-export const APP_BUILD = '4.16.1-pulse';
+export const APP_VERSION = '4.17.0';
+export const APP_BUILD = '4.17.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,18 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.17.0',
+    date: '2026-12-28',
+    items: [
+      'Änderst du im Plan den Wochentag, zeigt Training sofort den richtigen Tag.',
+      'Der Reiter Körper rechnet nach einer Zieländerung sofort mit dem neuen Kalorienziel.',
+      'Holst du ein Training nach, steht am alten Tag, wann du es gemacht hast.',
+      'Maße links und rechts stehen lesbar untereinander. Misst du nur einen Arm nach, bleibt der Vergleich richtig.',
+      'Löschst du eine Übung, bleiben die Muskelsätze vergangener Wochen erhalten.',
+      'Gerichte rechnen genauer, auch bei großen Töpfen.'
+    ]
+  },
   {
     v: '4.16.1',
     date: '2026-12-28',

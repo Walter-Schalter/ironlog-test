@@ -59,10 +59,13 @@ export function nonNeg(v, max = Infinity) {
 export const typedAmount = (v, max = Infinity) => nonNeg(parseKcal(v), max);
 
 /** loose: Schnell-Einträge/-Gerichte (Werte je Portion statt je 100 g) dürfen größer sein. */
-function normPer100(p, loose = false) {
+function normPer100(p, loose = false, fine = false) {
   const src = p && typeof p === 'object' ? p : {};
   const out = {};
-  for (const k of NUTRI_KEYS) out[k] = r1(nonNeg(src[k], loose ? (k === 'kcal' ? 9000 : 1000) : NUTRI_META[k].max) || 0);
+  for (const k of NUTRI_KEYS) {
+    const v = nonNeg(src[k], loose ? (k === 'kcal' ? 9000 : 1000) : NUTRI_META[k].max) || 0;
+    out[k] = fine ? Math.round(v * 1000) / 1000 : r1(v);
+  }
   return out;
 }
 
@@ -91,7 +94,7 @@ export function normFood(f) {
     name,
     brand: str(f.brand).trim().slice(0, 60),
     barcode: str(f.barcode).replace(/\D/g, '').slice(0, 20),
-    per100: normPer100(f.per100, f.quick === true),
+    per100: normPer100(f.per100, f.quick === true, f.kind === 'recipe'),   // Gerichte genauer: Sie werden oft kiloweise gerechnet
     portions: dedupeById((Array.isArray(f.portions) ? f.portions : []).map(normPortion).filter(Boolean)).slice(0, 12),
     createdAt: Number.isFinite(Number(f.createdAt)) ? Number(f.createdAt) : Date.now(),
     updatedAt: Number.isFinite(Number(f.updatedAt)) ? Number(f.updatedAt) : 0,
@@ -119,7 +122,7 @@ export function normNutriEntry(e) {
     foodId: str(e.foodId),
     name: str(e.name).trim().slice(0, 80) || 'Lebensmittel',
     grams: r1(grams),
-    per100: normPer100(e.per100, e.quick === true)
+    per100: normPer100(e.per100, e.quick === true, e.quick !== true)
   };
   if (str(e.brand).trim()) out.brand = str(e.brand).trim().slice(0, 60);
   if (e.kind === 'recipe') out.kind = 'recipe';
@@ -248,7 +251,7 @@ export function netAnalysisCalc(items, netInput, netTouched) {
     const v = valuesFor(it.per100, g);
     for (const k of NUTRI_KEYS) tot[k] += v[k];
   }
-  const net = netTouched ? (typedAmount(netInput, RECIPE_MAX_GRAMS) || 0) : gross;
+  const net = netTouched && str(netInput).trim() ? (typedAmount(netInput, RECIPE_MAX_GRAMS) || 0) : gross;
   const per100 = {};
   for (const k of NUTRI_KEYS) per100[k] = net > 0 ? (tot[k] / net) * 100 : 0;
   return { gross, net, tot, per100 };

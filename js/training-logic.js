@@ -10,7 +10,7 @@ import {
   isRealSet, isWorkingSet, isWorkoutSession, DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, BW_BELT_KG, resolveBwConfig,
   calcBodyweightBase, calcBodyweightTotal, isBwTotalSet, effectiveReps, calcE1RM, calcSetVolume,
   capForgottenTimer as _capForgottenTimer, fmtTimer, SPLIT_SEPARATOR, shortSplitName, weekdaysInName,
-  splitWeekdays, planCalendar
+  splitWeekdays, planCalendar, muscleSource
 } from './workout-math.js';
 import { S, Idx, sortSessions, normSet, Persist } from './state.js';
 import { renderView } from './ui.js';
@@ -892,6 +892,7 @@ function sessionEntriesFromDraft(draft, includeUnchecked) {
       exerciseName: exerciseName(entry.exerciseId, snap),
       machineName: machineName(entry.machineId, snap),
       unit: unitOf(entry.machineId, snap),
+      ...(stored && stored.category && !Idx.ex(entry.exerciseId) ? { category: stored.category, secondaryCategories: stored.secondaryCategories || [] } : {}),
       sets
     });
   }
@@ -1040,7 +1041,7 @@ export function weeklyVolume(ofMonday = null) {
       const n = entry.sets.filter(isWorkingSet).length;
       if (!n) continue;
       realTotal += n;
-      const ex = Idx.ex(entry.exerciseId);
+      const ex = muscleSource(Idx.ex(entry.exerciseId), entry);
       const cat = (ex && ex.category) || 'Sonstiges';
       counts[cat] = (counts[cat] || 0) + n;
       if (ex && Array.isArray(ex.secondaryCategories)) {

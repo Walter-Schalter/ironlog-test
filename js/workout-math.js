@@ -448,6 +448,9 @@ const PULL_CATS = new Set(['Rücken', 'Bizeps']);
 const UPPER_CATS = new Set(['Brust', 'Rücken', 'Schultern', 'Bizeps', 'Trizeps', 'Bauch']);
 const LOWER_CATS = new Set(['Beine', 'Po']);
 
+/** Muskeln eines Eintrags: aus der Übung, bei gelöschten aus der Momentaufnahme im Eintrag. */
+export const muscleSource = (ex, entry) => ex || (entry && entry.category ? entry : null);
+
 /** Analysiert Muskelgruppen-Symmetrie (Push/Pull & Ober-/Unterkörper) der letzten N Tage. */
 export function calcMuscleSymmetry(sessions, exercises, today, days = 28) {
   const from = addDays(today, -(days - 1));
@@ -457,7 +460,7 @@ export function calcMuscleSymmetry(sessions, exercises, today, days = 28) {
   for (const sess of sessions || []) {
     if (!isWorkoutSession(sess) || sess.date < from || sess.date > today) continue;
     for (const e of sess.entries) {
-      const ex = exMap.get(e.exerciseId);
+      const ex = muscleSource(exMap.get(e.exerciseId), e);
       const cat = ex?.category || 'Sonstiges';
       const workSets = (e.sets || []).filter(isWorkingSet).length;
       if (!workSets) continue;

@@ -502,6 +502,28 @@ function figurePartValue(m, keys) {
   return sides.length ? sides.reduce((a, b) => a + b, 0) / sides.length : null;
 }
 
+/**
+ * Wird nur eine Seite nachgemessen (z. B. der linke Arm), gilt für die andere ihr letzter Wert. Sonst würde ein einzelner
+ * Arm mit dem Schnitt beider Arme verglichen. Liefert Kopien, die Check-ins selbst bleiben unverändert.
+ */
+export function sidesFilled(all) {
+  const last = {};
+  return all.map((c) => {
+    if (!c.m) return c;
+    const m = { ...c.m };
+    for (const base of FIGURE_LIMBS) for (const suf of ['r', 't']) {
+      const [both, l, r] = [`${base}_${suf}`, `${base}L_${suf}`, `${base}R_${suf}`];
+      if (m[both] !== undefined) { last[l] = m[both]; last[r] = m[both]; }
+      if ((m[l] === undefined) !== (m[r] === undefined)) {
+        const miss = m[l] === undefined ? l : r;
+        if (last[miss] !== undefined) m[miss] = last[miss];
+      }
+      for (const k of [l, r]) if (m[k] !== undefined) last[k] = m[k];
+    }
+    return { ...c, m };
+  });
+}
+
 /** Erster und jüngster Wert eines Feldes über alle Check-ins (null, wenn nie gemessen). */
 function firstLastValue(all, key) {
   let first = null;
@@ -537,10 +559,11 @@ export function bodyFigureModel(all, profile) {
   const sex = p.sex || 'm';
   const ref = FIGURE_REF[sex];
   const parts = {};
+  const filled = sidesFilled(all);
   for (const [id, label, keys] of FIGURE_PARTS) {
     let first = null;
     let last = null;
-    for (const c of all) {
+    for (const c of filled) {
       const v = figurePartValue(c.m, keys);
       if (v === null) continue;
       if (!first) first = { value: v, date: c.date };

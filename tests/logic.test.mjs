@@ -262,7 +262,17 @@ describe('Ernährung: Kalorien-Grammgrenze und Netto-Analyse', () => {
     assert.equal(c.net, 750);
     near(c.per100.kcal, 200, 1e-9);
     near(c.per100.protein, 13.333333333, 1e-6);
-    assert.equal(app.netAnalysisCalc(items, '', true).per100.kcal, 0);     // ohne Netto keine Division durch 0
+    near(app.netAnalysisCalc(items, '', true).per100.kcal, 150, 1e-9);     // Feld wieder geleert: Rohgewicht gilt
+    assert.equal(app.netAnalysisCalc(items, '0', true).per100.kcal, 0);    // keine Division durch 0
+  });
+  test('Gericht: Werte je 100 g bleiben genau, das ganze Gericht stimmt mit der Analyse überein', () => {
+    const items = [{ grams: '2100', per100: { kcal: 100, fiber: 0.2476 } }];
+    const c = app.netAnalysisCalc(items, '', false);
+    const f = app.normFood({ id: 'g', kind: 'recipe', name: 'Chili', per100: c.per100, portions: [] });
+    near(app.valuesFor(f.per100, 2100).fiber, c.tot.fiber, 0.02);
+    const e = app.normNutriEntry({ id: 'e', date: '2026-12-01', time: '12:00', foodId: 'g', name: 'Chili', grams: 2100, per100: f.per100 });
+    near(app.valuesFor(e.per100, 2100).fiber, c.tot.fiber, 0.02);
+    assert.equal(app.normFood({ id: 'p', name: 'Riegel', per100: { kcal: 100, fiber: 0.2476 }, portions: [] }).per100.fiber, 0.2);   // Packungswerte wie bisher
   });
 });
 
@@ -424,12 +434,28 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     const g = app.bodyFigureGeometry(m);
     assert.ok(g.widths.armR > g.widths.armL);
   });
+  test('Körperfigur: nur ein Arm nachgemessen, der andere behält seinen letzten Wert', () => {
+    const list = app.normWeightList([
+      { id: 'a', date: '2026-10-01', m: { armL_r: 34, armR_r: 36 } },
+      { id: 'b', date: '2026-11-20', m: { armR_r: 36.4 } }
+    ]);
+    const m = app.bodyFigureModel(list, { heightCm: 180, sex: 'm' });
+    near(m.parts.arm.delta, 0.2, 1e-9);                     // 35 → 35,2 statt 35 → 36,4
+    assert.equal(m.sides.arm.R.delta, 0.4);
+    assert.equal(m.sides.arm.L.delta, null, 'die linke Seite wurde nur einmal gemessen');
+    assert.equal(list[1].m.armL_r, undefined, 'der Check-in selbst bleibt unverändert');
+  });
+  test('Gewicht mit Vorzeichen: erst runden, dann das Vorzeichen', () => {
+    assert.equal(app.fmtSignedKg(-0.03), '±0 kg');
+    assert.equal(app.fmtSignedKg(-0.06), '−0,1 kg');
+    assert.equal(app.fmtSignedKg(0.24), '+0,2 kg');
+  });
   test('Tagesstand danach: was mit diesem Eintrag noch fehlt oder drüber liegt', () => {
     const text = (...x) => String(app.bigMeter(...x)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
     assert.equal(text('kcal', 750, 2700, { add: 250 }), 'Noch 1.700 kcal 1.000 von 2.700');
     assert.equal(text('protein', 70, 160, { add: 25 }), 'Noch 65 g Eiweiß 95 von 160');
     assert.equal(text('kcal', 2600, 2700, { add: 300 }), 'Über dem Ziel 200 kcal 2.900 von 2.700');
-    assert.equal(text('protein', 150, 160, { add: 20 }), 'Ziel erreicht 170 g Eiweiß 170 von 160');
+    assert.equal(text('protein', 150, 160, { add: 20 }), 'Ziel erreicht 170 g Eiweiß Ziel 160');
     assert.equal(text('kcal', 100, null, { add: 50 }), 'Gegessen 150 kcal kein Ziel festgelegt');
   });
   test('Mahlzeiten: Tageszeit, jüngste zuerst, Summen', () => {
@@ -2065,6 +2091,20 @@ describe('Sekundäre Muskelgruppen (Normalisierung, CRUD, Wochenvolumen & Backup
       assert.equal(parsed.ok, true, parsed.error);
       const bkEx = parsed.data.exercises.find((e) => e.id === ex.id);
       assert.deepEqual(Array.from(bkEx.secondaryCategories), ['Trizeps', 'Schultern']);
+
+      // 5. Übung gelöscht: Die Woche zählt weiter für dieselben Muskeln, auch nach einem Backup
+      app.deleteExercise(ex.id);
+      assert.equal(app.Idx.ex(ex.id), null);
+      const nachher = (label) => {
+        const v = app.weeklyVolume();
+        assert.equal(v.rows.find((r) => r.id === 'Brust').count, 3, label);
+        assert.equal(v.rows.find((r) => r.id === 'Trizeps').count, 1.5, label);
+      };
+      nachher('nach dem Löschen');
+      const again = app.parseBackup(JSON.stringify(app.buildBackupPayload()));
+      assert.equal(again.ok, true, again.error);
+      app.S.sessions = again.data.sessions; app.Idx.touch();
+      nachher('nach dem Einspielen');
     } finally {
       app.S.exercises = snap.exercises;
       app.S.machines = snap.machines;

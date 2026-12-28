@@ -23,6 +23,8 @@ function snapshotHistoryRefs(match) {
       e.exerciseName = exerciseName(e.exerciseId, e);
       e.machineName = machineName(e.machineId, e);
       e.unit = unitOf(e.machineId, e);
+      const ex = Idx.ex(e.exerciseId);          // Muskeln mitschreiben: Vergangene Wochen bleiben auch ohne die Übung gleich
+      if (ex && ex.category) { e.category = ex.category; e.secondaryCategories = [...(ex.secondaryCategories || [])]; }
       hit = true;
     }
     if (hit) changed.push(sess);

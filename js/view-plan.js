@@ -3,7 +3,7 @@
 import { WEEKDAYS_SHORT, TARGET_CATEGORIES } from './constants.js';
 import { $, raw, html, cls, icon, todayIso, weekdayOf, fmtNum, clamp, plural, haptic, patch } from './utils.js';
 import { splitParts } from './workout-math.js';
-import { splitById, exerciseName, machineName, pickMachineId, ensureMachine, refreshPristineDraft, getCategoryTarget } from './training-logic.js';
+import { splitById, exerciseName, machineName, pickMachineId, ensureMachine, refreshPristineDraft, openDay, splitForDate, getCategoryTarget } from './training-logic.js';
 import { S, Idx, inferCategory, Persist } from './state.js';
 import {
   saveSplit, createSplit, moveSplit, deleteSplit, addSplitItem, syncDraftWithTemplate, setSplitDays, plannedMuscleSets, suggestSets
@@ -226,12 +226,27 @@ async function editSplitForm(split = null) {
   });
 }
 
+/**
+ * Ändert den Plan und zeigt im Training danach den richtigen Tag: War noch nichts eingetragen und lag der Tag laut Plan
+ * offen, gilt sofort der neue Plan. Selbst gewählte oder angefangene Trainings bleiben.
+ */
+function changePlan(change) {
+  const d = S.draft && !S.draft.editingSessionId && !S.draft.touched ? S.draft : null;
+  const planned = d && splitForDate(d.date);
+  const byPlan = d && d.splitId === (planned ? planned.id : '') && !Idx.sessionsOn(d.date).length;
+  change();
+  if (byPlan || (d && d.splitId && !splitById(d.splitId))) openDay(d.date); else refreshPristineDraft();
+}
+
 Actions['plan-add-day'] = async () => {
   const values = await editSplitForm();
   if (!values) return;
-  const split = createSplit(values);
-  setSplitDays(split, values.days.length ? values.days : splitParts(split).days, splitParts(split).title);
-  refreshPristineDraft();
+  let split;
+  changePlan(() => {
+    split = createSplit(values);
+    setSplitDays(split, values.days.length ? values.days : splitParts(split).days, splitParts(split).title);
+  });
+  Persist.draftNow();
   openPlanPage('day', { splitId: split.id });
 };
 
@@ -253,11 +268,12 @@ Actions['plan-day-menu'] = async (el) => {
   if (choice === 'edit') {
     const values = await editSplitForm(split);
     if (!values) return;
-    split.isRest = values.isRest;
     // Tippt jemand den Wochentag wie früher in den Namen, gilt er – außer es sind Knöpfe gewählt
     const typed = splitParts({ name: values.name });
-    setSplitDays(split, values.days.length ? values.days : typed.days, typed.title);
-    refreshPristineDraft();
+    changePlan(() => {
+      split.isRest = values.isRest;
+      setSplitDays(split, values.days.length ? values.days : typed.days, typed.title);
+    });
     Persist.draftNow();
     renderView('plan');
     toast('Tag gespeichert', { type: 'success' });

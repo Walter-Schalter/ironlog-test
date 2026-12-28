@@ -10,7 +10,7 @@ import {
 } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 
-export const fmtSignedKg = (v) => `${v > 0.005 ? '+' : v < -0.005 ? '−' : '±'}${fmtNum(Math.abs(Math.round(v * 10) / 10), 1)} kg`;
+export const fmtSignedKg = (v) => { const r = Math.round(v * 10) / 10; return `${r > 0 ? '+' : r < 0 ? '−' : '±'}${fmtNum(Math.abs(r), 1)} kg`; };
 /** Veränderung mit Vorzeichen und fester Nachkommastelle: +0,6 cm · −0,8 kg · ±0,0 cm */
 export const fmtDelta = (v, unit) => {
   const r = Math.round(Math.abs(v) * 10) / 10;

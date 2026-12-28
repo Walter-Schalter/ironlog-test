@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.17.0 – 28.12.2026 (Umbau, Etappe 8, Prüfrunde nach 8b)
+- **Plan:** Nach einer Änderung am Wochentag zeigt „Training“ den Tag laut Plan statt des alten (`changePlan` in `view-plan.js`). Angefangene und selbst gewählte Trainings bleiben.
+- **Körper:** Der Kalorienschnitt gilt ab heute für sieben Tage, vorher mischte er Tage mit dem alten Ziel hinein. Wird nur eine Seite nachgemessen, zählt für die andere ihr letzter Wert (`sidesFilled`). Kein „−0 kg“ mehr.
+- **Übung löschen:** Einträge merken sich `category` und `secondaryCategories` (neue optionale Felder), vergangene Wochen rutschen nicht mehr in „Sonstiges“.
+- **Netto-Analyse:** geleertes Nettogewicht heißt wieder Rohgewicht. Gerichte speichern Werte je 100 g auf drei Nachkommastellen, angezeigt wird gerundet.
+- **Gestaltung:** Maße links/rechts unter dem Namen, Wochenseite mit Pfeilen am Zeitraum, nächster Haken neutral mit Ring, lange Trainingsnamen zweizeilig, Hinweis bei nachgeholten Tagen, Endzahl im Diagramm überdeckt nichts.
+
 ## 4.16.1 – 28.12.2026 (Umbau, Etappe 8b)
 - **Breite Schriften:** Reiterleiste mit passenden Spaltenbreiten, der Ring wird kleiner statt die Zahl zu überdecken. Neuer Browser-Test mit breiter Schrift (320, 390, 412).
 - Balken über die Breite statt `scaleX` (beide Enden rund), Diagramme mit Abstand zum Kartenrand, Kalender „Schult.“ statt abgeschnitten, heute umrandet.

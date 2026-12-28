@@ -1981,6 +1981,55 @@ check('Ziel ausrechnen: Vorschlag aus dem Verbrauch, übernehmen, rückgängig',
   assert.deepEqual(brief((await logOf(p)).goals), brief(before));
 });
 
+check('Plan geändert: „Training“ zeigt sofort den Tag laut Plan, auch nach Neustart; Angefangenes bleibt', async (p) => {
+  await openDemo(p);                                                                    // Montag = Push
+  const title = async () => { await toTab(p, 'workout'); await p.waitForTimeout(250); return (await p.locator('.appbar-title').innerText()).trim(); };
+  const setDay = async (name, wd) => {
+    await toTab(p, 'plan'); await p.waitForTimeout(200);
+    await p.locator('.pday', { hasText: name }).first().click(); await p.waitForTimeout(300);
+    await p.click('[data-act="plan-day-menu"]'); await p.waitForTimeout(350);
+    await top(p).locator('[data-value="edit"]').click(); await p.waitForTimeout(400);
+    await top(p).locator('.wdays-opt', { hasText: wd }).click(); await p.waitForTimeout(100);
+    await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(450);
+    await p.locator('.appbar .bar-back').click(); await p.waitForTimeout(350);
+  };
+  assert.match(await title(), /Push/);
+  await setDay('Pull', 'Mo');                                                           // Montag gehört jetzt Pull
+  assert.match(await title(), /Pull/);
+  await p.waitForTimeout(400); await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(400);
+  assert.match(await title(), /Pull/, 'auch nach dem Neustart');
+  await p.locator('.ex.is-open .set:not(.is-done) .set-check').first().click(); await p.waitForTimeout(300);
+  await setDay('Push', 'Mo');
+  assert.match(await title(), /Pull/, 'ein angefangenes Training bleibt stehen');
+});
+
+check('Kalorienziel geändert: Körper rechnet sofort mit dem neuen Ziel, nicht mit den Tagen davor', async (p) => {
+  await openDemo(p);
+  await putMeta(p, [['nutriGoals', [{ from: '2026-09-01', kcal: 3600, carbs: 0, protein: 0, fat: 0, fiber: 0, train: {}, trainOn: false }, { from: '2026-12-17', kcal: 2000, carbs: 0, protein: 0, fat: 0, fiber: 0, train: {}, trainOn: false }]]]);
+  await p.clock.setFixedTime(new Date('2026-12-17T17:42:00+01:00'));                    // Donnerstag: Mo bis Mi galt noch das alte Ziel
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(400);
+  await toTab(p, 'body');
+  assert.match(await p.locator('#view-body').innerText(), /Dein Kalorienziel liegt im Schnitt bei 2\.000 kcal/);
+});
+
+check('Netto-Analyse: Nettogewicht wieder geleert → Rohgewicht gilt, Speichern geht', async (p) => {
+  await open(p);
+  await putMeta(p, [['seenChangelogV2', true], ['nutriFoods', [{ id: 'f1', name: 'Reis', per100: { kcal: 350 } }]]]);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+  await p.click('.tab[data-tab="nutrition"]');
+  await p.click('[data-act="nutri-add"]'); await p.waitForTimeout(250);
+  await top(p).locator('[data-n="net"]').click(); await p.waitForTimeout(250);
+  await top(p).locator('#nn-name').fill('Chili');
+  await top(p).locator('[data-n="add"]').click(); await p.waitForTimeout(250);
+  await top(p).locator('[data-n="pick"]').first().click(); await p.waitForTimeout(250);
+  await top(p).locator('[data-n-input="grams"]').last().fill('500');
+  await top(p).locator('#nn-net').fill('400'); await p.waitForTimeout(100);
+  await top(p).locator('#nn-net').fill(''); await p.waitForTimeout(100);
+  assert.match(await top(p).innerText(), /Leer lassen, wenn sich nichts ändert/);
+  await top(p).locator('[data-submit="save"]').click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('#nn-net').count(), 0, 'gespeichert und geschlossen');
+});
+
 check('Schnellstart: Symbol-Kurzwege und geteilter Text landen im richtigen Dialog, Adresse wird gesäubert', async (p) => {
   await openDemo(p);
   const go = async (query) => { await p.goto(`${BASE}index.html?${query}`); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(700); };

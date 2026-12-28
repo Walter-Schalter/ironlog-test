@@ -18,6 +18,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Runde 2 (4.15.0): Bildprüfer, Codeprüfer, Vielnutzer. Nennenswert: abgebrochenes Update konnte den Start zerstören, Körpergewicht beim Kopieren und Tauschen, verlorene Drop-Stufen, Doppeltipp, Woche und Kalender widersprachen sich. Alles behoben, mit Tests.
   - **Rückmeldung von Leon (28.12.): „wirkt wie eine billige Version von dem, was ich schon habe.“** Das ging vor (Etappe 8b). Die Zählung der Prüfrunden beginnt danach von vorn.
 - [x] **8b. Alte Optik, neuer Aufbau** (4.16.0): von Leon gewählt. Farben, Formen, Ringe und schwebende Leiste aus 4.7.2, Regeln in `docs/umbau/RICHTUNG.md`. Danach zwei neue Prüfrunden.
+  - Prüfrunde 1 nach 8b (4.17.0): Bildprüfer und Funktionsprüfer. Nennenswert: Plan geändert, „Training“ zeigte den alten Tag; Kalorienschnitt mit altem Ziel; Maße, Wochenseite und lange Namen schlecht lesbar. Alles behoben, mit Tests. **Zählt nicht** als Runde ohne Funde.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

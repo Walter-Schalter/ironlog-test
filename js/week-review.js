@@ -6,7 +6,7 @@
 
 import { CATEGORIES, DEFAULT_VOLUME_TARGETS, WEEKDAYS_SHORT } from './constants.js';
 import { addDays, fmtDate, fmtNum, fmtWeekRange, isoWeek, isValidIso, mondayOf, parseIso, weekdayOf } from './utils.js';
-import { calcE1RM, calcSetVolume, effectiveReps, isBwTotalSet, isWorkingSet, isWorkoutSession, planCalendar, shortSplitName, splitWeekdays } from './workout-math.js';
+import { calcE1RM, calcSetVolume, effectiveReps, isBwTotalSet, isWorkingSet, isWorkoutSession, muscleSource, planCalendar, shortSplitName, splitWeekdays } from './workout-math.js';
 
 /** ISO-Wochenjahr anhand des Donnerstags einer Woche (Mo + 3 Tage). */
 export function isoWeekYear(mondayIso) {
@@ -653,7 +653,7 @@ export function computeWeekReview({
   const addEntryMuscleSets = (map, entry) => {
     const n = (entry.sets || []).filter(isWorkingSet).length;
     if (!n) return;
-    const ex = exMap.get(entry.exerciseId);
+    const ex = muscleSource(exMap.get(entry.exerciseId), entry);
     const cat = (ex && ex.category) || 'Sonstiges';
     map[cat] = (map[cat] || 0) + n;
     if (ex && Array.isArray(ex.secondaryCategories)) {

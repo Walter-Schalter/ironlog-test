@@ -1,7 +1,7 @@
 /* Bild zum Teilen: eine Einheit als Karte (1080 × 1350 Pixel) im Stil der App, ein Punkt je Arbeitssatz. */
 
 import { fmtDate, fmtNum } from './utils.js';
-import { calcE1RM, calcSetVolume, fmtDurationShort, isWorkingSet, sessionPRs, shortSplitName } from './workout-math.js';
+import { calcE1RM, calcSetVolume, fmtDurationShort, isWorkingSet, muscleSource, sessionPRs, shortSplitName } from './workout-math.js';
 
 export const RECAP_STYLES = [
   { id: 'dark', label: 'Dunkel' },
@@ -28,7 +28,7 @@ export function buildRecapData({ session, sessions, exercises, machines, kcal = 
     const ex = exMap.get(entry.exerciseId);
     const mach = machMap.get(entry.machineId);
     const unit = (mach && mach.unit) || entry.unit || 'kg';
-    const cat = (ex && ex.category) || 'Sonstiges';
+    const cat = (muscleSource(ex, entry) || {}).category || 'Sonstiges';
     const name = (ex && ex.name) || entry.exerciseName || 'Übung';
 
     let entrySets = 0;

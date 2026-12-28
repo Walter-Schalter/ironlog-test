@@ -278,6 +278,11 @@ export function normEntry(e) {
   if (typeof e.exerciseName === 'string' && e.exerciseName) out.exerciseName = e.exerciseName;
   if (typeof e.machineName === 'string' && e.machineName) out.machineName = e.machineName;
   if (e.unit === 'kg' || e.unit === 'pin') out.unit = e.unit;
+  if (CATEGORY_IDS.includes(e.category)) {           // Momentaufnahme einer gelöschten Übung
+    out.category = e.category;
+    const also = (Array.isArray(e.secondaryCategories) ? e.secondaryCategories : []).filter((c) => TARGET_CATEGORY_IDS.includes(c) && c !== e.category);
+    if (also.length) out.secondaryCategories = also;
+  }
   return out;
 }
 

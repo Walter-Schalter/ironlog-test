@@ -25,7 +25,7 @@ import {
 import {
   S, Idx, normExercise, normMachine, normSplit, normSet, normEntry, normSession, normDraft, loadState, Persist
 } from './state.js';
-import { createExercise, updateExercise, createMachine, updateMachine, setSplitDays, plannedMuscleSets, suggestSets } from './plan-logic.js';
+import { createExercise, updateExercise, deleteExercise, createMachine, updateMachine, setSplitDays, plannedMuscleSets, suggestSets } from './plan-logic.js';
 import { buildBackupPayload, parseJsonLenient, parseBackup, applyBackup, factoryReset } from './backup.js';
 import {
   resyncIfStale, initDelegation, Back, initViewportTracking, toast, Sheets, switchTab, renderView
@@ -58,7 +58,7 @@ import { bigMeter } from './nutri-parts.js';
 import './view-nutri-goals.js';
 import './view-nutri-import.js';
 import { searchFoods, openFoodPicker, openSharedText } from './view-nutrition-sheets.js';
-import { openCheckinSheet } from './view-body-sheets.js';
+import { openCheckinSheet, fmtSignedKg } from './view-body-sheets.js';
 import { planGoals } from './goal-plan.js';
 import { offToPrefill } from './view-scanner.js';
 import { netDraftFlush } from './view-net-analysis.js';
@@ -408,8 +408,8 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     fmtSetShort, offToPrefill, computeWeekReview, listAvailableWeeks,
     normExercise, normMachine, DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, BW_BELT_KG,
     readBwFields, resolveBwConfig, calcBodyweightBase, calcBodyweightTotal, entryBwState,
-    createExercise, updateExercise, createMachine, updateMachine, completeSet, draftFromSession, cleanDraftSet,
-    weeklyVolume, sessionPRs, effectiveDraftSet, progressionGroups, strengthTrend, mainGroup, plannedPerWeek, goalEffect
+    createExercise, updateExercise, deleteExercise, createMachine, updateMachine, completeSet, draftFromSession, cleanDraftSet,
+    weeklyVolume, sessionPRs, effectiveDraftSet, progressionGroups, strengthTrend, mainGroup, plannedPerWeek, goalEffect, fmtSignedKg
   });
 } else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
