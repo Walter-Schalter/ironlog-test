@@ -38,7 +38,8 @@ import { initSortable } from './view-plan.js';
 import { storedTheme, applyTheme, App, detectStandalone } from './view-data.js';
 import {
   RECIPE_MAX_GRAMS, normPortion, normFood, normNutriEntry, normGoal, isTrainingDay, normGoalList, entryValues,
-  sumEntries, valuesFor, maxAmountForKcal, goalGap, normNetDraft, netAnalysisCalc, mealsOf, usualFoods, amountText
+  sumEntries, valuesFor, maxAmountForKcal, goalGap, normNetDraft, netAnalysisCalc, mealsOf, usualFoods, amountText,
+  splitAmount, amountFor
 } from './nutrition-logic.js';
 import {
   hasSidedMeasures, BODY_KEYS, normWeight, prevBodyValue, checkinDeltas, latestBodyValues, mergeCheckins,
@@ -56,7 +57,9 @@ import './view-nutrition.js';
 import { bigMeter } from './nutri-parts.js';
 import './view-nutri-goals.js';
 import './view-nutri-import.js';
-import { searchFoods } from './view-nutrition-sheets.js';
+import { searchFoods, openFoodPicker, openSharedText } from './view-nutrition-sheets.js';
+import { openCheckinSheet } from './view-body-sheets.js';
+import { planGoals } from './goal-plan.js';
 import { offToPrefill } from './view-scanner.js';
 import { netDraftFlush } from './view-net-analysis.js';
 import './view-nutrition-overview.js';
@@ -300,7 +303,26 @@ export function requestPersistence() {
 }
 
 /* ---------- Hochfahren ---------------------------------------------------------------- */
+/** Einstieg über das App-Symbol (langer Druck) oder „Teilen“ aus einer anderen App: Adresse lesen und gleich säubern. */
+function takeLaunch() {
+  const q = new URLSearchParams(location.search);
+  const text = ['title', 'text', 'url'].map((k) => (q.get(`share_${k}`) || '').trim()).filter(Boolean).join('\n').slice(0, 4000);
+  const go = text ? 'share' : q.get('go');
+  if (!go) return null;
+  history.replaceState(history.state, '', location.pathname + location.hash);
+  return { go, text };
+}
+function runLaunch({ go, text }) {
+  if (go === 'weight') { switchTab('body'); openCheckinSheet(); return; }
+  if (!['food', 'scan', 'share'].includes(go)) return;
+  switchTab('nutrition');
+  if (go === 'food') openFoodPicker({ date: todayIso() });
+  else if (go === 'scan') Actions['nutri-scan']();
+  else if (text) openSharedText(text);
+}
+
 async function boot() {
+  const launch = takeLaunch();
   initDelegation();
   Back.init();
   initViewportTracking();
@@ -317,6 +339,7 @@ async function boot() {
   switchTab('workout');
   document.documentElement.classList.add('is-ready');
   announceUpdate();
+  if (launch) runLaunch(launch);
   setupPwa().catch((e) => console.warn('[IRONLOG] PWA-Einrichtung:', e));
   maybeShowChangelogV2().catch((e) => console.warn('[IRONLOG] Start-Meldung:', e));
 }
@@ -372,7 +395,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     parseCsv, importDateTime, parseNutritionImport, mergeNutritionImport, parseJsonLenient,
     CHANGELOG, THEMES, themeById, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit, weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint,
     finishDraft, calendarMonth, dayStatus, pauseSec, upsertSession,
-    html, raw, esc, sessionSummary, searchFoods, numToInput, fmtNum, RECIPE_MAX_GRAMS, normPortion,
+    html, raw, esc, sessionSummary, searchFoods, splitAmount, amountFor, planGoals, numToInput, fmtNum, RECIPE_MAX_GRAMS, normPortion,
     normMealTemplate, normTemplateList, templateTotals, normCreatineList,
     DAILY_CREATINE_ID, defaultDailies, normDailyItem, normDailyList, normDailyLog, isDailyDue, nextDailyDue, upcomingDailyDates, dailyScheduleLabel, calcMealStreak, applyBackup,
     detectSetPR, computeMuscleHeatmap, hasSidedMeasures, draftSiblingSets, draftPrScope, prChipLabel, factoryReset, savedWorkSets,

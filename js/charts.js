@@ -141,7 +141,7 @@ function drawLineChart(host) {
   const last = main.points[main.points.length - 1];
   const lx = sx(last.t);
   const nearEnd = lx > W - mR - 34;
-  svg += `<text class="chart-endlabel" x="${r1(nearEnd ? W - 2 : lx)}" y="${r1(Math.max(13, sy(last.y) - 11))}" text-anchor="${nearEnd ? 'end' : 'middle'}">${esc(cfg.formatValue(last.y))}</text>`;
+  svg += `<text class="chart-endlabel" x="${r1(nearEnd ? W - 2 : lx)}" y="${r1(Math.max(13, sy(last.y) - 11))}" text-anchor="${nearEnd ? 'end' : 'middle'}">${esc(cfg.formatValue(last.y, last))}</text>`;
 
   svg += `<g class="chart-active" visibility="hidden"><line class="chart-cross" y1="${mT - 6}" y2="${H - mB}"/>`;
   series.forEach((s) => { svg += `<circle class="chart-dot${s.kind === 'dots' ? ' is-raw' : ''}" r="5.5" data-series="${esc(s.id)}"/>`; });
@@ -208,7 +208,7 @@ function setChartActive(host, idx) {
     if (s.kind === 'dots') key.classList.add('is-raw');
     const val = document.createElement('span');
     val.className = 'chart-tip-val';
-    val.textContent = host._cfg.formatValue(p.y);
+    val.textContent = host._cfg.formatValue(p.y, p);
     row.append(key, val);
     if (geo.series.length > 1) {
       const name = document.createElement('span');

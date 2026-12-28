@@ -11,6 +11,16 @@
   "background_color": "#000000",
   "theme_color": "#000000",
   "categories": ["health", "fitness", "sports"],
+  "shortcuts": [
+    { "name": "Essen eintragen", "short_name": "Essen", "url": "./index.html?go=food", "icons": [{ "src": "icons/kurz-essen.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Barcode scannen", "short_name": "Scan", "url": "./index.html?go=scan", "icons": [{ "src": "icons/kurz-scan.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Gewicht eintragen", "short_name": "Gewicht", "url": "./index.html?go=weight", "icons": [{ "src": "icons/kurz-gewicht.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "share_target": {
+    "action": "./index.html",
+    "method": "GET",
+    "params": { "title": "share_title", "text": "share_text", "url": "share_url" }
+  },
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

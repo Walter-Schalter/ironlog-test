@@ -276,6 +276,12 @@ export const Nutri = {
     this.goals = apply(this.goals);
     this._persist('nutriGoals', apply);
   },
+  /** Ziel-Datensatz eines Tages wieder entfernen (nur für „Rückgängig“). */
+  removeGoal(from) {
+    const apply = (list) => normGoalList((Array.isArray(list) ? list : []).filter((x) => !x || x.from !== from));
+    this.goals = apply(this.goals);
+    this._persist('nutriGoals', apply);
+  },
   /** Angefangene Netto-Analyse sichern (null = löschen). Fehler stören die Eingabe nicht. */
   setNetDraft(d) {
     this.netDraft = d ? normNetDraft(d) : null;

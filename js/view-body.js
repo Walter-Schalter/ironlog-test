@@ -15,6 +15,7 @@ import {
   fmtKg, fmtForecastSpan, forecastHint, bodyFigureModel, bodyFigureGeometry, estimateTdee
 } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
+import { goalPlanRow } from './goal-plan.js';
 import {
   fmtSignedKg, fmtDelta, deltaKind, deltaChip, weightGoalView, openWeightGoals, openCheckinSheet
 } from './view-body-sheets.js';
@@ -26,7 +27,7 @@ function kcalByDate() {
   for (const [date, list] of Nutri.byDate()) if (list.length) m.set(date, sumEntries(list).kcal);
   return m;
 }
-const tdeeNow = () => estimateTdee(Nutri.weights, kcalByDate(), todayIso(), S.sessions, Nutri.profile);
+export const tdeeNow = () => estimateTdee(Nutri.weights, kcalByDate(), todayIso(), S.sessions, Nutri.profile);
 const when = (iso) => (relativeDay(iso) ? relativeDay(iso).toLowerCase() : `am ${fmtDate(iso, 'dayMonth')}`);
 
 /* ---------- Seite ------------------------------------------------------------------------------- */
@@ -125,11 +126,11 @@ function drawWeightChart() {
     height: 200,
     series: [
       { id: 'kg', name: 'gewogen', kind: 'dots', points: pts.map((p) => ({ t: isoTs(p.date), y: p.kg, date: p.date })) },
-      { id: 'trend', name: 'Trend', points: trend.map((p) => ({ t: isoTs(p.date), y: Math.round(p.kg * 10) / 10, date: p.date })) }
+      { id: 'trend', name: 'Trend', points: trend.map((p) => ({ t: isoTs(p.date), y: p.kg, date: p.date, trend: true })) }
     ],
     goal: goal.hasTarget ? { y: goal.targetKg, label: `Ziel ${fmtNum(goal.targetKg, 1)}` } : null,
     xMin: isoTs(from), xMax: Math.max(isoTs(today), isoTs(from) + 7 * DAY_MS),
-    label: 'Gewicht', formatValue: (v) => (Math.abs(Math.round(v * 10) / 10 - v) > 1e-6 ? fmtKg(v, 2) : `${fix1(v)} kg`), formatTick: (v) => fmtNum(v, v % 1 === 0 ? 0 : 1),
+    label: 'Gewicht', formatValue: (v, p) => (!p.trend && Math.abs(Math.round(v * 10) / 10 - v) > 1e-6 ? fmtKg(v, 2) : `${fix1(v)} kg`), formatTick: (v) => fmtNum(v, v % 1 === 0 ? 0 : 1),
     emptyText: 'In diesem Zeitraum nicht gewogen.'
   });
 }
@@ -176,6 +177,7 @@ function energyBox() {
           ? 'Damit hältst du dein Gewicht etwa.'
           : html`Damit ${eff.kgPerWeek < 0 ? 'verlierst' : 'gewinnst'} du etwa <b>${fmtNum(Math.abs(eff.kgPerWeek), 1)} kg pro Woche</b>.`}</p>` : ''}
       </div>
+      ${goalPlanRow('Kalorien zum Abnehmen, Halten oder Zunehmen')}
       ${calcRow(basisText(t))}
     </section>`;
 }

@@ -118,6 +118,7 @@ html.kb-open .foot { visibility: hidden; }
 
 /* ---------- Suche ---------------------------------------------------------------- */
 .layer--tall .panel { min-height: min(88vh, calc(var(--vvh, 100vh) - 40px)); }
+.layer--pick .panel { min-height: calc(var(--vvh, 100vh) - var(--sat) - 20px); }        /* gleich hoch, egal wie viele Treffer: das Suchfeld springt nicht */
 .pick-search { position: relative; }
 .pick-search .input { padding: 0 46px 0 42px; }
 .pick-search .input::-webkit-search-cancel-button { display: none; }
@@ -289,6 +290,11 @@ fieldset.field > legend { margin-bottom: 5px; }
 .goal-check.is-off b { color: var(--warn); }
 .view > .goal-switch { background: var(--s1); border-radius: var(--r-box); }
 .goal-since { padding: 0 4px; }
+.gp-intro { margin-bottom: 12px; }
+.gp-note { margin-bottom: 12px; }
+.gp-label { margin: 14px 0 6px; }
+.gp-vals { margin: 14px 0 10px; }
+.gp-low { color: var(--warn); }
 .fold-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 0 14px; }
 .fold-head span { flex: 1; color: var(--ink2); font-size: 0.9375rem; text-align: right; }
 .fold-head b { font-weight: 600; }

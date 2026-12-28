@@ -865,6 +865,7 @@ describe('Ernährung: Suche', () => {
     same(app.searchFoods('musli').map((f) => f.id), ['b']);
     same(app.searchFoods('ARLA skyr').map((f) => f.id), ['a']);
     same(app.searchFoods('34567').map((f) => f.id), ['a']);
+    same(app.searchFoods('skyr 34567').map((f) => f.id), []);                 // Zahl neben Text ist eine Menge, kein Barcode
     assert.equal(app.searchFoods('').length, 3);
   });
 });
@@ -2101,4 +2102,44 @@ describe('Plan (4.11)', () => {
     app.S.sessions = [app.normSession({ id: 's', date: '2026-12-01', entries: [{ exerciseId: 'sq', machineId: 'm2', sets: [{ type: 'warmup', weight: 40, reps: 8 }, { weight: 80, reps: 8 }, { weight: 80, reps: 7 }] }] })];
     assert.equal(app.suggestSets('sq'), 2);
   });
+});
+
+test('Menge in der Suche mittippen: Gramm, Stück, Portion, Zahl ohne Einheit', () => {
+  const p = (q) => { const a = app.splitAmount(q); return a ? [a.text, a.grams || null, a.count || null, a.sure] : null; };
+  same(p('skyr 250'), ['skyr', 250, null, false]);
+  same(p('250 g Skyr Natur'), ['Skyr Natur', 250, null, true]);
+  same(p('skyr 62,5g'), ['skyr', 62.5, null, true]);
+  same(p('2x brötchen'), ['brötchen', null, 2, true]);
+  same(p('brötchen x2'), ['brötchen', null, 2, true]);
+  same(p('skyr 2 becher'), ['skyr becher', null, 2, false]);
+  same(p('1,5 portionen chili'), ['chili', null, 1.5, true]);
+  for (const q of ['skyr', '250', '250 g', '', null, '4000001234567', 'skyr 9000 g', 'riegel 0']) assert.equal(app.splitAmount(q), null, String(q));
+
+  const skyr = { portions: [{ id: 'a', label: 'Becher', grams: 450 }, { id: 'b', label: 'Löffel', grams: 30 }] };
+  same(app.amountFor(skyr, app.splitAmount('skyr 250')), { grams: 250 });
+  same(app.amountFor(skyr, app.splitAmount('2 löffel skyr')), { grams: 60, portion: { label: 'Löffel', count: 2 } });
+  same(app.amountFor(skyr, app.splitAmount('2x skyr')), { grams: 900, portion: { label: 'Becher', count: 2 } });
+  assert.equal(app.amountFor({ portions: [] }, app.splitAmount('2x reis')), null);
+  assert.equal(app.amountFor(skyr, app.splitAmount('20x skyr')), null);                 // über 5 kg
+  same(app.amountFor({ quick: true, portions: [] }, app.splitAmount('pizza 2')), { grams: 200, portion: { label: 'Portion', count: 2 } });
+  assert.equal(app.amountFor({ quick: true, portions: [] }, app.splitAmount('pizza 200 g')), null);
+});
+
+test('Ziel ausrechnen: Kalorien aus Verbrauch und Tempo, Makros passen dazu, Eigenes bleibt', () => {
+  const base = { tdee: 2680, rest: 2560, train: 2800, kg: 81 };
+  const keep = app.planGoals(base);
+  assert.equal(keep.base.kcal, 2700);
+  assert.equal(keep.train, null);
+  assert.equal(keep.base.protein, 160);
+  assert.equal(keep.base.fat, 75);
+  const sum = (m) => m.carbs * 4 + m.protein * 4 + m.fat * 9 + m.fiber * 2;
+  const cut = app.planGoals({ ...base, rate: -0.5, split: true, own: { protein: 170, fat: 70, fiber: 30 } });
+  assert.equal(cut.base.kcal, 2000);                                   // 2560 − 0,5 × 7700 ÷ 7
+  assert.equal(cut.train.kcal, 2250);
+  for (const d of [cut.base, cut.train]) { assert.equal(d.protein, 170); assert.equal(d.fat, 70); near(sum(d), d.kcal, 11, 'Makros'); }
+  assert.equal(app.planGoals({ ...base, rate: 0.2 }).base.kcal, 2900);
+  assert.equal(app.planGoals({ ...base, rate: -0.75, bmr: 1900 }).low, true);
+  assert.equal(app.planGoals({ ...base, rate: -0.25, bmr: 1900 }).low, false);
+  const tiny = app.planGoals({ tdee: 1500, rest: 1500, kg: 55, rate: -0.75, own: { protein: 140, fat: 80, fiber: 20 } });
+  assert.ok(tiny.base.carbs >= 0 && tiny.base.fat <= 40);
 });

@@ -2,6 +2,12 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.13.0 – 28.12.2026 (Umbau, Etappe 7)
+- **Suche mit Menge:** „skyr 250“, „250 g skyr“, „2x banane“, „skyr 2 becher“. Eine Zahl ohne Einheit gehört zuerst zum Namen, wenn es so ein Lebensmittel gibt.
+- **Ziel ausrechnen** (`js/goal-plan.js`): Kalorien aus gemessenem Verbrauch und Tempo, Eiweiß und Fett bleiben wie eingestellt, Kohlenhydrate füllen auf. Ändert nichts ohne Tipp, mit „Rückgängig“.
+- **Schnellstart:** Kurzwege am App-Symbol (Essen, Scan, Gewicht) und „Teilen“ von Text an die App, beides im Manifest.
+- Das Such-Fenster bleibt beim Tippen gleich hoch.
+
 ## 4.12.0 – 28.12.2026 (Umbau, Etappe 6)
 Alle Rechnungen geprüft, Einzelheiten mit alt, neu, Grund und Quelle in `docs/umbau/RECHNUNGEN.md`.
 - **Gewichtstrend** (`js/trend.js`): ein Verfahren für Zahl, Linie, Tempo und Prognose, ohne Nachlauf.

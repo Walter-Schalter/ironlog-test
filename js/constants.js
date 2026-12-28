@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.12.0';
-export const APP_BUILD = '4.12.0-pulse';
+export const APP_VERSION = '4.13.0';
+export const APP_BUILD = '4.13.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,16 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.13.0',
+    date: '2026-12-28',
+    items: [
+      'Suche mit Menge: Tipp „skyr 250“ oder „2x banane“ und dann auf das Plus, fertig.',
+      'Ziel ausrechnen: Abnehmen, Halten oder Zunehmen wählen, IRONLOG rechnet die Kalorien aus deinem echten Verbrauch. Du findest es unter Körper und bei den Tageszielen.',
+      'App-Symbol lange drücken: direkt zu Essen, Barcode-Scan oder Gewicht (Android).',
+      'Nährwerte aus einer anderen App über „Teilen“ an IRONLOG schicken (Android, installierte App).'
+    ]
+  },
   {
     v: '4.12.0',
     date: '2026-12-28',

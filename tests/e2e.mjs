@@ -1803,6 +1803,75 @@ check('Körpergewicht-Übungen: nachträglich bearbeiten, variable Prozente, Bas
   assert.equal(await editCard.locator('.set').nth(1).locator('[data-field="weight"]').inputValue(), '0');
 });
 
+const logOf = (p) => p.evaluate(() => new Promise((res) => {
+  const rq = indexedDB.open('IronlogTestDB', 1);
+  rq.onsuccess = () => { const db = rq.result; const g = db.transaction('meta').objectStore('meta').getAll(); g.onsuccess = () => { db.close(); const m = Object.fromEntries(g.result.map((x) => [x.key, x.value])); res({ log: m.nutriLog || [], goals: m.nutriGoals || [] }); }; };
+}));
+check('Suche mit Menge: „skyr 250“ im Dialog übernommen, „250 g skyr“ mit einem Tipp eingetragen, Rückgängig', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'nutrition');
+  await p.click('[data-act="nutri-add"]'); await p.waitForTimeout(450);
+  await top(p).locator('[data-n-input="q"]').fill('skyr 250'); await p.waitForTimeout(150);
+  const row = top(p).locator('.pick-row').first();
+  assert.match((await row.innerText()).replace(/\s+/g, ' '), /Skyr Natur.*250 g · 158 kcal · 27,5 g Eiweiß/);
+  await row.locator('.pick-food').click(); await p.waitForTimeout(500);
+  assert.equal(await top(p).locator('#namount-g').inputValue(), '250');
+  await top(p).locator('[data-act="layer-close"]').first().click(); await p.waitForTimeout(450);
+
+  const n = (await logOf(p)).log.length;
+  await p.click('[data-act="nutri-add"]'); await p.waitForTimeout(450);
+  await top(p).locator('[data-n-input="q"]').fill('250 g skyr'); await p.waitForTimeout(150);
+  await top(p).locator('.pick-add').first().click(); await p.waitForTimeout(500);
+  const log = (await logOf(p)).log;
+  assert.equal(log.length, n + 1);
+  const e = log.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
+  assert.equal(e.name, 'Skyr Natur'); assert.equal(e.grams, 250);
+  await p.locator('.toast button', { hasText: 'Rückgängig' }).last().click(); await p.waitForTimeout(400);
+  assert.equal((await logOf(p)).log.length, n);
+});
+
+check('Ziel ausrechnen: Vorschlag aus dem Verbrauch, übernehmen, rückgängig', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'body');
+  const before = (await logOf(p)).goals;
+  await p.click('#view-body [data-act="goal-plan"]'); await p.waitForTimeout(450);
+  assert.equal(await top(p).locator('[data-gp="dir"][data-v="lose"]').getAttribute('aria-pressed'), 'true');   // Zielgewicht liegt darunter
+  await top(p).locator('[data-gp="pace"][data-v="0"]').click(); await p.waitForTimeout(150);
+  const kcal = async () => (await top(p).locator('tr[data-k="kcal"] td b').allInnerTexts()).map((t) => Number(t.replace(/\D/g, '')));
+  const slow = await kcal();
+  await top(p).locator('[data-gp="pace"][data-v="2"]').click(); await p.waitForTimeout(150);
+  const fast = await kcal();
+  assert.equal(slow.length, 2);
+  assert.ok(slow[0] - fast[0] >= 500 && slow[0] - fast[0] <= 600, `${slow} ${fast}`);        // 0,5 kg pro Woche = 550 kcal am Tag
+  await top(p).locator('[data-gp="take"]').click(); await p.waitForTimeout(450);
+  const g = (await logOf(p)).goals;
+  assert.equal(g.length, before.length + 1);
+  assert.equal(g[g.length - 1].kcal, fast[0]); assert.equal(g[g.length - 1].train.kcal, fast[1]);
+  await p.locator('.toast button', { hasText: 'Rückgängig' }).last().click(); await p.waitForTimeout(400);
+  const brief = (l) => l.map((x) => [x.from, x.kcal, x.carbs, x.trainOn, (x.train && x.train.kcal) || null]);
+  assert.deepEqual(brief((await logOf(p)).goals), brief(before));
+});
+
+check('Schnellstart: Symbol-Kurzwege und geteilter Text landen im richtigen Dialog, Adresse wird gesäubert', async (p) => {
+  await openDemo(p);
+  const go = async (query) => { await p.goto(`${BASE}index.html?${query}`); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(700); };
+  await go('go=weight');
+  assert.equal(new URL(p.url()).search, '');
+  assert.equal(await p.locator('.tab.is-active').getAttribute('data-tab'), 'body');
+  assert.equal(await top(p).locator('input').count() > 0, true);
+  await go('go=food');
+  assert.equal(await top(p).locator('[data-n-input="q"]').count(), 1);
+  await go('go=quatsch');
+  assert.equal(await p.locator('#sheet-root .layer.is-open').count(), 0);
+  await go(`share_title=Linsensuppe&share_text=${encodeURIComponent('Kalorien: 520\nKohlenhydrate: 60\nEiweiß: 28\nFett: 14\nBallaststoffe: 12')}`);
+  assert.equal(await top(p).locator('input[data-k="kcal"]').inputValue(), '520');
+  assert.equal(await top(p).locator('input[data-k="protein"]').inputValue(), '28');
+  await go('share_text=Hallo%20Welt');
+  assert.equal(await top(p).locator('#np-text').inputValue(), 'Hallo Welt');
+  const m = JSON.parse(await readFile(join(root, 'manifest.webmanifest'), 'utf8'));
+  for (const s of m.shortcuts) { await readFile(join(root, s.icons[0].src)); assert.match(s.url, /\?go=(food|scan|weight)$/); }
+});
+
 await Promise.all(Array.from({ length: Number(process.env.E2E_PARALLEL) || 3 }, async () => { while (queue.length) await queue.shift()(); }));
 await browser.close();
 server.close();

@@ -10,7 +10,7 @@ import { toast, Sheets, actionSheet, renderView } from './ui.js';
 import { Actions } from './registry.js';
 import {
   NUTRI_KEYS, NUTRI_META, NUTRI_MAX_GRAMS, TIME_RE, r1, nowHHMM, fmtN, fmtG, nonNeg, normFood, entryValues,
-  sumEntries, valuesFor, maxAmountForKcal, amountText, kcalFromMacros
+  sumEntries, valuesFor, maxAmountForKcal, amountText, kcalFromMacros, foldText, splitAmount, amountFor
 } from './nutrition-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { nutriDate, logLike } from './view-nutrition.js';
@@ -19,21 +19,21 @@ import { searchOpenFoodFacts, openScanner, enterMovesOn } from './view-scanner.j
 import { openNetAnalysis } from './view-net-analysis.js';
 
 /* ---------- Lebensmittel suchen / auswählen -------------------------------------------- */
-const foldText = (s) => String(s || '').toLocaleLowerCase('de').normalize('NFD').replace(/[̀-ͯ]/g, '');
-
-export function searchFoods(query) {
+/** withPortions: Wörter dürfen auch eine Portion des Lebensmittels benennen („skyr becher“). */
+export function searchFoods(query, withPortions = false) {
   const q = foldText(query).trim();
   const list = Nutri.foods.slice();
   if (!q) {
     return list.sort((a, b) => (b.lastUsedAt || 0) - (a.lastUsedAt || 0) || (b.uses || 0) - (a.uses || 0) || a.name.localeCompare(b.name, 'de'));
   }
   const words = q.split(/\s+/).filter(Boolean);
-  const digits = q.replace(/\D/g, '');
+  const digits = /[a-z]/.test(q) ? '' : q.replace(/\D/g, '');                 // „skyr 1000“ ist kein Barcode
   return list
     .map((f) => {
       const hay = foldText(`${f.name} ${f.brand}`);
       if (digits.length >= 4 && f.barcode && f.barcode.includes(digits)) return { f, score: 100 };
-      if (!words.every((w) => hay.includes(w))) return null;
+      const labels = withPortions ? foldText(f.portions.map((p) => ` ${p.label}`).join('')) : '';
+      if (!words.some((w) => hay.includes(w)) || !words.every((w) => hay.includes(w) || labels.includes(` ${w}`))) return null;
       const name = foldText(f.name);
       const score = (name.startsWith(words[0]) ? 20 : 0) + Math.min(10, f.uses || 0);
       return { f, score };
@@ -54,8 +54,9 @@ function lastEntries() {
 }
 
 /** Zeile der Suche: Tipp auf den Namen öffnet die Menge, „+“ trägt sofort die zuletzt genutzte Menge ein. */
-function foodRow(f, last, quickAdd) {
+function foodRow(f, last, quickAdd, typed = null) {
   const p = f.per100;
+  if (typed) last = typed;                                                   // mitgetippte Menge schlägt die letzte
   const v = last ? valuesFor(p, last.grams) : null;
   const per = `${fmtN('kcal', p.kcal)} kcal · ${fmtN('protein', p.protein)} g Eiweiß je ${f.quick ? 'Portion' : '100 g'}`;
   const sub = quickAdd && last ? `${amountText({ ...last, quick: f.quick })} · ${fmtN('kcal', v.kcal)} kcal · ${fmtN('protein', v.protein)} g Eiweiß` : per;
@@ -83,9 +84,20 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
   const online = { q: '', status: 'idle', items: [], ctrl: null, timer: 0 };
   const filterOf = () => (['all', 'product', 'recipe'].includes(S.ui.nutri.filter) && Nutri.foods.some((f) => f.kind === 'recipe') ? S.ui.nutri.filter : 'all');
   const qTrim = () => query.trim();
+  /** Treffer und mitgetippte Menge. Steht keine Einheit dabei, gehört die Zahl zuerst zum Namen („Skyr 0,2“). */
+  const lookup = () => {
+    const f = filterOf();
+    const fits = (x) => (f === 'all' || (f === 'recipe' ? x.kind === 'recipe' : x.kind !== 'recipe')) && !(mode === 'pick' && x.quick);
+    const amount = mode === 'track' ? splitAmount(query) : null;
+    const plain = amount && amount.sure ? [] : searchFoods(query).filter(fits);
+    if (!amount || plain.length) return { found: plain, amount: null };
+    return { found: searchFoods(amount.text, true).filter(fits), amount };
+  };
+  /** Suchwort ohne Mengenangabe, für die Online-Suche und neue Einträge. */
+  const nameOnly = () => { const a = mode === 'track' ? splitAmount(query) : null; return a && (a.sure || a.grams) ? a.text : qTrim(); };
 
   const onlineMarkup = () => {
-    const q = qTrim();
+    const q = nameOnly();
     if (filterOf() === 'recipe' || q.length < 3) return '';
     if (online.q === q && online.status === 'loading') {
       return html`<div class="pick-online-head"><span class="nspinner nspinner--sm" aria-hidden="true"></span><span>Suche bei Open Food Facts …</span></div>`;
@@ -113,16 +125,16 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
 
   const listMarkup = () => {
     const f = filterOf();
-    const found = searchFoods(query).filter((x) => (f === 'all' || (f === 'recipe' ? x.kind === 'recipe' : x.kind !== 'recipe')) && !(mode === 'pick' && x.quick));
+    const { found, amount } = lookup();
     const shown = found.slice(0, limit);
     let local;
     if (!Nutri.foods.length) {
       local = html`<p class="pick-empty">Noch keine eigenen Lebensmittel. Scanne einen Barcode, suche online oder lege ein Produkt an – es steht danach hier offline zur Verfügung.</p>`;
     } else if (!found.length) {
-      local = html`<p class="pick-empty">${qTrim() ? `Nichts Gespeichertes für „${qTrim()}“.` : (f === 'recipe' ? 'Noch keine Netto-Analysen.' : 'Noch keine Produkte.')}</p>`;
+      local = html`<p class="pick-empty">${qTrim() ? `Nichts Gespeichertes für „${nameOnly()}“.` : (f === 'recipe' ? 'Noch keine Netto-Analysen.' : 'Noch keine Produkte.')}</p>`;
     } else {
       const last = mode === 'track' ? lastEntries() : new Map();
-      local = html`${shown.map((x) => foodRow(x, last.get(x.id), mode === 'track'))}${found.length > shown.length
+      local = html`${shown.map((x) => foodRow(x, last.get(x.id), mode === 'track', amountFor(x, amount)))}${found.length > shown.length
         ? html`<button type="button" class="btn btn--ghost btn--block pick-more" data-n="more">Weitere anzeigen (${fmtNum(found.length - shown.length, 0)})</button>` : ''}`;
     }
     return html`${local}${onlineMarkup()}`;
@@ -137,7 +149,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
   const bodyMarkup = () => html`
     <div class="pick-search">
       ${icon('search', 'pick-search-icon')}
-      <input class="input" type="search" placeholder="Lebensmittel suchen" value="${query}" data-autofocus
+      <input class="input" type="search" placeholder="${mode === 'track' ? 'Suchen, auch mit Menge: Skyr 250 g' : 'Lebensmittel suchen'}" value="${query}" data-autofocus
              autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-n-input="q" aria-label="Suche">
       <button type="button" class="pick-clear" data-n="clear" aria-label="Suche leeren" ${query ? '' : raw('hidden')}>${icon('x')}</button>
     </div>
@@ -163,7 +175,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
   Sheets.open({
     title: mode === 'pick' ? 'Zutat hinzufügen' : 'Eintragen',
     subtitle: mode === 'track' && date !== todayIso() ? fmtDate(date, 'full') : '',
-    className: 'layer--tall',
+    className: 'layer--tall layer--pick',
     body: bodyMarkup(),
     onClose: cancelOnline,
     onMount(el, handle) {
@@ -173,7 +185,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
         patch(el.querySelector('[data-filter]'), filterChips());
       };
       const runOnline = async () => {
-        const q = qTrim();
+        const q = nameOnly();
         if (q.length < 3 || filterOf() === 'recipe') return;
         cancelOnline();
         if (!navigator.onLine) { Object.assign(online, { q, status: 'offline', items: [] }); refresh(); return; }
@@ -197,23 +209,23 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
         const clr = el.querySelector('[data-n="clear"]');
         if (clr) clr.hidden = !query;
         cancelOnline();
-        if (online.q !== qTrim()) Object.assign(online, { status: 'idle', items: [] });
+        if (online.q !== nameOnly()) Object.assign(online, { status: 'idle', items: [] });
         refresh();
-        if (qTrim().length >= 3) online.timer = setTimeout(runOnline, 700);
+        if (nameOnly().length >= 3 && online.q !== nameOnly()) online.timer = setTimeout(runOnline, 700);
       });
       el.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && e.target.matches('[data-n-input="q"]')) {
           e.preventDefault();
-          const f = filterOf();
-          const first = searchFoods(query).find((x) => (f === 'all' || (f === 'recipe' ? x.kind === 'recipe' : x.kind !== 'recipe')) && !(mode === 'pick' && x.quick));
+          const first = lookup().found[0];
           if (first) choose(first);
           else { e.target.blur(); runOnline(); }
         }
       });
       const choose = (food) => {
+        const amount = amountFor(food, lookup().amount);
         handle.close();
         if (mode === 'pick') { if (onPick) onPick(food); return; }
-        openAmountSheet({ food, date });
+        openAmountSheet({ food, date, amount });
       };
       el.addEventListener('click', async (e) => {
         const b = e.target.closest('[data-n]');
@@ -224,7 +236,9 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
           const food = Nutri.food(b.dataset.id);
           if (food) choose(food);
         } else if (what === 'log') {
-          const e0 = lastEntries().get(b.dataset.id);
+          const food = Nutri.food(b.dataset.id);
+          const typed = food && amountFor(food, lookup().amount);
+          const e0 = typed ? { ...typed, foodId: food.id, name: food.name, per100: { ...food.per100 }, ...(food.quick ? { quick: true } : {}) } : lastEntries().get(b.dataset.id);
           if (!e0) return;
           handle.close();
           logLike(e0, date);
@@ -259,16 +273,16 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
           Actions['nutri-copy'](null, null, date);
         } else if (what === 'quick') {
           handle.close();
-          openQuickAdd({ date, name: query.trim() });
+          openQuickAdd({ date, name: nameOnly() });
         } else if (what === 'scan') {
           handle.close();
           openScanner({ mode, date, onPick });
         } else if (what === 'new') {
           handle.close();
-          openFoodEditor({ prefill: { name: query.trim() }, then: mode === 'pick' ? 'pick' : 'track', date, onPick });
+          openFoodEditor({ prefill: { name: nameOnly() }, then: mode === 'pick' ? 'pick' : 'track', date, onPick });
         } else if (what === 'manual') {
           handle.close();
-          openFoodEditor({ prefill: { name: query.trim() }, then: 'pick', saveToDb: false, onPick });
+          openFoodEditor({ prefill: { name: nameOnly() }, then: 'pick', saveToDb: false, onPick });
         } else if (what === 'net') {
           handle.close();
           openNetAnalysis({ date });
@@ -399,12 +413,13 @@ function repeatNutriEntry(entry) {
  * Fokus liegt direkt im Grammfeld (Zahlentastatur mit Komma). Bei gewählter Portion gibt es zusätzlich
  * ein frei editierbares Faktor-Feld (z. B. 0,8 × Becher).
  */
-export function openAmountSheet({ food = null, entry = null, date = nutriDate() }) {
+export function openAmountSheet({ food = null, entry = null, date = nutriDate(), amount = null }) {
   const per100 = entry ? entry.per100 : food.per100;
   const portions = food ? food.portions : [];
   const name = entry ? entry.name : food.name;
   const start = entry
     ? { grams: entry.grams, portion: entry.portion ? portions.find((p) => p.label === entry.portion.label) || null : null, count: entry.portion ? entry.portion.count : 1 }
+    : amount ? { grams: amount.grams, portion: amount.portion ? portions.find((p) => p.label === amount.portion.label) || null : null, count: amount.portion ? amount.portion.count : 1 }
     : suggestedAmount(food);
   const st = {
     grams: numToInput(start.grams),
@@ -756,7 +771,13 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
 Actions['nutri-quick'] = () => openQuickAdd({ date: nutriDate() });
 
 /* ---------- Nährwerte aus Text / Zwischenablage ------------------------------------------- */
-Actions['nutri-paste'] = () => {
+/** Text aus einer anderen App (Teilen): erkannte Werte gehen direkt zur Prüfung, sonst bleibt der Text zum Ändern stehen. */
+export function openSharedText(text) {
+  const hit = parseNutriText(text);
+  if (hit) openQuickAdd({ date: todayIso(), name: hit.name, prefill: hit.vals });
+  else Actions['nutri-paste'](null, null, text);
+}
+Actions['nutri-paste'] = (el0, ev0, text = '') => {
   const date = nutriDate();
   Sheets.open({
     title: 'Nährwerte importieren',
@@ -766,7 +787,7 @@ Actions['nutri-paste'] = () => {
         <button type="button" class="btn btn--tonal btn--lg btn--block" data-n="clip">${icon('clipboard')}Aus Zwischenablage einfügen</button>
         <div class="field">
           <label class="field-label" for="np-text">Oder Text hier einfügen</label>
-          <textarea class="input input--area" id="np-text" rows="6" autocomplete="off" aria-describedby="np-hint" placeholder="Weihnachtsessen&#10;Kalorien: 1250&#10;Kohlenhydrate: 110&#10;Eiweiß: 45&#10;Fett: 55&#10;Ballaststoffe: 8"></textarea>
+          <textarea class="input input--area" id="np-text" rows="6" autocomplete="off" aria-describedby="np-hint" placeholder="Weihnachtsessen&#10;Kalorien: 1250&#10;Kohlenhydrate: 110&#10;Eiweiß: 45&#10;Fett: 55&#10;Ballaststoffe: 8">${text}</textarea>
           <p class="field-hint" id="np-hint">Kurzform: 1250, 110, 45, 55, 8 (Kalorien, Kohlenhydrate, Eiweiß, Fett, Ballaststoffe)</p>
         </div>
         <p class="form-error" role="alert" hidden></p>
@@ -784,6 +805,7 @@ Actions['nutri-paste'] = () => {
         openQuickAdd({ date, name: hit.name, prefill: hit.vals });
       };
       area.addEventListener('input', () => { errEl.hidden = true; });
+      if (text) { errEl.textContent = 'In diesem Text habe ich keine Nährwerte erkannt. Du kannst ihn hier ändern.'; errEl.hidden = false; }
       el.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); review(); });
       el.querySelector('[data-n="clip"]').addEventListener('click', async () => {
         let text;

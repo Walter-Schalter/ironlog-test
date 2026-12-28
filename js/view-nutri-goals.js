@@ -9,6 +9,7 @@ import { Actions, Changes } from './registry.js';
 import { NUTRI_KEYS, NUTRI_META, fmtN, nonNeg, isTrainingDay, kcalFromMacros } from './nutrition-logic.js';
 import { weightOn } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
+import { goalPlanRow } from './goal-plan.js';
 
 const goalLine = (src) => NUTRI_KEYS.filter((k) => src[k]).map((k) => `${NUTRI_META[k].short} ${fmtN(k, src[k])}${k === 'kcal' ? '' : ' g'}`).join(' · ') || 'kein Ziel';
 
@@ -57,6 +58,8 @@ export function nutriGoalsMarkup() {
         <p class="hint">Leer heißt: kein Ziel.${trainOn ? ' Am Trainingstag gilt für leere Felder der Ruhetag-Wert.' : ''}</p>
       </div>
     </section>
+
+    <section class="box">${goalPlanRow('Aus deinem Verbrauch und dem Tempo, das du willst')}</section>
 
     <label class="switch-row goal-switch">
       <span class="switch-text"><b>Eigenes Ziel an Trainingstagen</b>

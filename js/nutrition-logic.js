@@ -303,6 +303,46 @@ export function usualFoods(log, date, time, limit = 4) {
 /** Energie aus den Makros (4/4/9, Ballaststoffe 2). */
 export const kcalFromMacros = (v) => 4 * (v.carbs || 0) + 4 * (v.protein || 0) + 9 * (v.fat || 0) + 2 * (v.fiber || 0);
 
+export const foldText = (s) => String(s || '').toLocaleLowerCase('de').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const NUM = '(\\d{1,4}(?:[.,]\\d{1,2})?)';
+const GRAMS_RE = new RegExp(`(?:^|\\s)${NUM}\\s*(?:g|gr|gramm|ml)(?=\\s|$)`, 'i');
+const TIMES_RE = new RegExp(`(?:^|\\s)(?:${NUM}\\s*[x×]|[x×]\\s*${NUM}|${NUM}\\s*(?:stk|stück|stueck|portion|portionen))(?=\\s|$)`, 'i');
+const BARE_RE = new RegExp(`(?:^|\\s)${NUM}(?=\\s|$)`);
+
+/**
+ * Menge aus der Suche lösen: „skyr 250“, „250 g skyr“, „2x brötchen“, „skyr 2 becher“.
+ * → { text, grams?, count?, sure } oder null. sure = Einheit steht dabei, sonst könnte die Zahl zum Namen gehören.
+ */
+export function splitAmount(query) {
+  const q = String(query || '').trim();
+  const cut = (m) => q.replace(m[0], ' ').replace(/\s+/g, ' ').trim();
+  const val = (m) => parseNum(m.slice(1).find((x) => x !== undefined));
+  let m = GRAMS_RE.exec(q);
+  if (m) { const text = cut(m); const grams = val(m); return text && grams > 0 && grams <= NUTRI_MAX_GRAMS ? { text, grams, sure: true } : null; }
+  m = TIMES_RE.exec(q);
+  if (m) { const text = cut(m); const count = val(m); return text && count > 0 && count <= 50 ? { text, count, sure: true } : null; }
+  m = BARE_RE.exec(q);
+  if (!m) return null;
+  const text = cut(m); const n = val(m);
+  if (!text || !(n > 0) || n > NUTRI_MAX_GRAMS) return null;
+  return n < 10 ? { text, count: n, sure: false } : { text, grams: n, sure: false };
+}
+
+/** Die mitgetippte Menge für ein bestimmtes Lebensmittel → { grams, portion? } wie im Tagebuch, null = passt nicht. */
+export function amountFor(food, amount) {
+  if (!amount) return null;
+  const words = foldText(amount.text).split(/\s+/);
+  if (food.quick) {
+    const n = amount.count || (amount.grams <= 50 && !amount.sure ? amount.grams : null);
+    return n ? { grams: r1(n * 100), portion: { label: 'Portion', count: n } } : null;
+  }
+  if (amount.grams) return { grams: r1(amount.grams) };
+  const named = food.portions.find((p) => words.some((w) => w.length > 2 && foldText(p.label).startsWith(w)));
+  const p = named || food.portions.find((x) => x.grams <= NUTRI_MAX_GRAMS);
+  if (!p || p.grams * amount.count > NUTRI_MAX_GRAMS) return null;
+  return { grams: r1(p.grams * amount.count), portion: { label: p.label, count: amount.count } };
+}
+
 /** Mengenangabe eines Eintrags: „2 × Becher · 900 g“, „1,5 Portionen“, „Schnell eingetragen“. */
 export function amountText(e) {
   if (e.quick) {

@@ -12,7 +12,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 - [x] **4. Auswertung und Körper** (4.10.0): Reiter Körper und Fortschritt, Unterseiten Woche/Übungen/Muskeln/Einheiten, `css/fortschritt.css`
 - [x] **5. Plan, Einstellungen, Rest** (4.11.0): Wochenliste, Tagesseiten, Übungen und Geräte, Einstellungen, Bild zum Teilen, `css/plan.css`; alte CSS-Dateien entfernt
 - [x] **6. Berechnungen** (4.12.0): alle geprüft, `docs/umbau/RECHNUNGEN.md`, neuer Gewichtstrend `js/trend.js`
-- [ ] **7. Eigene Ideen**
+- [x] **7. Eigene Ideen** (4.13.0): Suche mit Menge, Ziel ausrechnen, Schnellstart am Symbol und Text teilen. Verworfen: Bildschirm beim Training anlassen (kostet Akku, Handy-Einstellung reicht), Vorschläge für mehr Gewicht (hatte Leon schon entfernt)
 - [ ] **8. Runden bis es sitzt**
 - [ ] **Abnahme und Version 5.0.0**
 
