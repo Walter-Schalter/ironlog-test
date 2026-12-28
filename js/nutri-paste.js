@@ -624,13 +624,16 @@ const COUNT_NAME = new RegExp(`${START}${NUM}\\s+(?!(?:g|gramm|ml|cl|l|kg|el|tl|
 const ABOUT = '(?:(?:mit|ca|etwa|rund)\\.?\\s*|[~≈]\\s*){0,2}';
 // „je 300 kcal“, „à 250 kcal“, „pro Stück: 95 kcal“ und „400 kcal das Stück“: Werte für eins
 const EACH = new RegExp(`([,:]?\\s*)(?:(?:^|[^\\p{L}])(?:à|a|je|jeweils|[x×]|(?:pro|je|per)\\s+${UNIT})\\s*[:=]?\\s*${ABOUT}(\\d+(?:[.,]\\d+)*)\\s*kcal(?!\\p{L}|\\s*=)|(\\d+(?:[.,]\\d+)*)\\s*kcal\\s*(?:(?:das|die|pro|je|per)\\s+|\\/\\s*)${UNIT})`, 'giu');
+// „Kalorien pro Teller: 210“ ohne Einheit dahinter
+const PER_UNIT = new RegExp(`((?:kalorien|energie|brennwert)\\s*\\(?(?:pro|je|per)\\s+${UNIT}\\)?[\\s*]*[:=]?[\\s*]*${ABOUT}\\d[\\d.]*)(?![\\d.,]*\\d|\\s*(?:kcal|kj|kalorien|g(?!\\p{L})))`, 'giu');
 const NOT_EATEN = /(?:für|ergibt|ergeben|reicht|rezept|macht)\P{L}*$/iu;
 
 /** Anzahl vor einem Stückwert: „2x Wrap“, „Wrap 2x“, „5 Stück“, „2 Eier“. Ein Komma dazwischen trennt zwei Sachen. */
 function countIn(before) {
   const open = before.lastIndexOf('(');
   const inner = open > before.lastIndexOf(')') ? before.slice(0, open) : '';          // „2 Eier (Größe M, je 80 kcal)“: sonst vor der Klammer
-  const part = before.replace(/[\s,(:–-]+$/u, '');
+  // „3 Bier à 0,5 l, je 215 kcal“: Die Größe steht zwischen Name und Stückwert
+  const part = before.replace(/[\s,(:–-]+$/u, '').replace(/[\s,]*\(?(?:(?:à|a|je)\s+)?\d+(?:[.,]\d+)?\s*(?:l|ml|cl|g|kg|liter|gramm)\)?$/iu, '');
   const said = /^[^\p{L}\d]*(?:anzahl|menge)\s*:\s*(\d{1,2}(?:[.,]\d{1,2})?)$/iu.exec(part);
   if (said) return { n: numOf(said[1]), unit: true };
   for (const re of [COUNT_X, COUNT_UNIT, COUNT_NAME]) {
@@ -670,10 +673,10 @@ function multiplyEach(line, previous, whole, seen, done) {
 }
 
 // „Ich hatte 2 Portionen“, „2 Stück davon gegessen“, „nur die Hälfte“
-const EATEN = /(?:^|[^\p{L}])(?:hatte|gegessen|gehabt|aß|ass|esse|genommen|nehme|nahm|verputzt|verdrückt|getrunken|trinke|davon|nur|ate|had)(?!\p{L})/iu;
+const EATEN = /(?:^|[^\p{L}])(?:hatte|hattest|hatten|gegessen|gehabt|aß|ass|esse|genommen|nehme|nahm|verputzt|verdrückt|getrunken|trinke|davon|nur|ate|had)(?!\p{L})/iu;
 const HALF = /(?:^|[^\p{L}\d])(halbe[nrsm]?|hälfte|1\/2|½|(?:ein(?:e[nm]?)?\s+)?(?:drittel|viertel)|1\/3|1\/4|geteilt)(?![\p{L}\d]|\s*(?:stunden?|std|jahr|liter|l)(?!\p{L}))/iu;
 const partOf = (t) => (/drittel|1\/3/i.test(t) ? 1 / 3 : /viertel|1\/4/i.test(t) ? 0.25 : 0.5);
-const FILL = new RegExp(`^(?:ich|hab|habe|mir|die|der|das|den|ein|eine|einen|einem|etwa|ca|circa|heute|aber|und|noch|insgesamt|menge|anzahl|gegessene?|stück|leider|geschafft|durch|mit|${UNIT.replace('(?!\\p{L})', '')})$`, 'iu');
+const FILL = new RegExp(`^(?:ich|du|wir|hab|habe|mir|die|der|das|den|ein|eine|einen|einem|etwa|ca|circa|heute|aber|und|noch|insgesamt|menge|anzahl|gegessene?|stück|leider|geschafft|durch|mit|${UNIT.replace('(?!\\p{L})', '')})$`, 'iu');
 /** Mengen, die weder eingerechnet noch schon enthalten sind: [{ n, text, each }]. „2 Eier 150 kcal“ enthält die Menge, „Pizza 600 kcal, halbe gegessen“ nicht. */
 function quantities(text, done, name, raw) {
   const out = [];
@@ -707,7 +710,20 @@ function quantities(text, done, name, raw) {
 }
 const scale = (vals, n) => { const v = Object.fromEntries(Object.entries(vals).map(([k, x]) => [k, k === 'kcal' ? Math.round(x * n) : Math.round(x * n * 10) / 10])); return sum([v]) && v; };
 // Der Wert gilt ausdrücklich für eins: „1 Portion = 520 kcal“, „pro Stück 95 kcal“, „400 kcal das Stück“
-const FOR_ONE = new RegExp(`(?:^|[^\\p{L}\\d])(?:1|eine?|pro|je|per)\\s+${UNIT}[^\\d\\n]{0,14}(?:\\([^)\\n]*\\)[^\\d\\n]{0,8})?(?:\\n[^\\d\\n]{0,14})?\\d[\\d.,]*\\s*kcal|kcal\\s*(?:(?:das|die|pro|je|per)\\s+|\\/\\s*)${UNIT}`, 'iu');
+const PER_ANY = '(?:pro|je|per)\\s+(?!(?:tag|woche|rezept|kilo)(?!\\p{L}))\\p{L}{2,}';
+const FOR_ONE = new RegExp(`(?:^|[^\\p{L}\\d])(?:(?:1|eine?)\\s+${UNIT}|${PER_ANY})[^\\d\\n]{0,14}(?:\\([^)\\n]*\\)[^\\d\\n]{0,8})?(?:\\n[^\\d\\n]{0,14})?\\d[\\d.,]*\\s*kcal|kcal\\s*(?:(?:(?:das|die)\\s+|\\/\\s*)${UNIT}|${PER_ANY})`, 'iu');
+
+/** „12 Nuggets“ neben „1 Nugget: 45 kcal“ und „Halbe Pizza, ganze 1200 kcal“: Der Wert gilt für eine andere Menge als die genannte. */
+function otherSize(text) {
+  const one = /(?:^|\n|[,.;]\s)[^\p{L}\d\n]*(?:1|eine?|einen)\s+(\p{L}[\p{L}-]{2,})[^\d\n]{0,14}\d[\d.]*\s*kcal/iu.exec(text);
+  const stem = one ? one[1].toLowerCase().replace(/(?:en|e|s|n)$/, '') : '';
+  for (const m of stem.length > 2 ? text.matchAll(new RegExp(`${START}${NUM}\\s+(\\p{L}[\\p{L}-]+)`, 'giu')) : []) {
+    const before = text.slice(text.lastIndexOf('\n', m.index) + 1, m.index + 1);
+    if (numOf(m[1]) > 1 && m[2].toLowerCase().startsWith(stem) && !NOT_EATEN.test(before)) return [{ n: numOf(m[1]), text: `${m[1]} ${m[2]}` }];
+  }
+  const half = /(?:^|[^\p{L}])(halbe[nrs]?\s+\p{L}+)\P{L}{1,6}(?:(?:die|der|das|eine)\s+)?ganze[nrs]?(?!\p{L})[^\d\n]{0,20}\d[\d.]*\s*kcal/iu.exec(text);
+  return half ? [{ n: 0.5, text: half[1] }] : [];
+}
 
 /** Endkontrolle für Mengen: eindeutig wird gerechnet, sonst steht die Menge im Hinweis und das Ergebnis dafür zur Wahl. */
 function applyAmount(text, hit, done, raw) {
@@ -716,6 +732,7 @@ function applyAmount(text, hit, done, raw) {
   const add = (note, more = {}) => ({ ...hit, ...more, note: [hit.note, note].filter(Boolean).join('\n') });
   const single = energies(text).filter((x) => !PER100.test(x.line) && !BUDGET.test(x.line)).length < 2 || /für eine Portion/.test(hit.note);
   const all = quantities(text, done, hit.name, raw);
+  if (!all.length && single && !done.length) all.push(...otherSize(text));
   if (all.length) {
     const [q] = all;
     // „Pancakes: 4 Stück, 520 kcal“ und „Ich hatte 3 davon“: drei von vier
@@ -741,7 +758,7 @@ function applyAmount(text, hit, done, raw) {
 function multiply(input) {
   const seen = [];
   const done = [];                                                            // schon eingerechnete Mengen
-  const lines = input.split('\n').map((line) => multiplyLine(line, seen));
+  const lines = input.replace(PER_UNIT, '$1 kcal').split('\n').map((line) => multiplyLine(line, seen));
   const text = lines.map((line, i) => multiplyEach(line, lines.slice(0, i).reverse().find((l) => l.trim()), input, seen, done)).join('\n');
   if (done.length && lines.some((l) => { const hit = !/\d\s*kcal/i.test(l) && parseLabels(l, tokenize(l)); return hit && hit.vals.kcal === undefined; })) seen.push('Die anderen Werte sind nicht malgenommen.');
   return { text, seen, done };
