@@ -87,20 +87,20 @@ function weekMarkup() {
   const now = plannedSplitOn(todayIso());                                    // was heute wirklich gilt: Änderungen greifen teils erst ab Montag
   const backup = backupState();
   return html`
-    <section class="box list" aria-label="Trainingstage">
+    <section class="plan-days" aria-label="Trainingstage">
       ${S.splits.map((sp) => {
         const { days, title } = splitParts(sp);
         const full = days.length > 3;                                          // mehr als drei Tage passen nicht in die Kachel
         const facts = [full && (days.length === 7 ? 'jeden Tag' : daysText(days)), title !== 'Pause' && dayFacts(sp).replace(/(\d) /g, '$1\u00a0')].filter(Boolean);
         const today = sp.isRest ? days.includes(wd) && !now : Boolean(now) && now.id === sp.id;
         return html`
-          <button type="button" class="${cls('row pday', sp.isRest && 'is-rest', today && 'is-today')}" data-act="plan-day" data-id="${sp.id}" data-key="${sp.id}">
+          <button type="button" class="${cls('box row pday', sp.isRest && 'is-rest', today && 'is-today')}" data-act="plan-day" data-id="${sp.id}" data-key="${sp.id}">
             <span class="${cls('pday-wd', days.length > 1 && !full && 'is-many')}">${full ? html`<i>${days.length}×</i>` : days.length ? days.map((d) => html`<i>${WEEKDAYS_SHORT[d - 1]}</i>`) : html`<i>–</i>`}</span>
-            <span class="row-text"><span class="row-title">${title}</span>${today || facts.length ? html`<span class="row-sub">${today ? html`<b>Heute</b>${facts.length ? (full ? ' · ' : ', ') : ''}` : ''}${facts.join(' · ')}</span>` : ''}</span>
+            <span class="row-text"><span class="row-title">${title}${today ? html` <span class="badge badge--accent">Heute</span>${facts.length ? html`<span class="sr-only">${full ? ' · ' : ', '}</span>` : ''}` : ''}</span>${facts.length ? html`<span class="row-sub">${facts.join(' · ')}</span>` : ''}</span>
             <span class="row-end">${icon('chevron-right')}</span>
           </button>`;
       })}
-      <button type="button" class="row row--add" data-act="plan-add-day" data-key="add">${icon('plus')}<span>Trainingstag hinzufügen</span></button>
+      <button type="button" class="btn btn--tonal btn--lg btn--block plan-add" data-act="plan-add-day" data-key="add">${icon('plus')}<span>Trainingstag hinzufügen</span></button>
     </section>
     <div class="box list">
       ${linkRow('dumbbell', 'Übungen und Geräte', `${plural(S.exercises.length, 'Übung', 'Übungen')}, ${plural(S.machines.length, 'Gerät', 'Geräte')}`, 'plan-library')}
@@ -179,7 +179,7 @@ function dayMarkup() {
         </ol>
       </div>
       ${muscles.length ? html`<p class="plan-muscles">${muscles.map(([m, n], i) => html`${i ? ' · ' : ''}${m} <b>${fmtNum(n, 1)}</b>`)}</p>` : ''}`
-      : sp.isRest ? '' : html`<div class="box">${emptyState({ title: 'Noch leer', text: 'Füge die Übungen in der Reihenfolge hinzu, in der du sie trainierst. Verschieben geht jederzeit.' })}</div>`}
+      : sp.isRest ? '' : html`<div class="box">${emptyState({ iconName: 'dumbbell', title: 'Noch leer', text: 'Füge die Übungen in der Reihenfolge hinzu, in der du sie trainierst. Verschieben geht jederzeit.' })}</div>`}
     <div class="foot"><div class="foot-row">
       <button type="button" class="${cls('btn btn--lg btn--block', !sp.isRest && 'btn--primary')}" data-act="plan-add-item" data-id="${sp.id}">${icon('plus')}Übung hinzufügen</button>
     </div></div>`;

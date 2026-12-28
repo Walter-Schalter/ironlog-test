@@ -5,7 +5,7 @@ import {
 } from './utils.js';
 import { computeWeekReview } from './week-review.js';
 import { S } from './state.js';
-import { Sheets, renderView, actionSheet } from './ui.js';
+import { Sheets, renderView, actionSheet, emptyState } from './ui.js';
 import { Actions } from './registry.js';
 import { openStatsPage, shownMonday, weekName, setsText, signed } from './stats-parts.js';
 
@@ -49,7 +49,7 @@ export const WeekPage = {
         <button type="button" class="btn btn--soft" data-act="week-base">Vergleich: ${baseName(r)}${icon('chevron-down')}</button>
       </div>
       ${!t.workouts ? html`
-        <section class="box pad"><h2 class="box-title">Kein Training in dieser Woche</h2><p class="box-text">${isNow ? 'Nach dem ersten Training steht hier der Vergleich.' : 'Blättere mit den Pfeilen weiter.'}</p></section>` : html`
+        <section class="box">${emptyState({ iconName: 'chart', title: 'Kein Training in dieser Woche', text: isNow ? 'Nach dem ersten Training steht hier der Vergleich.' : 'Blättere mit den Pfeilen weiter.' })}</section>` : html`
         <section class="box" aria-label="Ergebnis">
           <div class="score">
             ${FILTERS.map(([v, n, label]) => html`
@@ -57,6 +57,7 @@ export const WeekPage = {
                 <b>${n}</b><span>${label}</span>
               </button>`)}
           </div>
+          ${t.upCount + t.sameCount + t.downCount ? html`<div class="ratio" aria-hidden="true">${FILTERS.map(([v, n]) => (n ? html`<i class="is-${v}" style="flex:${n}"></i>` : ''))}</div>` : ''}
           <p class="facts-in">${[
             t.comparedCount && volPct !== null && html`Volumen <b>${signed(volPct, 1, ' %')}</b>${kg ? ` (${signed(t.compKgDelta, 0, ' kg')})` : ''}`,
             html`${plural(t.totalWeekSets, 'Satz', 'Sätze')}${t.weekSetsDelta && !r.isPartial ? ` (${signed(t.weekSetsDelta, 1)})` : ''}`,
@@ -74,7 +75,7 @@ export const WeekPage = {
                   <span class="row-title">${it.exerciseName}${it.isWeightPR ? html` ${icon('trophy', 'cmp-pr')}` : ''}</span>
                   <span class="row-sub">${it.base ? html`<span class="one">${it.base.topLabel} →</span> <span class="one">${it.cur.topLabel}</span>` : it.cur.topLabel}</span>
                 </span>
-                <span class="${cls('cmp-val', `is-${it.status}`)}">${it.badge}${it.base && it.cur.setCount > 1 && /Wdh\.$/.test(it.badge) ? html`<small>${it.cmp && it.cmp.scope === 'top' ? 'bester Satz' : 'zusammen'}</small>` : ''}</span>
+                <span class="${cls('cmp-val', `is-${it.status}`)}"><b>${it.badge}</b>${it.base && it.cur.setCount > 1 && /Wdh\.$/.test(it.badge) ? html`<small>${it.cmp && it.cmp.scope === 'top' ? 'bester Satz' : 'zusammen'}</small>` : ''}</span>
               </button>`)}
           </section>`)}`}
       ${r.plan.items.length ? html`

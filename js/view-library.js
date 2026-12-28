@@ -38,7 +38,7 @@ export const LibraryPage = {
           })}
         </section>`)}
       ${groups.length ? html`<p class="hint" data-lib-none hidden style="padding:8px 4px">Nichts gefunden. Lege die Übung unten neu an.</p>`
-        : html`<div class="box">${emptyState({ title: 'Noch keine Übungen', text: 'Lege deine erste Übung mit einem Gerät an.' })}</div>`}
+        : html`<div class="box">${emptyState({ iconName: 'dumbbell', title: 'Noch keine Übungen', text: 'Lege deine erste Übung mit einem Gerät an.' })}</div>`}
       <div class="foot"><div class="foot-row"><button type="button" class="btn btn--primary btn--lg btn--block" data-act="lib-add-ex">${icon('plus')}Neue Übung</button></div></div>`;
   },
   after() {
