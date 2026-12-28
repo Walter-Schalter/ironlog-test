@@ -1214,7 +1214,7 @@ Actions['set-menu'] = async (el) => {
     title: set.type === 'warmup' ? 'Aufwärmsatz' : `Satz ${entry.sets.slice(0, j + 1).filter(isWork).length}`,
     subtitle: 'Satztyp',
     actions: [
-      { value: 'type:normal', label: 'Arbeitssatz', icon: 'dumbbell', selected: set.type === 'normal', hint: 'Zählt für Volumen, Wochenziel und 1RM' },
+      { value: 'type:normal', label: 'Arbeitssatz', icon: 'dumbbell', selected: set.type === 'normal', hint: 'Zählt für Volumen, Wochenziel und Bestwerte' },
       { value: 'type:warmup', label: 'Aufwärmsatz', icon: 'bolt', selected: set.type === 'warmup', hint: 'Wird protokolliert, zählt aber nicht mit' },
       { value: 'type:dropset', label: 'Dropsatz', icon: 'arrow-down', selected: set.type === 'dropset', hint: 'Mit zusätzlichen Drop-Stufen' },
       { separator: true },

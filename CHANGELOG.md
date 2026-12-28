@@ -2,6 +2,12 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.29.0 – 28.12.2026 (Umbau, Etappe 8, dreizehnte Prüfrunde nach 8b: ohne nennenswerten Fund)
+- **Schnitt der 4 Wochen:** nach einer Pause „nach Pause“ statt „Neu“; eine halbe Wiederholung aus dem Schnitt heißt nicht mehr „1 Part.“.
+- **Übungsseite:** Liegt der Vergleichszeitraum weiter zurück, steht das Datum dabei statt „in den vier davor“.
+- **Text-Import:** Sätze über übrige Kalorien oder das Ziel zählen nicht als Essen; „Pro 100 g“ wird kein Name.
+- **Texte:** „Bestwerte“ statt „1RM“, einheitlich „Haken“, kürzere Meldung bei „Ziel ausrechnen“.
+
 ## 4.28.0 – 28.12.2026 (Umbau, Etappe 8, zwölfte Prüfrunde nach 8b)
 - **Wochenvergleich bei gleichem Gewicht:** Der Schnitt je Satz macht eine Einheit nicht mehr allein „stärker“. 80 × 10/9/7 → 80 × 10/9 zeigte „+10 % Vol.“, richtig sind −27 %. Das war schon in 4.7.2 so. Ist nur der beste Satz besser, steht „bester Satz“ dabei.
 - **Text-Import:** lange Namen ohne Doppelpunkt („Nudeln mit Tomatensoße und Käse 650 kcal“), Kalorien vor dem Namen („650 kcal Döner“), „Portion (400 g): …“ neben „100 g: …“. „Nicht mitgezählt“ steht deutlicher in eigener Zeile, dazu der Knopf „Alles zusammenzählen“.

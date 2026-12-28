@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.28.0');
-    assert.equal(APP_BUILD, '4.28.0-pulse');
+    assert.equal(APP_VERSION, '4.29.0');
+    assert.equal(APP_BUILD, '4.29.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -507,6 +507,8 @@ describe('Nährwert-Import aus Text', () => {
 
   // Text, Kalorien, Eiweiß, Kohlenhydrate, Fett (null = nicht geprüft)
   const more = [
+    ['Du hast heute noch 650 kcal übrig.\nHähnchen mit Reis: 480 kcal, 40 g Eiweiß', 480, 40, null, null],
+    ['Mittagessen\nKalorien: 720 kcal (28 % vom Tagesbedarf)\nEiweiß: 40 g', 720, 40, null, null],
     ['Nudeln mit Tomatensoße und Käse 650 kcal\nSalat 80 kcal\nCola 140 kcal', 870, null, null, null],
     ['Hähnchen mit Reis und Brokkoli 660 kcal, 45 g Eiweiß\nBanane 110 kcal', 770, null, null, null],
     ['Vollkornbrot mit Käse und Gurke 320 kcal, 14 g Eiweiß\nSkyr 150 kcal, 25 g Eiweiß\nApfel 80 kcal', 550, 39, null, null],
@@ -833,12 +835,21 @@ describe('Wochenstand (week-review)', () => {
     const best = more(80, [13], [10, 9]);                    // weniger Sätze, aber der beste ist besser geworden
     assert.deepEqual([best.status, best.badge, best.scope], ['up', '+3 Wdh.', 'top']);
     assert.equal(more(0, [10], [10, 9]).status, 'down', 'auch ohne Zusatzgewicht');
+    const avg = { ...summarizeExerciseSets([mkSet(80, 15)]), sets: [], totalEffReps: 14.5, topEffReps: 14.5, totalVolume: 1160, avgSetVolume: 1160 };
+    assert.equal(compareExercisePerf(summarizeExerciseSets([mkSet(80, 15)]), avg, 'kg').badge, '+0,5 Wdh.', 'halbe Wiederholung aus einem Schnitt ist kein Partial');
     for (const base of [[10, 9, 7], [10, 10], [8, 8, 8, 8], [12]]) for (const cur of [[10, 9], [10], [9, 9, 9], [7, 7, 6], [10, 5, 5], [12, 12], [13]]) {
       const c = more(80, cur, base);
       if (/Vol/.test(c.badge)) assert.equal(c.badge[0] === '+', c.volPct > 0, `${base} → ${cur}: ${c.badge}, Volumen ${c.volPct} %`);
       if (c.status === 'up') assert.ok(c.volPct > 0 || c.topRepDiff > 0, `${base} → ${cur}`);
       assert.doesNotMatch(c.badge, /[+−]-/);
     }
+  });
+
+  test('Schnitt der 4 Wochen: Nach einer Pause ist eine alte Übung nicht „Neu“', () => {
+    const lat = (id, date, w) => mkSess(id, date, 'day_tue_pull', 'Dienstag – Pull', [{ exerciseId: 'ex_lat_pulldown', machineId: 'm_lp_1', sets: [mkSet(w, 10)] }]);
+    const rev = computeWeekReview({ sessions: [lat('a', '2026-09-01', 11), lat('b', '2026-12-08', 12)], exercises: INITIAL_EXERCISES, machines: INITIAL_MACHINES, splits: INITIAL_SPLITS, today: '2026-12-11', targetMonday: '2026-12-07', compareMode: 'avg4' });
+    const it = rev.sessionGroups[0].items[0];
+    assert.deepEqual([it.status, it.badge], ['no_baseline', 'nach Pause']);
   });
 
   test('Nachhol-Erkennung (Mo verpasst → Mi nachgeholt) & fairer Zwischenstand', () => {

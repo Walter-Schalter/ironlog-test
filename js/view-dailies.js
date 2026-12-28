@@ -27,7 +27,7 @@ function openDailyEditor(existing, date, onChanged) {
   };
 
   Sheets.open({
-    title: existing ? 'Haken bearbeiten' : 'Neuer Daily-Haken',
+    title: existing ? 'Haken bearbeiten' : 'Neuer Haken',
     subtitle: 'Erscheint an den Tagen, die du festlegst',
     body: html`
       <form class="form" id="${fid}" novalidate>
@@ -168,7 +168,7 @@ function openDailyEditor(existing, date, onChanged) {
         if (e.target.closest('[data-daily-delete]') && existing) {
           const ok = await confirmDialog({
             title: `${existing.name} löschen?`,
-            message: 'Der Daily-Haken und seine bisherigen Abhak-Tage werden entfernt.',
+            message: 'Der Haken und seine bisherigen Abhak-Tage werden entfernt.',
             confirmLabel: 'Löschen',
             cancelLabel: 'Abbrechen',
             danger: true,
@@ -248,7 +248,7 @@ Actions['nutri-dailies'] = () => {
     if (!Nutri.dailies.length) {
       return html`<div class="card">${emptyState({
         iconName: 'check-circle',
-        title: 'Noch keine Daily-Haken',
+        title: 'Noch keine Haken',
         text: 'Lege z. B. Creatine, Omega 3 oder Vitamin D mit deinem eigenen Rhythmus an.'
       })}</div>`;
     }

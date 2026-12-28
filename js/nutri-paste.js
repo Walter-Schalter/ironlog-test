@@ -121,7 +121,7 @@ function cleanName(raw) {
     .replace(/^[\s\-–•:,;]*(?:name|gericht)\s*:/i, '')
     .replace(/^[\s\-–•:,;]+|[\s\-–:,;(=~<]+$/g, '')
     .replace(/(?:^|[\s,;:]+)(?:ca|circa|etwa)\.?$/i, '').replace(/[\s–:-]+$/, '');
-  return /\p{L}/u.test(name) && !labelOf(name) && !/^nährwerte?(?!\p{L})/iu.test(name) ? name.slice(0, 80).trim() : '';
+  return /\p{L}/u.test(name) && !labelOf(name) && !/^(?:nährwerte?(?!\p{L})|(?:pro|je|per)\s+(?:100|portion))/iu.test(name) ? name.slice(0, 80).trim() : '';
 }
 
 /* ---------- Rezepte: mehrere Zutaten, dazu oft eine Summe ----------------------
@@ -132,6 +132,7 @@ const PER = /^[^\p{L}]*(?:nährwerte?\s+)?(?:(?:pro|je|per)(?!\p{L})|portion(?=\
 // Was eine Portion hat, ist das, was gegessen wird; „pro 100 g“ nicht
 const PORTION = /^[^\p{L}\d]*(?:nährwerte?\s+)?\(?(?:(?:pro|je|per)\s+(?:1\s+|eine\s+)?(?:portion|person|stück|serving|riegel|becher|packung|scheibe|teller|glas|flasche|dose)(?!\p{L})|(?:1|eine)\s+portion\s*(?:\([^)]*\)\s*)?[:=])/iu;
 const PER100 = /(?:pro|je|per)?\s*100\s*(?:g|ml|gramm)(?!\p{L})/iu;
+const BUDGET = /übrig|(?:tages|kalorien)?(?:ziel|bedarf|budget|verbrauch)(?!\p{L})/iu;
 // Sätze und Angaben neben dem Essen: „Mit Käse eher 950 kcal“, „Tagesziel: 2.600 kcal“
 const ASIDE = /bedarf|(?:^|[^\p{L}])(?:tages)?ziel|(?:^|[^\p{L}])rest(?!\p{L})|übrig|spar(?:st|t|en)|verbrauch|verbrenn|variante|version|option|alternativ/iu;
 const ASIDE_START = /^(?![^\p{L}]*(?:extra|dazu)(?!\p{L})[^:]*:\s*\d)[^\p{L}]*(?:mit|ohne|statt|das|dies\p{L}*|damit|die|der|tipp|hinweis|wenn|du|hier|bei|für|als|so|also|ergibt|macht|dazu|extra|optional)(?!\p{L})/iu;
@@ -443,6 +444,9 @@ export function readNutriText(input) {
     const vals = sum(parts.map((x) => x.vals));
     if (vals && vals.kcal > 0) return { name: '', vals, ...explain({ vals, how: 'sum', parts }, text) };
   }
+  // „Du hast heute noch 650 kcal übrig“ neben dem Essen: nur das Essen lesen
+  const food = lines.filter((l) => !BUDGET.test(l));
+  if (food.length < lines.length && food.some((l) => /\d\s*kcal/i.test(l))) return readNutriText(food.join('\n'));
   const read = (t, minWithName) => {
     const tokens = tokenize(t);
     return parseHeader(t, tokens) || parseCompact(t, minWithName) || parseLabels(t, tokens) || parseCompact(t, 1);

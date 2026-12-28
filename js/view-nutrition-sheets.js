@@ -739,7 +739,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
         }
         if (e.target.closest('[data-n="other"]') && other) {
           e.preventDefault();
-          const back = { vals: Object.fromEntries(NUTRI_KEYS.filter((k) => st.vals[k] !== '').map((k) => [k, quickVals()[k]])), note, label: 'Zurück zur ersten Lesart' };
+          const back = { vals: Object.fromEntries(NUTRI_KEYS.filter((k) => st.vals[k] !== '').map((k) => [k, quickVals()[k]])), note, label: 'Zurück zum ersten Vorschlag' };
           for (const k of NUTRI_KEYS) {
             st.vals[k] = other.vals[k] === undefined ? '' : numToInput(r1(other.vals[k]));
             const f = el.querySelector(`[data-n-input="val"][data-k="${k}"]`);

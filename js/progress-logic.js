@@ -17,7 +17,7 @@ export const STRENGTH = {
 export function strengthTrend(points, today) {
   const pts = points.filter((p) => p.date <= today);
   const last = pts[pts.length - 1] || null;
-  const out = { state: 'new', pct: null, cur: null, prev: null, last, since: null };
+  const out = { state: 'new', pct: null, cur: null, prev: null, last, since: null, until: null };
   if (!last) return out;
   const from = addDays(today, -(STRENGTH.window - 1));
   if (last.date < from) return { ...out, state: 'idle' };
@@ -31,6 +31,7 @@ export function strengthTrend(points, today) {
   const base = older.filter((p) => p.date >= refFrom);
   out.prev = top(base);
   out.since = base[0].date;
+  out.until = refTo;
   if (!(out.prev > 0)) return out;
   out.pct = Math.round(((out.cur - out.prev) / out.prev) * 1000) / 10;
   out.state = out.pct >= STRENGTH.minPct ? 'up' : out.pct <= -STRENGTH.minPct ? 'down' : 'same';

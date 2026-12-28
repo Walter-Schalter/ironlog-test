@@ -30,6 +30,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 10 nach 8b (4.26.0): Nennenswert: Dropsätze mit mehreren Stufen im Übungsverlauf abgeschnitten; Text-Import zählte Summe und Zutaten doppelt. Der Import rechnet jetzt nach, die Platzprüfung misst auch Dropsätze und große Schrift. Dazu 11 Kleinigkeiten behoben. Alltagswoche, Backup, Löschen und Update ohne Fund. Zählt nicht.
   - Prüfrunde 11 nach 8b (4.27.0): Gestaltung ohne nennenswerten Fund. Funktionen: zwei nennenswerte Funde im Text-Import (100 g statt Portion, Werte in Klammern), beide schon länger drin. Der Prüfdialog zeigt jetzt, was gezählt wurde. Dazu 10 Kleinigkeiten behoben. Zählt nicht.
   - Prüfrunde 12 nach 8b (4.28.0): Gestaltung selbst ohne nennenswerten Fund. Zwei nennenswerte Funde: Wochenvergleich „stärker“ trotz weggelassenem Satz (schon in 4.7.2), Text-Import ließ lange Namen aus. Dazu 11 Kleinigkeiten behoben. Zählt nicht.
+  - Prüfrunde 13 nach 8b (an 4.28.0): Gestaltung und Funktionen **ohne nennenswerten Fund**, zählt als erste von zwei. Kleinigkeiten in 4.29.0 behoben.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

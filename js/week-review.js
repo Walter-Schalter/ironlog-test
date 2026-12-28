@@ -87,8 +87,8 @@ export function summarizeExerciseSets(sets) {
   };
 }
 
-function fmtRepDelta(sign, diff) {
-  if (Math.abs(diff - 0.5) < 0.08) return `${sign}1 Part.`;
+function fmtRepDelta(sign, diff, partials) {
+  if (partials && Math.abs(diff - 0.5) < 0.08) return `${sign}1 Part.`;
   return `${sign}${fmtNum(diff, 1)} Wdh.`;
 }
 
@@ -114,6 +114,7 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
   const setDiff = cur.setCount - base.setCount;
   const e1Pct = base.bestE1rm > 0 ? ((cur.bestE1rm - base.bestE1rm) / base.bestE1rm) * 100 : 0;
   const isBodyweight = base.maxWeight === 0 && cur.maxWeight === 0;
+  const partials = [...cur.sets, ...base.sets].some((x) => Number(x.partials) > 0);      // eine halbe Wiederholung kann auch aus einem Schnitt kommen
 
   let status = 'same';
   let kind = 'same';
@@ -134,7 +135,7 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
       status = 'down';
       kind = 'volume_down';
       if (volPct <= -1) badge = `−${fmtNum(Math.round(-volPct), 0)} % Vol.`;
-      else { badge = fmtRepDelta('−', Math.abs(topRepDiff)); scope = 'top'; }
+      else { badge = fmtRepDelta('−', Math.abs(topRepDiff), partials); scope = 'top'; }
     }
   } else if (Math.abs(wDiff) <= wEps) {
     // Gleiche Last: Es zählt, was insgesamt geschafft wurde, und der beste Satz. Der Schnitt je Satz steigt schon,
@@ -152,7 +153,7 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
     } else if (moreReps || topUp) {
       status = 'up';
       kind = 'reps_up';
-      badge = fmtRepDelta('+', totRepDiff >= 0.49 ? totRepDiff : topRepDiff);
+      badge = fmtRepDelta('+', totRepDiff >= 0.49 ? totRepDiff : topRepDiff, partials);
       scope = totRepDiff >= 0.49 ? 'sum' : 'top';
     } else if (volPct >= 2.5) {
       status = 'up';
@@ -165,7 +166,7 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
         badge = `−${fmtNum(Math.round(Math.abs(volPct)), 0)} % Vol.`;
       } else if (totRepDiff <= -0.49 || topDown) {
         kind = 'reps_down';
-        badge = fmtRepDelta('−', Math.abs(totRepDiff <= -0.49 ? totRepDiff : topRepDiff));
+        badge = fmtRepDelta('−', Math.abs(totRepDiff <= -0.49 ? totRepDiff : topRepDiff), partials);
         scope = totRepDiff <= -0.49 ? 'sum' : 'top';
       } else {
         kind = 'volume_down';
@@ -177,7 +178,7 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
     if (e1Pct >= E1_TOL && totRepDiff > 0) {
       status = 'up';
       kind = 'reps_up';
-      badge = fmtRepDelta('+', totRepDiff);
+      badge = fmtRepDelta('+', totRepDiff, partials);
     } else if (e1Pct >= -E1_TOL && volPct >= 8 && avgVolPct >= 5) {
       status = 'up';
       kind = 'volume_up';
@@ -458,6 +459,8 @@ export function computeWeekReview({
         .map((s) => ({ s, sum: findSessionEntrySummary(s, exerciseId, machineId) }))
         .filter((x) => x.sum);
       if (!withEx.length) {
+        const known = allWorkoutsAsc.some((s) => s.date < from4 && findSessionEntrySummary(s, exerciseId, machineId));
+        if (known) return { summary: null, sourceKind: 'missing', sourceLabel: 'nach Pause', isFallback: false };
         return { summary: null, sourceKind: 'new', sourceLabel: 'Neu', isFallback: false };
       }
       const sameSplit = splitId ? withEx.filter((x) => x.s.splitId === splitId) : [];

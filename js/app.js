@@ -258,7 +258,7 @@ async function setupManifest() {
   if (res.ok || res.status === 404 || res.status === 410) {
     try {
       const manifest = {
-        name: 'IRONLOG', short_name: 'IRONLOG', description: 'Training und Ernährung protokollieren – offline, lokal, ohne Konto.',
+        name: 'IRONLOG', short_name: 'IRONLOG', description: 'Training und Ernährung protokollieren. Offline, lokal, ohne Konto.',
         lang: 'de', start_url: location.href.split('#')[0], scope: new URL('./', location.href).href,
         display: 'standalone', orientation: 'portrait', background_color: '#000000', theme_color: '#000000',
         icons: [

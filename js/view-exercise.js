@@ -1,7 +1,7 @@
 /* Fortschritt › Übungen und Verlauf einer Übung. */
 
 import { CATEGORIES, DAY_MS } from './constants.js';
-import { $, raw, html, cls, icon, todayIso, isoTs, fmtDate, fmtNum, plural, haptic } from './utils.js';
+import { $, raw, html, cls, icon, todayIso, addDays, isoTs, fmtDate, fmtNum, plural, haptic } from './utils.js';
 import { renderLineChart } from './charts.js';
 import { exerciseName, fmtSetShort, trackedExercises, progressionGroups } from './training-logic.js';
 import { strengthTrend, mainGroup } from './progress-logic.js';
@@ -120,7 +120,7 @@ export const ExercisePage = {
       <section class="box" aria-labelledby="chart-title">
         <div class="box-head">
           <h2 class="${cls('box-title', `is-${t.state}`)}" id="chart-title">${title}</h2>
-          <p class="box-sub">${t.pct === null ? METRICS[metric].long : `Die zwei besten Einheiten in vier Wochen: ${fmtMetric('e1rm', t.cur, unit)}, in den vier davor ${fmtMetric('e1rm', t.prev, unit)}`}</p>
+          <p class="box-sub">${t.pct === null ? METRICS[metric].long : `Die zwei besten Einheiten in vier Wochen: ${fmtMetric('e1rm', t.cur, unit)}, ${t.until < addDays(todayIso(), -35) ? `davor, bis ${fmtDate(t.until, 'dayMonth')},` : 'in den vier davor'} ${fmtMetric('e1rm', t.prev, unit)}`}</p>
         </div>
         <div class="chart" id="prog-chart" data-morph-skip></div>
         <div class="chart-ctl">
