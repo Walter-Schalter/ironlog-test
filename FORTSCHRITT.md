@@ -35,6 +35,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 - [x] **8c Stil von 4.7.2 zurückholen** (Rückmeldung Leon): Meine Prüfrunden hatten das Fehlen von Schein, Verläufen und Tönungen zu Unrecht durchgewunken. Aufgeteilt auf die Chats 03 bis 06, siehe `docs/aufgaben/README.md`. Danach zwei neue Prüfrunden.
   - 4.31.0: Stil in allen Bereichen zurück.
   - 4.32.0: Funde aus `05-ergebnis.md` und `06-ergebnis.md` behoben. Bewusst belassen: UPC-E bei der Ersatz-Erkennung (hier unüblich, Nummer tippen geht). Beide Chats zählen nicht als Prüfrunde.
+  - Prüfrunde 15 (an 4.33.0): Stil und Rechnungen ohne nennenswerten Fund. Nennenswert: „Ziel ausrechnen“ bei 320 px abgeschnitten, Text-Import (Summe doppelt, Minus addiert, Tabelle mit Mengenspalte). Zählt nicht.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon
