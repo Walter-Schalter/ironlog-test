@@ -368,6 +368,7 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     const r0 = app.estimateTdee(app.normWeightList(series(3, 80, 0)), kcal, TODAY);
     assert.equal(r0.ok, false);
     assert.match(r0.reason, /Größe und Geschlecht.*wiege dich dreimal/);
+    assert.match(app.estimateTdee([], new Map(), TODAY, [], { heightCm: 183, sex: 'm' }).reason, /^Trag dein Gewicht ein/);
     const fewDays = new Map([[app.addDays(TODAY, -1), 2000], [app.addDays(TODAY, -2), 2000]]);
     const r1 = app.estimateTdee(app.normWeightList(series(21, 80, 0)), fewDays, TODAY);
     assert.equal(r1.ok, false);

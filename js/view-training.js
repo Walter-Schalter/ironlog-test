@@ -1464,7 +1464,7 @@ async function finishFlow({ silentScroll = false } = {}) {
       ? (!wasEdit && counts.total > sum.sets ? `${sum.sets} von ${counts.total} Sätzen` : plural(sum.sets, 'Satz', 'Sätze'))
       : (warmupCount > 0 ? plural(warmupCount, 'Aufwärmsatz', 'Aufwärmsätze') : 'ohne Werte abgehakt');
     const durInfo = rec.duration > 0 ? ` · ${fmtDurationShort(rec.duration).replace(/ /g, '\u00a0')}` : '';
-    toast(`${wasEdit ? 'Geändert' : 'Abgeschlossen'} · ${setLabel}${durInfo}`, { type: 'success', duration: 7500, ...(before ? { action: { label: 'Rückgängig', run: () => undoFinish(rec, before) } } : {}) });
+    toast(`${wasEdit ? 'Geändert' : 'Abgeschlossen'} · ${setLabel.replace(/^(\d+) (?=\S+$)/, '$1\u00a0')}${durInfo}`, { type: 'success', duration: 7500, ...(before ? { action: { label: 'Rückgängig', run: () => undoFinish(rec, before) } } : {}) });
   }
   return true;
 }

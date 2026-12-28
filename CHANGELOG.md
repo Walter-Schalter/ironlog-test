@@ -2,6 +2,10 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.36.1 – 28.12.2026 (Umbau, Etappe 8c: Kleinigkeiten aus Prüfrunde 18)
+- **Körper:** Stehen Größe und Geschlecht schon da, fragt der Hinweis nach dem Gewicht.
+- **Training:** „10 Sätze“ bricht in der Meldung nach dem Abschließen nicht mehr auseinander.
+
 ## 4.36.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 17)
 - **Text-Import:** Der eingefügte Text steht über den Werten, lässt sich aufklappen und mit einem Tipp ändern. So fällt ein Lesefehler sofort auf. Dazu „3 Bier à 0,5 l, je 215 kcal“, „pro Teller“ und „anderthalb“.
 - **Plan:** Ein neuer Trainingstag für heute erscheint mit der ersten Übung sofort im Training, vorher erst nach einem Neustart.
