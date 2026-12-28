@@ -92,9 +92,9 @@ export function buildRecapData({ session, sessions, exercises, machines, kcal = 
 }
 
 const INK = {
-  dark: { bg: '#0d0f11', ink: '#f2f3f4', ink2: '#a9adb1', line: '#26292d' },
-  light: { bg: '#fbfaf7', ink: '#16181a', ink2: '#5b6064', line: '#dedcd5' },
-  clear: { bg: null, ink: '#ffffff', ink2: '#ffffff', line: 'rgba(255,255,255,0.45)' }
+  dark: { bg: '#040507', ink: '#f5f6f8', ink2: '#a9b0bc', line: 'rgba(255,255,255,0.09)', tile: 'rgba(255,255,255,0.055)', glow: ['42', '24'], tint: '26' },
+  light: { bg: '#fbfaf7', ink: '#16181a', ink2: '#565b60', line: 'rgba(20,22,26,0.12)', tile: 'rgba(255,255,255,0.75)', glow: ['24', '16'], tint: '17' },
+  clear: { bg: null, ink: '#ffffff', ink2: '#ffffff', line: 'rgba(255,255,255,0.45)', tile: 'rgba(0,0,0,0.28)', glow: null, tint: '00' }
 };
 
 /** Zeichnet die Karte auf ein Canvas. Oben Tag und Eckdaten, darunter jede Übung mit bestem Satz und einem Punkt je Satz. */
@@ -114,6 +114,21 @@ export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3dd
   const fit = (t, w) => { let v = String(t); if (ctx.measureText(v).width <= w) return v; while (v.length > 1 && ctx.measureText(`${v}…`).width > w) v = v.slice(0, -1); return `${v.trimEnd()}…`; };
   ctx.clearRect(0, 0, W, H);
   if (c.bg) { ctx.fillStyle = c.bg; ctx.fillRect(0, 0, W, H); }
+  const box = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+  // Farbiger Schein oben rechts und unten links, dazu ein feiner Rahmen, wie auf den Karten der App
+  if (c.glow) {
+    for (const [x, y, r, a] of [[880, 130, 760, c.glow[0]], [150, 1240, 640, c.glow[1]]]) {
+      const g = ctx.createRadialGradient(x, y, 30, x, y, r);
+      g.addColorStop(0, `${accent}${a}`);
+      g.addColorStop(1, `${accent}00`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.strokeStyle = c.line;
+    ctx.lineWidth = 2;
+    box(36, 36, W - 72, H - 72, 48);
+    ctx.stroke();
+  }
   // Auf Fotos sorgt ein weicher Schatten für Lesbarkeit
   if (style === 'clear') { ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 2; }
 
@@ -124,21 +139,39 @@ export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3dd
   font(680, size);
   while (size > 64 && ctx.measureText(data.splitTitle).width > R - L) { size -= 6; font(680, size); }
   text(fit(data.splitTitle, R - L), L - 3, 238);
-  const facts = [`${data.sets} ${data.sets === 1 ? 'Satz' : 'Sätze'}`, data.durationLabel !== '–' ? data.durationLabel : '', data.volumeKg > 0 && !data.hasPin ? `${fmtNum(data.volumeKg, 0)} kg bewegt` : ''].filter(Boolean);
-  font(500, 40);
-  text(facts.join('  ·  '), L, 306, { color: c.ink2 });
+  // Kennzahlen als Kacheln: nur, was es wirklich gibt
+  const tiles = [
+    [data.sets === 1 ? 'SATZ' : 'SÄTZE', String(data.sets)],
+    data.durationLabel !== '–' && ['DAUER', data.durationLabel],
+    data.volumeKg > 0 && !data.hasPin && ['BEWEGT', `${fmtNum(data.volumeKg, 0)} kg`],
+    data.kcal > 0 && ['ENERGIE', `≈ ${fmtNum(data.kcal, 0)} kcal`]
+  ].filter(Boolean);
+  const gap = 16;
+  const tw = (R - L - gap * (tiles.length - 1)) / tiles.length;
+  tiles.forEach(([label, value], i) => {
+    const x = L + i * (tw + gap);
+    box(x, 286, tw, 124, 28);
+    ctx.fillStyle = c.tile;
+    ctx.fill();
+    if (c.glow) { ctx.strokeStyle = c.line; ctx.lineWidth = 2; ctx.stroke(); }
+    font(700, 24);
+    text(label, x + 26, 332, { color: c.ink2 });
+    let s = 46;
+    font(760, s);
+    while (s > 28 && ctx.measureText(value).width > tw - 48) { s -= 2; font(760, s); }
+    text(value, x + 26, 387, { color: i === 0 ? accent : c.ink });
+  });
 
   // Übungen: gleichmäßig verteilt, bei wenigen aber nicht auseinandergezogen
   const rows = data.topExercises;
   const more = data.exercises - rows.length;
-  const top = 372;
+  const top = 440;
   const bottom = H - 150 - (more > 0 ? 44 : 0);
   const rowH = Math.min(136, (bottom - top) / Math.max(1, rows.length));
   const best = new Set(data.prs.map((x) => x.exerciseId));
   rows.forEach((ex, i) => {
     const y = top + i * rowH;
-    ctx.fillStyle = c.line;
-    ctx.fillRect(L, y, R - L, 2);
+    if (i) { ctx.fillStyle = c.line; ctx.fillRect(L, y, R - L, 2); }
     font(620, 42);
     const mid = y + rowH / 2;
     const w = ctx.measureText(ex.bestLabel).width;
@@ -153,7 +186,14 @@ export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3dd
       ctx.arc(L + 10 + k * 30 + Math.floor(k / 5) * 12, mid + 28, 9, 0, 2 * Math.PI);
       ctx.fill();
     }
-    if (best.has(ex.id)) { font(620, 30); text('Neuer Bestwert', R, mid + 40, { color: accent, align: 'right' }); }
+    if (best.has(ex.id)) {
+      font(680, 26);
+      const bw = ctx.measureText('Neuer Bestwert').width + 32;
+      box(R - bw, mid + 10, bw, 38, 19);
+      ctx.fillStyle = `${accent}${c.tint}`;
+      ctx.fill();
+      text('Neuer Bestwert', R - 16, mid + 38, { color: accent, align: 'right' });
+    }
   });
   if (more > 0) {
     font(500, 32);
@@ -167,9 +207,12 @@ export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3dd
   const mark = 'IRONLOG';
   const mw = ctx.measureText(mark).width;
   text(mark, R, H - 82, { align: 'right' });
+  box(R - mw - 24, H - 108, 9, 30, 4.5);
+  ctx.fillStyle = accent;
+  ctx.fill();
   font(500, 32);
   let line = '';
-  for (const m of data.muscles) { const next = `${line}${line ? '  ·  ' : ''}${m.name} ${fmtNum(m.sets, 1)}`; if (ctx.measureText(next).width > R - L - mw - 40) break; line = next; }
+  for (const m of data.muscles) { const next = `${line}${line ? '  ·  ' : ''}${m.name} ${fmtNum(m.sets, 1)}`; if (ctx.measureText(next).width > R - L - mw - 64) break; line = next; }
   text(line, L, H - 82, { color: c.ink2 });
   ctx.shadowColor = 'transparent';
 }

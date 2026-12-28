@@ -1,6 +1,8 @@
 /* Workout-Recap-Karte. */
 
 import { html, cls, icon, haptic } from './utils.js';
+import { weightOn, sessionEnergy } from './body-logic.js';
+import { Nutri } from './nutrition-store.js';
 import { RECAP_STYLES, buildRecapData, renderRecapCanvas, exportRecapPng, recapAccent } from './recap.js';
 import { sessionSummary } from './training-logic.js';
 import { S } from './state.js';
@@ -20,8 +22,10 @@ function recapShareFile(blob, filename) {
 function openRecapStudio(session) {
   if (!session) return;
   let style = document.documentElement.dataset.kind === 'light' ? 'light' : 'dark';
+  const burned = sessionEnergy(session, weightOn(Nutri.weights, session.date)).kcal;
   const data = buildRecapData({
     session,
+    kcal: burned ? Math.max(10, Math.round(burned / 10) * 10) : 0,        // auf Zehner, wie im Verlauf
     sessions: S.sessions,
     exercises: S.exercises,
     machines: S.machines

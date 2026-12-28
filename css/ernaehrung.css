@@ -211,6 +211,8 @@ html.kb-open .foot { visibility: hidden; }
 .after-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 1rem; font-weight: 620; }
 .after-head span { color: var(--ink2); font-size: 0.90625rem; font-weight: 450; }
 .after .big-val b { font-size: 1.5rem; }
+.after { padding: 13px 14px 14px; border-radius: 18px; background: var(--done-wash); box-shadow: inset 0 0 0 1px var(--acc-soft2); }
+.after-head { color: var(--acc-ink); }
 .nmax { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; color: var(--ink2); font-size: 0.9375rem; line-height: 1.35; }
 .nmax b { color: var(--ink); white-space: nowrap; }
 .nmax.is-over b, .nmax.is-full { color: var(--warn); }
