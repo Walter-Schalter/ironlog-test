@@ -181,6 +181,7 @@ html.kb-open .tabbar, html.kb-open body::after { visibility: hidden; }
 .btn-stack { display: flex; flex-direction: column; gap: 8px; }
 .btn-row { display: flex; gap: 8px; }
 .btn-row > * { flex: 1; min-width: 0; }
+@media (max-width: 21.875em) { .btn-row > .btn { gap: 6px; padding-inline: 8px; } }
 
 .icon-btn { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--ink2); transition: background-color var(--t1) ease, transform var(--t1) var(--ease); }
 .icon-btn .icon { width: 22px; height: 22px; }
@@ -442,7 +443,7 @@ html.is-locked.toast-top .toast-root { bottom: auto; top: calc(var(--sat) + 10px
 .ios-hint .notice-text { flex: 1 1 200px; }
 .stepper--compact { flex: none; grid-template-columns: 48px 60px 48px; }
 .stepper--compact .stepper-input { font-size: 1.125rem; }
-@media (max-width: 400px) { .seg-btn { padding: 0 3px; font-size: 0.875rem; letter-spacing: -0.01em; } }
+@media (max-width: 25em) { .seg-btn { padding: 0 3px; font-size: 0.875rem; letter-spacing: -0.01em; } }
 @media (hover: hover) and (pointer: fine) {
   .btn:hover:not(:disabled), .chip:hover, .pick-tool:hover { filter: brightness(1.08); }
   button.row:hover, .pick-food:hover, .pick-item:hover, .menu-item:hover:not(:disabled), .icon-btn:hover:not(:disabled) { background: var(--s2); }

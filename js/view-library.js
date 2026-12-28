@@ -32,7 +32,7 @@ export const LibraryPage = {
             const machines = Idx.machinesOf(ex.id).map((m) => m.name);
             return html`
               <button type="button" class="row" data-act="lib-open" data-id="${ex.id}" data-key="${ex.id}" data-find="${[ex.name, ...machines, ...(ex.secondaryCategories || [])].join(' ').toLowerCase()}">
-                <span class="row-text"><span class="row-title">${ex.name}</span><span class="row-sub row-sub--one">${machines.join(', ')}</span></span>
+                <span class="row-text"><span class="row-title">${ex.name}</span><span class="row-sub">${machines.join(', ')}</span></span>
                 <span class="row-end">${icon('chevron-right')}</span>
               </button>`;
           })}

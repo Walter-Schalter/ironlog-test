@@ -2516,6 +2516,48 @@ check('Gewichtsziel: einmal am Ziel gewogen, der Trend noch nicht: steht mit Dat
   assert.equal(await top(p).locator('.wg-row.is-done').count(), 0);
 });
 
+check('Schmale Handys: Tabellen, Ziele und Geräteliste passen bei 320 und 360 ganz ins Bild', async (p) => {
+  await openDemo(p);
+  const fits = async (what) => {
+    for (const width of [320, 360]) {
+      await p.setViewportSize({ width, height: 780 }); await p.waitForTimeout(150);
+      const bad = await p.evaluate(() => {
+        const host = [...document.querySelectorAll('#sheet-root .layer.is-open')].pop() || document.querySelector('.view:not([hidden])');
+        const out = [];
+        if (document.documentElement.scrollWidth > innerWidth + 1) out.push('Seite lässt sich quer schieben');
+        for (const e of host.querySelectorAll('.panel-body, td, th, .big-foot, .row-sub, .goal-name, .goal-cap')) {
+          if (!e.offsetParent || e.closest('.usual')) continue;
+          if (e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth + 1) out.push(`${e.className || e.tagName}: ${e.textContent.trim().slice(0, 30)}`);
+        }
+        return out;
+      });
+      assert.deepEqual(bad, [], `${what} bei ${width}`);
+    }
+    await p.setViewportSize({ width: 390, height: 844 });
+  };
+  const close = async () => { await top(p).locator('[data-act="layer-close"]').click(); await p.waitForTimeout(350); };
+  await toTab(p, 'body');
+  await p.locator('[data-act="goal-plan"]').first().click(); await p.waitForTimeout(350); await fits('Ziel ausrechnen'); await close();
+  await toTab(p, 'nutrition');
+  await p.click('[data-act="nutri-day-info"]'); await p.waitForTimeout(350); await fits('Tageswerte'); await close();
+  await toTab(p, 'plan');
+  await p.click('[data-act="plan-library"]'); await p.waitForTimeout(300); await fits('Übungen und Geräte');
+});
+
+check('Ziel ausrechnen: Der Satz zu Eiweiß und Fett sagt, was wirklich passiert', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'nutrition');
+  await p.click('[data-act="nutri-more"]'); await p.waitForTimeout(350);
+  await top(p).locator('[data-value="goals"]').click(); await p.waitForTimeout(350);
+  const text = async () => { await p.locator('[data-act="goal-plan"]').first().click(); await p.waitForTimeout(350); await top(p).locator('[data-gp="dir"][data-v="lose"]').click(); await top(p).locator('[data-gp="pace"][data-v="2"]').click(); return top(p).innerText(); };
+  assert.match(await text(), /Eiweiß und Fett bleiben wie bei dir/);
+  await top(p).locator('[data-act="layer-close"]').click(); await p.waitForTimeout(350);
+  for (const [k, v] of [['protein', '230'], ['fat', '110']]) for (const el of await p.locator(`#view-nutrition input[data-change="nutri-goal"][data-k="${k}"]`).all()) { await el.fill(v); await el.blur(); await p.waitForTimeout(150); }
+  const low = await text();
+  assert.match(low, /Fett ist niedriger/);
+  assert.doesNotMatch(low, /Fett bleiben wie bei dir/);
+});
+
 await Promise.all(Array.from({ length: Number(process.env.E2E_PARALLEL) || 3 }, async () => { while (queue.length) await queue.shift()(); }));
 await browser.close();
 server.close();

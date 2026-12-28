@@ -17,7 +17,6 @@
 .pday.is-rest:not(.is-today) .pday-wd { background: var(--s3); color: var(--ink2); }
 .row--add { color: var(--acc-ink); font-size: 1rem; font-weight: 600; }
 .row--add .icon { flex: none; width: 21px; height: 21px; }
-.row-sub--one { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .mrows--still:active { background: none; }
 /* Geplant ist nicht erledigt: graue Balken statt Akzent; genug Sätze = heller */

@@ -85,7 +85,7 @@ export const MusclesPage = {
       ${segmented({ act: 'muscle-range', value: ui.muscleRange, options: [{ value: 'week', label: weekName(mon) }, { value: '4w', label: 'Vier Wochen' }], label: 'Zeitraum' })}
       <section class="box pad" aria-label="Körper">
         <div class="ana-two">${figure(FRONT, data, sel, 'vorn')}${figure(BACK, data, sel, 'hinten')}</div>
-        <p class="ana-key"><span>0 Sätze</span><i class="t0"></i><i class="t1"></i><i class="t2"></i><i class="t3"></i><i class="t4"></i><span>${month ? 'Ziel für vier Wochen' : 'Wochenziel'} erreicht</span></p>
+        <p class="ana-key"><span>0 Sätze</span><i class="t0"></i><i class="t1"></i><i class="t2"></i><i class="t3"></i><i class="t4"></i><span>${month ? 'Ziel' : 'Wochenziel'} erreicht</span></p>
       </section>
       <section class="box list" aria-label="Sätze je Muskel">
         ${HEATMAP_MUSCLES.map((m) => {

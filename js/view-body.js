@@ -106,7 +106,7 @@ function goalRow(v) {
       <span class="row-text">
         <span class="goal-line"><b>${title}</b><span>${s.reached || !n.restKg ? '' : `noch ${fmtKg(n.restKg)}`}</span></span>
         ${done !== null ? barMarkup(done, 100) : ''}
-        <span class="row-sub">${s.reached ? 'Leg ein neues Ziel fest, wenn du magst' : n.touchedAt ? touchedText(n) : [span, n.kind === 'target' ? '' : `Ziel ${fmtKg(s.targetKg)}`].filter(Boolean).join(' · ')}</span>
+        <span class="row-sub">${s.reached ? 'Leg ein neues Ziel fest, wenn du magst' : [span, n.touchedAt ? touchedText(n) : n.kind === 'target' ? '' : `Ziel ${fmtKg(s.targetKg)}`].filter(Boolean).join(' · ')}</span>
       </span>
       <span class="row-end">${icon('chevron-right')}</span>
     </button>`;

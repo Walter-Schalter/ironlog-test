@@ -175,7 +175,7 @@
 .t0 { --m: var(--heat-0); } .t1 { --m: var(--heat-1); } .t2 { --m: var(--heat-2); } .t3 { --m: var(--heat-3); } .t4 { --m: var(--heat-4); }
 .ana-m[class*=" t"] { fill: var(--m); }
 .ana-key { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 12px; color: var(--ink2); font-size: 0.875rem; }
-.ana-key i { width: 18px; height: 10px; border-radius: 3px; background: var(--m); }
+.ana-key i { flex: none; width: 18px; height: 10px; border-radius: 3px; background: var(--m); }
 .ana-key span { white-space: nowrap; }
 .ana-key span:first-child { margin-right: 4px; } .ana-key span:last-child { margin-left: 4px; }
 .mbox.is-open { background: var(--s2); }
