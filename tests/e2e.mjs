@@ -773,6 +773,18 @@ check('Kleines iPhone (375 × 667): nichts abgeschnitten, Tippflächen ≥ 44 pt
   assert.ok(last.inputBottom <= last.btnTop, 'letztes Feld liegt über dem Knopf');
 }, { viewport: { width: 375, height: 667 }, hasTouch: true });
 
+check('Speicher defekt: Der Fehler steht auch nach „Abgeschlossen“ da', async (p) => {
+  await p.clock.setFixedTime(DEMO_NOW);
+  await open(p);
+  await putDemo(p);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+  await p.evaluate(async () => { const { Storage } = await import('./js/storage.js'); Storage._tx = async () => { throw new Error('kaputt'); }; });
+  await p.evaluate(async () => { const { Storage } = await import('./js/storage.js'); Storage.onWriteError(new Error('erster')); });
+  assert.match(await p.locator('#toast-root').innerText(), /Speichern fehlgeschlagen/);
+  await p.evaluate(async () => { const { toast } = await import('./js/ui.js'); const { Storage } = await import('./js/storage.js'); toast('Abgeschlossen', { type: 'success' }); await Storage.bg(Storage.setMeta('x', 1)); });
+  assert.match(await p.locator('#toast-root').innerText(), /Speichern fehlgeschlagen/);
+});
+
 check('Einmal pro Woche gewogen: Trend, Tempo und Prognose sind da', async (p) => {
   await p.clock.setFixedTime('2026-12-17T09:00:00');
   await open(p);

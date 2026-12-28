@@ -2,6 +2,9 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.44.1 – 28.12.2026 (Umbau, Etappe 8c)
+- **Speicherfehler:** Die Warnung wird nicht mehr acht Sekunden lang von „Abgeschlossen“ verdeckt (war in 4.7.2 auch so).
+
 ## 4.44.0 – 28.12.2026 (Umbau, Etappe 8c: Fund aus Prüfrunde 26)
 - **Körper:** Trend, Tempo und Prognose auch bei einer Wiegung pro Woche. Reichen vier Wochen nicht für fünf Wiegungen, zählen sechs. Vorher stand dort dauerhaft „Trend ab 5 Werten“, 4.7.2 zeigte einen Trend.
 - **Einheiten:** „Monat wählen“ zählt zwei Einheiten an einem Tag wie der Kalender als einen Trainingstag.

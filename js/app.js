@@ -149,7 +149,7 @@ function setupLifecycle() {
 
   let lastErrorToast = 0;
   Storage.onWriteError = () => {
-    if (Date.now() - lastErrorToast < 8000) return;
+    if (Date.now() - lastErrorToast < 8000 && $('#toast-root .toast--error')) return;      // eine Erfolgsmeldung danach darf den Fehler nicht verdecken
     lastErrorToast = Date.now();
     toast('Speichern fehlgeschlagen. Bitte erstelle ein Backup und starte die App neu.', { type: 'error', duration: 7000 });
   };
