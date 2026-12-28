@@ -1,6 +1,6 @@
 # Guten Morgen, Leon
 
-**Stand: 4.49.0 ist online, 5.0.0 folgt.** Der Stil der alten App ist zurück: Schein, Verläufe, getönte Knöpfe, Abzeichen, Nährstofffarben.
+**Stand: 4.50.0 ist online, 5.0.0 folgt.** Der Stil der alten App ist zurück: Schein, Verläufe, getönte Knöpfe, Abzeichen, Nährstofffarben.
 https://walter-schalter.github.io/ironlog-test/
 App öffnen, bei „Neue Version“ auf **Neu starten** tippen. Deine Daten bleiben, wie sie sind.
 

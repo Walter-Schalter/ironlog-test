@@ -311,6 +311,8 @@ fieldset.field > legend { margin-bottom: 5px; }
 
 /* ---------- Verlauf ---------------------------------------------------------------------------- */
 .nrange-custom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+:is(.nrange-custom, .namount-time) .input { font-size: max(16px, min(1.0625rem, 4.7vw)); }   /* sonst verschwindet bei schmalen Handys oder großer Schrift das Jahr */
+@media (max-width: 24em) { .nrange-custom .input { padding-inline: 8px 6px; } }
 .nchart-box { padding: 13px 12px 10px; }
 .nchart-head { padding: 0 2px 8px; }
 .nchart-head h2 { font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.012em; }
@@ -359,11 +361,11 @@ fieldset.field > legend { margin-bottom: 5px; }
 .goals { padding: 12px 14px 14px; }
 .goal-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 128px); gap: 8px 10px; align-items: center; }
 .goal-grid.has-train { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, clamp(76px, 22.5vw, 92px))); gap: 8px; }
-@media (max-width: 24.3125em) { .has-train .goal-name { font-size: 0.875rem; letter-spacing: -0.02em; } }
+@media (max-width: 24.3125em) { .has-train .goal-name { font-size: min(0.875rem, 4.3vw); letter-spacing: -0.02em; } }
 @media (max-width: 21.875em) { .goal-grid.has-train { gap: 8px 6px; } .has-train .goal-name::before { display: none; } .has-train .goal-name small { padding-left: 0; } }
 .goal-cap { color: var(--ink2); font-size: min(0.84375rem, 15px); font-weight: 600; letter-spacing: -0.02em; text-align: center; }
 .goal-name { min-width: 0; font-weight: 620; line-height: 1.25; }
-.goal-name small { display: block; padding-left: 15px; color: var(--ink2); font-size: 0.875rem; font-weight: 450; }
+.goal-name small { display: block; padding-left: 15px; color: var(--ink2); font-size: min(0.875rem, 4.3vw); font-weight: 450; }
 .goal-grid .input { padding: 0 4px; font-size: max(16px, min(1.0625rem, 5vw)); text-align: center; font-family: var(--font-num); font-weight: 700; }
 .goal-notes { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
 .goal-check { color: var(--ink2); font-size: 0.9375rem; line-height: 1.4; }

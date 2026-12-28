@@ -42,6 +42,8 @@ export function listAvailableWeeks(sessions, today) {
 /** Bester Satz als Text. Mit Körpergewicht zählt das Zusatzgewicht: „86,9 × 8 → 89,9 × 8 gleich“ sähe nach einem Fehler aus. */
 const loadLabel = (weight, extra) => (extra === null ? fmtNum(weight) : extra ? `${extra > 0 ? '+' : '−'}${fmtNum(Math.abs(extra))} kg` : 'Körpergewicht');
 
+const setLabel = (s, bwKind) => `${loadLabel(Math.round((Number(s.weight) || 0) * 100) / 100, bwKind === 'total' ? Number(s.bwExtra) || 0 : null)} × ${fmtNum(Number(s.reps) || 0)}${Number(s.partials) > 0 ? ` +${Number(s.partials)}` : ''}`;
+
 export function summarizeExerciseSets(sets) {
   const working = (sets || []).filter(isWorkingSet);
   if (!working.length) return null;
@@ -88,7 +90,7 @@ export function summarizeExerciseSets(sets) {
     bestE1rm,
     bestSet,
     topExtra,
-    topLabel: `${loadLabel(topWeight, topExtra)} × ${fmtNum(topReps)}${topPartials > 0 ? ` +${topPartials}` : ''}`,
+    topLabel: setLabel(topSet, bwKind),
     totalEffReps: Math.round(totalEffReps * 10) / 10,
     totalVolume: Math.round(totalVolume * 10) / 10,
     avgSetVolume: Math.round((totalVolume / setCount) * 10) / 10
@@ -115,6 +117,7 @@ function summaryOnBase(sum, base, unit) {
  * Körpergewicht: Verglichen wird das Zusatzgewicht, beide Seiten rechnen mit derselben Basis. Gezeigt werden immer die echten Werte.
  */
 export function compareExercisePerf(cur, base, unit = 'kg') {
+  const real = [base, cur];
   if (cur.bwKind === 'total' && base.bwKind === 'total' && cur.topSet) {
     const ref = Number(cur.topSet.bwBase);
     cur = summaryOnBase(cur, ref, unit);
@@ -135,9 +138,15 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
   const isBodyweight = base.maxWeight === 0 && cur.maxWeight === 0;
   const partials = [...cur.sets, ...base.sets].some((x) => Number(x.partials) > 0);      // eine halbe Wiederholung kann auch aus einem Schnitt kommen
 
+  // Entscheidet der beste Satz, zeigt die Zeile genau diese beiden Sätze: Der schwerste kann ein anderer sein (100 × 5, dann 90 × 11)
+  const bestReps = cur.bestSet && base.bestSet
+    ? effectiveReps(cur.bestSet.reps, cur.bestSet.partials) - effectiveReps(base.bestSet.reps, base.bestSet.partials) : null;
+  const bestLabels = () => (bestReps === null ? null : [base, cur].map((x, i) => setLabel(real[i].sets[x.sets.indexOf(x.bestSet)], real[i].bwKind)));
+
   let status = 'same';
   let kind = 'same';
   let badge = 'gleich';
+  let labels = null;
   let scope = 'sum';                                                          // Wiederholungen: alle Sätze zusammen oder nur der beste
 
   if (wDiff > wEps) {
@@ -154,16 +163,15 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
       status = 'down';
       kind = 'volume_down';
       if (volPct <= -1) badge = `−${fmtNum(Math.round(-volPct), 0)} % Vol.`;
-      else { badge = fmtRepDelta('−', Math.abs(topRepDiff), partials); scope = 'top'; }
+      else if (topRepDiff <= -0.49) { badge = fmtRepDelta('−', -topRepDiff, partials); scope = 'top'; }
+      else { badge = 'schwächer'; scope = 'top'; labels = bestLabels(); }     // der schwerste Satz ist besser, ein leichterer war es deutlich mehr
     }
   } else if (Math.abs(wDiff) <= wEps) {
     // Gleiche Last: Es zählt, was insgesamt geschafft wurde, und der beste Satz. Der Schnitt je Satz steigt schon,
     // wenn der schwächste Satz wegfällt, und macht deshalb nie allein eine Einheit stärker.
     // Mehr oder weniger Wiederholungen im besten Satz; standen dort verschiedene Lasten, sagt eine Zahl nichts aus
     const sameLoad = cur.bestSet && base.bestSet && Math.abs(Number(cur.bestSet.weight) - Number(base.bestSet.weight)) <= wEps;
-    const bestRepDiff = sameLoad
-      ? effectiveReps(cur.bestSet.reps, cur.bestSet.partials) - effectiveReps(base.bestSet.reps, base.bestSet.partials)
-      : topRepDiff;
+    const bestRepDiff = sameLoad ? bestReps : topRepDiff;
     const strongerTop = e1Pct >= E1_TOL || (e1Pct > 0 && bestRepDiff >= 0.99);  // über 10 Wdh. ist eine mehr weniger als 2,5 %
     const weakerTop = e1Pct <= -E1_TOL && volPct <= 0;
     const topUp = topRepDiff >= 0.49 && volPct > -E1_TOL && (avgVolPct >= 1.5 || isBodyweight);   // nicht, wenn insgesamt klar weniger geschafft wurde
@@ -173,7 +181,9 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
     if (strongerTop || weakerTop) {
       const sign = strongerTop ? 1 : -1;
       const sum = totRepDiff * sign >= 0.49;
-      const diff = (sum ? totRepDiff : bestRepDiff) * sign;
+      // Zwei verschiedene Lasten: Mehr Wiederholungen sagen beim Fortschritt etwas aus, weniger beim Rückschritt nicht
+      const diff = sum ? totRepDiff * sign : sameLoad || bestReps === null ? bestRepDiff * sign : strongerTop ? bestReps : 0;
+      if (!sum) labels = bestLabels();
       status = strongerTop ? 'up' : 'down';
       kind = strongerTop ? 'reps_up' : 'reps_down';
       scope = sum ? 'sum' : 'top';
@@ -214,8 +224,8 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
       status = 'up';
       kind = 'reps_up';
       scope = totRepDiff >= 0.49 ? 'sum' : 'top';
-      const best = cur.bestSet && base.bestSet ? effectiveReps(cur.bestSet.reps, cur.bestSet.partials) - effectiveReps(base.bestSet.reps, base.bestSet.partials) : topRepDiff;
-      const diff = scope === 'sum' ? totRepDiff : best;
+      const diff = scope === 'sum' ? totRepDiff : bestReps ?? topRepDiff;
+      if (scope === 'top') labels = bestLabels();
       badge = diff >= 0.25 ? fmtRepDelta('+', diff, partials) : 'stärker';
     } else if (e1Pct >= -E1_TOL && volPct >= 8 && avgVolPct >= 5) {
       status = 'up';
@@ -237,6 +247,7 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
     kind,
     badge,
     scope,
+    labels,
     wDiff: Math.round(wDiff * 100) / 100,
     topRepDiff: Math.round(topRepDiff * 10) / 10,
     totRepDiff: Math.round(totRepDiff * 10) / 10,

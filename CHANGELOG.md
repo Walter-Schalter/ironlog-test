@@ -2,6 +2,11 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.50.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 32)
+- **Fortschritt, Wochenvergleich:** Die Zeile zeigte den schwersten Satz, die Zahl daneben verglich den besten („100 × 5 → 95 × 5, +6 Wdh. bester Satz“). Jetzt stehen dann die beiden besten Sätze da (100 × 5 → 90 × 11). Außerdem konnte bei mehr Gewicht und mehr Wiederholungen „−1 Wdh.“ stehen (80 × 3 → 82,5 × 4), weil ein leichterer Satz viel schwächer war. Ein Test mit 4.000 Zufallspaaren hält Zahl und Sätze jetzt zusammen.
+- **Ernährung, Verlauf:** Beim eigenen Zeitraum war bei 320 px die letzte Ziffer des Jahres verdeckt.
+- **Große Schrift:** Namen in den Tageszielen werden nicht mehr vom Eingabefeld verdeckt.
+
 ## 4.49.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 31)
 - **Fortschritt, Wochenvergleich:** 80 × 5 (dreimal) → 72,5 × 10 galt als „gleich“, obwohl derselbe Satz als Bestwert gefeiert wurde. Jetzt entscheidet auch bei weniger Gewicht das geschätzte Maximum des besten Satzes („+5 Wdh., bester Satz“).
 - **Körper, Maße:** Am selben Tag erst gemeinsam, dann je Seite gemessen: Karte, Fenster, Diagramm und Figur zeigten vier verschiedene Werte. Die neuere Angabe ersetzt jetzt die ältere. Ältere Check-ins mit beidem zählen mit den einzelnen Seiten. Die Figur leuchtet genau dort, wo die Liste eine gute Änderung zeigt.
