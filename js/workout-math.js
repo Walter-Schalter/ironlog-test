@@ -310,8 +310,9 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
   };
   /**
    * An welchem anderen Tag wurden die Plan-Tage dieses Trainings nachgeholt oder vorgezogen? Jede Einheit gilt nur für einen
-   * Plan-Tag, höchstens sieben Tage entfernt. Erst nachgeholt: in derselben Woche der Reihe nach, das Älteste zuerst, dann
-   * über die Wochengrenze. Was übrig bleibt, ist für den nächsten Plan-Tag vorgezogen.
+   * Plan-Tag, höchstens sieben Tage entfernt. Zuerst zählt sie in der Woche, in der sie gemacht wurde: nachgeholt (das Älteste
+   * zuerst), dann vorgezogen, sobald der eigene Plan-Tag ohne Training vorbei ist. Danach über die Wochengrenze nachgeholt.
+   * Was übrig bleibt, ist für den nächsten Plan-Tag vorgezogen.
    */
   const madeMemo = new Map();
   function madeUp(split) {
@@ -328,15 +329,17 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
       .sort().filter((d) => isPlanned(d) && !didIt(d, split));
     const left = new Set(extras);
     const between = (a, b, fn) => { for (let d = addDays(a, 1); d < b; d = addDays(d, 1)) if (isPlanned(d) && fn(d)) return true; return false; };
-    for (const sameWeek of [true, false]) for (const p of missed) {
+    const sameWeek = (d, p) => mondayOf(d) === mondayOf(p);
+    // Über einen erledigten Plan-Tag hinweg nur in derselben Woche: Danach gehört die Einheit zum nächsten
+    const steps = [
+      (d, p) => d > p && sameWeek(d, p),
+      (d, p) => d < p && sameWeek(d, p) && p < today && !on(p).some((x) => x.skipKind) && !isLoose(split, d),
+      (d, p) => d > p && d <= addDays(p, 7) && !between(p, d, (x) => didIt(x, split) || out.has(x)),
+      (d, p) => d < p && d >= addDays(p, -7) && !isLoose(split, d) && !between(d, p, () => true)
+    ];
+    for (const fits of steps) for (const p of missed) {
       if (out.has(p)) continue;
-      // Über einen erledigten Plan-Tag hinweg nur in derselben Woche: Danach gehört die Einheit zum nächsten
-      const by = extras.find((d) => left.has(d) && d > p && d <= addDays(p, 7) && (sameWeek ? mondayOf(d) === mondayOf(p) : !between(p, d, (x) => didIt(x, split) || out.has(x))));
-      if (by) { out.set(p, by); left.delete(by); }
-    }
-    for (const p of missed) {
-      if (out.has(p)) continue;
-      const by = extras.find((d) => left.has(d) && d < p && d >= addDays(p, -7) && !isLoose(split, d) && !between(d, p, () => true));
+      const by = extras.find((d) => left.has(d) && fits(d, p));
       if (by) { out.set(p, by); left.delete(by); }
     }
     return out;

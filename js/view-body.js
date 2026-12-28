@@ -281,7 +281,8 @@ function measureLines(values) {
   const rows = [];
   for (const [k, label] of BODY_SINGLE) if (values[k]) rows.push({ base: k, label, vals: [['', values[k], k]] });
   for (const [base, label] of BODY_PAIRS) {
-    const get = (side) => (values[`${base}${side}_r`] ? [side, values[`${base}${side}_r`], `${base}${side}_r`] : values[`${base}${side}_t`] ? [side, values[`${base}${side}_t`], `${base}${side}_t`] : null);
+    const suf = mostlyTensed(base) ? 't' : 'r';
+    const get = (side) => (values[`${base}${side}_${suf}`] ? [side, values[`${base}${side}_${suf}`], `${base}${side}_${suf}`] : null);
     const one = get('');
     // Wurde danach nur eine Seite einzeln gemessen, gilt für die andere der jüngere gemeinsame Wert
     const fresh = (side) => { const v = get(side); return one && (!v || one[1].date > v[1].date) ? [side, one[1], one[2]] : v; };
@@ -301,6 +302,8 @@ function partSeries(base, tensed = false) {
     return v.length ? { t: isoTs(c.date), date: c.date, y: v.reduce((a, b) => a + b, 0) / v.length } : null;
   }).filter(Boolean);
 }
+/** Entspannt lässt sich nichts vergleichen, angespannt schon (oder es gibt nur das): Dann zeigen Karte und Fenster angespannt. */
+const mostlyTensed = (base) => { const calm = partSeries(base).length; return calm < 2 && partSeries(base, true).length > calm; };
 function measuresBox(values) {
   const model = bodyFigureModel(Nutri.weights, Nutri.profile);
   const t = tdeeNow();
@@ -311,8 +314,8 @@ function measuresBox(values) {
     if (p && p.measured && p.delta !== null) return { ...p, k: base };
     return null;
   };
-  // Nur angespannt gemessen: steht dabei, verglichen wird angespannt mit angespannt
-  const tensed = (r) => r.vals.every(([, , k]) => k.endsWith('_t'));
+  // Angespannt steht dabei, verglichen wird angespannt mit angespannt
+  const tensed = (r) => r.vals[0][2].endsWith('_t');
   const flexed = (base) => { const pts = partSeries(base, true); return pts.length > 1 ? { k: base, measured: true, delta: Math.round((pts[pts.length - 1].y - pts[0].y) * 10) / 10 } : null; };
   const lines = measureLines(values).map((r) => ({ ...r, tensed: tensed(r), sum: sum(tensed(r) ? flexed(r.base) : change(r.base)) }));
   const allTensed = lines.every((r) => r.tensed);
@@ -353,10 +356,8 @@ Actions['body-part'] = (el) => {
   const pair = BODY_PAIRS.find(([k]) => k === base);
   const keys = single ? [[base, '']] : ['', 'L', 'R'].flatMap((sd) => [[`${base}${sd}_r`, ['', 'links', 'rechts'][['', 'L', 'R'].indexOf(sd)]], [`${base}${sd}_t`, `${['', 'links ', 'rechts '][['', 'L', 'R'].indexOf(sd)]}angespannt`]]);
   const list = Nutri.weights.filter((c) => c.m && keys.some(([k]) => c.m[k] !== undefined));
-  const calm = partSeries(base);
-  const flex = partSeries(base, true);
-  const tensed = calm.length < 2 && flex.length > calm.length;                 // nur (oder öfter) angespannt gemessen
-  const pts = tensed ? flex : calm;
+  const tensed = mostlyTensed(base);
+  const pts = partSeries(base, tensed);
   const suf = tensed ? 't' : 'r';
   Sheets.open({
     title: (single || pair)[1],

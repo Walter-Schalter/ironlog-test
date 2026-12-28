@@ -57,8 +57,8 @@ function longestAgo(iso) {
 let calMemo = { key: [], cal: null };
 const calendar = (today = todayIso()) => {
   Idx.ensure();
-  const key = [today, S.sessions, S.sessions.length, Idx.sessByDate, JSON.stringify(S.splits.map((s) => [s.id, s.name, s.isRest, (s.items || []).length, s.weekdays, s.daySince, s.past]))];
-  if (!calMemo.cal || key.some((v, i) => v !== calMemo.key[i])) calMemo = { key, cal: planCalendar({ splits: S.splits.map((s) => ({ ...s })), sessions: S.sessions, today, sessionsOn: (iso) => Idx.sessionsOn(iso) }) };
+  const key = [today, S.sessions, S.sessions.length, Idx.sessByDate, JSON.stringify(S.splits.map((s) => [s.id, s.name, s.isRest, (s.items || []).length, s.weekdays, s.daySince, s.past])), ...S.splits];
+  if (!calMemo.cal || key.some((v, i) => v !== calMemo.key[i])) calMemo = { key, cal: planCalendar({ splits: S.splits, sessions: S.sessions, today, sessionsOn: (iso) => Idx.sessionsOn(iso) }) };
   return calMemo.cal;
 };
 

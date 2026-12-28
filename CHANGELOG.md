@@ -2,6 +2,14 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.47.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 29)
+- **Plan und Kalender:** Freitag ausgefallen, in der nächsten Woche dasselbe Training vorgezogen: Es stand „3 von 4“, weil die Einheit für die Vorwoche zählte. Eine Einheit zählt jetzt immer zuerst in der Woche, in der sie gemacht wurde. Ein Test mit zufälligen Verläufen sichert das ab.
+- **Nachtragen:** „An diesem Tag geplant“ fehlte seit 4.46.0, das geplante Training stand nicht mehr oben.
+- **Kalender:** Die Legende unterscheidet nachgeholt und vorgezogen.
+- **Körper, Ziele:** „Über die letzten 105 Tage praktisch stabil“ nannte die Breite des Rechenfensters, nicht die Dauer des Stillstands. Der Satz kommt jetzt ohne Tage aus.
+- **Körper, Maße:** Einmal entspannt, danach nur angespannt gemessen: Die Karte zeigt wie das Fenster den angespannten Verlauf.
+- **320 px:** Kein einzelnes „kg“ und kein einzelner Farbpunkt mehr in einer eigenen Zeile.
+
 ## 4.46.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 28)
 - **Körper, Trend:** Bei Wiegen am 1. und 15., alle zwei bis vier Wochen oder mit ausgefallenen Terminen verschwand der Trend immer wieder für ein paar Tage. Das Fenster wächst jetzt nach Bedarf (vier Wochen, acht Wochen, vier Monate). Fehlt nur noch eine Wiegung, steht das genau so da.
 - **Körper, Maße:** Nur angespannt gemessene Maße hießen „entspannt“ und zeigten weder Änderung noch Verlauf.

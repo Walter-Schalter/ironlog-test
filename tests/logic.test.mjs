@@ -842,6 +842,70 @@ describe('Skip & Krank', () => {
       assert.equal(app.dayStatus('2026-11-09', '2026-11-13').by, '2026-11-10');
     });
   });
+  test('Freitag ausgefallen, nächste Woche vorgezogen: Die Einheit zählt in ihrer eigenen Woche', () => {
+    mitPlan(() => {
+      app.S.splits = [{ id: 'arme', name: 'Freitag – Schultern & Arme', isRest: false, items: [{ exerciseId: 'ex1', defaultMachineId: 'm1' }] }];
+      const am = (d, heute) => { const st = app.dayStatus(d, heute); return `${st.kind}${st.by ? ` ${st.by}` : ''}`; };
+      const erste = einheit('2026-10-30', 'arme');
+      for (const vorher of [null, marke('2026-11-06', 'arme', 'sick')]) {
+        setSessions([erste, vorher, einheit('2026-11-11', 'arme')]);
+        // Bis Freitag ist es das Nachgeholte der Vorwoche, der neue Freitag bleibt geplant
+        assert.deepEqual([am('2026-11-06', '2026-11-12'), am('2026-11-13', '2026-11-12')], ['madeup 2026-11-11', 'planned']);
+        assert.equal(am('2026-11-13', '2026-11-13'), 'planned');
+        // Freitag blieb leer: Es war vorgezogen
+        assert.deepEqual([am('2026-11-06', '2026-11-14'), am('2026-11-13', '2026-11-14')], [vorher ? 'sick' : 'open', 'madeup 2026-11-11']);
+      }
+      // Freitag trotzdem trainiert: Die Einheit vom Mittwoch war die nachgeholte
+      setSessions([erste, einheit('2026-11-11', 'arme'), einheit('2026-11-13', 'arme')]);
+      assert.deepEqual([am('2026-11-06', '2026-11-14'), am('2026-11-13', '2026-11-14')], ['madeup 2026-11-11', 'workout']);
+      // Freitag ausdrücklich geskippt: Dann bleibt es beim Nachholen
+      setSessions([erste, einheit('2026-11-11', 'arme'), marke('2026-11-13', 'arme', 'skip')]);
+      assert.deepEqual([am('2026-11-06', '2026-11-14'), am('2026-11-13', '2026-11-14')], ['madeup 2026-11-11', 'skip']);
+    });
+  });
+  test('Zufällige Verläufe: Jede Woche zählt so viele Plan-Tage, wie in ihr trainiert wurde, und keine Einheit doppelt', () => {
+    let seed = 9;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    mitPlan(() => {
+      for (const [name, days] of [['Freitag', [5]], ['Montag & Donnerstag', [1, 4]], ['Montag, Mittwoch & Freitag', [1, 3, 5]]]) {
+        app.S.splits = [{ id: 'gk', name: `${name} – Ganzkörper`, isRest: false, items: [{ exerciseId: 'ex1', defaultMachineId: 'm1' }] }];
+        for (let run = 0; run < 12; run++) {
+          const dates = new Set();
+          for (let k = 0; k < 10; k++) for (const d of days) {
+            const r = rnd();
+            if (r < 0.2) continue;                                             // ausgefallen
+            const shift = r < 0.35 ? -1 - Math.floor(rnd() * 2) : r < 0.5 ? 1 + Math.floor(rnd() * 3) : 0;
+            dates.add(app.addDays('2026-08-03', k * 7 + d - 1 + shift));
+          }
+          for (let k = 2; k < 10; k++) {
+            const monday = app.addDays('2026-08-03', k * 7);
+            const today = app.addDays(monday, 7);
+            const past = [...dates].filter((d) => d < today);
+            setSessions(past.map((d) => einheit(d, 'gk')));
+            const by = [];
+            let done = 0;
+            for (let i = -14; i < 7; i++) {
+              const date = app.addDays(monday, i);
+              const st = app.dayStatus(date, today);
+              const hit = st.kind === 'madeup' ? st.by : st.kind === 'workout' && st.split ? date : null;
+              if (hit) { by.push(hit); if (i >= 0) done++; }
+            }
+            assert.equal(new Set(by).size, by.length, `${name}, ${monday}: doppelt gezählt`);
+            assert.ok(done >= Math.min(days.length, past.filter((d) => d >= monday).length), `${name}, ${monday}: ${done} gezählt`);
+          }
+        }
+      }
+    });
+  });
+  test('Der Kalender liefert den Trainingstag aus dem Plan selbst, auch nach dem Austauschen des Plans', () => {
+    mitPlan(() => {
+      setSessions([einheit('2026-11-02', 'push')]);
+      const pull = () => app.S.splits.find((x) => x.id === 'pull');
+      assert.equal(app.splitForDate('2026-11-10'), pull());
+      app.S.splits = app.S.splits.map((x) => ({ ...x }));
+      assert.equal(app.splitForDate('2026-11-10'), pull());
+    });
+  });
   test('Nie gemachten Plan-Tag löschen oder verlegen: Vergangene Wochen bleiben, wie sie waren', () => {
     for (const fn of [() => app.deleteSplit('pull'), () => app.setSplitDays(app.S.splits.find((x) => x.id === 'pull'), [3], 'Pull')]) {
       mitPlan(() => {
@@ -1755,6 +1819,7 @@ describe('Gewichtsziele und Prognose (3.4)', () => {
       assert.deepEqual([t.ok, t.next], [false, true]);
       assert.equal(app.weightTrend(app.normWeightList([...w, { id: 'x', date: TODAY, kg: 87 }]), TODAY).ok, true);
       assert.equal(app.weightTrend(series(2, 3, 90, -0.05), TODAY).next, false);
+      assert.equal(app.weightTrend(series(8, 42, 90, -0.01, { end: app.addDays(TODAY, -5) }), TODAY).next, false, 'alle sechs Wochen reicht nie');
     });
     test('Mindestens 5 Check-ins über mindestens 10 Tage – sonst kein Trend', () => {
       assert.equal(app.weightTrend(series(4, 5, 90, -0.07), TODAY).ok, false, '4 Check-ins über 15 Tage');
@@ -2026,7 +2091,8 @@ describe('Korrekturen aus der Prüfung (4.1)', () => {
     assert.match(app.forecastHint({ status: 'few' }, { n: 7, spanDays: 6 }).short, /ab 10 Tagen/);
     assert.match(app.forecastHint({ status: 'few' }, { n: 2, spanDays: 3 }).short, /ab 5 Check-ins/);
     const stall = app.forecastHint({ status: 'stall' }, { n: 6, spanDays: 12, ratePerWeek: 0.01 });
-    assert.match(stall.long, /über die letzten 12 Tage/);
+    assert.match(stall.long, /steht gerade praktisch still \(\+0,01 kg\/Woche\)/);
+    assert.doesNotMatch(stall.long, /Tage/, 'die Breite des Rechenfensters ist nicht die Dauer des Stillstands');
     assert.doesNotMatch(stall.long, /vier Wochen/);
   });
 

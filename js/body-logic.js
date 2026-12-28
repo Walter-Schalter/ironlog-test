@@ -374,7 +374,9 @@ export function weightTrend(weights, today) {
     const last = all.length ? all[all.length - 1].date : null;
     const date = last === today ? addDays(today, 1) : today;
     out.lastDate = last;
-    out.next = trendWindow([...all, { date }], date).ok;
+    // Auch dann noch, wenn die nächste Wiegung erst im gewohnten Abstand kommt
+    const usual = last && out.n > 1 ? addDays(last, Math.round(out.spanDays / (out.n - 1))) : date;
+    out.next = [date, usual > date ? usual : date].every((d) => trendWindow([...all, { date: d }], d).ok);
     return out;
   }
   const fit = fitTrend(all.map((w) => ({ x: dayIndex(w.date), y: w.kg })));
@@ -471,7 +473,7 @@ export function forecastHint(fc, trend, targetKg = null) {
         : `Für eine Prognose braucht es mindestens ${WG.minCheckins} Gewichts-Check-ins über ${WG.minSpanDays} Tage oder ${WG.slowCheckins} über drei Wochen. Bisher: ${plural(trend ? trend.n : 0, 'Check-in', 'Check-ins')}${trend && trend.n > 1 ? ` über ${plural(trend.spanDays, 'Tag', 'Tage')}` : ''}.` };
     case 'stall': return {
       short: 'aktuell kein Fortschritt',
-      long: `Aktuell kein Fortschritt Richtung Ziel. Dein Gewicht ist über die letzten ${plural(trend.spanDays, 'Tag', 'Tage')} praktisch stabil (${fmtKgRate(trend.ratePerWeek)}).` };
+      long: `Aktuell kein Fortschritt Richtung Ziel. Dein Gewicht steht gerade praktisch still (${fmtKgRate(trend.ratePerWeek)}).` };
     case 'wrong': return {
       short: 'Trend geht vom Ziel weg',
       long: `Aktuell kein Fortschritt Richtung Ziel. Der Trend geht gerade in die andere Richtung (${fmtKgRate(trend.ratePerWeek)}).` };

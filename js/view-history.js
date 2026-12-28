@@ -39,7 +39,7 @@ function sessionFacts(sess, { long = false } = {}) {
     long && plural(sum.exercises, 'Übung', 'Übungen'),
     sum.sets ? plural(sum.sets, 'Satz', 'Sätze') : warm ? plural(warm, 'Aufwärmsatz', 'Aufwärmsätze') : 'ohne Werte abgehakt',
     sess.duration ? fmtDurationShort(sess.duration) : '',
-    sum.volumeKg ? `${fmtNum(sum.volumeKg, 0)} kg${long ? ` bewegt${usesPin(sess) ? ' (ohne Pin-Geräte)' : ''}` : ''}` : '',
+    sum.volumeKg ? `${fmtNum(sum.volumeKg, 0)}\u00a0kg${long ? ` bewegt${usesPin(sess) ? ' (ohne Pin-Geräte)' : ''}` : ''}` : '',
     long && sessionKcalText(sess)
   ].filter(Boolean).join(' · ');
 }

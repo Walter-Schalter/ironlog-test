@@ -177,6 +177,10 @@ check('Einheiten: Kalender und Liste, Tag öffnen, löschen mit Rückgängig, Tr
   assert.equal(await p.locator('.srec').count(), rows - 1);
   await p.locator('.toast button').first().click(); await p.waitForTimeout(500);
   assert.equal(await p.locator('.srec').count(), rows, 'Rückgängig holt die Einheit zurück');
+  // Plan-Tag ohne Eintrag (nachgeholt am 6.): Das geplante Training steht oben
+  await p.locator('.cal-day[data-date="2026-12-04"]').click(); await p.waitForTimeout(350);
+  assert.match(await top(p).locator('[data-day-quick]').first().innerText(), /Schultern & Arme\s*An diesem Tag geplant/, 'der geplante Tag steht oben');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   // Pausentag in der Vergangenheit: mit einem Tipp nachtragen
   await p.locator('.cal-day[data-date="2026-12-02"]').click(); await p.waitForTimeout(350);
   await top(p).locator('[data-day-quick]').first().click(); await p.waitForTimeout(600);
@@ -869,12 +873,13 @@ check('Einmal pro Woche gewogen: Trend, Tempo und Prognose sind da', async (p) =
 check('Nur angespannt gemessen: steht dabei, mit Änderung und Verlauf', async (p) => {
   await p.clock.setFixedTime('2026-12-17T09:00:00');
   await open(p);
-  const m = (i) => ({ armL_t: [38, 38.6, 39.4][i], armR_t: [38.5, 39, 39.6][i], waist_r: [88, 86.5, 85][i] });
+  const m = (i) => ({ ...(i ? { chest_t: [0, 108, 110][i] } : { chest_r: 102 }), armL_t: [38, 38.6, 39.4][i], armR_t: [38.5, 39, 39.6][i], waist_r: [88, 86.5, 85][i] });
   await putMeta(p, [['seenChangelogV2', true], ['bodyWeights', ['2026-10-15', '2026-11-14', '2026-12-14'].map((date, i) => ({ id: `m${i}`, date, kg: 82, m: m(i) }))]]);
   await p.reload(); await p.waitForSelector('html.is-ready'); await toTab(p, 'body'); await p.waitForTimeout(300);
   const arm = p.locator('.mline[data-k="arm"]');
   assert.match((await arm.innerText()).replace(/\s+/g, ' '), /Oberarm angespannt L 39,4 R 39,6 \+1,3/);
   assert.match(await p.locator('.box-sub', { hasText: 'In cm' }).innerText(), /entspannt, wenn nichts dabeisteht/);
+  assert.match((await p.locator('.mline[data-k="chest"]').innerText()).replace(/\s+/g, ' '), /Brust angespannt 110 \+2,0/, 'einmal entspannt, danach nur angespannt');
   assert.doesNotMatch(await p.locator('.mline[data-k="waist"]').innerText(), /angespannt/);
   if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}m1.png`, fullPage: true });
   await arm.click(); await p.waitForTimeout(400);

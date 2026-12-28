@@ -64,7 +64,7 @@ export const WeekPage = {
             t.weightPrCount > 0 && html`<b>${plural(t.weightPrCount, 'neue Bestlast', 'neue Bestlasten')}</b>`,
             t.newCount > 0 && `${t.newCount} neu`,
             t.noBaselineCount > 0 && `${t.noBaselineCount} ohne Vergleich`
-          ].filter(Boolean).map((x, i) => html`${i ? ' · ' : ''}${x}`)}</p>
+          ].filter(Boolean).map((x, i) => html`${i ? '\u00a0· ' : ''}${x}`)}</p>
         </section>
         ${groups.map((g) => html`
           <section class="box list" data-key="g-${g.sessionId}">

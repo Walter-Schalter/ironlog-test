@@ -50,6 +50,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 26 (an 4.43.0, zweite Sicht von einem frischen Prüfer): Wer sich einmal pro Woche wiegt, bekam nie einen Trend. Behoben in 4.44.0. Zählt nicht.
   - Prüfrunde 27 (an 4.44.1, drei Prüfer, Schwerpunkt ungewöhnliche Gewohnheiten): sechs nennenswerte Funde bei seltenem Wiegen, nachgeholten Trainings, besonderen Plänen, Pin-Geräten und Übungen ohne Last. Alle behoben in 4.45.0. Zählt nicht.
   - Prüfrunde 28 (an 4.45.0, drei Prüfer): 06 ohne Fund. Plan/Training: zwei Funde (Nachgeholtes wanderte in die Vorwoche, Karte „Geplant“ bei 320 px). Körper/Aussehen: zwei Funde (Trend flackerte bei seltenem Wiegen, angespannte Maße falsch beschriftet). Alle behoben in 4.46.0, dazu die meisten Kleinigkeiten. Zählung wieder bei 0.
+  - Prüfrunde 29 (an 4.46.0, drei Prüfer): drei Funde (beim Nachtragen fehlte „An diesem Tag geplant“, Vorgezogenes zählte für die Vorwoche, falsche Tageszahl im Stillstand-Satz). Ernährung: 363 Vergleiche ohne Abweichung. Behoben in 4.47.0. Zählung bei 0.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

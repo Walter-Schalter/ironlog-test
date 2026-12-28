@@ -808,7 +808,9 @@ export function calendarGrid(year, month, { selected = null, act = 'cal-go' } = 
 
 /** Erklärt nur, was in diesem Monat außer „trainiert“ vorkommt. */
 export function calendarKey(cal) {
-  const kinds = [['workout', 'trainiert'], ['madeup', 'nachgeholt'], ['open', 'offen'], ['skip', 'geskippt'], ['sick', 'krank']].filter(([k]) => cal.cells.some((c) => c.kind === k));
+  const early = cal.cells.filter((c) => c.kind === 'madeup').map((c) => Boolean(c.by) && c.by < c.date);
+  const shifted = !early.includes(true) ? 'nachgeholt' : early.includes(false) ? 'nachgeholt oder vorgezogen' : 'vorgezogen';
+  const kinds = [['workout', 'trainiert'], ['madeup', shifted], ['open', 'offen'], ['skip', 'geskippt'], ['sick', 'krank']].filter(([k]) => cal.cells.some((c) => c.kind === k));
   return kinds.length > 1 ? html`<p class="cal-key" aria-hidden="true">${kinds.map(([k, t]) => html`<span class="key-${k}">${SKIP_KINDS.includes(k) ? icon(k) : html`<i class="cal-mark is-${k}"></i>`}${t}</span>`)}</p>` : '';
 }
 

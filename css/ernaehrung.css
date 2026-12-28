@@ -426,3 +426,4 @@ fieldset.field > legend { margin-bottom: 5px; }
   .dval { grid-template-columns: minmax(0, 1fr) 5.4em 3.7em; }
   .dval .bar { display: none; }
 }
+@media (max-width: 21.875em) { .avg-name { white-space: nowrap; letter-spacing: -0.03em; } .avg-name::before { margin-right: 5px; } }
