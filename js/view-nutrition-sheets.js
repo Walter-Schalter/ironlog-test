@@ -500,7 +500,7 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
       <button type="submit" class="btn btn--primary btn--lg btn--block">${entry ? 'Speichern' : 'Eintragen'}</button>
       ${entry ? html`
         <div class="btn-row namount-more">
-          <button type="button" class="btn btn--lg" data-n="repeat">${icon('copy')}Nochmal</button>
+          <button type="button" class="btn btn--lg btn--tonal" data-n="repeat">${icon('copy')}Nochmal</button>
           <button type="button" class="btn btn--danger-soft btn--lg" data-n="delete">${icon('trash')}Löschen</button>
         </div>` : ''}
     </form>`;
@@ -708,7 +708,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
       <button type="submit" class="btn btn--primary btn--lg btn--block">${food || entry || prefill ? 'Speichern' : 'Eintragen'}</button>
       ${entry ? html`
         <div class="btn-row namount-more">
-          <button type="button" class="btn btn--lg" data-n="repeat">${icon('copy')}Nochmal</button>
+          <button type="button" class="btn btn--lg btn--tonal" data-n="repeat">${icon('copy')}Nochmal</button>
           <button type="button" class="btn btn--danger-soft btn--lg" data-n="delete">${icon('trash')}Löschen</button>
         </div>` : ''}
     </form>`;

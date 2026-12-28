@@ -17,7 +17,7 @@ import {
 import { Nutri } from './nutrition-store.js';
 import { goalPlanRow } from './goal-plan.js';
 import {
-  fmtSignedKg, fmtDelta, deltaKind, deltaChip, weightGoalView, openWeightGoals, openCheckinSheet
+  fmtSignedKg, fmtDelta, deltaKind, deltaChip, weightGoalView, openWeightGoals, openCheckinSheet, touchedText
 } from './view-body-sheets.js';
 
 const RANGES = { '8W': ['8 Wochen', 56], '6M': ['6 Monate', 182], ALL: ['Alles', null] };
@@ -104,9 +104,9 @@ function goalRow(v) {
   return html`
     <button type="button" class="row goal-row" data-act="weight-goals">
       <span class="row-text">
-        <span class="goal-line"><b>${title}</b><span>${s.reached || n.restKg === null ? '' : `noch ${fmtKg(n.restKg)}`}</span></span>
+        <span class="goal-line"><b>${title}</b><span>${s.reached || !n.restKg ? '' : `noch ${fmtKg(n.restKg)}`}</span></span>
         ${done !== null ? barMarkup(done, 100) : ''}
-        <span class="row-sub">${s.reached ? 'Leg ein neues Ziel fest, wenn du magst' : [span, n.kind === 'target' ? '' : `Ziel ${fmtKg(s.targetKg)}`].filter(Boolean).join(' · ')}</span>
+        <span class="row-sub">${s.reached ? 'Leg ein neues Ziel fest, wenn du magst' : n.touchedAt ? touchedText(n) : [span, n.kind === 'target' ? '' : `Ziel ${fmtKg(s.targetKg)}`].filter(Boolean).join(' · ')}</span>
       </span>
       <span class="row-end">${icon('chevron-right')}</span>
     </button>`;

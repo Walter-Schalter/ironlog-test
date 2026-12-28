@@ -354,7 +354,7 @@ fieldset.field > legend { margin-bottom: 5px; }
 .gp-note { margin-bottom: 12px; }
 .gp-label { margin: 14px 0 6px; }
 .gp-vals { margin: 14px 0 10px; }
-.gp-low { color: var(--warn); }
+.gp-low { color: var(--warn);; margin-bottom: 10px; }
 .fold-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 0 14px; }
 .fold-head span { flex: 1; color: var(--ink2); font-size: 0.9375rem; text-align: right; }
 .fold-head b { font-weight: 600; }

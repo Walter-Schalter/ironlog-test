@@ -2436,11 +2436,12 @@ check('Maße eintragen: Unterschied zum letzten Wert steht beim Tippen im Feld',
   while (!(await field.nth(i).getAttribute('placeholder'))) i++;                      // erstes Maß mit einem alten Wert
   const f = field.nth(i);
   const old = Number((await f.getAttribute('placeholder')).replace(',', '.'));
-  const box = await f.boundingBox();
+  const height = () => f.evaluate((el) => el.offsetHeight);                       // ohne Rundungsreste der Öffnungsanimation
+  const before = await height();
   await f.fill(String(Math.round((old + 1.3) * 10) / 10).replace('.', ','));
   const cell = p.locator('.bm-cell', { has: p.locator(`[data-k="${await f.getAttribute('data-k')}"]`) });
   assert.match(await cell.innerText(), /\+1,3 cm/);
-  assert.equal((await f.boundingBox()).height, box.height, 'das Feld springt nicht');
+  assert.equal(await height(), before, 'das Feld springt nicht');
   await f.fill('');
   assert.equal((await cell.innerText()).trim(), '');
 });
@@ -2497,6 +2498,21 @@ check('Plan: Zeile unter dem Titel öffnet „Tag bearbeiten“; Kopfzeile und W
   await p.click('#bar-sub button'); await p.waitForTimeout(350);
   assert.match(await top(p).innerText(), /Tag bearbeiten/);
 }, { viewport: { width: 320, height: 640 } });
+
+check('Gewichtsziel: einmal am Ziel gewogen, der Trend noch nicht: steht mit Datum da, gilt aber nicht als erreicht', async (p) => {
+  await p.clock.setFixedTime(new Date('2027-01-16T09:00:00+01:00'));
+  await open(p);
+  const weights = Array.from({ length: 16 }, (_, i) => ({ id: `w${i}`, date: `2027-01-${String(i + 1).padStart(2, '0')}`, kg: i === 13 ? 78 : Math.round((80.5 - i * 0.05) * 10) / 10 }));
+  await putMeta(p, [['seenChangelogV2', true], ['bodyWeights', weights],
+    ['weightGoals', { target: { kg: 78, startKg: 80.5, startDate: '2027-01-01', setAt: '2027-01-01' }, milestones: [] }]]);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+  await toTab(p, 'body');
+  const say = /Am 14\. Januar zum ersten Mal 78\skg gewogen\. Erreicht ist es, sobald der Trend dort ist\./;
+  assert.match(await p.locator('[data-act="weight-goals"]').innerText(), say);
+  await p.click('[data-act="weight-goals"]'); await p.waitForTimeout(350);
+  assert.match(await top(p).innerText(), say);
+  assert.equal(await top(p).locator('.wg-row.is-done').count(), 0);
+});
 
 await Promise.all(Array.from({ length: Number(process.env.E2E_PARALLEL) || 3 }, async () => { while (queue.length) await queue.shift()(); }));
 await browser.close();

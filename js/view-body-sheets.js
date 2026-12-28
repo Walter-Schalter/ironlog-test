@@ -1,8 +1,9 @@
 /* Körper: Dialoge für Gewicht und Maße (Check-in) und für Gewichtsziele. */
 
 import {
-  raw, html, cls, icon, todayIso, isValidIso, fmtDate, relativeDay, fmtNum, numToInput, parseNum, clamp, plural, uid, haptic, patch
+  raw, html, cls, icon, todayIso, isValidIso, parseIso, fmtDate, relativeDay, fmtNum, numToInput, parseNum, clamp, plural, uid, haptic, patch
 } from './utils.js';
+import { MONTHS } from './constants.js';
 import { toast, toastUnsaved, Sheets, confirmDialog, formSheet, renderView } from './ui.js';
 import {
   WEIGHT_MIN, WEIGHT_MAX, CM_MIN, CM_MAX, BODY_SINGLE, BODY_PAIRS, BODY_KEYS, hasSidedMeasures, prevBodyValue,
@@ -26,6 +27,10 @@ export const deltaChip = (v, unit, kind = 'fat') => (v === null || v === undefin
 export const bodyLabel = (key) => (key === 'kg' ? 'Gewicht' : (BODY_KEYS.find((f) => f.key === key) || { label: key }).label);
 
 /* ---------- Gewichtsziele ---------------------------------------------------------------------- */
+/** Schon einmal so gewogen, aber der Trend ist noch nicht dort: Eine einzelne Wiegung kann am Wasser liegen. */
+export const touchedText = (step) => `Am ${dayLong(step.touchedAt)} zum ersten Mal ${fmtKg(step.kg).replace(' ', '\u00a0')} gewogen. Erreicht ist es, sobald der Trend dort ist.`;
+const dayLong = (iso) => `${parseIso(iso).getDate()}. ${MONTHS[parseIso(iso).getMonth()]}`;
+
 /** Stand, Trend und Prognosen für die Anzeige (Seite und Dialog rechnen identisch). */
 export function weightGoalView(today = todayIso()) {
   const status = weightGoalStatus(Nutri.weightGoals, Nutri.weights, today);
@@ -102,6 +107,7 @@ export function openWeightGoals() {
       const fc = !x.reachedAt && !x.off && !s.reached ? v.fc(x) : null;
       const sub = x.off ? 'liegt nicht zwischen Start und Ziel'
         : x.reachedAt ? `erreicht am ${fmtDate(x.reachedAt, 'numeric')}`
+        : x.touchedAt ? touchedText(x)
         : [x.restKg !== null ? `noch ${fmtKg(x.restKg)}` : '', fc && fc.status === 'ok' ? forecastText(fc, today) : ''].filter(Boolean).join(' · ') || 'offen';
       const far = fc && fc.status === 'plateau' ? forecastHint(fc, v.trend).long : '';
       return html`

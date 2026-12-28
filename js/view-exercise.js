@@ -4,6 +4,7 @@ import { CATEGORIES, DAY_MS } from './constants.js';
 import { $, raw, html, cls, icon, todayIso, addDays, isoTs, fmtDate, fmtNum, plural, haptic } from './utils.js';
 import { renderLineChart } from './charts.js';
 import { exerciseName, fmtSetShort, trackedExercises, progressionGroups } from './training-logic.js';
+import { isBwTotalSet } from './workout-math.js';
 import { strengthTrend, mainGroup } from './progress-logic.js';
 import { S, Idx } from './state.js';
 import { renderView, segmented } from './ui.js';
@@ -52,7 +53,7 @@ const WORD = { up: 'stärker', down: 'schwächer' };
 export function strengthRow(x) {
   const t = x.trend;
   const unit = x.group.unit;
-  const val = t.state === 'idle' ? 'Pause' : t.pct === null ? 'neu' : t.state === 'same' ? 'gleich' : unit === 'pin' ? WORD[t.state] : signed(t.pct, 1, ' %');
+  const val = t.state === 'idle' ? 'Pause' : t.pct === null ? (x.group.points[0].date > addDays(todayIso(), -56) ? 'neu' : 'offen') : t.state === 'same' ? 'gleich' : unit === 'pin' ? WORD[t.state] : signed(t.pct, 1, ' %');
   return html`
     <button type="button" class="row srow" data-act="stats-exercise" data-ex="${x.id}" data-mach="${x.group.machineId}" data-key="s-${x.id}">
       <span class="row-text"><span class="row-title">${x.name}</span><span class="row-sub">${unit === 'pin' ? `Pin ${fmtSetShort(t.last.topSet)}` : fmtSetShort(t.last.topSet).replace(/^[\d.,]+/, '$& kg')} · ${fmtDate(t.last.date, 'short')}</span></span>
@@ -110,7 +111,7 @@ export const ExercisePage = {
     const mach = Idx.mach(group.machineId);
     const rows = all.slice().reverse().slice(0, S.ui.prog.listLimit || PAGE);
     const by = unit === 'pin' ? '' : `${signed(t.pct || 0, 1, ' %')} `;       // Pin-Stufen sind keine Kilo: nur die Richtung stimmt
-    const head = t.pct === null ? (t.state === 'idle' ? 'Seit über vier Wochen nicht trainiert' : 'Noch kein Vergleich möglich')
+    const head = t.pct === null ? (t.state === 'idle' ? 'Seit über vier Wochen nicht trainiert' : 'Noch kein Vergleich')
       : t.state === 'up' ? `${by}stärker als davor` : t.state === 'down' ? `${by}schwächer als davor` : 'Kraft gleich geblieben';
     const title = head[0].toUpperCase() + head.slice(1);
     const bests = [['e1rm', 'Kraft (geschätzt)'], ['maxWeight', 'Schwerster Satz'], ['volume', 'Meistes Volumen']];
@@ -120,14 +121,14 @@ export const ExercisePage = {
       <section class="box" aria-labelledby="chart-title">
         <div class="box-head">
           <h2 class="${cls('box-title', `is-${t.state}`)}" id="chart-title">${title}</h2>
-          <p class="box-sub">${t.pct === null ? METRICS[metric].long : `Die zwei besten Einheiten in vier Wochen: ${fmtMetric('e1rm', t.cur, unit)}${t.until < addDays(todayIso(), -35) ? `. Davor (bis ${fmtDate(t.until, 'dayMonth')}):` : ', in den vier davor'} ${fmtMetric('e1rm', t.prev, unit)}`}</p>
+          <p class="box-sub">${t.state === 'new' ? 'Dafür braucht es je zwei Einheiten in den letzten vier Wochen und davor.' : t.pct === null ? METRICS[metric].long : `Die zwei besten aus gleich vielen Einheiten: ${fmtMetric('e1rm', t.cur, unit)}${t.until < addDays(todayIso(), -35) ? `. Davor (bis ${fmtDate(t.until, 'dayMonth')}):` : ', in den vier Wochen davor'} ${fmtMetric('e1rm', t.prev, unit)}`}</p>
         </div>
         <div class="chart" id="prog-chart" data-morph-skip></div>
         <div class="chart-ctl">
           ${segmented({ act: 'prog-metric', value: metric, label: 'Messwert', options: Object.entries(METRICS).map(([value, m]) => ({ value, label: m.label })) })}
           ${segmented({ act: 'prog-range', value: S.ui.prog.range, label: 'Zeitraum', options: [{ value: '3M', label: '3 Monate' }, { value: '1Y', label: '1 Jahr' }, { value: 'ALL', label: 'Alles' }] })}
         </div>
-        <p class="hint chart-hint">${METRICS[metric].info || `${METRICS[metric].long}${metric === 'volume' ? ', samt Dropstufen' : ''}.`}${points.length > 1 ? ` Im Zeitraum ${signed(points[points.length - 1][metric] - points[0][metric], METRICS[metric].digits)}${unit === 'pin' ? '' : ' kg'}.` : ''}</p>
+        <p class="hint chart-hint">${METRICS[metric].info || `${METRICS[metric].long}${metric === 'volume' ? ', samt Dropstufen' : ''}.`}${points.length > 1 ? ` Im Zeitraum ${signed(points[points.length - 1][metric] - points[0][metric], METRICS[metric].digits)}${unit === 'pin' ? '' : ' kg'}.` : ''}${metric !== 'volume' && isBwTotalSet(t.last && t.last.topSet) ? ' Rechnet mit Körpergewicht, Abnehmen senkt die Kurve.' : ''}</p>
       </section>
       ${mach && mach.setupNote ? html`<p class="note-line">${icon('sliders')}<span>${mach.setupNote}</span></p>` : ''}
       <section class="box list">

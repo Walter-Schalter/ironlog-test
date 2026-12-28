@@ -296,7 +296,7 @@
 .wg-ends b { font-size: 1.125rem; font-weight: 620; white-space: nowrap; }
 .wg-ends > span:last-child { text-align: right; }
 .wg-now { text-align: center; }
-.wg-now b { font-size: min(2.125rem, 8.4vw); font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+.wg-now b { color: var(--acc-ink); font-size: min(2.125rem, 8.4vw); font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
 .wg-bar { position: relative; height: 8px; margin: 12px 0 9px; border-radius: 4px; background: var(--mark); }
 .wg-bar-fill { position: absolute; inset: 0 auto 0 0; min-width: 6px; border-radius: 6px; background: var(--bar-fill); }
 .wg-tick { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 1.5px; background: var(--ink); box-shadow: 0 0 0 2px var(--s1); }
