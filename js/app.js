@@ -25,7 +25,7 @@ import {
 import {
   S, Idx, normExercise, normMachine, normSplit, normSet, normEntry, normSession, normDraft, loadState, Persist
 } from './state.js';
-import { createExercise, updateExercise, deleteExercise, createMachine, updateMachine, setSplitDays, createSplit, deleteSplit, plannedMuscleSets, suggestSets } from './plan-logic.js';
+import { createExercise, updateExercise, deleteExercise, createMachine, updateMachine, deleteMachine, setSplitDays, createSplit, deleteSplit, plannedMuscleSets, suggestSets } from './plan-logic.js';
 import { buildBackupPayload, parseJsonLenient, parseBackup, applyBackup, factoryReset } from './backup.js';
 import {
   resyncIfStale, initDelegation, Back, initViewportTracking, toast, Sheets, switchTab, renderView
@@ -409,7 +409,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     fmtSetShort, offToPrefill, computeWeekReview, listAvailableWeeks,
     normExercise, normMachine, DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, BW_BELT_KG,
     readBwFields, resolveBwConfig, calcBodyweightBase, calcBodyweightTotal, entryBwState,
-    createExercise, updateExercise, deleteExercise, createMachine, updateMachine, completeSet, draftFromSession, cleanDraftSet,
+    createExercise, updateExercise, deleteExercise, createMachine, updateMachine, deleteMachine, completeSet, draftFromSession, cleanDraftSet,
     weeklyVolume, sessionPRs, effectiveDraftSet, progressionGroups, strengthTrend, mainGroup, plannedPerWeek, goalEffect, fmtSignedKg
   });
 } else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

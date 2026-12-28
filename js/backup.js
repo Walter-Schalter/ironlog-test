@@ -171,7 +171,13 @@ export async function applyBackup(data) {
   }
   data.splits.forEach((sp, i) => { sp.order = i + 1; });
   const drafts = data.drafts || {};
-  const n = data.nutrition;
+  const n = data.nutrition ? { ...data.nutrition } : null;
+  // Seit es Dailys gibt, steht ihre Liste immer im Backup, leere Haken-Listen fehlen dagegen: Dann gab es keine Haken,
+  // und die jetzigen dürfen nicht stehen bleiben
+  if (n && n.dailies) {
+    if (!n.dailyLog) n.dailyLog = n.creatine && n.creatine.length ? { [DAILY_CREATINE_ID]: [...n.creatine] } : {};
+    if (!n.creatine) n.creatine = [...(n.dailyLog[DAILY_CREATINE_ID] || [])];
+  }
   const legacyDailyLog = n && !n.dailyLog && n.creatine ? { ...Nutri.dailyLog, [DAILY_CREATINE_ID]: n.creatine } : null;
   const nutriMeta = n
     ? { nutriFoods: n.foods, nutriLog: n.entries, nutriGoals: n.goals,

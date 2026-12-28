@@ -62,7 +62,11 @@ export function weekdayOf(iso) {
 }
 export const mondayOf = (iso) => addDays(iso, 1 - weekdayOf(iso));
 export const isoTs = (iso) => parseIso(iso).getTime();
-export const dayIndex = (iso) => Math.round(isoTs(iso) / 86400000);
+/** Fortlaufende Tagesnummer, unabhängig von Zeitzone und Sommerzeit. */
+export function dayIndex(iso) {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  return Math.round(Date.UTC(y, (m || 1) - 1, d || 1) / 86400000);
+}
 
 export function isoWeek(iso) {
   const [y, m, d] = iso.split('-').map(Number);

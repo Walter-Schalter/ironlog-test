@@ -2437,6 +2437,94 @@ describe('Ersatzspeicher (localStorage-Modus): beschädigte Einträge werden nic
   });
 });
 
+describe('Datensicherheit und Training: eingetragene Werte bleiben, was sie sind', () => {
+  const satz = (weight, reps = '10') => ({ sid: `s${weight}`, type: 'normal', weight, reps, partials: 0, drops: [], completed: true });
+  /** Eigene App mit einer Übung, laufendem Training und 80 kg Körpergewicht. */
+  const mitTraining = (unit, extra = {}) => {
+    const a = loadApp({ now: NOW });
+    a.Nutri.weights = a.normWeightList([{ id: 'w', date: TODAY, kg: 80 }]);
+    const ex = a.createExercise({ name: 'Kabelzug', category: 'Brust', machineName: 'Turm', unit, ...extra });
+    const m = a.Idx.machinesOf(ex.id)[0];
+    a.S.sessions = []; a.S.drafts = {}; a.Idx.touch();
+    a.S.draft = { splitId: '', splitName: 'Training', isRest: false, date: TODAY, touched: true, entries: [{ entryId: 'e', exerciseId: ex.id, machineId: m.id, targetSets: 2, sets: [satz('7')] }] };
+    return { a, ex, m };
+  };
+  test('Gerät mitten im Training gelöscht: „Pin 7“ wird nicht zu 7 kg und wandert nicht auf ein anderes Gerät', () => {
+    for (const zweites of [false, true]) {
+      const { a, ex, m } = mitTraining('pin');
+      if (zweites) a.createMachine(ex.id, { name: 'Anderer Turm', unit: 'kg' });
+      a.deleteMachine(m.id);
+      a.S.draft = a.normDraft(JSON.parse(JSON.stringify(a.S.draft)));
+      const e = a.finishDraft('all').entries[0];
+      same([e.unit, e.machineName, e.machineId, e.sets[0].weight], ['pin', 'Turm', m.id, 7]);
+    }
+  });
+  test('Einziges kg-Gerät gelöscht: Die Sätze ziehen auf das Ersatzgerät um, leere Zeilen auch', () => {
+    const { a, m } = mitTraining('kg');
+    a.deleteMachine(m.id);
+    const e = a.finishDraft('all').entries[0];
+    same([e.unit, e.machineName, e.sets[0].weight], ['kg', 'Standard-Gerät', 7]);
+    const b = mitTraining('pin');
+    b.a.S.draft.entries[0].sets = [{ ...satz(''), reps: '', partials: null, completed: false }];
+    b.a.deleteMachine(b.m.id);
+    assert.notEqual(b.a.S.draft.entries[0].machineId, b.m.id);
+  });
+  test('Körpergewicht erst später eingeschaltet: Die offene gespeicherte Einheit behält ihre Lasten', () => {
+    const an = { bodyweight: true, bwPct: '100', bwClothingKg: '0', bwBelt: false };
+    const wege = [(a, ex) => a.updateExercise(ex.id, { name: 'Kabelzug', category: 'Brust', ...an }), (a, ex, m) => a.updateMachine(m.id, an)];
+    for (const weg of wege) {
+      const { a, ex, m } = mitTraining('kg');
+      a.finishDraft('all');
+      weg(a, ex, m);
+      a.S.draft.entries[0].sets[0].reps = '11';
+      const s = a.finishDraft('all').entries[0].sets[0];
+      same([s.weight, s.reps, s.bwBase ?? null], [7, 11, null]);
+    }
+  });
+  test('Backup ohne einen einzigen Daily-Haken: Die jetzigen Haken bleiben nicht stehen', async () => {
+    const a = loadApp({ now: NOW });
+    a.S.splits = [a.normSplit({ id: 'd', order: 1, name: 'Montag – Push', items: [] })];
+    a.Nutri.loaded = true;
+    const leer = JSON.stringify(a.buildBackupPayload());
+    a.Nutri.creatine = [TODAY]; a.Nutri.dailyLog = { [a.DAILY_CREATINE_ID]: [TODAY], dl_x: [TODAY] };
+    const voll = JSON.stringify(a.buildBackupPayload());
+    await a.applyBackup(a.parseBackup(leer).data);
+    assert.equal(a.Nutri.isDailyDone(a.DAILY_CREATINE_ID, TODAY), false);
+    same(a.Nutri.dailyLog, {});
+    await a.applyBackup(a.parseBackup(voll).data);
+    same(a.Nutri.dailyLog, { [a.DAILY_CREATINE_ID]: [TODAY], dl_x: [TODAY] });
+  });
+  test('Ersatzspeicher mitten im Einspielen voll: Der alte Stand ist danach vollständig zurück', async () => {
+    const mem = new Map([['ironlogtest_exercises', '[{"id":"alt"}]'], ['ironlogtest_sessions', '[{"id":"s"}]']]);
+    const size = () => [...mem].reduce((n, [k, v]) => n + k.length + v.length, 0);
+    const prevLs = globalThis.localStorage;
+    globalThis.localStorage = {
+      getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+      setItem: (k, v) => { const old = mem.get(k); mem.set(k, String(v)); if (size() > 300) { if (old === undefined) mem.delete(k); else mem.set(k, old); throw new Error('QuotaExceededError'); } },
+      removeItem: (k) => mem.delete(k)
+    };
+    const { Storage } = await import('../js/storage.js');
+    const prev = [Storage.mode, Storage.revBroken];
+    try {
+      Storage.mode = 'ls'; Storage.revBroken = true;
+      await assert.rejects(() => Storage.replaceStores({ exercises: [{ id: 'neu' }], sessions: [{ id: 'x'.repeat(400) }] }, { initialized: true }));
+      same([...mem].sort(), [['ironlogtest_exercises', '[{"id":"alt"}]'], ['ironlogtest_sessions', '[{"id":"s"}]']]);
+      await Storage.replaceStores({ exercises: [{ id: 'neu' }] }, { initialized: true });
+      assert.equal(mem.get('ironlogtest_exercises'), '[{"id":"neu"}]');
+    } finally { [Storage.mode, Storage.revBroken] = prev; globalThis.localStorage = prevLs; }
+  });
+  test('Abstand in Tagen stimmt auch über die Zeitumstellung, in jeder Zeitzone', async () => {
+    const { dayIndex } = await import('../js/utils.js');
+    const prev = process.env.TZ;
+    try {
+      for (const tz of ['Europe/Berlin', 'Europe/London', 'Pacific/Auckland', 'America/New_York']) {
+        process.env.TZ = tz;
+        for (const [d1, d2] of [['2026-03-28', '2026-03-29'], ['2026-03-29', '2026-03-30'], ['2026-10-24', '2026-10-25'], ['2026-10-25', '2026-10-26']]) assert.equal(dayIndex(d2) - dayIndex(d1), 1, `${tz} ${d2}`);
+      }
+    } finally { process.env.TZ = prev; }
+  });
+});
+
 describe('Fortschritt (4.10)', () => {
   const T = '2026-12-14';
   const pt = (daysAgo, e1rm) => ({ date: app.addDays(T, -daysAgo), e1rm, t: -daysAgo });
