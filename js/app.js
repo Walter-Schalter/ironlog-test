@@ -123,10 +123,12 @@ function setupLifecycle() {
     if (resyncIfStale()) return;
     // Zurück im Vordergrund: Hat inzwischen ein neuer Tag begonnen?
     const today = todayIso();
-    if (today === lastActiveDay) return;
+    // Nach langer Pause auch dann prüfen, wenn der Tageswechsel schon bemerkt war: Ein Training über Mitternacht bleibt
+    // nachts offen, am Morgen gilt der neue Tag (wie nach einem Neustart, siehe restoreView)
+    const longAway = hiddenAt > 0 && Date.now() - hiddenAt > RESUME_WINDOW_MS;
+    if (today === lastActiveDay && !longAway) return;
     lastActiveDay = today;
     const d = S.draft;
-    const longAway = hiddenAt > 0 && Date.now() - hiddenAt > RESUME_WINDOW_MS;
     const nothingOpen = !d || (!d.touched && !hasUnsavedEdits());
     // Ungespeicherte Änderungen an einer alten Einheit bleiben offen, bis sie gespeichert oder verworfen sind
     if (d && d.date !== today && !hasUnsavedEdits() && (longAway || nothingOpen) && Sheets.stack.length === 0) {

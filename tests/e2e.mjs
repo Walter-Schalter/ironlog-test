@@ -314,6 +314,26 @@ check('Training: unveränderter Satz = genau ein Tipp, nächste Übung klappt vo
   const look = await p.evaluate(() => { const a = getComputedStyle(document.querySelector('[data-pause]')); const b = getComputedStyle(document.querySelector('[data-workout-timer]')); return [parseFloat(a.fontSize) < parseFloat(b.fontSize), a.color !== b.color]; });
   assert.deepEqual(look, [true, true], 'Pause kleiner und blasser als die Trainingszeit');
 });
+check('Training über Mitternacht: bleibt nachts offen, am Morgen gilt der neue Tag und nichts ist verloren', async (p) => {
+  await openDemo(p);
+  const back = async (left, at) => {
+    for (const [v, t] of [['hidden', left], ['visible', at]]) {
+      await p.clock.setFixedTime(new Date(t));
+      await p.evaluate((x) => { Object.defineProperty(document, 'visibilityState', { value: x, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+      await p.waitForTimeout(400);
+    }
+  };
+  const chosen = () => p.locator('.wday[aria-pressed="true"] .wday-num').innerText();
+  await p.clock.setFixedTime(new Date('2026-12-14T23:50:00+01:00'));
+  await p.locator('.ex.is-open .set:not(.is-done) .set-check').first().click(); await p.waitForTimeout(500);
+  await back('2026-12-15T00:10:00+01:00', '2026-12-15T00:20:00+01:00');
+  assert.equal(await chosen(), '14', 'kurz nach Mitternacht: das Training bleibt offen');
+  assert.equal(await p.locator('.set.is-done').count(), 1);
+  await back('2026-12-15T00:40:00+01:00', '2026-12-15T09:00:00+01:00');
+  assert.equal(await chosen(), '15', 'am Morgen: der neue Tag');
+  await p.locator('.wday', { hasText: '14' }).click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.set.is-done').count(), 1, 'der abgehakte Satz vom Vortag ist noch da');
+});
 check('Training: Woche wischen, Kalender springt zum Tag, Nachholen am Pausentag', async (p) => {
   await openDemo(p);
   const box = await p.locator('.week').boundingBox();
