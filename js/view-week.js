@@ -1,9 +1,9 @@
 /* Fortschritt › Woche: eine Woche Übung für Übung gegen eine andere. */
 
 import {
-  raw, html, cls, icon, todayIso, mondayOf, fmtWeekRange, fmtDate, fmtNum, plural, haptic
+  raw, html, cls, icon, todayIso, mondayOf, fmtWeekRange, fmtDate, isLongAgo, fmtNum, plural, haptic
 } from './utils.js';
-import { computeWeekReview } from './week-review.js';
+import { computeWeekReview, listAvailableWeeks } from './week-review.js';
 import { S } from './state.js';
 import { Sheets, renderView, actionSheet, emptyState } from './ui.js';
 import { Actions } from './registry.js';
@@ -23,7 +23,7 @@ export function countsText(review) {
 }
 
 const current = () => weekReview(shownMonday(), { compareMode: S.ui.prog.compareMode, compareMonday: S.ui.prog.compareMonday });
-const baseName = (r) => (r.compareMode === 'avg4' ? 'Schnitt der 4 Wochen' : r.compareMode === 'week' ? `Woche ${r.compareWeekNum}` : 'Vorwoche');
+const baseName = (r) => (r.compareMode === 'avg4' ? 'Schnitt der 4 Wochen' : r.compareMode === 'week' ? `Woche ${r.compareWeekNum}${isLongAgo(r.compareMonday) ? `/${String(r.compareYear).slice(-2)}` : ''}` : 'Vorwoche');
 const PLAN_ICON = { done: 'check', catchup: 'check', extra: 'plus', skip: 'skip', sick: 'sick', missed: 'x' };
 
 export const WeekPage = {
@@ -44,7 +44,7 @@ export const WeekPage = {
     return html`
       <div class="week-pick">
         <button type="button" class="icon-btn icon-btn--soft" data-act="stats-week" data-dir="-1" aria-label="Eine Woche zurück">${icon('chevron-left')}</button>
-        <b>${fmtWeekRange(mon)}</b>
+        <button type="button" class="week-choose" data-act="week-choose" aria-label="${fmtWeekRange(mon)}. Andere Woche wählen"><span>${fmtWeekRange(mon)}${icon('chevron-down')}</span></button>
         <button type="button" class="icon-btn icon-btn--soft" data-act="stats-week" data-dir="1" aria-label="Eine Woche weiter" ${isNow ? raw('disabled') : ''}>${icon('chevron-right')}</button>
         <button type="button" class="btn btn--soft" data-act="week-base">Vergleich: ${baseName(r)}${icon('chevron-down')}</button>
       </div>
@@ -98,16 +98,28 @@ Actions['week-filter'] = (el) => {
   haptic();
   renderView('stats');
 };
+const weekOption = (w, selected) => ({ value: w.monday, label: weekName(w.monday), hint: `${w.range} · ${plural(w.workouts, 'Training', 'Trainings')}`, icon: 'calendar', selected });
+/** Woche direkt wählen, statt mit den Pfeilen zu blättern. */
+Actions['week-choose'] = async () => {
+  const mon = shownMonday();
+  const pick = await actionSheet({
+    title: 'Woche wählen',
+    actions: listAvailableWeeks(S.sessions, todayIso()).filter((w) => w.workouts > 0 || w.isCurrent).map((w) => weekOption(w, w.monday === mon))
+  });
+  if (!pick) return;
+  S.ui.prog.weekMonday = pick;
+  renderView('stats');
+};
 Actions['week-base'] = async () => {
   const r = current();
-  const weeks = r.availableWeeks.filter((w) => w.workouts > 0 && w.monday !== r.targetMonday).slice(0, 52);
+  const weeks = r.availableWeeks.filter((w) => w.workouts > 0 && w.monday !== r.targetMonday);
   const on = S.ui.prog.compareMode === 'week' ? S.ui.prog.compareMonday : S.ui.prog.compareMode || 'prev';
   const pick = await actionSheet({
     title: 'Vergleichen mit',
     actions: [
       { value: 'prev', label: 'Vorwoche', icon: 'chevron-left', selected: on === 'prev' },
       { value: 'avg4', label: 'Schnitt der 4 Wochen davor', icon: 'chart', selected: on === 'avg4' },
-      ...weeks.map((w) => ({ value: w.monday, label: `Woche ${w.week}`, hint: `${w.range} · ${plural(w.workouts, 'Training', 'Trainings')}`, icon: 'calendar', selected: on === w.monday }))
+      ...weeks.map((w) => weekOption(w, on === w.monday))
     ]
   });
   if (!pick) return;

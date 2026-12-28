@@ -140,7 +140,7 @@ export const ExercisePage = {
         ${rows.map((p, i) => html`
           ${p.date.slice(0, 4) !== (i ? rows[i - 1].date : todayIso()).slice(0, 4) ? html`<p class="unit-year" data-key="y-${p.date.slice(0, 4)}">${p.date.slice(0, 4)}</p>` : ''}
           <div class="unit" data-key="u-${p.sessionId}">
-            <span class="unit-date">${fmtDate(p.date, 'short')}</span>
+            <span class="unit-date">${fmtDate(p.date, 'short', true)}</span>
             <span class="unit-sets">${setsText(p.sets, unit)}</span>
             <span class="unit-val">${unit === 'pin' ? fmtNum(p.volume, 0) : fmtNum(p.e1rm, 0)}</span>
           </div>`)}

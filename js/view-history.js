@@ -136,7 +136,7 @@ export function openDaySheet(date) {
   const planned = plannedSplitOn(date);
   const splits = trainSplits.slice().sort((a, b) => (b === planned) - (a === planned));
   Sheets.open({
-    title: fmtDate(date, 'full'),
+    title: fmtDate(date, 'full', true),
     subtitle: relativeDay(date) || (date.slice(0, 4) === todayIso().slice(0, 4) ? '' : date.slice(0, 4)),
     className: logs.some((l) => l.entries.length) ? 'layer--tall' : '',
     body: html`

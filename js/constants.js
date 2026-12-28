@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.41.0';
-export const APP_BUILD = '4.41.0-pulse';
+export const APP_VERSION = '4.42.0';
+export const APP_BUILD = '4.42.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,14 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.42.0',
+    date: '2026-12-28',
+    items: [
+      'Fortschritt: Tipp auf die Woche und wähle jede alte Woche direkt aus. Auch vergleichen geht wieder mit jeder Woche.',
+      'Bei Tagen, die lange her sind, steht jetzt überall das Jahr dabei.'
+    ]
+  },
   {
     v: '4.41.0',
     date: '2026-12-28',

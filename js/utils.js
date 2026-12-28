@@ -85,10 +85,12 @@ function dtf(key, opts) {
 
 /** Lange her (über 300 Tage): Erst dann gehört das Jahr dazu. Im Januar bleibt „14. Dez.“ so eindeutig und kurz. */
 export const isLongAgo = (iso) => iso < addDays(todayIso(), -300);
-export function fmtDate(iso, style = 'day') {
+const WITH_YEAR = { short: 'shortY', dayMonth: 'dayMonthY', day: 'medium', full: 'long' };
+/** Kurze Formen nennen das Jahr von selbst, sobald der Tag lange her ist. bare: nie, wenn das Jahr schon daneben steht. */
+export function fmtDate(iso, style = 'day', bare = false) {
   if (!isValidIso(iso)) return String(iso ?? '');
   const d = parseIso(iso);
-  switch (style) {
+  switch (!bare && WITH_YEAR[style] && isLongAgo(iso) ? WITH_YEAR[style] : style) {
     case 'long': return dtf('long', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
     case 'full': return dtf('full', { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
     case 'medium': return dtf('medium', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(d);
@@ -97,6 +99,7 @@ export function fmtDate(iso, style = 'day') {
     case 'numeric': return `${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}.${d.getFullYear()}`;
     case 'weekday': return dtf('weekday', { weekday: 'long' }).format(d);
     case 'dayMonth': return dtf('dayMonth', { day: 'numeric', month: 'short' }).format(d);
+    case 'dayMonthY': return dtf('dayMonthY', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
     case 'month': return dtf('month', { month: 'long', year: 'numeric' }).format(d);
     case 'day':
     default: return dtf('day', { weekday: 'short', day: 'numeric', month: 'short' }).format(d);
@@ -114,8 +117,9 @@ export function relativeDay(iso) {
 export function fmtWeekRange(monday) {
   const a = parseIso(monday);
   const b = parseIso(addDays(monday, 6));
-  if (a.getMonth() === b.getMonth()) return `${a.getDate()}.–${b.getDate()}. ${MONTHS_SHORT[b.getMonth()]}`;
-  return `${a.getDate()}. ${MONTHS_SHORT[a.getMonth()]} – ${b.getDate()}. ${MONTHS_SHORT[b.getMonth()]}`;
+  const year = isLongAgo(toIso(b)) ? ` ${b.getFullYear()}` : '';
+  if (a.getMonth() === b.getMonth()) return `${a.getDate()}.–${b.getDate()}. ${MONTHS_SHORT[b.getMonth()]}${year}`;
+  return `${a.getDate()}. ${MONTHS_SHORT[a.getMonth()]} – ${b.getDate()}. ${MONTHS_SHORT[b.getMonth()]}${year}`;
 }
 
 export function fmtAgo(ts) {

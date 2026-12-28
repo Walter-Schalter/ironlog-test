@@ -2,6 +2,10 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.42.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 24)
+- **Fortschritt › Woche:** Tipp auf den Titel öffnet eine Liste aller Wochen mit Training. „Vergleichen mit“ endet nicht mehr nach 52 Wochen, alte Wochen stehen mit Jahr da.
+- **Datum:** Kurze Formen nennen das Jahr von selbst, wenn der Tag über 300 Tage her ist (Maße, Gewichtsziele, frühere Einheiten, Kraft, Wochen, Ernährungstage).
+
 ## 4.41.0 – 28.12.2026 (Umbau, Etappe 8c: Fund aus Prüfrunde 23)
 - **Ernährung › Verlauf:** Tage aus dem alten Jahr stehen ohne Jahreszahl, erst nach 300 Tagen steht sie klein darunter. Vorher lag sie ab dem 1. Januar unter dem Balken.
 - **Fortschritt:** Weitere Trainings der Woche zählen auch dann, wenn ein Plan-Tag vorgezogen war („1 weiteres“ statt „1 extra“).

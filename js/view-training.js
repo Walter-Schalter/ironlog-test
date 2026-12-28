@@ -2,7 +2,7 @@
 
 import { DAY_MS, MAX_TIMER_SEC, WEEKDAYS_SHORT, SET_TYPE_NAMES, SKIP_KINDS, SKIP_META } from './constants.js';
 import {
-  $, raw, html, cls, icon, todayIso, parseIso, isValidIso, addDays, mondayOf, isoWeek, fmtDate, relativeDay,
+  $, raw, html, cls, icon, todayIso, parseIso, isValidIso, addDays, mondayOf, isoWeek, fmtDate, isLongAgo, relativeDay,
   fmtWeekRange, fmtNum, numToInput, parseNum, clamp, plural, uid, debounce, prefersReducedMotion, haptic,
   patch, ringSvg
 } from './utils.js';
@@ -846,7 +846,7 @@ Actions['ex-history'] = (el) => {
   Sheets.open({
     title: exerciseName(entry.exerciseId, entry),
     subtitle: machineName(entry.machineId, entry),
-    body: html`<div class="hist">${list.map((p) => {
+    body: html`<div class="${cls('hist', list.some((p) => isLongAgo(p.date)) && 'hist--year')}">${list.map((p) => {
       const work = p.sets.filter(isWork);
       const best = unit === 'pin' ? 0 : Math.max(...work.map((s) => calcE1RM(Number(s.weight) || 0, s.reps, s.partials)));
       return html`<div class="hist-row"><span>${fmtDate(p.date, 'short')}</span><span>${setList(work)}</span><span>${best > 0 ? `≈ ${fmtNum(best, 0)}` : ''}</span></div>`;

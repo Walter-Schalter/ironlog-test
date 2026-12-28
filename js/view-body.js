@@ -371,7 +371,7 @@ function checkinsMarkup() {
       const n = c.m ? Object.keys(c.m).length : 0;
       return html`
         <button type="button" class="row check-row" data-act="body-edit" data-id="${c.id}" data-key="${c.id}">
-          <span class="srec-day" aria-hidden="true"><b>${parseIso(c.date).getDate()}</b>${fmtDate(c.date, 'dayMonth').replace(/^\d+\.\s*/, '')}</span>
+          <span class="srec-day" aria-hidden="true"><b>${parseIso(c.date).getDate()}</b>${fmtDate(c.date, 'dayMonth', true).replace(/^\d+\.\s*/, '')}</span>
           <span class="row-text"><span class="row-title">${c.kg !== undefined ? fmtKg(c.kg, 2) : 'Nur Maße'} ${c.kg !== undefined ? deltaChip(d.kg, 'kg') : ''}</span>
             <span class="row-sub">${[relativeDay(c.date) || fmtDate(c.date, 'medium'), n ? plural(n, 'Maß', 'Maße') : '', c.note || ''].filter(Boolean).join(' · ')}</span></span>
           <span class="row-end">${icon('pencil')}</span>

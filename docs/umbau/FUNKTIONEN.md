@@ -79,7 +79,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | S4 | Beständigkeit und Balance | Wochen-Serie mit Bestwert, Einheiten 28 Tage, Tonnage, 12-Wochen-Balken, Push/Pull, Ober-/Unterkörper. | nein | neu | Fortschritt „… Wochen in Folge trainiert“, Verhältnis unter Muskeln | – |
 | S5 | Sprung zur Heatmap | `goto-heatmap`. | nein | neu | Tipp auf die Muskelzeilen | – |
 | S6 | Wochenstand/Übungen | Umschalter im Fortschritt (`prog-view`). | nein | neu | Fortschritt › Vergleich mit der Vorwoche / Alle Übungen | – |
-| S7 | Woche wählen | Pfeile (nicht in Zukunft), Liste, „Heute“ (`wr-shift`, `wr-today`). | nein | bleibt | Pfeile auf der Hauptseite und in der Woche | – |
+| S7 | Woche wählen | Pfeile (nicht in Zukunft), Liste, „Heute“ (`wr-shift`, `wr-today`). | nein | bleibt | Pfeile und Tipp auf den Wochentitel (Hauptseite und Woche) | – |
 | S8 | Vergleichsbasis | Vorwoche, Schnitt 4 Wochen oder frei gewählte KW (`wr-mode`). | nein | bleibt | Woche › „gegen Vorwoche“ | – |
 | S9 | Wochen-Kopf | Überschrift, Anteil stärker/stabil/schwächer/neu, Volumen-Differenz, Sätze. | nein | neu | Woche, erste Karte (stärker/gleich/schwächer) | – |
 | S10 | Wochenplan-Abgleich | Erledigt, nachgeholt/vorgezogen, nachholbar, offen, Skip, Krank, Zusatz-Einheit. | ja | bleibt | Woche › Geplant | – |

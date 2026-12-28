@@ -63,7 +63,7 @@ function weekBox() {
     <section class="box" aria-labelledby="week-title">
       <div class="box-nav">
         <button type="button" class="icon-btn" data-act="stats-week" data-dir="-1" aria-label="Eine Woche zurück">${icon('chevron-left')}</button>
-        <h2 class="box-title" id="week-title">${weekName(monday)}<small>${fmtWeekRange(monday)}</small></h2>
+        <h2 class="box-title" id="week-title"><button type="button" class="week-choose" data-act="week-choose" aria-label="${weekName(monday)}, ${fmtWeekRange(monday)}. Andere Woche wählen"><span>${weekName(monday)}${icon('chevron-down')}</span><small>${fmtWeekRange(monday)}</small></button></h2>
         <button type="button" class="icon-btn" data-act="stats-week" data-dir="1" aria-label="Eine Woche weiter" ${monday === cur ? raw('disabled') : ''}>${icon('chevron-right')}</button>
       </div>
       <p class="week-sum"><span>${!p.plannedCount || p.loose ? html`<b>${plural(review.totals.workouts, 'Training', 'Trainings')}</b>`

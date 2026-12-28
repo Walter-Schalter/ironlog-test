@@ -2676,6 +2676,19 @@ check('Nach Trainingspause: Wirkung des Kalorienziels bleibt gleich, Fortschritt
   const woche = await at(0, 'stats');
   assert.match(woche, /4 Trainings 52 Sätze/);
   assert.doesNotMatch(woche, /von \d+ Trainings/);
+  // Über ein Jahr her: Wochen aus der Liste wählen, und überall steht das Jahr dabei
+  assert.match(await at(420, 'stats'), /Diese Woche/);
+  await p.click('#week-title [data-act="week-choose"]'); await p.waitForTimeout(350);
+  assert.ok(await top(p).locator('.menu-item').count() > 12, 'alle Wochen mit Training, dazu die laufende');
+  await top(p).locator('.menu-item', { hasText: /7\.–13\. Dez\. 2026/ }).click(); await p.waitForTimeout(350);
+  assert.match(await p.locator('#week-title').innerText(), /7\.–13\. Dez\. 2026/);
+  await p.locator('[data-act="stats-page"][data-v="week"]').first().click(); await p.waitForTimeout(350);
+  await p.click('[data-act="week-base"]'); await p.waitForTimeout(350);
+  await top(p).locator('.menu-item', { hasText: /Nov\. 2026/ }).first().click(); await p.waitForTimeout(350);
+  assert.match(await p.locator('[data-act="week-base"]').innerText(), /Vergleich: Woche \d+\/26/);
+  await at(420, 'body');
+  await p.locator('[data-act="body-part"][data-k="waist"]').first().click(); await p.waitForTimeout(350);
+  assert.match(await top(p).innerText(), /seit \d+\. \S+ 2026/);
   // Jahreswechsel: Datum und Balken liegen in den Tageswerten nebeneinander, das Jahr steht erst nach langer Zeit dabei
   for (const [days, year] of [[21, false], [330, true]]) {
     await at(days, 'nutrition');
