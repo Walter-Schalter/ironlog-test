@@ -476,7 +476,7 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
         </div>
         <div class="field namount-grams" data-key="grams">
           <label class="field-label" for="namount-g">${perPortion ? 'Portionen' : 'Menge'}</label>
-          <div class="input-unit">
+          <div class="input-unit input-unit--tight">
             <input class="input num" id="namount-g" name="grams" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"
                    value="${st.grams}" data-autofocus="select" data-select-on-focus data-n-input="grams">
             <span>${perPortion ? '×' : 'g'}</span>
@@ -646,7 +646,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
   const guess = () => { const v = quickVals(); const k = Math.round(kcalFromMacros(v)); return !String(st.vals.kcal || '').trim() && k > 0 ? k : 0; };
   // Import ohne Kalorien („35P 18F 50C“): aus den Makros gerechnet, sonst stünden still 0 kcal im Tagebuch
   const macros = prefill ? ['carbs', 'protein', 'fat'].filter((k) => prefill[k] !== undefined).length : 0;
-  const filled = macros > 1 && prefill.kcal === undefined && guess() > 0;
+  let filled = macros > 1 && prefill.kcal === undefined && guess() > 0;
   if (filled) st.vals.kcal = String(guess());
   const body = () => html`
     <form class="form nquick" novalidate>
@@ -668,6 +668,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
             </label>`)}
         </div>
         ${guess() ? html`<button type="button" class="text-btn" data-n="guess" data-g="${guess()}">Aus den Makros: ${fmtNum(guess(), 0)} kcal übernehmen</button>` : ''}
+        ${filled ? html`<p class="hint">Im Text standen keine Kalorien. Sie sind aus den Makros gerechnet.</p>` : ''}
       </fieldset>
       ${food ? '' : html`
         <div class="namount-row">
@@ -698,14 +699,23 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
 
   Sheets.open({
     title: food ? 'Gericht bearbeiten' : (entry ? 'Schnell-Eintrag' : (prefill ? 'Import prüfen' : 'Schnell eintragen')),
-    subtitle: food ? 'Frühere Einträge behalten ihre Werte' : [date !== todayIso() && !entry ? fmtDate(date, 'full') : '', filled ? 'Kalorien aus den Makros gerechnet' : ''].filter(Boolean).join(' · '),
+    subtitle: food ? 'Frühere Einträge behalten ihre Werte' : (date !== todayIso() && !entry ? fmtDate(date, 'full') : ''),
     body: body(),
     onMount(el, handle) {
       el.addEventListener('input', (e) => {
         const t = e.target;
         const k = t.dataset.nInput;
         if (k === 'name') st.name = t.value;
-        else if (k === 'val') { st.vals[t.dataset.k] = t.value; if (!food) handle.setBody(body()); }
+        else if (k === 'val') {
+          st.vals[t.dataset.k] = t.value;
+          if (t.dataset.k === 'kcal') filled = false;                         // selbst eingetragen gilt
+          else if (filled) {
+            st.vals.kcal = String(Math.round(kcalFromMacros(quickVals())) || '');
+            const f = el.querySelector('[data-n-input="val"][data-k="kcal"]');
+            if (f) f.value = st.vals.kcal;
+          }
+          if (!food) handle.setBody(body());
+        }
         else if (k === 'count') { st.count = t.value; handle.setBody(body()); }
         else if (k === 'time') st.time = t.value;
       });

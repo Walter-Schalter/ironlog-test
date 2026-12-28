@@ -144,6 +144,8 @@
 .best small { grid-column: 1 / -1; color: var(--ink2); font-size: 0.90625rem; }
 .best b { font-size: 1.1875rem; font-weight: 700; }
 .unit { display: grid; grid-template-columns: 3.3rem minmax(0, 1fr) auto; gap: 8px; padding: 11px 16px; border-top: 1px solid var(--line); }
+.unit-year { padding: 12px 16px 6px; border-top: 1px solid var(--line); color: var(--ink); font-size: 0.96875rem; font-weight: 620; }
+.unit-year + .unit { border-top: 0; }
 .unit-date, .unit-val { color: var(--ink2); font-size: 0.96875rem; }
 .unit-sets { line-height: 1.5; }
 .chips--bleed { margin-bottom: -4px; }
@@ -168,7 +170,7 @@
 .pair-bar { display: flex; gap: 3px; margin-top: 6px; }
 .pair-bar i { height: 8px; border-radius: 4px; background: var(--bar-fill); }
 .pair-bar i + i { background: var(--edge); }
-.pair-bar .is-empty { flex: 1; background: var(--edge); }
+.pair-bar .is-empty { flex: 1; background: var(--mark); }
 
 /* ---------- Einheiten -------------------------------------------------------------------------------- */
 .srec-day { flex: none; width: 30px; color: var(--ink2); font-size: 0.875rem; line-height: 1.2; text-align: center; }
@@ -253,7 +255,7 @@
 .bc-line { min-height: 1.4em; margin-top: -8px; color: var(--ink2); font-size: 0.9375rem; }
 .bm-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr); gap: 7px 8px; align-items: center; }
 .bm-colhead { color: var(--ink2); font-size: 0.90625rem; text-align: center; }
-.bm-pname { font-size: 1rem; line-height: 1.25; overflow-wrap: anywhere; }
+.bm-pname { font-size: 1rem; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
 .bm-in { min-height: 46px; padding: 0 8px; text-align: center; }
 .bm-fields { gap: 10px; }
 .wg { display: flex; flex-direction: column; gap: 14px; }

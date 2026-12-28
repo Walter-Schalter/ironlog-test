@@ -329,6 +329,21 @@ export const Nutri = {
     this.weights = this.weights.filter((x) => x.id !== id);
     this._persist('bodyWeights', (list) => normWeightList((Array.isArray(list) ? list : []).filter((x) => x && x.id !== id)));
   },
+  /** Essen, Produkte und Gewicht, die nur im Ersatzspeicher liegen (Sitzung ohne Datenbank). null, wenn nichts fehlt. */
+  lsOrphans() {
+    if (Storage.mode !== 'idb') return null;
+    const read = (key) => { const v = JSON.parse(localStorage.getItem(`ironlogtest_meta_${key}`) || '[]'); return Array.isArray(v) ? v : []; };
+    try {
+      if (localStorage.getItem('ironlogtest_ls_rescue_done') === '1') return null;
+      const ids = new Set(this.log.map((e) => e.id));
+      const days = new Set(this.weights.map((w) => w.date));
+      const foodIds = new Set(this.foods.map((f) => f.id));
+      const entries = dedupeById(read('nutriLog').map(normNutriEntry).filter(Boolean)).filter((e) => !ids.has(e.id));
+      const checkins = normWeightList(read('bodyWeights')).filter((w) => !days.has(w.date));
+      const foods = dedupeById(read('nutriFoods').map(normFood).filter(Boolean)).filter((f) => !foodIds.has(f.id) && (f.uses || entries.some((e) => e.foodId === f.id)));
+      return entries.length + checkins.length ? { entries, checkins, foods } : null;
+    } catch (_) { return null; }
+  },
   /** Teil-Import zusammenführen – jeweils auf dem gespeicherten Stand (auch wenn ein anderes Fenster schrieb). */
   async importMerge(incoming) {
     const [log, foods, weights] = await Promise.all([

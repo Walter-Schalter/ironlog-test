@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.24.0');
-    assert.equal(APP_BUILD, '4.24.0-pulse');
+    assert.equal(APP_VERSION, '4.25.0');
+    assert.equal(APP_BUILD, '4.25.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -412,7 +412,70 @@ describe('Nährwert-Import aus Text', () => {
     ['Eiweißshake: 230 kcal, 40 g Eiweiß\nFettarme Milch: 95 kcal, 7 g Eiweiß\nGesamteiweiß: 47 g', '', { kcal: 325, protein: 47 }],
     ['Burrito Bowl 750 kcal\nEiweiß 42 g\nKohlenhydrate 80 g\nExtra Käse 80 kcal', 'Burrito Bowl', { kcal: 750, protein: 42, carbs: 80 }],
     ['Döner: 850 kcal\n35 g Eiweiß, 80 g KH, 40 g Fett\nCola: 140 kcal\n0 g Eiweiß, 35 g KH, 0 g Fett', '', { protein: 35, carbs: 115, fat: 40, kcal: 990 }],
-    ['Reis: 260 kcal\nHuhn: 165 kcal\nEiweiß gesamt: 36 g', '', { kcal: 425, protein: 36 }]
+    ['Reis: 260 kcal\nHuhn: 165 kcal\nEiweiß gesamt: 36 g', '', { kcal: 425, protein: 36 }],
+    ['Klar! Hier die Aufschlüsselung:\n1. Reis (200 g, gekocht)\n- Kalorien: 260 kcal\n- Eiweiß: 5 g\n- Kohlenhydrate: 56 g\n- Fett: 1 g\n2. Hähnchenbrust (150 g)\n- Kalorien: 165 kcal\n- Eiweiß: 31 g\n- Kohlenhydrate: 0 g\n- Fett: 4 g\nGesamt\n- Kalorien: 425 kcal\n- Eiweiß: 36 g\n- Kohlenhydrate: 56 g\n- Fett: 5 g', 'Klar! Hier die Aufschlüsselung', { kcal: 425, protein: 36, carbs: 56, fat: 5 }],
+    ['Bowl\n\n**Reis (200 g)**\nKalorien: 260 kcal\nEiweiß: 5 g\n\n**Hähnchen (150 g)**\nKalorien: 165 kcal\nEiweiß: 31 g\n\n**Gesamtwerte:**\nKalorien: 425 kcal\nEiweiß: 36 g', 'Bowl', { kcal: 425, protein: 36 }],
+    ['Reis (200 g):\n260 kcal, 5 g Eiweiß, 56 g KH, 1 g Fett\nHähnchen (150 g):\n165 kcal, 31 g Eiweiß, 0 g KH, 4 g Fett\nGesamt:\n425 kcal, 36 g Eiweiß, 56 g KH, 5 g Fett', '', { kcal: 425, protein: 36, carbs: 56, fat: 5 }],
+    ['Reis (200 g):\n260 kcal, 5 g Eiweiß, 56 g KH, 1 g Fett\nHähnchen (150 g):\n165 kcal, 31 g Eiweiß, 0 g KH, 4 g Fett', '', { kcal: 425, protein: 36, carbs: 56, fat: 5 }],
+    ['Haferflocken 80 g: 293 kcal\nFage Total 0 % (200 g): 108 kcal\nGesamt: 401 kcal', '', { kcal: 401 }],
+    ['Toast: 160 kcal\nExtra Schinken (50 g): 60 kcal\nDazu 1 Scheibe Brot: 110 kcal', '', { kcal: 330 }],
+    ['Omelett: 610 kcal\nP: ~46g | KH: ~48g | F: ~36g', 'Omelett', { kcal: 610, protein: 46, carbs: 48, fat: 36 }],
+    ['Reis: 260 kcal\nHuhn: 165 kcal\n\nMakros: 36 g Eiweiß, 56 g Kohlenhydrate, 5 g Fett', '', { kcal: 425, protein: 36, carbs: 56, fat: 5 }],
+    ['Reis mit Huhn\nKalorien: 260 + 165 + 90 = 515 kcal\nEiweiß: 5 g + 31 g = 36 g', 'Reis mit Huhn', { kcal: 515, protein: 36 }],
+    ['Reis: 485 kcal\nHuhn: 365 kcal\nGesamtaufnahme: 850 kcal', '', { kcal: 850 }],
+    ['Hähnchen-Bowl\nNährwerte:\nKalorien: 650 kcal\nEiweiß: 45 g\nTipp: Mit Joghurt wird es cremiger.', 'Hähnchen-Bowl', { kcal: 650, protein: 45 }],
+    ['Protein Riegel Schoko\nKalorien: 200 kcal\nEiweiß: 20 g\nZutaten: Milcheiweiß, Süßungsmittel', 'Protein Riegel Schoko', { kcal: 200, protein: 20 }],
+    ['Frühstück\nHaferflocken mit Milch\nKalorien: 420 kcal\nEiweiß: 18 g\nMittagessen\nNudeln mit Thunfisch\nKalorien: 680 kcal\nEiweiß: 42 g', 'Frühstück', { protein: 60, kcal: 1100 }],
+    ['Chicken Bowl\nKalorien: ca. 620 kcal\nProtein: ca. 45 g\n\nAufschlüsselung:\n- Reis (150 g): 195 kcal\n- Hähnchen (150 g): 165 kcal\n- Soße: 230 kcal', 'Chicken Bowl', { kcal: 620, protein: 45 }],
+    ['Kalorien: 1 050 kcal\nEiweiß: 42 g', '', { kcal: 1050, protein: 42 }],
+    ['Nährwerte pro Portion\nkcal 685\nEiweiß 38g\nKohlenhydr. 55g', '', { kcal: 685, protein: 38, carbs: 55 }],
+    ['Hier ist eine grobe Schätzung für deine Mahlzeit:\n\n**Zutaten:**\n- 200 g Hähnchenbrust: ~220 kcal, 46 g Protein, 0 g KH, 2,5 g Fett\n- 150 g Reis (gekocht): ~195 kcal, 4 g Protein, 42 g KH, 0,5 g Fett\n- 100 g Brokkoli: ~34 kcal, 3 g Protein, 4 g KH, 0,4 g Fett\n- 1 EL Olivenöl: ~120 kcal, 0 g Protein, 0 g KH, 14 g Fett\n\n**Gesamt (ungefähr):**\n- **Kalorien:** ~570 kcal\n- **Protein:** ~53 g\n- **Kohlenhydrate:** ~46 g\n- **Fett:** ~17 g\n\nSoll ich dir auch die Mikronährstoffe ausrechnen?', 'Hier ist eine grobe Schätzung für deine Mahlzeit', { kcal: 570, protein: 53, carbs: 46, fat: 17 }],
+    ['Auf dem Foto sehe ich:\n\n1. Lachsfilet (ca. 150 g) – 310 kcal\n2. Kartoffeln (ca. 200 g) – 150 kcal\n3. Spargel (ca. 150 g) – 30 kcal\n4. Sauce Hollandaise (ca. 50 g) – 230 kcal\n\nGesamt: ca. 720 kcal\nProtein: ca. 38 g\nKohlenhydrate: ca. 38 g\nFett: ca. 46 g', 'Auf dem Foto sehe ich', { kcal: 720, protein: 38, carbs: 38, fat: 46 }],
+    ['| Lebensmittel | Menge | Kalorien | Eiweiß | Kohlenhydrate | Fett |\n|:--|--:|--:|--:|--:|--:|\n| Lachsfilet | 150 g | 310 kcal | 30 g | 0 g | 21 g |\n| Kartoffeln | 200 g | 150 kcal | 4 g | 32 g | 0 g |\n| Hollandaise | 50 g | 230 kcal | 1 g | 1 g | 25 g |\n| **Summe** | **400 g** | **690 kcal** | **35 g** | **33 g** | **46 g** |\n\n👉 Das passt gut in dein Tagesziel von 2.600 kcal.', '', { kcal: 690, protein: 35, carbs: 33, fat: 46 }],
+    ['Lebensmittel\tMenge\tKalorien\tEiweiß\tKohlenhydrate\tFett\nLachsfilet\t150 g\t310 kcal\t30 g\t0 g\t21 g\nKartoffeln\t200 g\t150 kcal\t4 g\t32 g\t0 g\nSumme\t350 g\t460 kcal\t34 g\t32 g\t21 g', '', { kcal: 460, protein: 34, carbs: 32, fat: 21 }],
+    ['Overnight Oats\n\nHaferflocken (60 g): 223 kcal | 8 g Eiweiß | 35 g KH | 4 g Fett\nMilch 1,5 % (150 ml): 71 kcal | 5 g Eiweiß | 7 g KH | 2 g Fett\nWhey (30 g): 116 kcal | 23 g Eiweiß | 2 g KH | 2 g Fett\nBeeren (80 g): 38 kcal | 1 g Eiweiß | 7 g KH | 0 g Fett\n\n➡️ Gesamt: 448 kcal | 37 g Eiweiß | 51 g KH | 8 g Fett', 'Overnight Oats', { kcal: 448, protein: 37, carbs: 51, fat: 8 }],
+    ['Overnight Oats\n\n- Haferflocken (60 g): 223 kcal\n- Milch 1,5 % (150 ml): 71 kcal\n- Whey (30 g): 116 kcal\n\n**≈ 410 kcal, 36 g Eiweiß, 44 g Kohlenhydrate, 8 g Fett**', 'Overnight Oats', { kcal: 410, protein: 36, carbs: 44, fat: 8 }],
+    ['Nährwerte pro Portion:\nKalorien: 520 kcal\nKohlenhydrate: 55 g\nEiweiß: 32 g\nFett: 18 g\n\nZutaten für 4 Portionen:\n500 g Hackfleisch\n400 g Nudeln\n1 Dose Tomaten', '', { kcal: 520, carbs: 55, protein: 32, fat: 18 }],
+    ['Lasagne Bolognese\nFür 4 Personen\nZubereitung: 45 Min.\n500 g Hackfleisch\n250 g Lasagneplatten\n400 ml Milch\nNährwerte pro Portion\nkcal 685\nEiweiß 38g\nFett 34g\nKohlenhydr. 55g', 'Lasagne Bolognese', { kcal: 685, protein: 38, fat: 34, carbs: 55 }],
+    ['kcal\n685\nEiweiß\n38 g\nFett\n34 g\nKohlenhydrate\n55 g', '', { kcal: 685, protein: 38, fat: 34, carbs: 55 }],
+    ['Durchschnittliche Nährwerte pro 100 g:\nEnergie 1.552 kJ / 368 kcal\nFett 7,0 g\n- davon gesättigte Fettsäuren 1,3 g\nKohlenhydrate 58,7 g\n- davon Zucker 0,7 g\nBallaststoffe 10 g\nEiweiß 13,5 g\nSalz 0,02 g', 'Durchschnittliche Nährwerte pro 100 g', { kcal: 368, fat: 7, carbs: 58.7, fiber: 10, protein: 13.5 }],
+    ['Nährwertangaben 100 g 1 Portion (30 g)\nBrennwert 1634 kJ (386 kcal) 490 kJ (116 kcal)\nFett 6,1 g 1,8 g\nKohlenhydrate 7,0 g 2,1 g\nEiweiß 76 g 22,8 g', 'Nährwertangaben 100 g 1 Portion (30 g)', { kcal: 386, fat: 6.1, carbs: 7, protein: 76 }],
+    ['Whey Vanille Nährwerte je 100 g: Brennwert 1634 kJ/386 kcal; Fett 6,1 g, davon gesättigte Fettsäuren 3,5 g; Kohlenhydrate 7,0 g, davon Zucker 5,1 g; Eiweiß 76 g; Salz 0,5 g', 'Whey Vanille Nährwerte je 100 g', { kcal: 386, fat: 6.1, carbs: 7, protein: 76 }],
+    ['**Protein-Pancakes** 🥞\n\n- 2 Eier → 156 kcal, 13 g P, 1 g KH, 11 g F\n- 1 Banane → 105 kcal, 1 g P, 27 g KH, 0 g F\n- 30 g Whey → 116 kcal, 23 g P, 2 g KH, 2 g F\n\n**Total → 377 kcal, 37 g P, 30 g KH, 13 g F**', 'Protein-Pancakes 🥞', { kcal: 377, protein: 37, carbs: 30, fat: 13 }],
+    ['Frühstück: 450 kcal, 30 g Eiweiß\nMittagessen: 700 kcal, 45 g Eiweiß\nAbendessen: 600 kcal, 50 g Eiweiß\nSnacks: 250 kcal, 15 g Eiweiß\nInsgesamt: 2.000 kcal, 140 g Eiweiß', '', { kcal: 2000, protein: 140 }],
+    ['Chicken Bowl\nKalorien: ca. 620 kcal\nProtein: ca. 45 g\nKohlenhydrate: ca. 65 g\nFett: ca. 18 g\nBallaststoffe: ca. 9 g\n\nAufschlüsselung:\n- Reis (150 g): 195 kcal\n- Hähnchen (150 g): 165 kcal\n- Avocado (70 g): 112 kcal\n- Mais, Bohnen: 100 kcal\n- Dressing: 48 kcal', 'Chicken Bowl', { kcal: 620, protein: 45, carbs: 65, fat: 18, fiber: 9 }],
+    ['Geschätzt:\n~850 kcal\n~40 g Protein\n~90 g Carbs\n~35 g Fett', 'Geschätzt', { kcal: 850, protein: 40, carbs: 90, fat: 35 }],
+    ['Pizza Salami (ganze, ca. 400 g):\n🔥 Kalorien: 1.050 kcal\n🥩 Eiweiß: 42 g\n🍞 Kohlenhydrate: 118 g\n🧈 Fett: 44 g', 'Pizza Salami (ganze, ca. 400 g)', { kcal: 1050, protein: 42, carbs: 118, fat: 44 }],
+    ['Rote-Linsen-Curry (1 Portion)\nEnergie: 480 kcal | Eiweiß: 22 g | Kohlenhydrate: 58 g | Fett: 16 g | Ballaststoffe: 14 g\n\nTipp: Mit Naan (ca. 250 kcal) wird es sättigender.', 'Rote-Linsen-Curry (1 Portion)', { kcal: 480, protein: 22, carbs: 58, fat: 16, fiber: 14 }],
+    ['Reis 200g 260kcal\nHähnchen 150g 165kcal\nÖl 10g 90kcal', '', { kcal: 515 }],
+    ['Reis 200g = 260 kcal\nHähnchen 150g = 165 kcal\nGesamt = 425 kcal', '', { kcal: 425 }],
+    ['Kalorien: 260 + 165 + 90 = 515 kcal\nEiweiß: 5 + 31 = 36 g\nKohlenhydrate: 56 g\nFett: 15 g', '', { kcal: 515, protein: 36, carbs: 56, fat: 15 }],
+    ['Hähnchen-Wrap\nTortilla (1 Stück, 60 g): 180 kcal, 5 g Eiweiß, 30 g Kohlenhydrate, 4 g Fett\nHähnchen (100 g): 110 kcal, 23 g Eiweiß, 0 g Kohlenhydrate, 1 g Fett\nSalat, Tomate, Gurke: 20 kcal, 1 g Eiweiß, 4 g Kohlenhydrate, 0 g Fett\nJoghurtsoße (30 g): 30 kcal, 1 g Eiweiß, 2 g Kohlenhydrate, 2 g Fett\n\nDas ergibt insgesamt ca. 340 kcal, 30 g Eiweiß, 36 g Kohlenhydrate und 7 g Fett.', 'Hähnchen-Wrap', { kcal: 340, protein: 30, carbs: 36, fat: 7 }],
+    ['Dein Abendessen hat insgesamt etwa 780 kcal:\n- Steak (250 g): 480 kcal\n- Pommes (120 g): 300 kcal\n\nMakros: 55 g Eiweiß, 40 g Kohlenhydrate, 42 g Fett', 'Dein Abendessen hat insgesamt etwa 780 kcal', { kcal: 780, protein: 55, carbs: 40, fat: 42 }],
+    ['Klar! Hier die Aufschlüsselung:\n\n1. Reis (200 g, gekocht)\n   - Kalorien: 260 kcal\n   - Eiweiß: 5 g\n   - Kohlenhydrate: 56 g\n   - Fett: 1 g\n\n2. Hähnchenbrust (150 g)\n   - Kalorien: 165 kcal\n   - Eiweiß: 31 g\n   - Kohlenhydrate: 0 g\n   - Fett: 4 g\n\nGesamt\n   - Kalorien: 425 kcal\n   - Eiweiß: 36 g\n   - Kohlenhydrate: 56 g\n   - Fett: 5 g', 'Klar! Hier die Aufschlüsselung', { kcal: 425, protein: 36, carbs: 56, fat: 5 }],
+    ['**Reis (200 g)**\nKalorien: 260 kcal\nEiweiß: 5 g\n\n**Hähnchen (150 g)**\nKalorien: 165 kcal\nEiweiß: 31 g\n\n**Gesamtwerte:**\nKalorien: 425 kcal\nEiweiß: 36 g', '', { kcal: 425, protein: 36 }],
+    ['**Reis (200 g)**\nKalorien: 260 kcal, Eiweiß: 5 g, Fett: 1 g\n\n**Hähnchen (150 g)**\nKalorien: 165 kcal, Eiweiß: 31 g, Fett: 4 g\n\n**Gesamt: Kalorien: 425 kcal, Eiweiß: 36 g, Fett: 5 g**', '', { kcal: 425, protein: 36, fat: 5 }],
+    ['Reis (200 g):\n260 kcal, 5 g Eiweiß, 56 g Kohlenhydrate, 1 g Fett\n\nHähnchen (150 g):\n165 kcal, 31 g Eiweiß, 0 g Kohlenhydrate, 4 g Fett\n\nGesamt:\n425 kcal, 36 g Eiweiß, 56 g Kohlenhydrate, 5 g Fett', '', { kcal: 425, protein: 36, carbs: 56, fat: 5 }],
+    ['Skyr-Bowl\n- Fage Total 0 % (200 g): 108 kcal, 20 g Eiweiß\n- Haferflocken (50 g): 186 kcal, 7 g Eiweiß\n- Banane (120 g): 107 kcal, 1 g Eiweiß\nGesamt: 401 kcal, 28 g Eiweiß', 'Skyr-Bowl', { kcal: 401, protein: 28 }],
+    ['Dein Frühstück:\n- 2 Brötchen (à 60 g): 320 kcal\n- Butter (20 g): 150 kcal\n- Käse (40 g): 140 kcal\n- Kaffee mit Milch: 30 kcal\n\nInsgesamt kommst du auf etwa **640 kcal**, davon ca. 22 g Eiweiß, 65 g Kohlenhydrate und 30 g Fett.', 'Dein Frühstück', { kcal: 640, protein: 22, carbs: 65, fat: 30 }],
+    ['Dein Frühstück:\n- 2 Brötchen: 320 kcal\n- Butter: 150 kcal\n\nDu kommst damit insgesamt auf etwa 470 kcal.', 'Dein Frühstück', { kcal: 470 }],
+    ['Das sind zusammen etwa 900 kcal:\nBurger ca. 500 kcal\nPommes ca. 400 kcal', 'Das sind zusammen etwa 900 kcal', { kcal: 900 }],
+    ['Kalorien: ca. 850 kcal (Reis 260, Hähnchen 330, Soße 260)\nEiweiß: ca. 60 g\nFett: ca. 30 g\nKohlenhydrate: ca. 80 g', '', { kcal: 850, protein: 60, fat: 30, carbs: 80 }],
+    ['Nährwertangaben pro Portion (ca. 400 g)\n\nKalorien\t612 kcal\nFett\t21,4 g\n– davon gesättigt\t8,2 g\nKohlenhydrate\t68,9 g\n– davon Zucker\t9,1 g\nEiweiß\t33,7 g\nBallaststoffe\t7,5 g', 'Nährwertangaben pro Portion (ca. 400 g)', { kcal: 612, fat: 21.4, carbs: 68.9, protein: 33.7, fiber: 7.5 }],
+    ['Nährwerte\tpro Portion\tpro 100 g\nEnergie (kcal)\t612 kcal\t153 kcal\nFett\t21,4 g\t5,4 g\nKohlenhydrate\t68,9 g\t17,2 g\nEiweiß\t33,7 g\t8,4 g', '', { kcal: 612, fat: 21.4, carbs: 68.9, protein: 33.7 }],
+    ['pro 100 g\tpro Portion (400 g)\nKalorien\t153 kcal\t612 kcal\nEiweiß\t8,4 g\t33,7 g', 'pro 100 g pro Portion (400 g)', { kcal: 153, protein: 8.4 }],
+    ['Spaghetti Carbonara\nPortionen: 2\nNährwerte (pro Portion)\nKalorien: 780kcal | Kohlenhydrate: 82g | Protein: 31g | Fett: 35g | gesättigte Fettsäuren: 14g | Cholesterin: 280mg | Natrium: 820mg | Kalium: 410mg | Ballaststoffe: 4g | Zucker: 3g | Vitamin A: 640IU | Calcium: 260mg | Eisen: 3mg', 'Spaghetti Carbonara', { kcal: 780, carbs: 82, protein: 31, fat: 35, fiber: 4 }],
+    ['Gesamt für das ganze Rezept (4 Portionen):\nKalorien: 2.400 kcal\nEiweiß: 160 g\nKohlenhydrate: 220 g\nFett: 90 g\n\nPro Portion:\nKalorien: 600 kcal\nEiweiß: 40 g\nKohlenhydrate: 55 g\nFett: 22,5 g', 'Gesamt für das ganze Rezept (4 Portionen)', { kcal: 2400, protein: 160, carbs: 220, fat: 90 }],
+    ['Protein Shake:\n- 1 scoop whey (30g): 120 kcal, 24g protein, 3g carbs, 1.5g fat\n- 300ml milk (1.5%): 141 kcal, 10g protein, 14.5g carbs, 4.5g fat\n- 1 banana (120g): 107 kcal, 1.3g protein, 27g carbs, 0.4g fat\n\nTotal: 368 kcal, 35.3g protein, 44.5g carbs, 6.4g fat', 'Protein Shake', { kcal: 368, protein: 35.3, carbs: 44.5, fat: 6.4 }],
+    ['Kalorien: 1 050 kcal\nEiweiß: 42 g', '', { kcal: 1050, protein: 42 }],
+    ['Omelett:\n• 3 Eier: 234 kcal\n• 30 g Käse: 110 kcal\n• 1 TL Butter: 37 kcal\n• Extra Schinken (50 g): 60 kcal\n• Dazu 1 Scheibe Brot: 110 kcal', 'Omelett', { kcal: 551 }],
+    ['Reis: 260 kcal (56 g KH, 5 g EW, 1 g F)\nHähnchen: 165 kcal (0 g KH, 31 g EW, 4 g F)\nGesamt: 425 kcal (56 g KH, 36 g EW, 5 g F)', '', { kcal: 425, carbs: 56, protein: 36, fat: 5 }],
+    ['Makros für dein Gericht (ca. 550 g):\nProtein: 48 g\nKohlenhydrate: 62 g\nFett: 19 g\nKalorien gesamt: ca. 615 kcal', 'Makros für dein Gericht (ca. 550 g)', { protein: 48, carbs: 62, fat: 19, kcal: 615 }],
+    ['Abendessen – Schätzung\nLachs 180g → ~375 kcal\nKartoffelpüree 250g → ~270 kcal\nGemüse 150g → ~60 kcal\n——————\nGesamt → ~705 kcal\nP: ~46g | KH: ~48g | F: ~36g', 'Abendessen – Schätzung', { kcal: 705, protein: 46, carbs: 48, fat: 36 }],
+    ['Das Gericht hat ungefähr:\n\nKalorien: 720\nProtein: 45g\nCarbs: 70g\nFett: 28g\n\n(Bei größerer Portion eher 850 kcal)', 'Das Gericht hat ungefähr', { kcal: 720, protein: 45, carbs: 70, fat: 28 }],
+    ['Currywurst mit Pommes (Kantine): etwa 950 kcal, 28 g Eiweiß, 75 g Kohlenhydrate, 58 g Fett\nCurrywurst allein: etwa 550 kcal\nPommes allein: etwa 400 kcal', 'Currywurst mit Pommes (Kantine)', { kcal: 950, protein: 28, carbs: 75, fat: 58 }],
+    ['Kalorienübersicht:\nHauptgericht: 650 kcal\nBeilage: 200 kcal\nGetränk: 0 kcal\nGesamtaufnahme: 850 kcal', 'Kalorienübersicht', { kcal: 850 }],
+    ['Mahlzeit: Hähnchen-Curry mit Reis\nMenge: 450 g\nKalorien: 640 kcal\nEiweiß: 44 g\nKH: 72 g\nFett: 18 g', 'Mahlzeit: Hähnchen-Curry mit Reis', { kcal: 640, protein: 44, carbs: 72, fat: 18 }]
   ];
   test('Rezepte, Tabellen und Chat-Antworten werden richtig gelesen', () => {
     for (const [text, name, vals] of recipes) assert.deepEqual(parseNutriText(text), { name, vals }, text);

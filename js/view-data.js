@@ -123,10 +123,10 @@ function dataMarkup() {
     : linkRow('phone', 'Zum Home-Bildschirm', 'So wird IRONLOG zur App', 'install-help');
   return html`
     ${App.updateReady ? html`<div class="box list">${linkRow('refresh', 'Neue Version verfügbar', 'Tippen, um neu zu laden', 'app-reload')}</div>` : ''}
-    ${S.lsOrphans ? html`
+    ${orphans() ? html`
       <div class="notice notice--warn">
         ${icon('alert')}
-        <div class="notice-text"><b>${plural(S.lsOrphans.sessions.length, 'weiterer Eintrag', 'weitere Einträge')} gefunden</b><span>Aus einer früheren Sitzung, in der die Datenbank nicht erreichbar war.</span></div>
+        <div class="notice-text"><b>${plural(orphans().count, 'weiterer Eintrag', 'weitere Einträge')} gefunden</b><span>Aus einer früheren Sitzung, in der die Datenbank nicht erreichbar war.</span></div>
         <button type="button" class="btn btn--sm btn--soft" data-act="ls-rescue">Ansehen</button>
       </div>` : ''}
     <section class="box list" aria-labelledby="sec-backup">
@@ -168,7 +168,7 @@ function dataMarkup() {
 
     <p class="app-foot">
       <button type="button" class="text-btn app-foot-btn" data-act="changelog">Was ist neu in Version ${APP_VERSION}?</button><br>
-      ${S.sessions.filter(isWorkoutSession).length} Trainings · ${S.exercises.length} Übungen · ${Nutri.foods.length} Lebensmittel
+      ${plural(S.sessions.filter(isWorkoutSession).length, 'Training', 'Trainings')} · ${plural(S.exercises.length, 'Übung', 'Übungen')} · ${Nutri.foods.length} Lebensmittel
     </p>`;
 }
 
@@ -639,25 +639,40 @@ Actions['preupdate-open'] = async () => {
   });
 };
 
+/** Was nur im Ersatzspeicher liegt: Trainings, Essen und Gewicht zusammen. */
+function orphans() {
+  const sessions = S.lsOrphans ? S.lsOrphans.sessions : [];
+  const food = Nutri.lsOrphans();
+  const f = food || { entries: [], checkins: [] };
+  const all = [...sessions, ...f.entries, ...f.checkins];
+  return all.length ? {
+    food,
+    count: all.length,
+    dates: all.map((x) => x.date).sort(),
+    parts: [sessions.length ? plural(sessions.length, 'Training', 'Trainings') : '', f.entries.length ? `${fmtNum(f.entries.length, 0)}-mal Essen` : '', f.checkins.length ? `${fmtNum(f.checkins.length, 0)}-mal Gewicht` : ''].filter(Boolean).join(', ')
+  } : null;
+}
 Actions['ls-rescue'] = async () => {
-  const o = S.lsOrphans;
+  const o = orphans();
   if (!o) return;
-  const dates = o.sessions.map((s) => s.date).sort();
+  const dates = o.dates;
   const choice = await choiceDialog({
-    title: `${plural(o.sessions.length, 'Eintrag', 'Einträge')} übernehmen?`,
+    title: `${plural(o.count, 'Eintrag', 'Einträge')} übernehmen?`,
     iconName: 'history',
-    message: `Zeitraum: ${fmtDate(dates[0], 'numeric')} bis ${fmtDate(dates[dates.length - 1], 'numeric')}. Die Einträge werden zusätzlich in deinen Verlauf aufgenommen. Es wird nichts ersetzt oder gelöscht.`,
+    message: `Zeitraum: ${fmtDate(dates[0], 'numeric')} bis ${fmtDate(dates[dates.length - 1], 'numeric')}. ${o.parts}. Sie kommen zu deinen Daten dazu. Es wird nichts ersetzt oder gelöscht.`,
     options: [
-      { value: 'adopt', label: 'In den Verlauf übernehmen', kind: 'primary' },
+      { value: 'adopt', label: 'Übernehmen', kind: 'primary' },
       { value: 'dismiss', label: 'Nicht übernehmen und ausblenden', kind: 'soft' },
       { value: 'later', label: 'Später entscheiden', kind: 'ghost' }
     ]
   });
   if (choice === 'adopt') {
-    const n = adoptLocalStorageOrphans();
+    if (o.food) await Nutri.importMerge(o.food);
+    adoptLocalStorageOrphans();
+    dismissLocalStorageOrphans();
     refreshPristineDraft();
     renderView('data');
-    toast(`${plural(n, 'Eintrag', 'Einträge')} übernommen`, { type: 'success' });
+    toast(`${plural(o.count, 'Eintrag', 'Einträge')} übernommen`, { type: 'success' });
   } else if (choice === 'dismiss') {
     dismissLocalStorageOrphans();
     renderView('data');

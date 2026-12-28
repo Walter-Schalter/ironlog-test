@@ -1550,7 +1550,14 @@ for (const width of [320, 390, 440]) {
     await top(p).locator('#np-text').fill('35P 18F 50C');
     await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
     assert.deepEqual(await vals(), ['502', '50', '35', '18', '']);
-    assert.match(await top(p).locator('.panel-sub').innerText(), /Kalorien aus den Makros gerechnet/);
+    assert.match(await top(p).innerText(), /aus den Makros gerechnet/);
+    // Makro korrigiert: die gerechneten Kalorien ziehen mit, bis man sie selbst einträgt
+    await top(p).locator('input[data-k="carbs"]').fill('100');
+    assert.equal((await vals())[0], '702');
+    await top(p).locator('input[data-k="kcal"]').fill('650');
+    await top(p).locator('input[data-k="carbs"]').fill('90');
+    assert.equal((await vals())[0], '650');
+    assert.doesNotMatch(await top(p).innerText(), /aus den Makros gerechnet/);
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
 
     // Anderer Tag: Eintrag landet dort
@@ -1566,6 +1573,31 @@ for (const width of [320, 390, 440]) {
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   }, { viewport: { width, height: 844 } });
 }
+
+check('Ersatzspeicher: Essen und Gewicht aus einer Sitzung ohne Datenbank lassen sich übernehmen', async (p) => {
+  await open(p);
+  await putMeta(p, [['seenChangelogV2', true]]);
+  const date = await p.evaluate(() => {
+    const d = new Date(); const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    localStorage.setItem('ironlogtest_meta_nutriLog', JSON.stringify([{ id: 'ls1', date: iso, time: '08:00', createdAt: 1, name: 'Notfall-Skyr', grams: 100, per100: { kcal: 158, carbs: 10, protein: 27, fat: 0, fiber: 0 }, quick: true }]));
+    localStorage.setItem('ironlogtest_meta_bodyWeights', JSON.stringify([{ id: 'lw1', date: iso, kg: 81.5, createdAt: 1 }]));
+    return iso;
+  });
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+  await openData(p);
+  assert.match(await p.locator('#app .notice--warn').first().innerText(), /2 weitere Einträge gefunden/);
+  await p.click('[data-act="ls-rescue"]'); await p.waitForTimeout(350);
+  assert.match(await top(p).innerText(), /1-mal Essen, 1-mal Gewicht/);
+  await top(p).locator('button', { hasText: 'Übernehmen' }).first().click(); await p.waitForTimeout(500);
+  assert.equal(await p.locator('[data-act="ls-rescue"]').count(), 0);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+  await toTab(p, 'nutrition');
+  assert.match(await p.locator('#view-nutrition').innerText(), /Notfall-Skyr/);
+  const kg = await p.evaluate(() => new Promise((res) => { const rq = indexedDB.open('IronlogTestDB', 1); rq.onsuccess = () => { const g = rq.result.transaction(['meta']).objectStore('meta').get('bodyWeights'); g.onsuccess = () => { rq.result.close(); res(g.result.value.map((w) => [w.date, w.kg])); }; }; }));
+  assert.deepEqual(kg, [[date, 81.5]]);
+  await openData(p);
+  assert.equal(await p.locator('[data-act="ls-rescue"]').count(), 0, 'nur einmal angeboten');
+});
 
 check('Kalorien mit Tausenderpunkt: Tagesziel „2.500“ und Schnell-Eintrag „1.200“ werden wie in der Vorschau gespeichert', async (p) => {
   await open(p);

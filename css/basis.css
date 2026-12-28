@@ -130,6 +130,7 @@ html.kb-open .tabbar, html.kb-open body::after { visibility: hidden; }
 .btn .icon { width: 20px; height: 20px; stroke-width: 2.2; }
 .btn--primary { background: var(--acc) var(--hot); box-shadow: var(--hot-key); color: var(--on-acc); font-weight: 720; }
 .btn--primary:active:not(:disabled) { background: var(--acc-press); }
+.btn[data-n="clip"] { padding-block: 8px; white-space: normal; }
 .btn--tonal { background: var(--pill); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 18%, transparent); color: var(--acc-ink); }
 .btn--ghost { background: transparent; box-shadow: none; color: var(--ink2); }
 .btn--ghost:active:not(:disabled) { background: var(--s2); }
@@ -349,8 +350,11 @@ html.is-locked.toast-top .toast-root { bottom: auto; top: calc(var(--sat) + 10px
 .bw-preview { color: var(--ink2); font-size: 0.9375rem; }
 .bw-preview b { color: var(--ink); }
 .input-unit { position: relative; display: flex; align-items: center; min-width: 0; }
-.input-unit > .input { flex: 1; min-width: 0; padding-right: 50px; text-align: right; }
+.input-unit > .input { flex: 1; min-width: 0; padding-right: max(50px, 3.125rem); text-align: right; }
+/* Einheit „g“ in schmalen Feldern: weniger Rand, damit „1250,5“ ganz zu sehen ist */
+.input-unit--tight > .input { padding-right: 28px; padding-left: 8px; }
 .input-unit > span { position: absolute; right: 14px; color: var(--ink2); font-size: 0.9375rem; pointer-events: none; }
+.input-unit--tight > span { right: 11px; }
 .input-unit--lead > .input { padding-right: 14px; padding-left: 32px; text-align: left; }
 .sec-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .sec-chip { position: relative; display: inline-flex; cursor: pointer; }

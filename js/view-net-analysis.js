@@ -77,7 +77,7 @@ export function openNetAnalysis({ food: source = null, date = nutriDate(), thenT
                     <span class="nnet-item-name">${it.name}${icon('pencil', 'nnet-edit')}</span>
                     <span class="nnet-item-sub num">${fmtN('kcal', v.kcal)} kcal · ${fmtN('protein', v.protein)} g Eiweiß</span>
                   </button>
-                  <span class="input-unit nnet-grams">
+                  <span class="input-unit input-unit--tight nnet-grams">
                     <input class="input num" type="text" inputmode="decimal" value="${it.grams}" placeholder="0" aria-label="Rohgewicht von ${it.name} in Gramm"
                            data-n-input="grams" data-id="${it.key}" data-select-on-focus>
                     <span>g</span>

@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.25.0 – 28.12.2026 (Umbau, Etappe 8, neunte Prüfrunde nach 8b)
+- **Zahlenfelder:** Rohgewicht in der Netto-Analyse, Menge und Portionen beim Eintrag zeigten „1250“ und „102,5“ abgeschnitten. Alle Zahlenfelder der App sind jetzt mit langen Werten bei 360 und 412 px und zwei Schriftgrößen durchgemessen.
+- **Nährwerte aus Text:** Zutaten als Überschrift mit Werten darunter, „Gesamt“ als eigener Block, „Fage Total 0 %“ ist keine Summe, „260 + 165 = 425 kcal“, „1 050 kcal“, „~46g“. 136 Beispieltexte laufen als Test mit.
+- **Import ohne Kalorien:** Die aus den Makros gerechneten Kalorien ziehen mit, wenn du ein Makro änderst, bis du sie selbst einträgst.
+- **Ersatzspeicher:** Essen, Produkte und Gewicht aus einer Sitzung ohne Datenbank werden wie Trainings zum Übernehmen angeboten.
+- **Kleinigkeiten:** Jahreszeile im Übungsverlauf, „kg“ bleibt am letzten Satz, leere Spur bei „0 / 0“ in neutraler Farbe, Trennstriche bei den Maßen, Platz für Einheiten bei großer Schrift.
+
 ## 4.24.0 – 28.12.2026 (Umbau, Etappe 8, achte Prüfrunde nach 8b)
 - **Nährwerte aus Text:** Rezept-Erkennung neu gebaut. Jede Zeile wird eingeordnet (Zutat, Summe, Angabe ohne Namen, Satz daneben). „Insgesamt eine gute Mahlzeit“, „Gesamtgewicht: 450 g“, „mit extra Soße eher 950 kcal“ verfälschen nichts mehr, „200 g Reis: 260 kcal“ zählt als Zutat, „Nährwerte gesamt“ und „Alles zusammen“ gelten als Summe. „EW“ steht für Eiweiß. 73 Beispieltexte laufen als Test mit.
 - **Import ohne Kalorien:** werden aus den Makros gerechnet und so benannt, statt still 0 kcal einzutragen.

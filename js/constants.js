@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.24.0';
-export const APP_BUILD = '4.24.0-pulse';
+export const APP_VERSION = '4.25.0';
+export const APP_BUILD = '4.25.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,16 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.25.0',
+    date: '2026-12-28',
+    items: [
+      'Netto-Analyse und Mengen: Auch 1250 g und 102,5 g sind im Feld ganz zu sehen.',
+      'Nährwerte aus Text: Zutaten mit eigener Überschrift und den Werten darunter werden erkannt.',
+      'Verlauf einer Übung: Bei älteren Einheiten steht das Jahr dabei.',
+      'War der Speicher einmal nicht erreichbar, lassen sich auch Essen und Gewicht aus dieser Zeit übernehmen (Plan › Zahnrad).'
+    ]
+  },
   {
     v: '4.24.0',
     date: '2026-12-28',

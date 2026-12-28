@@ -193,8 +193,8 @@ html.kb-open .foot { visibility: hidden; }
 .namount-row .input { min-height: 54px; font-size: 1.25rem; font-weight: 620; }
 .namount-row .field-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .namount-time .input, .nquick input[type="time"] { padding: 0 8px; text-align: center; font-size: 1.0625rem; font-weight: 540; }
-.input-unit--lead > span { left: 13px; right: auto; }
-.input-unit--lead > .input { padding: 0 12px 0 28px; }
+.input-unit--lead > span { left: 11px; right: auto; }
+.input-unit--lead > .input { padding: 0 6px 0 25px; }
 .five { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 6px; }
 .five span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .five b { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
@@ -254,7 +254,7 @@ fieldset.field > legend { margin-bottom: 5px; }
 .nnet-draft { display: flex; align-items: center; gap: 8px; color: var(--ink2); font-size: 0.9375rem; }
 .nnet-draft span { flex: 1; }
 .nnet-draft .icon { width: 18px; height: 18px; }
-.nnet-item { display: grid; grid-template-columns: minmax(0, 1fr) 106px 40px; gap: 6px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); }
+.nnet-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(106px, 5.9rem) 40px; gap: 6px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); }
 .nnet-item:first-child { border-top: 0; }
 .nnet-item > .icon-btn { width: 40px; color: var(--ink3); }
 .nnet-item-text { min-width: 0; min-height: 48px; }
