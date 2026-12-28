@@ -2516,10 +2516,10 @@ check('Gewichtsziel: einmal am Ziel gewogen, der Trend noch nicht: steht mit Dat
   assert.equal(await top(p).locator('.wg-row.is-done').count(), 0);
 });
 
-check('Schmale Handys: Tabellen, Ziele und Geräteliste passen bei 320 und 360 ganz ins Bild', async (p) => {
+check('Schmale Handys: Tabellen, Ziele und Geräteliste passen von 320 bis 375 ganz ins Bild', async (p) => {
   await openDemo(p);
   const fits = async (what) => {
-    for (const width of [320, 360]) {
+    for (const width of [320, 345, 360, 375]) {
       await p.setViewportSize({ width, height: 780 }); await p.waitForTimeout(150);
       const bad = await p.evaluate(() => {
         const host = [...document.querySelectorAll('#sheet-root .layer.is-open')].pop() || document.querySelector('.view:not([hidden])');

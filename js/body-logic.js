@@ -304,6 +304,12 @@ export function weightGoalStatus(goals, weights, today) {
   out.totalKg = total;
   out.doneKg = out.reached ? total : done;
   out.progress = total > 0 ? out.doneKg / total : 1;
+  if (!out.reached && total > 0 && done >= total) {
+    // Einmal am Ziel gewogen, der Trend aber noch nicht: „100 %“ widerspräche dem „noch nicht erreicht“ daneben
+    const trend = trendAt(list, latest.date);
+    if (trend.ok) { out.doneKg = clamp(dir * (trend.trendKg - startKg), 0, total); out.byTrend = true; }
+    out.progress = Math.min(0.99, out.doneKg / total);
+  }
   return out;
 }
 

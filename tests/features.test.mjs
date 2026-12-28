@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.33.0');
-    assert.equal(APP_BUILD, '4.33.0-pulse');
+    assert.equal(APP_VERSION, '4.34.0');
+    assert.equal(APP_BUILD, '4.34.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -978,11 +978,14 @@ describe('Wochenstand (week-review)', () => {
     assert.deepEqual([more.status, more.badge], ['up', '+2,5 kg']);
     assert.equal(cmp([85, -20, [8, 8]], [80, -15, [8, 8]]).status, 'down', 'mehr Unterstützung');
     assert.equal(cmp([78, -15, [8, 8]], [80, -20, [8, 8]]).badge, '+5 kg', 'weniger Unterstützung');
+    // Angezeigt wird, was verglichen wird: das Zusatzgewicht
+    assert.deepEqual([sum(89.9, 5, [8]), sum(82, 0, [8]), sum(82, -15, [8])].map((x) => x.topLabel), ['+5 kg × 8', 'Körpergewicht × 8', '−15 kg × 8']);
     // Schnitt aus vier Wochen mit verschiedenem Körpergewicht
     const dips = (id, date, base, reps) => mkSess(id, date, 'sp', 'Push', [{ exerciseId: 'd', machineId: 'm', sets: reps.map((r) => bw(base, 5, r)) }]);
     const all = [dips('a', '2026-11-02', 80, [8, 8]), dips('b', '2026-11-09', 84, [8, 8]), dips('c', '2026-11-16', 82, [8, 8]), dips('z', '2026-11-23', 86, [8, 8])];
     const item = (mode, list = all) => computeWeekReview({ sessions: list, today: '2026-11-25', compareMode: mode }).sessionGroups[0].items[0];
     for (const mode of ['prev', 'avg4']) assert.deepEqual([item(mode).status, item(mode).isWeightPR], ['same', false], mode);
+    assert.equal(item('avg4').base.topLabel, 'Ø +5 kg × 8');
     assert.equal(item('prev').base.maxWeight, 87, 'gezeigt wird die echte Gesamtlast');
     // Bestwerte: gleicher Zusatz nur mit mehr Wiederholungen, „schwerster Satz“ nur mit mehr Zusatz
     const pr = (base, extra, reps, earlierSets = []) => detectSetPR({ sessions: all, exerciseId: 'd', machineId: 'm', set: { ...bw(base, extra, reps), completed: true }, earlierSets });

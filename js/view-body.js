@@ -100,7 +100,7 @@ function goalRow(v) {
   const title = s.reached ? `${kg(s.targetKg)} erreicht` : n.kind === 'target' ? `Ziel ${kg(n.kg)}` : `Zwischenziel ${kg(n.kg)}`;
   // Der Balken gehört zum genannten Ziel: Weg vom Start bis dorthin
   const way = n && s.startKg !== null ? Math.abs(n.kg - s.startKg) : 0;
-  const done = s.reached ? 100 : way && s.doneKg !== null ? Math.min(100, (s.doneKg / way) * 100) : null;
+  const done = s.reached ? 100 : way && s.doneKg !== null ? Math.min(n.touchedAt ? 99 : 100, (s.doneKg / way) * 100) : null;
   return html`
     <button type="button" class="row goal-row" data-act="weight-goals">
       <span class="row-text">

@@ -89,7 +89,7 @@ export function openWeightGoals() {
             <i class="wg-bar-fill" style="width:${pct}%"></i>
             ${s.steps.filter((x) => x.kind === 'milestone' && !x.off).map((x) => html`<i class="wg-tick" style="left:${pos(x.kg).toFixed(1)}%"></i>`)}
           </div>
-          <p class="wg-prog num"><b>${pct} %</b> · ${fmtKg(s.doneKg)} von ${fmtKg(s.totalKg)} ${s.dir < 0 ? 'abgenommen' : 'zugenommen'}</p>
+          <p class="wg-prog num"><b>${pct} %</b> · ${fmtKg(s.doneKg)} von ${fmtKg(s.totalKg)} ${s.dir < 0 ? 'abgenommen' : 'zugenommen'}${s.byTrend ? ' (im Trend)' : ''}</p>
         </section>`;
 
     const kcal = v.trend.ok ? Math.round(Math.abs(v.trend.kcalPerDay) / 10) * 10 : 0;

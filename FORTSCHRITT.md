@@ -36,6 +36,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - 4.31.0: Stil in allen Bereichen zurück.
   - 4.32.0: Funde aus `05-ergebnis.md` und `06-ergebnis.md` behoben. Bewusst belassen: UPC-E bei der Ersatz-Erkennung (hier unüblich, Nummer tippen geht). Beide Chats zählen nicht als Prüfrunde.
   - Prüfrunde 15 (an 4.33.0): Stil und Rechnungen ohne nennenswerten Fund. Nennenswert: „Ziel ausrechnen“ bei 320 px abgeschnitten, Text-Import (Summe doppelt, Minus addiert, Tabelle mit Mengenspalte). Zählt nicht.
+  - 4.34.0: alle Funde aus Runde 15 behoben, Text-Import mit Zufallstest abgesichert.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

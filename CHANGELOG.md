@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.34.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 15)
+- **Text-Import:** Summen zählen einmal, egal ob sie über oder unter den Teilen stehen. „je 50 kcal“ und „1,5 Portionen à“ werden malgenommen, Minuswerte (Sport) nicht addiert, Tabellen mit Mengenspalte richtig gelesen. Jede nicht gezählte Kalorienzahl steht im Hinweis. Zufallstest mit 4.000 Texten.
+- **Schmale Handys, große Schrift:** „Ziel ausrechnen“, Tageswerte, lange Namen und Knöpfe brechen um statt abgeschnitten zu sein.
+- **Wochenvergleich:** Zusatzgewicht statt Gesamtlast bei Körpergewicht-Übungen, Erklärung an die neue Reihenfolge angepasst.
+- **Gewichtsziel:** nie „100 %“, solange der Trend das Ziel nicht erreicht hat; die Prognose bleibt sichtbar.
+- **Training:** zugeklappte Übung mit verschiedenen Pin-Lasten nennt „Pin“.
+
 ## 4.33.0 – 28.12.2026 (Umbau, Etappe 8c: Anschlüsse an die neuen Rechnungen)
 - **Zielgewicht:** „Am … zum ersten Mal 78 kg gewogen. Erreicht ist es, sobald der Trend dort ist.“
 - **Ziel ausrechnen:** eigene Zeile, wenn Eiweiß und Fett schon mehr Kalorien ergeben als das Ziel.

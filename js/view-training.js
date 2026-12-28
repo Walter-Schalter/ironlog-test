@@ -354,7 +354,7 @@ function setsLine(sets, unit, bwBase = null) {
   const load = (x) => (x.bw ? (x.w === 0 ? 'Körper' : `${x.w > 0 ? '+' : '−'}${fmtNum(Math.abs(x.w))} kg`) : fmtLoad(x.w, unit));
   const reps = (x) => `${fmtNum(x.r)}${x.p ? `+${x.p}` : ''}`;
   if (rows.every((x) => x.w === rows[0].w)) return `${load(rows[0])} × ${rows.map(reps).join(' · ')}`;
-  return rows.map((x) => `${x.bw ? load(x).replace(' kg', '') : fmtNum(x.w)} × ${reps(x)}`).join(' · ');
+  return rows.map((x, i) => `${x.bw ? load(x).replace(' kg', '') : unit === 'pin' && !i ? fmtLoad(x.w, unit) : fmtNum(x.w)} × ${reps(x)}`).join(' · ');
 }
 
 /** Werte, die ein Tipp auf den Haken eintragen würde (getippt, sonst Vorwert). null = es fehlt etwas. */

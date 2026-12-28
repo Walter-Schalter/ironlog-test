@@ -39,6 +39,9 @@ export function listAvailableWeeks(sessions, today) {
 }
 
 /** Fasst alle Arbeitssätze einer Übung in einer Einheit anhand realer Messwerte zusammen. */
+/** Bester Satz als Text. Mit Körpergewicht zählt das Zusatzgewicht: „86,9 × 8 → 89,9 × 8 gleich“ sähe nach einem Fehler aus. */
+const loadLabel = (weight, extra) => (extra === null ? fmtNum(weight) : extra ? `${extra > 0 ? '+' : '−'}${fmtNum(Math.abs(extra))} kg` : 'Körpergewicht');
+
 export function summarizeExerciseSets(sets) {
   const working = (sets || []).filter(isWorkingSet);
   if (!working.length) return null;
@@ -70,6 +73,7 @@ export function summarizeExerciseSets(sets) {
   // Körpergewicht-Gesamtlast ('total'), nur eingegebenes Gewicht ('plain') oder beides gemischt ('mixed')
   const bwCount = working.filter(isBwTotalSet).length;
   const bwKind = bwCount === 0 ? 'plain' : bwCount === setCount ? 'total' : 'mixed';
+  const topExtra = bwKind === 'total' ? Number(topSet.bwExtra) || 0 : null;
 
   return {
     sets: working,
@@ -83,7 +87,8 @@ export function summarizeExerciseSets(sets) {
     topSet,
     bestE1rm,
     bestSet,
-    topLabel: `${fmtNum(topWeight)} × ${fmtNum(topReps)}${topPartials > 0 ? ` +${topPartials}` : ''}`,
+    topExtra,
+    topLabel: `${loadLabel(topWeight, topExtra)} × ${fmtNum(topReps)}${topPartials > 0 ? ` +${topPartials}` : ''}`,
     totalEffReps: Math.round(totalEffReps * 10) / 10,
     totalVolume: Math.round(totalVolume * 10) / 10,
     avgSetVolume: Math.round((totalVolume / setCount) * 10) / 10
@@ -285,6 +290,7 @@ function averageSummaries(summaries, unit) {
   const avgSetVolume = setCount > 0 ? Math.round((totalVolume / setCount) * 10) / 10 : 0;
   const wDigits = unit === 'pin' ? 1 : 2;
   const bwKind = summaries.every((x) => x.bwKind === summaries[0].bwKind) ? summaries[0].bwKind : 'mixed';
+  const topExtra = bwKind === 'total' ? Math.round(avg((x) => x.topExtra) * 100) / 100 : null;
   return {
     sets: [],
     setCount,
@@ -298,7 +304,8 @@ function averageSummaries(summaries, unit) {
     bestE1rm: avg((x) => x.bestE1rm),
     bestSet: null,
     parts: summaries,
-    topLabel: `Ø ${fmtNum(topWeight, wDigits)} × ${fmtNum(topEffReps, 1)}`,
+    topExtra,
+    topLabel: `Ø ${topExtra === null ? fmtNum(topWeight, wDigits) : loadLabel(topWeight, topExtra)} × ${fmtNum(topEffReps, 1)}`,
     totalEffReps,
     totalVolume,
     avgSetVolume
