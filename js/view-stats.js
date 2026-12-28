@@ -9,7 +9,7 @@ import { calcConsistencyTelemetry, isWorkoutSession } from './workout-math.js';
 import { getCategoryTarget, weeklyVolume } from './training-logic.js';
 import { plannedPerWeek } from './progress-logic.js';
 import { S } from './state.js';
-import { toast, Sheets, renderView } from './ui.js';
+import { toast, Sheets, renderView, emptyState } from './ui.js';
 import { resetStatsPages, shownMonday, weekName, linkRow } from './stats-parts.js';
 import { barMarkup } from './nutri-parts.js';
 import { Actions, Views } from './registry.js';
@@ -42,11 +42,11 @@ Views.stats = {
 function overviewMarkup() {
   if (!S.sessions.some(isWorkoutSession)) {
     return html`
-      <section class="box pad">
-        <h2 class="box-title">Noch nichts zu vergleichen</h2>
-        <p class="box-text">Nach deinem ersten Training siehst du hier deine Sätze je Muskel. Ab dem zweiten auch, wo du stärker wirst.</p>
-        <button type="button" class="btn btn--primary" style="margin-top:14px" data-act="tab" data-tab="workout">Zum Training</button>
-      </section>
+      <section class="box">${emptyState({
+        iconName: 'chart', title: 'Noch nichts zu vergleichen',
+        text: 'Nach deinem ersten Training siehst du hier deine Sätze je Muskel. Ab dem zweiten auch, wo du stärker wirst.',
+        action: html`<button type="button" class="btn btn--primary" data-act="tab" data-tab="workout">Zum Training</button>`
+      })}</section>
       ${targetsHint()}`;
   }
   return html`${weekBox()}${strengthBox()}${steadyBox()}`;
