@@ -11,7 +11,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 - [x] **3. Ernährung** (4.9.0): Tag, Eintragen, Verlauf, Ziele neu, `css/ernaehrung.css`, Gewohntes mit einem Tipp
 - [x] **4. Auswertung und Körper** (4.10.0): Reiter Körper und Fortschritt, Unterseiten Woche/Übungen/Muskeln/Einheiten, `css/fortschritt.css`
 - [x] **5. Plan, Einstellungen, Rest** (4.11.0): Wochenliste, Tagesseiten, Übungen und Geräte, Einstellungen, Bild zum Teilen, `css/plan.css`; alte CSS-Dateien entfernt
-- [ ] **6. Berechnungen**
+- [x] **6. Berechnungen** (4.12.0): alle geprüft, `docs/umbau/RECHNUNGEN.md`, neuer Gewichtstrend `js/trend.js`
 - [ ] **7. Eigene Ideen**
 - [ ] **8. Runden bis es sitzt**
 - [ ] **Abnahme und Version 5.0.0**
@@ -26,7 +26,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 7. Zeitpunkt des Trainings geraten: verpasster Trainingstag wird mit Ruhetag-Ziel verglichen (prüfen, was richtig ist).
 8. Hinweis nennt „Plan › Ernährungsziele“, der Reiter heißt „Ernährung“.
 
-Erledigt mit 4.8.0: 1, 3, 4, 5. Mit 4.9.0: 2 und 8 (Ziele liegen jetzt unter Ernährung).
+Erledigt mit 4.8.0: 1, 3, 4, 5. Mit 4.12.0: 6. Mit 4.9.0: 2 und 8 (Ziele liegen jetzt unter Ernährung).
 Nr. 7 geprüft, bleibt: Ohne Training gilt rückblickend das Ruhetag-Ziel, weil auch weniger verbraucht wurde. Heute gilt der Plan. Steht so bei den Zielen.
 
 ## Streichungen (mit Grund)

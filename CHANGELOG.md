@@ -2,6 +2,14 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.12.0 – 28.12.2026 (Umbau, Etappe 6)
+Alle Rechnungen geprüft, Einzelheiten mit alt, neu, Grund und Quelle in `docs/umbau/RECHNUNGEN.md`.
+- **Gewichtstrend** (`js/trend.js`): ein Verfahren für Zahl, Linie, Tempo und Prognose, ohne Nachlauf.
+- **Trainingsverbrauch:** 3,5–5,5 statt 4,5–6,5 MET, kurze Einheiten zählen mit ihrer echten Zeit (vorher: 6 Sekunden = 81 kcal).
+- **Wochenvergleich:** Bei geändertem Gewicht entscheidet das geschätzte Maximum.
+- **Drücken/Ziehen** zählt Nebenmuskeln halb wie der Rest der App, der beste Satz auf dem Teilen-Bild richtet sich nach dem geschätzten Maximum.
+- **Ehrlichere Anzeige:** Spannen statt Scheingenauigkeit.
+
 ## 4.11.0 – 27.12.2026 (Umbau, Etappe 5)
 - **Plan neu** (`js/view-plan.js`, `js/view-library.js`, `css/plan.css`): Woche als Liste, eine Seite je Tag, ein Dialog je Übung. Wochentage über sieben Knöpfe (`setSplitDays`); gespeichert wird weiter im Namen („Mo & Do – Push“), damit alte Backups und Fassungen dieselben Tage lesen. Neues optionales Feld `weekdays: []` nur für „kein fester Tag“.
 - **Plan gegen Wochenziele** (`plannedMuscleSets`): geplante Sätze je Muskel, Nebenmuskeln halb.

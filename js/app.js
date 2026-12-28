@@ -43,7 +43,7 @@ import {
 import {
   hasSidedMeasures, BODY_KEYS, normWeight, prevBodyValue, checkinDeltas, latestBodyValues, mergeCheckins,
   normWeightList, weightOn, linSlope, weightStats, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit,
-  weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint, ENERGY, weightTrendSeries,
+  weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint, ENERGY, trendCurve,
   sessionEnergy, eatByDate, bodyFigureModel, smoothPath, bodyFigureGeometry,
   normBodyProfile, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady, estimateTdee, proteinPerKg
 } from './body-logic.js';
@@ -368,7 +368,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     maxAmountForKcal, netAnalysisCalc,
     normWeight, normWeightList, weightOn, weightStats, estimateTdee, proteinPerKg, linSlope,
     prevBodyValue, checkinDeltas, latestBodyValues, mergeCheckins, BODY_KEYS,
-    weightTrendSeries, sessionEnergy, eatByDate, ENERGY, parseKcal, splitParts, joinSplitName, setSplitDays, plannedMuscleSets, suggestSets, bigMeter, mealsOf, usualFoods, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady,
+    trendCurve, sessionEnergy, eatByDate, ENERGY, parseKcal, splitParts, joinSplitName, setSplitDays, plannedMuscleSets, suggestSets, bigMeter, mealsOf, usualFoods, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady,
     parseCsv, importDateTime, parseNutritionImport, mergeNutritionImport, parseJsonLenient,
     CHANGELOG, THEMES, themeById, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit, weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint,
     finishDraft, calendarMonth, dayStatus, pauseSec, upsertSession,

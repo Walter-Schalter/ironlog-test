@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.11.0';
-export const APP_BUILD = '4.11.0-pulse';
+export const APP_VERSION = '4.12.0';
+export const APP_BUILD = '4.12.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,16 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.12.0',
+    date: '2026-12-28',
+    items: [
+      'Gewichtstrend neu gerechnet: Er läuft nicht mehr hinterher, und Zahl, Linie und Prognose zeigen denselben Wert. Einzelne Ausreißer stören kaum.',
+      'Kalorien beim Training realistischer, also meist etwas niedriger. Dein geschätzter Tagesverbrauch bleibt fast gleich.',
+      'Wochenvergleich: Mehr Gewicht mit viel weniger Wiederholungen gilt nicht mehr als stärker.',
+      'Schätzungen zeigen, wie genau sie sind, zum Beispiel beim Körperfett und beim Tagesverbrauch.'
+    ]
+  },
   {
     v: '4.11.0',
     date: '2026-12-27',

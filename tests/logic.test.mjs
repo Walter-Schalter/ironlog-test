@@ -283,19 +283,14 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     assert.equal(app.weightOn(list, '2026-11-01'), 82);              // vor der ersten Messung
     assert.equal(app.weightOn([], TODAY), null);
   });
-  test('Wochenschnitt und Trend', () => {
+  test('Wochenschnitt', () => {
     const list = app.normWeightList(series(14, 82, -0.1));          // 82,0 → 80,7
     const st = app.weightStats(list, TODAY);
     near(st.latest.kg, 80.7, 1e-9);
     near(st.avg7, 81.0, 1e-9);                                       // Mittel aus 81,3 … 80,7
     near(st.prev7, 81.7, 1e-9);
     near(st.weekDelta, -0.7, 1e-9);
-    near(st.trendPerWeek, -0.7, 1e-9);
     assert.equal(app.weightStats([], TODAY), null);
-  });
-  test('Trend erst ab 3 Messungen über mind. 7 Tage', () => {
-    const list = app.normWeightList([{ date: '2026-11-28', kg: 80 }, { date: TODAY, kg: 79.8 }]);
-    assert.equal(app.weightStats(list, TODAY).trendPerWeek, null);
   });
   const kcalDays = (n, v, { skipToday = false } = {}) => {
     const m = new Map();
@@ -307,7 +302,6 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     const r = app.estimateTdee(weights, kcalDays(35, 2200), TODAY);
     assert.equal(r.ok, true);
     assert.equal(r.source, 'data');
-    near(r.slopePerWeek, -0.35, 0.05);
     near(r.tdee, 2585, 60);                                           // 2200 + 0,05 × 7700
     assert.equal(r.train, null);                                      // ohne Einheiten kein Trainingstag-Wert
     near(r.balance, 2200 - r.tdee, 1);
@@ -500,19 +494,27 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     const grown = app.estimateTdee(mk(86), kcal, TODAY);
     assert.ok(steady.tdee > grown.tdee, `${steady.tdee} > ${grown.tdee}`);   // weniger als Masse gezählt → höherer Verbrauch
   });
-  test('Trainingsverbrauch: Dauer, Fallback Sätze × 3,5 + 10 min, MET 4,5–6,5', () => {
+  test('Trainingsverbrauch: Dauer, sonst Sätze × 3,5 min + Aufwärmen, MET 3,5–5,5', () => {
     const sets = Array.from({ length: 20 }, () => ({ weight: 80, reps: 8, completed: true }));
     const mk = (duration) => app.normSession({ id: `e${duration}`, date: app.addDays(TODAY, -2), splitId: 'sp1', splitName: 'Push', duration,
       entries: [{ exerciseId: 'ex1', machineId: 'm1', sets }] });
     const est = app.sessionEnergy(mk(undefined), 80);
     assert.equal(est.estimatedDuration, true);
     assert.equal(est.minutes, 80);                                    // 20 × 3,5 + 10
-    assert.ok(est.met >= 4.5 && est.met <= 6.5);
+    assert.ok(est.met >= 3.5 && est.met <= 5.5);
     near(est.kcal, (est.met - 1) * 80 * 80 / 60, 15);
     const tracked = app.sessionEnergy(mk(3600), 80);
     assert.equal(tracked.estimatedDuration, false);
     assert.equal(tracked.minutes, 60);
-    assert.ok(tracked.met >= 4.5 && tracked.met <= 6.5);
+    assert.ok(tracked.met >= 3.5 && tracked.met <= 5.5);
+    // Gemessen (15 trainierte Männer, 8 Übungen, 61 min): 342 kcal brutto, also etwa 4 MET. Eine übliche Einheit landet dort
+    const usual = app.sessionEnergy(app.normSession({ id: 'u', date: TODAY, duration: 61 * 60, entries: [{ exerciseId: 'ex1', machineId: 'm1', sets: sets.slice(0, 16) }] }), 80);
+    near(usual.met, 4.3, 0.3);
+    // Kurz: 6 Sekunden Zeit bei einem Satz sind eine vergessene Uhr, keine 81 kcal. 8 Minuten für 3 Sätze sind echt
+    const short = (n, sec) => app.sessionEnergy(app.normSession({ id: 'k', date: TODAY, duration: sec, entries: [{ exerciseId: 'ex1', machineId: 'm1', sets: sets.slice(0, n) }] }), 80);
+    assert.ok(short(1, 6).kcal < 25, `${short(1, 6).kcal}`);
+    assert.equal(short(3, 480).minutes, 8);
+    assert.equal(short(3, 480).estimatedDuration, false);
     // Einheiten fließen in Training/Ruhe ein: Training = Ruhe + Ø Einheit
     const weights = app.normWeightList(series(35, 80, 0));
     const sessions = [3, 5, 8, 10, 12, 15].map((d, i) => app.normSession({ id: `t${i}`, date: app.addDays(TODAY, -d), splitId: 'sp1', splitName: 'Push', duration: 3600,
@@ -1166,15 +1168,18 @@ describe('Gewichtsziele und Prognose (3.4)', () => {
       const spike = series(28, 1, 90, -0.07).map((w, i, a) => (i === a.length - 1 ? { ...w, kg: w.kg + 1.5 } : w));
       near(app.weightTrend(spike, TODAY).ratePerWeek, -0.49, 0.12);
       // die geglätteten Werte schwanken weniger als die Messwerte
+      const line = app.trendCurve(series(28, 1, 90, -0.07, { noise }), TODAY);
+      near(line[line.length - 1].kg, noisy.trendKg, 1e-9);              // Diagramm und Zahl zeigen dasselbe
       const jump = (arr) => Math.max(...arr.slice(1).map((v, i) => Math.abs(v - arr[i])));
-      assert.ok(jump(noisy.smoothed.map((s) => s.kg)) < 0.3 * jump(series(28, 1, 90, -0.07, { noise }).map((w) => w.kg)));
+      assert.ok(jump(line.map((s) => s.kg)) < 0.3 * jump(series(28, 1, 90, -0.07, { noise }).map((w) => w.kg)));
     });
-    test('nur die letzten 28 Tage zählen', () => {
+    test('Kurswechsel: ein steiler Verlauf davor verliert an Gewicht; gezählt werden die letzten 28 Tage', () => {
       const old = series(20, 2, 100, -0.3, { end: app.addDays(TODAY, -30) });           // steiler Verlauf davor
       const recent = series(14, 2, 90, -0.05).map((w) => ({ ...w, id: `r${w.id}` }));
       const t = app.weightTrend(app.normWeightList([...old, ...recent]), TODAY);
       assert.equal(t.n, 14);
-      near(t.ratePerWeek, -0.35, 0.01);
+      near(t.ratePerWeek, -0.35, 0.12);
+      near(t.trendKg, 88.7, 0.1);
     });
     test('Mindestens 5 Check-ins über mindestens 10 Tage – sonst kein Trend', () => {
       assert.equal(app.weightTrend(series(4, 5, 90, -0.07), TODAY).ok, false, '4 Check-ins über 15 Tage');
@@ -1429,14 +1434,14 @@ describe('Korrekturen aus der Prüfung (4.1)', () => {
     same(g3.target, { kg: 82, setAt: '2026-11-01', startKg: 90, startDate: '2026-11-01' });
   });
 
-  test('Trend bei unregelmäßigem Wiegen: Rate und Trendgewicht stimmen auf einer Geraden exakt', () => {
+  test('Trend bei unregelmäßigem Wiegen: Rate und Trendgewicht stimmen auf einer Geraden', () => {
     const line = (offsets) => app.normWeightList(offsets.map((o, i) => ({ id: `w${i}`, date: app.addDays(TODAY, -o), kg: 88 + (0.5 / 7) * o })));
     for (const offsets of [[27, 26, 25, 24, 0], [27, 26, 25, 2, 1, 0], [25, 24, 23, 22, 21, 20, 19, 0], [27, 20, 19, 11, 3, 0]]) {
       const tr = app.weightTrend(line(offsets), TODAY);
       assert.equal(tr.ok, true, `${offsets}`);
-      near(tr.ratePerWeek, -0.5, 0.002, `Rate bei ${offsets}: ${tr.ratePerWeek}`);
-      near(tr.trendKg, 88, 0.01, `Trendgewicht bei ${offsets}: ${tr.trendKg}`);
-      tr.smoothed.forEach((p, i) => near(p.kg, 88 + (0.5 / 7) * offsets[i], 0.01));
+      near(tr.ratePerWeek, -0.5, 0.01, `Rate bei ${offsets}: ${tr.ratePerWeek}`);
+      near(tr.trendKg, 88, 0.03, `Trendgewicht bei ${offsets}: ${tr.trendKg}`);
+      app.trendCurve(line(offsets), TODAY).forEach((p, i) => near(p.kg, 88 + (0.5 / 7) * offsets[i], 0.03));
       const fc = app.weightForecast(tr, 87, TODAY, -1);
       near(fc.days.mid, 14, 0.8, `Prognose bei ${offsets}: ${fc.days && fc.days.mid}`);
     }

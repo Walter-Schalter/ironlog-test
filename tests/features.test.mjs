@@ -57,8 +57,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.11.0');
-    assert.equal(APP_BUILD, '4.11.0-pulse');
+    assert.equal(APP_VERSION, '4.12.0');
+    assert.equal(APP_BUILD, '4.12.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -422,14 +422,14 @@ describe('Bestwerte und Recap – Korrekturen aus der Prüfung (4.1)', () => {
   });
 });
 
-describe('Wochenstand (week-review ohne e1RM)', () => {
+describe('Wochenstand (week-review)', () => {
   const mkSet = (weight, reps, partials = 0, type = 'normal') => ({ weight, reps, partials, type, drops: [] });
   const mkSess = (id, date, splitId, splitName, entries, extra = {}) => ({
     id, date, timestamp: new Date(`${date}T12:00:00Z`).getTime(),
     splitId, splitName, isRestDay: false, entries, ...extra
   });
 
-  test('Vergleichslogik bewertet Gewicht, Wiederholungen & Volumen ohne e1RM', () => {
+  test('Vergleichslogik bewertet Gewicht, Wiederholungen & Volumen', () => {
     // 1. Gewichtssprung 80×10 → 85×8 gilt als stärker (Gewicht erhöht), obwohl Gesamtvolumen sinkt
     const wUp = compareExercisePerf(
       summarizeExerciseSets([mkSet(85, 8), mkSet(85, 8)]),
@@ -485,6 +485,13 @@ describe('Wochenstand (week-review ohne e1RM)', () => {
     );
     assert.equal(volUp.status, 'up');
     assert.equal(volUp.kind, 'volume_up');
+
+    // 7. Andere Last: ob mehr oder weniger daraus wurde, entscheidet das geschätzte Maximum
+    const cmp = (a, b) => compareExercisePerf(summarizeExerciseSets([mkSet(...a)]), summarizeExerciseSets([mkSet(...b)]), 'kg').status;
+    assert.equal(cmp([85, 5], [80, 10]), 'down', '80 × 10 → 85 × 5 ist ein Rückschritt');
+    assert.equal(cmp([85, 7], [80, 10]), 'same');
+    assert.equal(cmp([80, 10], [85, 5]), 'up', 'und umgekehrt ein Fortschritt');
+    assert.equal(cmp([75, 10], [80, 10]), 'down');
   });
 
   test('Nachhol-Erkennung (Mo verpasst → Mi nachgeholt) & fairer Zwischenstand', () => {

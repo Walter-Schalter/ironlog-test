@@ -7,6 +7,7 @@ import {
 import { isWorkoutSession } from './workout-math.js';
 import { sessionSummary } from './training-logic.js';
 import { str } from './state.js';
+import { fitTrend } from './trend.js';
 
 export const fmtKg = (v, d = 1) => `${fmtNum(Math.round(v * Math.pow(10, d)) / Math.pow(10, d), d)} kg`;
 
@@ -143,8 +144,7 @@ export function linSlope(points) {
 }
 
 /**
- * Kennzahlen: aktueller Wert, Ø der letzten 7 Tage, Ø der 7 Tage davor, Trend (kg/Woche über bis zu 28 Tage,
- * ab 3 Messungen über mind. 7 Tage) und Veränderung seit der ersten Messung im 28-Tage-Fenster.
+ * Kennzahlen: aktueller Wert, Ø der letzten 7 Tage, Ø der 7 Tage davor und ihr Unterschied.
  */
 export function weightStats(all, today) {
   const list = kgList(all);
@@ -153,24 +153,17 @@ export function weightStats(all, today) {
   const inRange = (from, to) => list.filter((w) => w.date >= from && w.date <= to).map((w) => w.kg);
   const avg7 = meanOf(inRange(addDays(today, -6), today));
   const prev7 = meanOf(inRange(addDays(today, -13), addDays(today, -7)));
-  const win = list.filter((w) => w.date >= addDays(today, -27) && w.date <= today);
-  const span = win.length ? dayIndex(win[win.length - 1].date) - dayIndex(win[0].date) : 0;
-  const slope = win.length >= 3 && span >= 7 ? linSlope(win.map((w) => ({ x: dayIndex(w.date), y: w.kg }))) : null;
   return {
     latest,
     avg7,
     prev7,
-    weekDelta: avg7 !== null && prev7 !== null ? avg7 - prev7 : null,
-    trendPerWeek: slope === null ? null : slope * 7,
-    change28: win.length >= 2 ? win[win.length - 1].kg - win[0].kg : null,
-    count28: win.length
+    weekDelta: avg7 !== null && prev7 !== null ? avg7 - prev7 : null
   };
 }
 
 /* ---------- Gewichtsziele & Prognose -------------------------------------------------------
    Zielgewicht + Zwischenziele (meta „weightGoals“, auch im Backup).
-   Trend:    Gewichts-Check-ins der letzten 28 Tage, exponentiell geglättet (10 % je Tag wie in John Walkers
-             „The Hacker's Diet“), Rate = Steigung der Ausgleichsgeraden durch die geglätteten Werte.
+   Trend:    Niveau und Tempo gemeinsam aus allen Wiegungen geschätzt (trend.js).
    Prognose: vereinfachtes (linearisiertes) Modell nach Hall et al., Lancet 2011 – Grundlage des NIH Body Weight
              Planner. Bei gleichbleibender Ernährung lässt das Tempo nach, weil der Verbrauch mit dem Gewicht sinkt
              bzw. steigt (≈ 100 kJ je kg und Tag; 95 % einer Änderung nach ≈ 3 Jahren → Zeitkonstante ≈ 1 Jahr).
@@ -182,7 +175,6 @@ export const WG = {
   windowDays: 28,          // Trendfenster
   minCheckins: 5,          // mindestens so viele Check-ins …
   minSpanDays: 10,         // … über mindestens so viele Tage
-  keepPerDay: 0.9,         // Glättung: je Tag bleiben 90 % des alten Trendwerts (10 % Glättung)
   stallPerWeek: 0.1,       // darunter (kg/Woche) gilt der Trend als Stillstand
   tauDays: 365,            // Zeitkonstante, mit der das Tempo nachlässt (Hall et al. 2011)
   reachLimit: 0.95,        // Ziele jenseits von 95 % der erreichbaren Änderung: mit aktuellem Tempo nicht erreichbar
@@ -306,48 +298,31 @@ export function linFit(points) {
   return { slope, intercept, se: n > 2 ? Math.sqrt(sse / (n - 2) / sxx) : null, n };
 }
 
+/** Trendlinie über alle Wiegungen bis heute: [{ date, kg }] (leer ohne Wiegungen). Ihr Ende ist trendKg aus weightTrend. */
+export function trendCurve(weights, today) {
+  const pts = kgList(weights).filter((w) => w.date <= today);
+  const fit = fitTrend(pts.map((w) => ({ x: dayIndex(w.date), y: w.kg })));
+  return fit ? pts.map((w, i) => ({ date: w.date, kg: fit.curve[i] })) : [];
+}
+
 /**
- * Gewichtstrend der letzten 28 Tage. Erst glätten (exponentiell gleitender Mittelwert, zeitbewusst bei
- * unregelmäßigem Wiegen), dann die Rate per Ausgleichsgerade über die geglätteten Werte.
- * Der Mittelwert startet „eingeschwungen“ – sonst würde er der Entwicklung anfangs hinterherlaufen und die Rate
- * im kurzen Fenster zu klein ausfallen. trendKg ist das geglättete Gewicht am letzten Check-in ohne diesen Nachlauf.
- * Die Unsicherheit der Rate stammt aus der Streuung der ungeglätteten Messwerte (mindestens ±10 % bzw. ±0,03 kg/Woche).
+ * Gewichtstrend heute: Trendgewicht und Tempo aus trend.js. Gezeigt wird er erst, wenn die letzten 28 Tage genug hergeben
+ * (mindestens 5 Wiegungen über 10 Tage). Ältere Wiegungen zählen mit, verlieren aber von selbst an Gewicht.
  */
 export function weightTrend(weights, today) {
   const from = addDays(today, -(WG.windowDays - 1));
-  const pts = kgList(weights).filter((w) => w.date >= from && w.date <= today).map((w) => ({ date: w.date, x: dayIndex(w.date), y: w.kg }));
-  const n = pts.length;
-  const spanDays = n ? pts[n - 1].x - pts[0].x : 0;
-  const out = { ok: false, n, spanDays, from, lastDate: n ? pts[n - 1].date : null, ratePerWeek: null, seRatePerWeek: null, trendKg: null, kcalPerDay: null, smoothed: [] };
+  const all = kgList(weights).filter((w) => w.date <= today);
+  const win = all.filter((w) => w.date >= from);
+  const n = win.length;
+  const spanDays = n ? dayIndex(win[n - 1].date) - dayIndex(win[0].date) : 0;
+  const out = { ok: false, n, spanDays, from, lastDate: n ? win[n - 1].date : null, ratePerWeek: null, seRatePerWeek: null, trendKg: null, kcalPerDay: null };
   if (n < WG.minCheckins || spanDays < WG.minSpanDays) return out;
-  const x0 = pts[0].x;
-  const rawFit = linFit(pts.map((p) => ({ x: p.x - x0, y: p.y })));
-  const step = spanDays / (n - 1);                          // mittlerer Abstand der Check-ins in Tagen
-  const q = Math.pow(WG.keepPerDay, step);
-  const lag = (step * q) / (1 - q);                         // Nachlauf des Mittelwerts in Tagen
-  let t = (rawFit.intercept - rawFit.slope * step) - lag * rawFit.slope;
-  // Der Mittelwert „gehört“ nicht zum Tag des Check-ins, sondern zu einem früheren Zeitpunkt – wie weit früher, hängt von
-  // den Abständen ab. tx führt diesen Zeitpunkt mit (derselbe Mittelwert über die Tage). Auf einer Geraden liegt (tx, t)
-  // dann bei jedem Wiege-Rhythmus exakt; vorher waren Rate und Prognose nach Wiegepausen verzerrt.
-  let tx = -step - lag;
-  let prevX = -step;
-  const smoothed = [];
-  for (const p of pts) {
-    const x = p.x - x0;
-    const keep = Math.pow(WG.keepPerDay, x - prevX);
-    t = keep * t + (1 - keep) * p.y;
-    tx = keep * tx + (1 - keep) * x;
-    prevX = x;
-    smoothed.push({ date: p.date, x: tx, at: x, y: t });
-  }
-  const fit = linFit(smoothed);
-  const rate = fit.slope * 7;
+  const fit = fitTrend(all.map((w) => ({ x: dayIndex(w.date), y: w.kg })));
   out.ok = true;
-  out.smoothed = smoothed.map((s) => ({ date: s.date, kg: s.y + fit.slope * (s.at - s.x) }));
-  out.ratePerWeek = rate;
-  out.seRatePerWeek = Math.max(rawFit.se !== null ? rawFit.se * 7 : 0, Math.abs(rate) * 0.1, 0.03);
-  out.trendKg = t + fit.slope * (prevX - tx);
-  out.kcalPerDay = (rate / 7) * WG.kcalPerKg;
+  out.ratePerWeek = fit.rate * 7;
+  out.seRatePerWeek = Math.max(fit.rateSe * 7 * 0.75, 0.03);          // im Vergleich mit bekannten Verläufen war die Modellangabe zu vorsichtig
+  out.trendKg = fit.level;
+  out.kcalPerDay = fit.rate * WG.kcalPerKg;
   return out;
 }
 
@@ -404,6 +379,7 @@ export function fmtForecastSpan(days) {
   const lo = Math.max(1, Math.round(days.min / unit));
   if (!Number.isFinite(days.max)) return `mind. ${lo} ${name(lo)}`;
   const hi = Math.max(lo, Math.round(days.max / unit));
+  if (hi > Math.max(3 * lo, lo + 6)) return `mind. ${lo} ${name(lo)}`;      // eine so breite Spanne sagt nichts
   return lo === hi ? `ca. ${lo} ${name(lo)}` : `ca. ${lo}–${hi} ${name(hi)}`;
 }
 /** Ungefähres Datum: nah „um den 28. Dez.“, fern „Mitte April 2027“. */
@@ -449,68 +425,31 @@ export function forecastHint(fc, trend) {
    Alles rein informativ: Ziele werden weder vorgeschlagen noch geändert. Keine neuen Speicherfelder.
    ------------------------------------------------------------------------------------------ */
 export const ENERGY = {
-  alphaTrend: 0.25,        // Anzeige-Trend (≈ 7 Tage)
-  alphaEnergy: 0.12,       // Trend für die Energiebilanz (behalten für Abwärtskompatibilität)
-  maxKgPerDay: 0.15,       // plausibler Gewebe-Wandel je Tag (≈ ±1.150 kcal)
   minKcalDay: 800,         // darunter gilt ein Tag als unvollständig erfasst
   window: 28,              // Auswertungsfenster
   lookback: 56,            // Rückblick für Gewichtstrend und kumulative Bilanz
   recencyTau: 24,          // Zeitkonstante (Tage) für sanft abklingendes Gewicht älterer Wiegungen
   minScaleSigma: 0.28,     // Mindest-Messrauschen der Waage (kg) bei wechselnden Wiegezeiten
-  warmupDays: 4,           // die ersten Tage nach der ersten Messung: Trend noch nicht eingeschwungen
-  kalmanR: 350 * 350,      // Messrauschen eines Tages (kcal²)
-  kalmanQ: 15 * 15,        // erlaubte Drift des Ruhe-Verbrauchs je Tag (kcal²)
   priorSd: 300,            // Unsicherheit des Körperdaten-Startwerts (kcal)
   defaultKg: 75            // falls (noch) kein Gewicht für die Trainingsschätzung vorliegt
 };
 
 /**
- * Geglätteter Gewichtstrend je Tag. Zwischen Messungen linear verbunden, nach der letzten Messung konstant.
- * Jeder Schritt wird auf ±maxKgPerDay × Tage seit der letzten Messung begrenzt (Winsorizing gegen Wasser-Spikes).
- * Rückgabe: Map Datum → Trend-kg (vom ersten bis zum letzten Tag), dazu first/last.
- */
-export function weightTrendSeries(all, alpha, fromDate, toDate) {
-  const pts = kgList(all).filter((w) => w.date >= fromDate && w.date <= toDate);
-  const out = new Map();
-  if (!pts.length) return { map: out, first: null, last: null, points: [] };
-  let trend = pts[0].kg;
-  let prev = pts[0].date;
-  const anchors = [{ date: prev, kg: trend }];
-  for (const w of pts.slice(1)) {
-    const gap = Math.max(1, dayIndex(w.date) - dayIndex(prev));
-    const a = 1 - Math.pow(1 - alpha, gap);                 // Glättung über Messlücken korrekt fortschreiben
-    const cap = ENERGY.maxKgPerDay * gap;
-    trend += clamp(a * (w.kg - trend), -cap, cap);
-    anchors.push({ date: w.date, kg: trend });
-    prev = w.date;
-  }
-  for (let i = 0; i < anchors.length; i++) {
-    const a = anchors[i];
-    const b = anchors[i + 1];
-    out.set(a.date, a.kg);
-    if (!b) break;
-    const n = dayIndex(b.date) - dayIndex(a.date);
-    for (let k = 1; k < n; k++) out.set(addDays(a.date, k), a.kg + ((b.kg - a.kg) * k) / n);
-  }
-  const last = anchors[anchors.length - 1];
-  for (let d = addDays(last.date, 1); d <= toDate; d = addDays(d, 1)) out.set(d, last.kg);
-  return { map: out, first: anchors[0].date, last: last.date, points: anchors };
-}
-
-/**
  * Netto-Trainingsverbrauch einer Einheit (ohne den ohnehin enthaltenen Ruhe-Anteil, also MET − 1):
- *   Dauer: gespeicherte Dauer, sonst Arbeitssätze × 3,5 min + 10 min Aufwärmen
- *   MET 4,5–6,5 je nach Dichte (Arbeitssätze/min) und bewegtem Volumen je Minute und kg Körpergewicht
+ *   Dauer: gespeicherte Zeit, wenn sie zu den Sätzen passt (mindestens 1 Minute je Satz, höchstens 4 Stunden);
+ *          sonst geschätzt aus den Sätzen (3,5 min je Satz, dazu bis zu 10 min Aufwärmen)
+ *   MET 3,5–5,5: 3,5 = Krafttraining mit mehreren Übungen (Compendium 02054), mehr bei dichter Satzfolge und viel bewegtem Gewicht
  */
 export function sessionEnergy(sess, bodyKg) {
   const sum = sessionSummary(sess);
   const kg = bodyKg > 0 ? bodyKg : ENERGY.defaultKg;
-  const tracked = Number(sess.duration) >= 600 && Number(sess.duration) <= 4 * 3600;
-  const minutes = tracked ? Number(sess.duration) / 60 : sum.sets * 3.5 + 10;
+  const sec = Number(sess.duration) || 0;
+  const tracked = sum.sets > 0 && sec >= sum.sets * 60 && sec <= 4 * 3600;
+  const minutes = tracked ? sec / 60 : sum.sets * 3.5 + Math.min(10, sum.sets);
   if (!(minutes > 0) || !sum.sets) return { kcal: 0, minutes: 0, met: 0, estimatedDuration: !tracked, sets: sum.sets };
   const density = sum.sets / minutes;                                   // typisch 0,15–0,4
   const volPerMinKg = sum.volumeKg / minutes / kg;                       // typisch 0,5–6
-  const met = clamp(4.5 + clamp((density - 0.15) / 0.25, 0, 1) * 1.0 + clamp(volPerMinKg / 6, 0, 1) * 1.0, 4.5, 6.5);
+  const met = 3.5 + clamp((density - 0.15) / 0.25, 0, 1) + clamp(volPerMinKg / 6, 0, 1);
   const kcal = (met - 1) * kg * (minutes / 60);
   return { kcal: Math.round(kcal), minutes: Math.round(minutes), met: Math.round(met * 10) / 10, estimatedDuration: !tracked, sets: sum.sets };
 }
@@ -820,12 +759,12 @@ export function waistSteady(all, date) {
 /**
  * Energiebilanz-Schätzung. kcalByDate: Map Datum → gegessene kcal; sessions: Trainings-Log.
  * Rückgabe (ok=true): tdee (Gesamtschnitt je Tag), rest (Ruhetag), train (Trainingstag inkl. Ø Einheit),
- * eatAvg, sessions, validDays, measurements, sd, confidence { level, label }, avgIntake, slopePerWeek, trendKg.
+ * eatAvg, sessions, validDays, measurements, sd, confidence { level, label } und avgIntake.
  */
 export function estimateTdee(all, kcalByDate, today, sessions = [], profile = null, windowDays = ENERGY.window) {
   const yesterday = addDays(today, -1);                    // der laufende Tag ist noch nicht fertig gegessen
   const from = addDays(today, -windowDays);
-  const result = { ok: false, measurements: 0, spanDays: 0, trackedDays: 0, validDays: 0, sessions: 0, trendKg: null, slopePerWeek: null };
+  const result = { ok: false, measurements: 0, spanDays: 0, trackedDays: 0, validDays: 0, sessions: 0 };
   const kgs = kgList(all);
   const winPts = kgs.filter((w) => w.date >= from && w.date <= today);
   result.measurements = winPts.length;
@@ -896,11 +835,6 @@ export function estimateTdee(all, kcalByDate, today, sessions = [], profile = nu
 
   let regPts = [];
   if (!tooFewWeights && trackStart !== null) {
-    const display = weightTrendSeries(kgs, ENERGY.alphaTrend, lookFrom, today);
-    const tNow = display.map.get(today);
-    const tWeek = display.map.get(addDays(today, -7));
-    result.trendKg = tNow === undefined ? null : Math.round(tNow * 10) / 10;
-    result.slopePerWeek = tNow !== undefined && tWeek !== undefined ? tNow - tWeek : null;
     regPts = lookPts.filter((w) => w.date >= trackStart);
   }
 

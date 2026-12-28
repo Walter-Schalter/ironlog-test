@@ -1,12 +1,12 @@
 /* ==========================================================================
-   WOCHENSTAND & WOCHENVERGLEICH (rein rechnerisch, ohne DOM & ohne e1RM)
+   WOCHENSTAND & WOCHENVERGLEICH (rein rechnerisch, ohne DOM)
    Vergleicht Trainingseinheiten, Übungen (Gewicht, Wdh., Volumen) und
    Muskelvolumen zwischen einer gewählten Woche und Vorwoche / Ø 4 Wo. / KW X.
    ========================================================================== */
 
 import { CATEGORIES, DEFAULT_VOLUME_TARGETS, WEEKDAYS_SHORT } from './constants.js';
 import { addDays, fmtNum, fmtWeekRange, isoWeek, isValidIso, mondayOf, parseIso, weekdayOf } from './utils.js';
-import { calcSetVolume, effectiveReps, isBwTotalSet, isWorkingSet, isWorkoutSession, shortSplitName, splitWeekdays } from './workout-math.js';
+import { calcE1RM, calcSetVolume, effectiveReps, isBwTotalSet, isWorkingSet, isWorkoutSession, shortSplitName, splitWeekdays } from './workout-math.js';
 
 /** ISO-Wochenjahr anhand des Donnerstags einer Woche (Mo + 3 Tage). */
 export function isoWeekYear(mondayIso) {
@@ -47,8 +47,10 @@ export function summarizeExerciseSets(sets) {
   let topSet = working[0];
   let totalEffReps = 0;
   let totalVolume = 0;
+  let bestE1rm = 0;
 
   for (const s of working) {
+    bestE1rm = Math.max(bestE1rm, calcE1RM(s.weight, s.reps, s.partials));
     const w = Number(s.weight) || 0;
     const eff = effectiveReps(s.reps, s.partials);
     if (w > maxWeight) maxWeight = w;
@@ -77,6 +79,7 @@ export function summarizeExerciseSets(sets) {
     topPartials,
     topEffReps: effectiveReps(topReps, topPartials),
     topSet,
+    bestE1rm,
     topLabel: `${fmtNum(topWeight)} × ${fmtNum(topReps)}${topPartials > 0 ? ` +${topPartials}` : ''}`,
     totalEffReps: Math.round(totalEffReps * 10) / 10,
     totalVolume: Math.round(totalVolume * 10) / 10,
@@ -89,9 +92,13 @@ function fmtRepDelta(sign, diff) {
   return `${sign}${fmtNum(diff, 1)} Wdh.`;
 }
 
+/** So viel Prozent darf das geschätzte Maximum schwanken, ohne dass es als stärker oder schwächer gilt. */
+const E1_TOL = 2.5;
+
 /**
- * Vergleicht aktuelle Leistung mit einer Referenz ohne e1RM:
- * Gewicht > Wiederholungen/Partials > Volumen (gesamt & pro Satz).
+ * Vergleicht aktuelle Leistung mit einer Referenz. Gleiche Last: Wiederholungen/Partials, dann Volumen.
+ * Andere Last: Gewicht und Wiederholungen laufen gegeneinander, dann entscheidet das geschätzte Maximum des besten Satzes.
+ * Gezeigt werden immer die echten Werte.
  */
 export function compareExercisePerf(cur, base, unit = 'kg') {
   const wEps = unit === 'pin' ? 0.05 : 0.2;
@@ -105,6 +112,7 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
   const volPct = base.totalVolume > 0 ? (volDiff / base.totalVolume) * 100 : (cur.totalVolume > 0 ? 100 : 0);
   const avgVolPct = base.avgSetVolume > 0 ? ((cur.avgSetVolume - base.avgSetVolume) / base.avgSetVolume) * 100 : (cur.avgSetVolume > 0 ? 100 : 0);
   const setDiff = cur.setCount - base.setCount;
+  const e1Pct = base.bestE1rm > 0 ? ((cur.bestE1rm - base.bestE1rm) / base.bestE1rm) * 100 : 0;
   const isBodyweight = base.maxWeight === 0 && cur.maxWeight === 0;
 
   let status = 'same';
@@ -112,11 +120,15 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
   let badge = 'Stabil';
 
   if (wDiff > wEps) {
-    // Gewicht erhöht: normaler Wiederholungsrückgang beim Gewichtssprung (z. B. 80×10 → 85×8) ist Fortschritt
-    if (cur.topEffReps >= Math.max(3, base.topEffReps * 0.5) || avgVolPct >= -25) {
+    // Gewicht erhöht: weniger Wiederholungen gehören dazu (80×10 → 85×8). Entscheidend ist, ob die geschätzte Kraft hält
+    if (e1Pct >= -E1_TOL) {
       status = 'up';
       kind = 'weight_up';
       badge = `+${fmtNum(wDiff, wDigits)} ${uLabel}`;
+    } else if (e1Pct >= -3 * E1_TOL) {
+      status = 'same';
+      kind = 'same';
+      badge = 'Stabil';
     } else {
       status = 'down';
       kind = 'volume_down';
@@ -157,12 +169,16 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
       }
     }
   } else {
-    // Weniger Gewicht: nur dann besser, wenn das Volumen massiv gestiegen ist
-    if (volPct >= 8 && avgVolPct >= 5) {
+    // Weniger Gewicht: besser nur, wenn mehr Wiederholungen das mehr als ausgleichen
+    if (e1Pct >= E1_TOL && totRepDiff > 0) {
+      status = 'up';
+      kind = 'reps_up';
+      badge = fmtRepDelta('+', totRepDiff);
+    } else if (e1Pct >= -E1_TOL && volPct >= 8 && avgVolPct >= 5) {
       status = 'up';
       kind = 'volume_up';
       badge = `+${fmtNum(Math.round(volPct), 0)} % Vol.`;
-    } else if (Math.abs(volPct) < 3 && avgVolPct >= -2) {
+    } else if (e1Pct >= -E1_TOL) {
       status = 'same';
       kind = 'same';
       badge = 'Stabil';
@@ -243,6 +259,7 @@ function averageSummaries(summaries, unit) {
     topPartials: 0,
     topEffReps,
     topSet: null,
+    bestE1rm: avg((x) => x.bestE1rm),
     topLabel: `Ø ${fmtNum(topWeight, wDigits)} × ${fmtNum(topEffReps, 1)}`,
     totalEffReps,
     totalVolume,
@@ -386,7 +403,7 @@ function buildPlanStatus({ splits, weekWorkouts, weekSkips, targetMonday, target
 }
 
 /**
- * Vollständige Wochen-Auswertung für Statistik › Fortschritt › Wochenstand.
+ * Vollständige Wochen-Auswertung für Fortschritt › Woche.
  */
 export function computeWeekReview({
   sessions = [],

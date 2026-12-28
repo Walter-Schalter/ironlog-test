@@ -20,7 +20,7 @@ import { Nutri } from './nutrition-store.js';
 /** „≈ 310 kcal“ Trainingsverbrauch (netto) einer Einheit, mit dem an diesem Tag gültigen Körpergewicht. */
 function sessionKcalText(sess) {
   const e = sessionEnergy(sess, weightOn(Nutri.weights, sess.date));
-  return e.kcal ? `≈ ${fmtNum(e.kcal, 0)} kcal` : '';
+  return e.kcal ? `≈ ${fmtNum(Math.max(10, Math.round(e.kcal / 10) * 10), 0)} kcal` : '';      // auf Zehner: genauer ist die Schätzung nicht
 }
 const isTicked = (sess) => /\(abgehakt\)/i.test(sess.splitName);
 function sessionTitle(sess) {

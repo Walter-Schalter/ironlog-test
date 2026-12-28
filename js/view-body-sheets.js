@@ -35,6 +35,12 @@ export function weightGoalView(today = todayIso()) {
   return { today, status, trend, fc, nextFc: status.next ? fc(status.next) : null, target, finalFc: target && !status.reached ? fc(target) : null };
 }
 
+/** Spanne und ungefähres Datum; ist die Spanne nach oben offen, wäre ein Datum geraten. */
+const forecastText = (fc, today) => {
+  const span = fmtForecastSpan(fc.days);
+  return [span, span.startsWith('mind.') ? '' : fmtApproxDate(fc.date, today)].filter(Boolean).join(', ');
+};
+
 export function openWeightGoals() {
   const today = todayIso();
   const st = { info: false };
@@ -46,12 +52,11 @@ export function openWeightGoals() {
       <button type="button" class="${cls('info-btn info-btn--row', st.info && 'is-open')}" data-n="info" aria-expanded="${st.info ? 'true' : 'false'}">${icon('info')}<span>So wird gerechnet</span></button>
       ${st.info ? html`
         <div class="binfo wg-info">
-          <p class="hint"><b>Trend:</b> Gewichts-Check-ins der letzten 28 Tage, zuerst exponentiell geglättet (10 % je Tag – das Verfahren aus „The Hacker’s Diet“), damit Wasserschwankungen nicht durchschlagen. Die Rate in kg pro Woche ist die Steigung der Ausgleichsgeraden durch die geglätteten Werte. Nötig sind mindestens 5 Check-ins über 10 Tage.</p>
-          <p class="hint"><b>Prognose:</b> Eine einfache Hochrechnung („das Tempo bleibt gleich“) ist für ferne Ziele zu optimistisch: Mit dem Gewicht sinkt bzw. steigt auch der Verbrauch, das Tempo lässt nach. IRONLOG rechnet deshalb mit dem vereinfachten Modell von Hall et al., auf dem der Body Weight Planner der US-Gesundheitsinstitute (NIH) beruht – rund 24 kcal Verbrauch je kg und Tag, 95 % einer Gewichtsänderung nach etwa drei Jahren. Für nahe Ziele liefern beide Wege fast dasselbe.${v.finalFc && v.finalFc.status === 'ok' && v.finalFc.days.mid >= 14
-            ? ` Für dein Zielgewicht: einfach hochgerechnet etwa ${plural(Math.round(v.finalFc.linearDays / 7), 'Woche', 'Wochen')}, mit nachlassendem Tempo etwa ${plural(Math.round(v.finalFc.days.mid / 7), 'Woche', 'Wochen')}.` : ''}</p>
-          <p class="hint">Gemessen wird am Gewichtstrend, nicht an den Kalorien-Einträgen: Der Trend zeigt die tatsächliche Bilanz, auch wenn Einträge fehlen. Das vollständige NIH-Modell bräuchte zusätzlich Alter, Aktivität und geplante Kalorien.</p>
-          <p class="hint"><b>Spanne:</b> ergibt sich aus der Streuung deiner Messwerte. Voraussetzung ist, dass Ernährung und Bewegung so bleiben wie in den letzten vier Wochen.</p>
-          <p class="hint"><b>Quellen:</b> Hall KD et al., „Quantification of the effect of energy imbalance on bodyweight“, The Lancet 2011; 378: 826–837. · Walker J, „The Hacker’s Diet“ (fourmilab.ch/hackdiet).</p>
+          <p class="hint"><b>Trend:</b> Jede Wiegung liegt etwas daneben, durch Wasser, Essen und Uhrzeit. IRONLOG schätzt aus allen Wiegungen, was du wirklich wiegst und wie schnell es sich ändert. Neue Werte zählen am meisten, einzelne Ausreißer wenig. Nötig sind 5 Wiegungen über 10 Tage.</p>
+          <p class="hint"><b>Prognose:</b> Wer leichter wird, verbraucht weniger, deshalb lässt das Tempo mit der Zeit nach. Das rechnet IRONLOG ein.${v.finalFc && v.finalFc.status === 'ok' && v.finalFc.days.mid >= 14
+            ? ` Bis zu deinem Ziel sind es so etwa ${plural(Math.round(v.finalFc.days.mid / 7), 'Woche', 'Wochen')}, bei gleichem Tempo wären es ${fmtNum(Math.round(v.finalFc.linearDays / 7), 0)}.` : ''} Fehlende Kalorien-Einträge stören nicht, gerechnet wird nur mit dem Gewicht.</p>
+          <p class="hint"><b>Spanne:</b> So unsicher ist dein Tempo noch. Sie wird kleiner, je öfter du dich wiegst, und gilt, solange du isst und trainierst wie zuletzt.</p>
+          <p class="hint"><b>Quelle:</b> Hall u. a., The Lancet 2011, 378: 826–837, Grundlage des Body Weight Planner der US-Gesundheitsinstitute (NIH).</p>
         </div>` : ''}`;
 
     if (!s.hasTarget) {
@@ -97,7 +102,7 @@ export function openWeightGoals() {
       const fc = !x.reachedAt && !x.off && !s.reached ? v.fc(x) : null;
       const sub = x.off ? 'liegt nicht zwischen Start und Ziel'
         : x.reachedAt ? `erreicht am ${fmtDate(x.reachedAt, 'numeric')}`
-        : [x.restKg !== null ? `noch ${fmtKg(x.restKg)}` : '', fc && fc.status === 'ok' ? [fmtForecastSpan(fc.days), fmtApproxDate(fc.date, today)].filter(Boolean).join(', ') : ''].filter(Boolean).join(' · ') || 'offen';
+        : [x.restKg !== null ? `noch ${fmtKg(x.restKg)}` : '', fc && fc.status === 'ok' ? forecastText(fc, today) : ''].filter(Boolean).join(' · ') || 'offen';
       const far = fc && fc.status === 'plateau' ? forecastHint(fc, v.trend).long : '';
       return html`
         <button type="button" class="${cls('row wg-row', x.reachedAt && 'is-done', x.off && 'is-off')}" data-n="${x.kind === 'target' ? 'target' : 'ms'}" data-id="${x.id}" data-key="wg-${x.id}">

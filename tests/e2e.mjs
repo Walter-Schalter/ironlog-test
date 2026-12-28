@@ -726,7 +726,7 @@ check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansi
   assert.equal(await top(p).locator('.wg-tick').count(), 1, 'Marke im Fortschrittsbalken');
   // Quelle unter dem Info-Symbol
   await top(p).locator('[data-n="info"]').click(); await p.waitForTimeout(200);
-  assert.match(await top(p).locator('.wg-info').innerText(), /Hall KD et al\.[\s\S]*Lancet 2011[\s\S]*Hacker’s Diet/);
+  assert.match(await top(p).locator('.wg-info').innerText(), /Hall u\. a\.[\s\S]*Lancet 2011/);
   await top(p).locator('[data-act="layer-close"]').first().click(); await p.waitForTimeout(300);
 
   // Kachel: nächstes Zwischenziel, Restabstand, ungefähre Restzeit

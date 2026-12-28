@@ -393,9 +393,12 @@ export function calcMuscleSymmetry(sessions, exercises, today, days = 28) {
   for (const sess of sessions || []) {
     if (!isWorkoutSession(sess) || sess.date < from || sess.date > today) continue;
     for (const e of sess.entries) {
-      const cat = exMap.get(e.exerciseId)?.category || 'Sonstiges';
+      const ex = exMap.get(e.exerciseId);
+      const cat = ex?.category || 'Sonstiges';
       const workSets = (e.sets || []).filter(isWorkingSet).length;
-      if (workSets > 0) counts[cat] = (counts[cat] || 0) + workSets;
+      if (!workSets) continue;
+      counts[cat] = (counts[cat] || 0) + workSets;
+      for (const sec of ex?.secondaryCategories || []) if (sec !== cat && sec in counts) counts[sec] += workSets * 0.5;   // Nebenmuskeln halb, wie überall
     }
   }
 

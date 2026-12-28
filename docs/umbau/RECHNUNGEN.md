@@ -1,0 +1,68 @@
+# Rechnungen: geprüft, geändert, belassen
+
+Stand 4.12.0. Verglichen mit 4.7.2. Eingetragene Werte bleiben immer, wie sie sind. Geändert haben sich nur Auswertungen.
+Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wurden Auszüge und Zusammenfassungen aus der Websuche. Was nur daraus stammt, ist mit (A) markiert.
+
+## Geändert
+
+### 1. Gewichtstrend
+- **Alt:** zwei Verfahren nebeneinander. Die Anzeige glättete mit 25 % je Tag und lief der Entwicklung etwa 3 Tage hinterher. Die Prognose glättete mit 10 % je Tag über 28 Tage und legte eine Gerade hindurch. Beide nannten verschiedene Trendgewichte.
+- **Neu** (`js/trend.js`): eine Rechnung für Zahl, Linie, Tempo und Prognose. Gewicht und Tempo werden gemeinsam geschätzt (Kalman-Filter, rückwärts geglättet). Die Streuung passt sich an die eigenen Wiegungen an, ein einzelner Ausreißer zählt wenig, zwei in dieselbe Richtung zählen voll.
+- **Grund:** 1.500 simulierte Verläufe je Fall, in denen das wahre Gewicht bekannt ist (100 Tage, Streuung 0,35 und 0,6 kg, täglich bis einmal in 5–6 Tagen gewogen). Mittlerer Fehler bei gleichmäßiger Ab- oder Zunahme, Streuung 0,35 kg:
+
+| Gewogen | Trendgewicht: Anzeige alt | Prognose alt | neu | Tempo alt | neu |
+| --- | --- | --- | --- | --- | --- |
+| täglich | 0,25 kg | 0,22 kg | 0,22 kg | 0,10 kg/Wo. | 0,12 kg/Wo. |
+| jeden 2. Tag | 0,27 kg | 0,26 kg | 0,23 kg | 0,12 kg/Wo. | 0,11 kg/Wo. |
+| alle 5–6 Tage | 0,31 kg | 0,31 kg | 0,26 kg | 0,15 kg/Wo. | 0,10 kg/Wo. |
+
+- **Schwäche:** Kurz nach einem Wechsel von Diät zu Aufbau lag die alte Anzeige beim Gewicht näher (täglich 0,20 statt 0,29 kg), beim Tempo ist neu besser als die alte Prognose (0,32 statt 0,42 kg/Wo.). Bei täglichem Wiegen und ruhigem Verlauf ist das Tempo minimal ungenauer.
+- **Quelle:** Standardverfahren, Rauch, Tung und Striebel 1965. Die Zahlen oben sind selbst gemessen.
+- **Dazu:** Spannen, die nichts aussagen („3–59 Wochen“), stehen jetzt als „mind. 3 Wochen“ da.
+
+### 2. Trainingsverbrauch
+- **Alt:** 4,5 bis 6,5 MET. Unter 10 Minuten Zeit galt immer die Schätzung aus den Sätzen plus 10 Minuten: 6 Sekunden Training ergaben 81 kcal.
+- **Neu:** 3,5 bis 5,5 MET. Die gemessene Zeit gilt, sobald sie mindestens 1 Minute je Satz beträgt. Sonst 3,5 Minuten je Satz plus höchstens 10 Minuten Aufwärmen, höchstens 1 Minute je Satz.
+- **Grund:** Das Compendium of Physical Activities nennt 3,5 MET für Krafttraining mit mehreren Übungen (02054), 5,0 für Kniebeugen und Kreuzheben (02052), 6,0 für sehr anstrengendes (02050) (A). Gemessen wurden bei 15 trainierten Männern 342 ± 69 kcal in 61 Minuten mit 8 Übungen (A), das sind grob 4 MET. 4.7.2 lag darüber. Netto, also ohne das, was du auch auf dem Sofa verbrauchst.
+- **Beispiel:** 80 kg, 57 Minuten, 15 Sätze: alt 305 kcal, neu rund 230. In der App auf Zehner gerundet.
+- **Folge:** Der Tagesverbrauch insgesamt bleibt fast gleich, nur der Abstand zwischen Ruhetag und Trainingstag wird kleiner.
+
+### 3. Wochenvergleich bei anderem Gewicht
+- **Alt:** Mehr Gewicht galt schon mit der Hälfte der Wiederholungen als „stärker“. 80 × 10 → 85 × 5 war ein Fortschritt.
+- **Neu:** Ändert sich das Gewicht, entscheidet das geschätzte Maximum des besten Satzes. Bis 2,5 % darunter bleibt es ein Fortschritt (80 × 10 → 85 × 8: 106,7 → 105,5), bis 7,5 % „gleich“, darunter „schwächer“ (85 × 5: 95,6). Bei gleichem Gewicht zählen weiter Wiederholungen und Volumen. Angezeigt werden immer die echten Werte.
+
+### 4. Verhältnis Drücken/Ziehen und Ober-/Unterkörper
+- **Alt:** nur Hauptmuskeln. **Neu:** Nebenmuskeln halb, wie überall sonst in der App. Vorher widersprachen sich zwei Zahlen auf derselben Seite.
+- **Quelle für „halb“:** Pelland u. a., Meta-Regression zu Trainingsvolumen: Indirekte Sätze mit 0,5 zu zählen, passte am besten zu den Daten (Vorabdruck) (A).
+
+### 5. Bester Satz auf dem Bild zum Teilen
+- **Alt:** Last × Wiederholungen, dadurch gewann oft der leichtere, längere Satz. **Neu:** geschätztes Maximum, wie bei den Bestwerten.
+
+### 6. Kraftentwicklung je Übung (seit 4.10.0)
+- **Neu:** Schnitt der zwei besten Einheiten der letzten vier Wochen gegen die vier davor, ab 1,5 % zählt es. Ein einzelner guter oder schlechter Tag entscheidet damit nicht.
+
+### 7. Durchschnitt beim Essen (seit 4.9.0)
+- **Neu:** Der angefangene heutige Tag zählt nicht mit. Vorher drückte jedes Frühstück den Schnitt.
+
+### 8. Kalender (seit 4.8.0)
+- **Neu:** „Offen“ sind nur verpasste Trainings. Pausentage und Nachgeholtes gelten als erledigt.
+
+### 9. Genauigkeit in der Anzeige
+- Körperfett ohne Nachkommastelle und mit Hinweis „auf 3 bis 4 Punkte genau“. Tagesverbrauch mit wahrscheinlicher Spanne unter „So wird gerechnet“. Wirkung des Kalorienziels auf 0,1 kg pro Woche, unter 100 kcal Abstand heißt es „hältst du dein Gewicht“.
+
+## Geprüft und belassen
+
+| Rechnung | Von Hand nachgerechnet | Warum sie bleibt |
+| --- | --- | --- |
+| Geschätztes Maximum: Brzycki bis 10 Wdh., darüber Epley | 80 × 8 → 80 × 36 ÷ 29 = 99,3 kg; 80 × 12 → 80 × 1,4 = 112 kg; bei 10 beide gleich | Übliche Formeln. Ab etwa 10 Wiederholungen werden alle ungenauer (Mayhew 2008, Reynolds 2006) (A). Eine neue Formel, die vom Gewicht abhängt (arXiv 2603.17495, 2026), ist noch nicht begutachtet und wäre mit Pin-Stufen nicht nutzbar. Als Vergleich mit dir selbst reicht die jetzige. |
+| Teilwiederholungen zählen halb | 10 + 2 Partials = 11 | Vereinbarung, in der ganzen App gleich |
+| Bestwert | erst ab 0,15 kg bzw. 0,5 % mehr | verhindert Bestwerte durch Rundung |
+| Volumen | Last × Wiederholungen, Dropstufen dazu, Aufwärmsätze nicht | stimmt |
+| Sätze je Muskel | Hauptmuskel 1, Nebenmuskel 0,5 | siehe Nr. 4 |
+| Tagesverbrauch | 26 Tage, Schnitt 2.430 kcal gegessen, 250 kcal am Tag aus dem Körper → rund 2.680 | Energiebilanz über alle Wiegungen, Ausreißer gedämpft, 7.700 kcal je Kilo |
+| Grundumsatz: Katch-McArdle, sonst Mifflin-St Jeor | 80,9 kg, 18,7 % Fett → 65,8 kg × 21,6 + 370 = 1.791 | übliche Formeln, nur Startwert und Untergrenze |
+| Körperfett: 40 % US-Navy, 60 % RFM | 183 cm, Hals 38,7, Taille 85,1: Navy 15,1 %, RFM 21,0 % → 18,7 % | Navy lag bei fitten Soldaten im Schnitt 2,6 Punkte zu niedrig (A). Das Mittel gleicht das etwa aus. Ein direkter Vergleich an Trainierten fand sich nicht. |
+| Prognose | Tempo lässt mit einer Zeitkonstante von einem Jahr nach | Hall u. a., The Lancet 2011 |
+| Energie aus Makros | 4 / 4 / 9, Ballaststoffe 2 kcal je g | EU-Lebensmittelverordnung 1169/2011 |
+| Menge bis zum Ziel | (Ziel − gegessen) ÷ kcal je Gramm, abgerundet | stimmt |
+| Netto-Analyse | Summe der Zutaten ÷ Gewicht des fertigen Gerichts | berücksichtigt verdampftes Wasser |

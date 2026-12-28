@@ -1,7 +1,7 @@
 /* Bild zum Teilen: eine Einheit als Karte (1080 × 1350 Pixel) im Stil der App, ein Strich je Arbeitssatz. */
 
 import { fmtDate, fmtNum } from './utils.js';
-import { calcSetVolume, fmtDurationShort, isWorkingSet, sessionPRs, shortSplitName } from './workout-math.js';
+import { calcE1RM, calcSetVolume, fmtDurationShort, isWorkingSet, sessionPRs, shortSplitName } from './workout-math.js';
 
 export const RECAP_STYLES = [
   { id: 'dark', label: 'Dunkel' },
@@ -40,8 +40,8 @@ export function buildRecapData({ session, sessions, exercises, machines, kcal = 
       entrySets++;
       totalSets++;
       if (unit === 'kg') totalVolumeKg += calcSetVolume(s); else hasPin = true;
-      const score = (Number(s.weight) || 0) * (Number(s.reps) || 0);
-      if (score >= bestScore) { bestScore = score; bestSet = s; }
+      const score = calcE1RM(s.weight, s.reps, s.partials) || Number(s.reps) / 1000;      // bester Satz wie überall: geschätztes Maximum
+      if (score > bestScore) { bestScore = score; bestSet = s; }
     }
     if (entrySets > 0) {
       muscleSets.set(cat, (muscleSets.get(cat) || 0) + entrySets);
