@@ -2,7 +2,7 @@
 
 import { DAY_MS } from './constants.js';
 import {
-  $, raw, html, cls, icon, todayIso, parseIso, isoTs, addDays, mondayOf, fmtDate, relativeDay, fmtNum, parseNum, plural, haptic, patch
+  $, raw, html, cls, icon, todayIso, parseIso, isoTs, addDays, mondayOf, fmtDate, isLongAgo, relativeDay, fmtNum, parseNum, plural, haptic, patch
 } from './utils.js';
 import { renderLineChart } from './charts.js';
 import { S } from './state.js';
@@ -29,7 +29,7 @@ function kcalByDate() {
   return m;
 }
 export const tdeeNow = () => estimateTdee(Nutri.weights, kcalByDate(), todayIso(), S.sessions, Nutri.profile);
-const when = (iso) => (relativeDay(iso) ? relativeDay(iso).toLowerCase() : `am ${fmtDate(iso, iso < addDays(todayIso(), -300) ? 'numeric' : 'dayMonth')}`);
+const when = (iso) => (relativeDay(iso) ? relativeDay(iso).toLowerCase() : `am ${fmtDate(iso, isLongAgo(iso) ? 'numeric' : 'dayMonth')}`);
 
 /* ---------- Seite ------------------------------------------------------------------------------- */
 Views.body = {

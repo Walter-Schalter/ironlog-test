@@ -2,6 +2,10 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.41.0 – 28.12.2026 (Umbau, Etappe 8c: Fund aus Prüfrunde 23)
+- **Ernährung › Verlauf:** Tage aus dem alten Jahr stehen ohne Jahreszahl, erst nach 300 Tagen steht sie klein darunter. Vorher lag sie ab dem 1. Januar unter dem Balken.
+- **Fortschritt:** Weitere Trainings der Woche zählen auch dann, wenn ein Plan-Tag vorgezogen war („1 weiteres“ statt „1 extra“).
+
 ## 4.40.0 – 28.12.2026 (Umbau, Etappe 8c: Fund aus Prüfrunde 22)
 - **Fortschritt:** Ohne feste Wochentage zählt, was gemacht wurde („3 Trainings“ statt „1 von 1“), die Wochenseite listet jede Einheit. Mit festen Tagen steht Zusätzliches dabei („4 von 4 Trainings, 1 extra“).
 - **Training:** Ein Plan ganz ohne Wochentage schlägt das Training vor, das am längsten her ist, statt immer das erste.

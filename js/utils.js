@@ -83,6 +83,8 @@ function dtf(key, opts) {
   return DTF[key];
 }
 
+/** Lange her (über 300 Tage): Erst dann gehört das Jahr dazu. Im Januar bleibt „14. Dez.“ so eindeutig und kurz. */
+export const isLongAgo = (iso) => iso < addDays(todayIso(), -300);
 export function fmtDate(iso, style = 'day') {
   if (!isValidIso(iso)) return String(iso ?? '');
   const d = parseIso(iso);

@@ -2676,6 +2676,18 @@ check('Nach Trainingspause: Wirkung des Kalorienziels bleibt gleich, Fortschritt
   const woche = await at(0, 'stats');
   assert.match(woche, /4 Trainings 52 Sätze/);
   assert.doesNotMatch(woche, /von \d+ Trainings/);
+  // Jahreswechsel: Datum und Balken liegen in den Tageswerten nebeneinander, das Jahr steht erst nach langer Zeit dabei
+  for (const [days, year] of [[21, false], [330, true]]) {
+    await at(days, 'nutrition');
+    await p.click('[data-act="nutri-page"][data-v="overview"]'); await p.waitForTimeout(300);
+    await p.locator('#view-nutrition .seg-btn', { hasText: /^Alle$/ }).click(); await p.waitForTimeout(300);
+    const rows = await p.locator('.dval').evaluateAll((els) => els.map((el) => {
+      const r = document.createRange(); r.selectNodeContents(el.querySelector('.dval-day'));
+      return { text: el.querySelector('.dval-day').innerText, gap: el.querySelector('.bar').getBoundingClientRect().left - r.getBoundingClientRect().right };
+    }));
+    assert.ok(rows.length > 5 && rows.every((x) => x.gap >= 0), JSON.stringify(rows.slice(0, 5)));
+    assert.equal(rows.some((x) => /2026/.test(x.text)), year);
+  }
   assert.match(await at(40, 'stats'), /Dafür brauchst du Training in den letzten vier Wochen/);
 });
 

@@ -44,6 +44,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 20 (an 4.37.0): 06 sauber. 05: Der Satz zur Wirkung des Kalorienziels kippte nach einer Trainingspause. Behoben in 4.38.0. Zählt nicht.
   - Prüfrunde 21 (an 4.38.0): 05: Derselbe Satz stimmte nicht bei Plänen ohne feste Wochentage. Behoben in 4.39.0 an der Wurzel (ein gemeinsamer Anteil der Trainingstage). Zählt nicht.
   - Prüfrunde 22 (an 4.39.0): 06 sauber. 05: „1 von 1 Trainings“ bei drei Einheiten, wenn der Plan keine festen Wochentage hat. Behoben in 4.40.0. Zählt nicht.
+  - Prüfrunde 23 (an 4.40.0): 06 sauber. 05: Ab dem 1. Januar überlappten sich im Verlauf Datum und Balken. Behoben in 4.41.0, alle Seiten mit Uhr im Januar angesehen. Zählt nicht.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

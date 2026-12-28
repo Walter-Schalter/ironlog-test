@@ -15,6 +15,7 @@ const arg = (n, d = null) => { const i = process.argv.indexOf(`--${n}`); return 
 const root = resolve(String(arg('wurzel', join(dirname(fileURLToPath(import.meta.url)), '..'))));
 const out = resolve(String(arg('aus', 'rundgang')));
 const only = arg('nur'); const width = Number(arg('breite', 412)); const height = Number(arg('hoehe', 915));
+const now = arg('heute') ? new Date(`${arg('heute')}T17:42:00+01:00`) : DEMO_NOW;      // --heute 2027-01-04: Jahreswechsel ansehen
 const theme = arg('schema'); const depth = Number(arg('tiefe', 1)); const empty = Boolean(arg('leer')); const pagesOnly = Boolean(arg('seiten'));
 await mkdir(out, { recursive: true });
 
@@ -57,7 +58,7 @@ async function fresh(way) {
   if (theme) await ctx.addInitScript((t) => localStorage.setItem('ironlogtest_theme', t), theme);
   const p = await ctx.newPage(); p.fehler = [];
   p.on('pageerror', (e) => p.fehler.push(e.message));
-  await p.clock.setFixedTime(DEMO_NOW);
+  await p.clock.setFixedTime(now);
   await p.goto(BASE); await p.waitForSelector('html.is-ready');
   if (!empty) { await putDemo(p); await p.reload(); await p.waitForSelector('html.is-ready'); }
   await p.waitForTimeout(500);

@@ -2,7 +2,7 @@
 
 import { DAY_MS, WEEKDAYS_SHORT } from './constants.js';
 import {
-  esc, raw, html, cls, icon, todayIso, isValidIso, addDays, mondayOf, weekdayOf, isoTs, isoWeek, fmtDate, relativeDay, fmtNum,
+  esc, raw, html, cls, icon, todayIso, isValidIso, addDays, mondayOf, weekdayOf, isoTs, isoWeek, fmtDate, isLongAgo, relativeDay, fmtNum,
   meanOf, plural, haptic
 } from './utils.js';
 import { S } from './state.js';
@@ -259,7 +259,7 @@ function nutriDayListMarkup(days) {
     <section class="box dvals" aria-label="Tageswerte">
       ${shown.map((d) => html`
         <button type="button" class="${cls('dval', d.goal && d.goal.kcal && d.totals.kcal > d.goal.kcal * 1.05 && 'is-over')}" data-act="nutri-day-open" data-date="${d.date}" data-key="${d.date}">
-          <span class="dval-day"><b>${relativeDay(d.date) || fmtDate(d.date, d.date.slice(0, 4) === todayIso().slice(0, 4) ? 'day' : 'medium')}</b></span>
+          <span class="dval-day"><b>${relativeDay(d.date) || fmtDate(d.date)}</b>${isLongAgo(d.date) ? html`<small>${d.date.slice(0, 4)}</small>` : ''}</span>
           ${barMarkup(d.totals.kcal, (d.goal && d.goal.kcal) || peak)}
           <span class="${cls('dval-num', d.goal && d.goal.kcal && d.totals.kcal > d.goal.kcal * 1.05 && 'is-over')}"><b>${fmtN('kcal', d.totals.kcal)}</b> kcal</span>
           <span class="dval-num"><b>${fmtNum(d.totals.protein, 0)}</b> g E</span>

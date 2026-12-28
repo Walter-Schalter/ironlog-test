@@ -58,6 +58,7 @@ function weekBox() {
   const vol = weeklyVolume(monday);
   const review = weekReview(monday);
   const p = review.plan;
+  const more = p.items.filter((x) => x.status === 'extra').length;            // extra, vorgezogen oder für die Vorwoche nachgeholt
   return html`
     <section class="box" aria-labelledby="week-title">
       <div class="box-nav">
@@ -66,7 +67,7 @@ function weekBox() {
         <button type="button" class="icon-btn" data-act="stats-week" data-dir="1" aria-label="Eine Woche weiter" ${monday === cur ? raw('disabled') : ''}>${icon('chevron-right')}</button>
       </div>
       <p class="week-sum"><span>${!p.plannedCount || p.loose ? html`<b>${plural(review.totals.workouts, 'Training', 'Trainings')}</b>`
-        : review.totals.workouts > p.doneCount ? html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings, ${review.totals.workouts - p.doneCount} extra`
+        : more ? html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings, ${more} ${more === 1 ? 'weiteres' : 'weitere'}`
         : html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings`}</span>
         <span>${plural(vol.total, 'Satz', 'Sätze')}</span></p>
       <button type="button" class="mrows" data-act="stats-page" data-v="muscles" aria-label="Sätze je Muskel ansehen">
