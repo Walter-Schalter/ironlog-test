@@ -116,6 +116,7 @@ html.kb-open .foot { visibility: hidden; }
 .foot-row .btn:not(.btn--primary) { gap: 6px; padding: 0 14px; font-size: 1rem; }
 .foot-row .btn:not(.btn--primary) .icon { color: var(--acc-ink); }
 .foot { container-type: inline-size; }
+@container (max-width: 22rem) { .foot-row:not(:has(> :only-child)) .btn { gap: 5px; padding: 0 11px; } }
 @container (max-width: 20.2rem) { .foot-row .btn:not(.btn--primary) span { display: none; } }   /* schmal oder große Schrift: nur die Symbole */
 
 /* ---------- Tageswerte-Dialog --------------------------------------------------- */

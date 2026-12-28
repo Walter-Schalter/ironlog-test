@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.19.0';
-export const APP_BUILD = '4.19.0-pulse';
+export const APP_VERSION = '4.20.0';
+export const APP_BUILD = '4.20.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,17 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.20.0',
+    date: '2026-12-28',
+    items: [
+      'Änderst du den Plan, bleiben vergangene Wochen, wie sie waren. Das gilt auch, wenn du einen Trainingstag löschst.',
+      'Nach einer langen Lücke läuft die Trainingszeit mit dem nächsten Haken weiter.',
+      'Neue Dropsätze sind auch in abgehakten Sätzen als Felder zu erkennen.',
+      'Die Wochenseite zeigt bei den Sätzen den echten Unterschied zur Vergleichswoche.',
+      'In der Suche gehen auch Kilo und Liter, z. B. „magerquark 0,5 kg“.'
+    ]
+  },
   {
     v: '4.19.0',
     date: '2026-12-28',

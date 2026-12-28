@@ -23,7 +23,7 @@ export function countsText(review) {
 }
 
 const current = () => weekReview(shownMonday(), { compareMode: S.ui.prog.compareMode, compareMonday: S.ui.prog.compareMonday });
-const baseName = (r) => (r.compareMode === 'avg4' ? 'Schnitt der 4 Wochen davor' : r.compareMode === 'week' ? `Woche ${r.compareWeekNum}` : 'Vorwoche');
+const baseName = (r) => (r.compareMode === 'avg4' ? 'Schnitt der 4 Wochen' : r.compareMode === 'week' ? `Woche ${r.compareWeekNum}` : 'Vorwoche');
 const PLAN_ICON = { done: 'check', catchup: 'check', extra: 'plus', skip: 'skip', sick: 'sick', missed: 'x' };
 
 export const WeekPage = {
@@ -59,7 +59,7 @@ export const WeekPage = {
           </div>
           <p class="facts-in">${[
             t.comparedCount && volPct !== null && html`Volumen <b>${signed(volPct, 1, ' %')}</b>${kg ? ` (${signed(t.compKgDelta, 0, ' kg')})` : ''}`,
-            html`${plural(t.totalWeekSets, 'Satz', 'Sätze')}${t.comparedCount && t.compSetsDelta ? ` (${signed(t.compSetsDelta, 1)})` : ''}`,
+            html`${plural(t.totalWeekSets, 'Satz', 'Sätze')}${t.weekSetsDelta && !r.isPartial ? ` (${signed(t.weekSetsDelta, 1)})` : ''}`,
             t.weightPrCount > 0 && html`<b>${plural(t.weightPrCount, 'neue Bestlast', 'neue Bestlasten')}</b>`,
             t.newCount > 0 && `${t.newCount} neu`,
             t.noBaselineCount > 0 && `${t.noBaselineCount} ohne Vergleich`

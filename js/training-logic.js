@@ -38,7 +38,11 @@ export function splitById(id) {
  */
 export function splitForDate(iso) {
   const wd = weekdayOf(iso);
+  const was = plannedSplitOn(iso);
+  if (was && !was.gone) return was;
   const split = S.splits.find((s) => splitWeekdays(s).has(wd));
+  // Der neue Wochentag gilt erst später (diese Woche ist das Training schon gemacht)
+  if (split && split.daySince && split.daySince[wd] > iso && split.daySince[wd] > todayIso()) return null;
   return split || (S.splits.some((s) => splitWeekdays(s).size) ? null : S.splits[0] || null);
 }
 

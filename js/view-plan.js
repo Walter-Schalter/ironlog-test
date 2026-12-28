@@ -271,8 +271,7 @@ Actions['plan-day-menu'] = async (el) => {
     // Tippt jemand den Wochentag wie früher in den Namen, gilt er – außer es sind Knöpfe gewählt
     const typed = splitParts({ name: values.name });
     changePlan(() => {
-      split.isRest = values.isRest;
-      setSplitDays(split, values.days.length ? values.days : typed.days, typed.title);
+      setSplitDays(split, values.days.length ? values.days : typed.days, typed.title, values.isRest);
     });
     Persist.draftNow();
     renderView('plan');

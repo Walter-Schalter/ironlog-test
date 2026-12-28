@@ -111,6 +111,7 @@ describe('Trainings-Timer', () => {
     const abend = NOW - 200 * 60000;
     const c = { timerStartedAt: abend, entries: [{ sets: [{ completed: true, at: abend }, { completed: true, at: abend + 60 * 60000 }] }] };
     app.capForgottenTimer(c);
+    assert.equal(c.timerIdle, true, 'der nächste Haken lässt sie weiterlaufen');
     assert.equal(c.timerElapsed, 3600, 'auch am selben Abend, wenn 90 Minuten nichts mehr kam');
     const e = { timerStartedAt: abend, entries: [{ sets: [{ completed: true, at: NOW - 80 * 60000 }] }] };
     assert.equal(app.capForgottenTimer(e), false, 'nach 80 Minuten läuft die Zeit weiter');
@@ -749,7 +750,7 @@ describe('Teil-Import Ernährung & Körper', () => {
   });
   test('kaputte Eingaben liefern eine verständliche Meldung', () => {
     assert.equal(app.parseNutritionImport('').ok, false);
-    assert.match(app.parseNutritionImport('{kaputt').error, /JSON/);
+    assert.match(app.parseNutritionImport('{kaputt').error, /unvollständig oder beschädigt/);
     assert.match(app.parseNutritionImport('a,b\n1,2').error, /Datumsspalte/);
   });
 });
@@ -823,6 +824,53 @@ describe('Skip & Krank', () => {
       app.S.splits.forEach((s) => { s.name = s.name.split(' – ')[1]; s.weekdays = []; });
       assert.equal(app.splitForDate('2026-12-05').id, 'push', 'ein Plan ganz ohne Wochentage schlägt den ersten Tag vor');
     });
+  });
+  test('Plan geändert: Vergangene Wochen bleiben, wie sie waren (Wochentag verlegt, gelöscht, Pause, ohne festen Tag)', () => {
+    const woche = (monday) => {
+      const r = app.computeWeekReview({ sessions: app.S.sessions, exercises: [], machines: [], splits: app.S.splits, today: app.todayIso(), weekMonday: monday, compareMode: 'prev' }).plan;
+      return `${r.doneCount}/${r.plannedCount} ${r.items.map((x) => `${x.splitId}:${x.status}`).join(' ')}`;
+    };
+    const von = [einheit('2026-11-02', 'push'), einheit('2026-11-03', 'pull'), einheit('2026-11-05', 'beine'),
+      einheit('2026-11-09', 'push'), einheit('2026-11-12', 'beine')];                      // Pull am 10. verpasst
+    const vorher = ['3/3 push:done pull:done beine:done', '2/3 push:done pull:missed beine:done'];
+    const pruefe = (text) => { assert.equal(woche('2026-11-02'), vorher[0], text); assert.equal(woche('2026-11-09'), vorher[1], text); };
+    const mit = (fn) => mitPlan(() => { setSessions(von); pruefe('unverändert'); fn(app.S.splits.find((s) => s.id === 'pull'), app.S.splits.find((s) => s.id === 'beine')); });
+    mit((pull, beine) => {
+      app.setSplitDays(pull, [3], 'Pull'); app.setSplitDays(beine, [6], 'Beine');
+      pruefe('verlegt');
+      assert.equal(app.dayStatus('2026-11-05').split.id, 'beine');
+      assert.equal(app.dayStatus('2026-12-05').split.id, 'beine', 'ab jetzt Samstag');
+      assert.equal(app.dayStatus('2026-12-03').split, null);
+      assert.equal(JSON.stringify(app.normSplit(JSON.parse(JSON.stringify(beine))).past), JSON.stringify(beine.past), 'übersteht das Backup');
+      app.setSplitDays(beine, [4], 'Beine');
+      assert.equal(beine.past, undefined, 'am selben Tag zurück: wie vorher');
+      pruefe('zurückgelegt');
+    });
+    mit((pull) => {
+      app.deleteSplit('pull'); pruefe('gelöscht');
+      assert.equal(app.splitForDate('2026-11-10'), null);
+      const neu = app.createSplit({ name: 'Pull' }); app.setSplitDays(neu, [2], 'Pull');
+      pruefe('neu angelegt');
+      assert.equal(app.dayStatus('2026-12-01').kind, 'planned');
+      app.deleteSplit('push'); pruefe('auch der Tag weg, der es aufbewahrt');
+    });
+    mit((pull) => { app.setSplitDays(pull, [2], 'Pull', true); pruefe('jetzt Pause'); app.setSplitDays(pull, [2], 'Pull', false); pruefe('wieder Training'); });
+    mit((pull) => { app.setSplitDays(pull, [], 'Pull'); pruefe('ohne festen Tag'); assert.match(woche('2026-11-30'), /pull:pending/); });
+    mit((pull, beine) => { app.setSplitDays(pull, [4], 'Pull'); pruefe('Donnerstag übernommen'); assert.equal(beine.past.length, 1); });
+  });
+  test('Training mitten in der Woche verlegt: Es zählt diese Woche nur einmal', () => {
+    const sa = loadApp({ now: Date.UTC(2026, 11, 5, 11, 0, 0) });                         // Samstag, 5.12.
+    const lauf = (logs) => {
+      const sp = { id: 'beine', name: 'Freitag – Beine', isRest: false, items: [{ exerciseId: 'ex1', defaultMachineId: 'm1' }] };
+      sa.S.splits = [sp]; sa.S.drafts = {}; sa.S.draft = null;
+      sa.S.sessions = logs.map((d) => einheit(d, 'beine')).reverse(); sa.Idx.touch();
+      sa.setSplitDays(sp, [6], 'Beine');
+      return ['2026-11-27', '2026-12-04', '2026-12-05', '2026-12-12'].map((d) => sa.dayStatus(d).kind).join(' ');
+    };
+    assert.equal(lauf(['2026-11-27', '2026-12-04']), 'workout workout rest planned', 'Freitag schon gemacht');
+    assert.equal(sa.splitForDate('2026-12-05'), null);
+    assert.equal(lauf(['2026-11-27']), 'workout rest planned planned', 'Freitag verpasst, heute dran');
+    assert.equal(sa.splitForDate('2026-12-05').id, 'beine');
   });
   test('Bekommt ein Trainingstag den Tag der Pause, verschwindet der leere Pausentag', () => {
     mitPlan(() => {
@@ -2308,6 +2356,8 @@ test('Menge in der Suche mittippen: Gramm, Stück, Portion, Zahl ohne Einheit', 
   same(p('brötchen x2'), ['brötchen', null, 2, true]);
   same(p('skyr 2 becher'), ['skyr becher', null, 2, false]);
   same(p('1,5 portionen chili'), ['chili', null, 1.5, true]);
+  same(p('magerquark 0,5 kg'), ['magerquark', 500, null, true]);
+  same(p('milch 1,5 l'), ['milch', 1500, null, true]);
   for (const q of ['skyr', '250', '250 g', '', null, '4000001234567', 'skyr 9000 g', 'riegel 0']) assert.equal(app.splitAmount(q), null, String(q));
 
   const skyr = { name: 'Skyr', portions: [{ id: 'a', label: 'Becher', grams: 450 }, { id: 'b', label: 'Löffel', grams: 30 }] };

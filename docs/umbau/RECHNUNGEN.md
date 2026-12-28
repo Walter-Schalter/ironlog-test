@@ -76,4 +76,8 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 | Netto-Analyse | Summe der Zutaten ÷ Gewicht des fertigen Gerichts | berücksichtigt verdampftes Wasser |
 
 ### Vergessene Trainingszeit (seit 4.18.0)
-- **Alt:** Lief die Uhr länger als 3,5 Stunden, wurden 3,5 Stunden gespeichert, auch bei 40 Minuten Training. Das erhöhte den geschätzten Verbrauch. **Neu:** Das Training endet mit dem letzten Haken. Seit 4.19.0 auch am selben Abend, wenn 90 Minuten kein Haken mehr kam. Nur ganz ohne Haken gilt weiter die Obergrenze.
+- **Alt:** Lief die Uhr länger als 3,5 Stunden, wurden 3,5 Stunden gespeichert, auch bei 40 Minuten Training. Das erhöhte den geschätzten Verbrauch. **Neu:** Das Training endet mit dem letzten Haken. Seit 4.19.0 auch am selben Abend, wenn 90 Minuten kein Haken mehr kam. Seit 4.20.0 läuft sie beim nächsten Haken weiter, die Lücke zählt nicht. Nur ganz ohne Haken gilt weiter die Obergrenze.
+
+## Plan ändern, ohne Vergangenes umzuschreiben (4.20.0)
+- **Alt:** Die Wochenseite und der Kalender rechneten vergangene Wochen mit dem heutigen Plan. Nach dem Verlegen von Freitag auf Samstag wurde aus „4 von 4“ ein „3 von 3“. **Neu:** Jeder Trainingstag merkt sich, bis wann ein Wochentag galt (`past`) und ab wann ein neuer gilt (`daySince`). Bei gelöschten Tagen bewahrt ein anderer Tag das auf.
+- **Woche der Änderung:** Wandert ein Training nach hinten, zählt es einmal: schon gemacht am alten Tag, sonst am neuen.

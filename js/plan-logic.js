@@ -1,10 +1,10 @@
 /* Fachlogik Übungen, Geräte und Trainingsplan. */
 
 import { CATEGORY_IDS } from './constants.js';
-import { clamp, todayIso, uid } from './utils.js';
+import { addDays, clamp, mondayOf, todayIso, uid } from './utils.js';
 import { Storage } from './storage.js';
 import {
-  DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, readBwFields, splitWeekdays, splitParts, joinSplitName, isWorkingSet
+  DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, readBwFields, splitWeekdays, splitParts, joinSplitName, isWorkingSet, isWorkoutSession
 } from './workout-math.js';
 import {
   splitById, insertIndexForNewSplit, exerciseName, machineName, unitOf, ensureMachine, buildSetRows, newDraftEntry,
@@ -248,17 +248,57 @@ export function createSplit({ name, isRest }) {
   return split;
 }
 
-/** Wochentage und Titel eines Tages setzen. Ein Wochentag gehört nur einem Trainingstag: Beim bisherigen fällt er weg. */
-export function setSplitDays(split, days, title) {
-  const cur = splitParts(split);
-  const same = cur.title === title && cur.days.join() === days.join();
-  const changed = [];
+/**
+ * Wochentage eines Tages ändern, ohne Vergangenes umzuschreiben: Neue gelten ab heute (daySince), weggefallene stehen in
+ * past mit dem Tag, bis zu dem sie galten. Wandert ein Training innerhalb der Woche nach hinten (Fr → Sa, heute Samstag),
+ * zählt es diese Woche nur einmal: schon gemacht am alten Tag, sonst am neuen.
+ */
+function moveDays(sp, list, wasRest) {
   const today = todayIso();
+  const monday = mondayOf(today);
+  const dateOf = (d) => addDays(monday, d - 1);
+  const old = sp.daySince || {};
+  const had = wasRest ? [] : splitParts(sp).days;
+  const logs = S.sessions.filter((s) => s.splitId === sp.id);
+  const past = [...(sp.past || [])];
+  const since = {};
+  for (const d of sp.isRest ? [] : list) {
+    if (had.includes(d)) { if (old[d]) since[d] = old[d]; continue; }
+    const back = past.findIndex((p) => !p.id && p.d === d && p.until >= monday);      // diese Woche erst weggenommen: wie vorher
+    if (back < 0) since[d] = today;
+    else { const [p] = past.splice(back, 1); if (p.from) since[d] = p.from; }
+  }
+  const late = Object.keys(since).map(Number).filter((d) => !had.includes(d) && dateOf(d) >= today && since[d] === today);
+  const gone = had.filter((d) => sp.isRest || !list.includes(d));
+  for (const d of gone) {
+    let until = today;
+    if (late.length && dateOf(d) < today && !(old[d] > dateOf(d))) {
+      const next = late.shift();
+      if (logs.some((s) => s.date === dateOf(d) && isWorkoutSession(s))) since[next] = addDays(monday, 7); else until = monday;
+    }
+    if (logs.length && !(old[d] >= until)) past.push({ d, ...(old[d] ? { from: old[d] } : {}), until });
+  }
+  if (!wasRest && !had.length && logs.length && (sp.isRest || list.length)) past.push({ d: 0, until: today });   // war ohne festen Tag
+  if (Object.keys(since).length) sp.daySince = since; else delete sp.daySince;
+  if (past.length) sp.past = past; else delete sp.past;
+}
+
+/** Verschwindet ein Tag aus dem Plan, bewahrt ein anderer auf, wann er galt: Vergangene Wochen bleiben, wie sie waren. */
+function keepPast(sp) {
+  if (!sp.isRest) { sp.isRest = true; moveDays(sp, [], false); }
+  const heir = S.splits.find((x) => x !== sp);
+  if (heir && sp.past) heir.past = [...(heir.past || []), ...sp.past.map((p) => (p.id ? p : { ...p, id: sp.id, name: splitParts(sp).title }))];
+}
+
+/** Wochentage und Titel eines Tages setzen. Ein Wochentag gehört nur einem Trainingstag: Beim bisherigen fällt er weg. */
+export function setSplitDays(split, days, title, isRest = split.isRest) {
+  const cur = splitParts(split);
+  const wasRest = split.isRest;
+  split.isRest = isRest;
+  const same = cur.title === title && cur.days.join() === days.join() && wasRest === isRest;
+  const changed = [];
   const write = (sp, list, text) => {
-    // Neu dazugekommene Wochentage gelten ab heute: Vergangene Wochen werden dadurch nicht nachträglich „offen“
-    const had = splitParts(sp).days;
-    const since = Object.fromEntries(list.flatMap((d) => (had.includes(d) ? (sp.daySince && sp.daySince[d] ? [[d, sp.daySince[d]]] : []) : [[d, today]])));
-    if (Object.keys(since).length) sp.daySince = since; else delete sp.daySince;
+    moveDays(sp, list, sp === split ? wasRest : sp.isRest);
     sp.name = joinSplitName(list, text);
     if (list.length) delete sp.weekdays; else sp.weekdays = [];
     changed.push(sp);
@@ -273,6 +313,7 @@ export function setSplitDays(split, days, title) {
   const gone = changed.filter((sp) => sp.isRest && sp !== split && sp.weekdays);
   if (gone.length) {
     S.splits = S.splits.filter((sp) => !gone.includes(sp));
+    gone.forEach(keepPast);
     changed.splice(0, changed.length, ...changed.filter((sp) => !gone.includes(sp)));
     Storage.bg(Promise.all(gone.map((sp) => Storage.deleteOne('splits', sp.id))));
   }
@@ -334,7 +375,9 @@ export function moveSplit(index, direction) {
 
 export function deleteSplit(splitId) {
   if (S.splits.length <= 1) return false;
+  const gone = splitById(splitId);
   S.splits = S.splits.filter((s) => s.id !== splitId);
+  if (gone) keepPast(gone);
   normalizeSplitOrder();
   Storage.bg(Promise.all([Storage.deleteOne('splits', splitId), Storage.putMany('splits', S.splits)]));
   // Angefangene Trainings dieses Tages (mit Eingaben) bleiben erhalten – sie lassen sich weiter abschließen.

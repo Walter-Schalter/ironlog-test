@@ -156,7 +156,7 @@ export function parseNutritionImport(text) {
   if (!t) { out.error = 'Die Datei ist leer.'; return out; }
   if (t[0] === '{' || t[0] === '[') {
     let parsed;
-    try { parsed = parseJsonLenient(t); } catch (_) { out.error = 'Das ist kein gültiges JSON.'; return out; }
+    try { parsed = parseJsonLenient(t); } catch (_) { out.error = 'Die Daten sind unvollständig oder beschädigt.'; return out; }
     const data = parsed && !Array.isArray(parsed) && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
     if (data && !Array.isArray(data) && data.nutrition && typeof data.nutrition === 'object') {
       out.source = 'IRONLOG-Backup (nur Ernährung & Körper)';

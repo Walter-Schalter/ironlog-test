@@ -187,8 +187,9 @@ function openDailyEditor(existing, date, onChanged) {
       if (intervalInput) {
         intervalInput.addEventListener('input', () => {
           const v = Math.round(Number(intervalInput.value));
-          if (Number.isFinite(v) && v >= 2 && v <= 90) {
-            interval = v;
+          if (v > 90) intervalInput.value = '90';                                        // gleich sichtbar begrenzen, nicht erst beim Speichern
+          if (Number.isFinite(v) && v >= 2) {
+            interval = Math.min(v, 90);
             if (previewEl) patch(previewEl, previewText());
           }
         });

@@ -6,7 +6,7 @@
 
 import { CATEGORIES, DEFAULT_VOLUME_TARGETS, WEEKDAYS_SHORT } from './constants.js';
 import { addDays, fmtDate, fmtNum, fmtWeekRange, isoWeek, isValidIso, mondayOf, parseIso, weekdayOf } from './utils.js';
-import { calcE1RM, calcSetVolume, effectiveReps, isBwTotalSet, isWorkingSet, isWorkoutSession, muscleSource, planCalendar, shortSplitName, splitWeekdays } from './workout-math.js';
+import { calcE1RM, calcSetVolume, effectiveReps, isBwTotalSet, isWorkingSet, isWorkoutSession, muscleSource, planCalendar, shortSplitName } from './workout-math.js';
 
 /** ISO-Wochenjahr anhand des Donnerstags einer Woche (Mo + 3 Tage). */
 export function isoWeekYear(mondayIso) {
@@ -117,7 +117,7 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
 
   let status = 'same';
   let kind = 'same';
-  let badge = 'Stabil';
+  let badge = 'gleich';
 
   if (wDiff > wEps) {
     // Gewicht erhöht: weniger Wiederholungen gehören dazu (80×10 → 85×8). Entscheidend ist, ob die geschätzte Kraft hält
@@ -128,7 +128,7 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
     } else if (e1Pct >= -3 * E1_TOL) {
       status = 'same';
       kind = 'same';
-      badge = 'Stabil';
+      badge = 'gleich';
     } else {
       status = 'down';
       kind = 'volume_down';
@@ -181,7 +181,7 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
     } else if (e1Pct >= -E1_TOL) {
       status = 'same';
       kind = 'same';
-      badge = 'Stabil';
+      badge = 'gleich';
     } else {
       status = 'down';
       kind = 'weight_down';
@@ -271,7 +271,6 @@ function averageSummaries(summaries, unit) {
 function buildPlanStatus({ splits, sessions, weekWorkouts, weekSkips, targetMonday, targetSunday, today }) {
   const cal = planCalendar({ splits, sessions, today });
   const isCurrentWeek = targetMonday === mondayOf(today);
-  const plannedSplits = (splits || []).filter((sp) => !sp.isRest && Array.isArray(sp.items) && sp.items.length > 0);
   const wd = (iso) => WEEKDAYS_SHORT[weekdayOf(iso) - 1];
   const sessionMeta = new Map();
   const planItems = [];
@@ -285,7 +284,7 @@ function buildPlanStatus({ splits, sessions, weekWorkouts, weekSkips, targetMond
   for (let i = 0; i < 7; i++) {
     const iso = addDays(targetMonday, i);
     const slot = cal.slot(iso);
-    if (!slot || !plannedSplits.includes(slot.split) || slot.kind === 'checked') continue;
+    if (!slot || (!slot.split.gone && !(slot.split.items || []).length) || slot.kind === 'checked') continue;
     const day = wd(iso);
     if (slot.kind === 'done') {
       sessionMeta.set(slot.log.id, { status: 'done', catchupLabel: '' });
@@ -301,8 +300,7 @@ function buildPlanStatus({ splits, sessions, weekWorkouts, weekSkips, targetMond
   }
 
   // Trainingstage ohne festen Wochentag: einmal je Woche
-  for (const split of plannedSplits) {
-    if (splitWeekdays(split).size) continue;
+  for (const split of cal.looseIn(targetMonday)) {
     const done = weekWorkouts.filter((w) => w.splitId === split.id);
     const skip = weekSkips.find((s) => s.splitId === split.id);
     done.forEach((w) => sessionMeta.set(w.id, { status: 'done', catchupLabel: '' }));
@@ -672,6 +670,8 @@ export function computeWeekReview({
     curMuscleSets[k] = Math.round(curMuscleSets[k] * 10) / 10;
   }
 
+  let baseWeekSets = 0;
+  const countSets = (sess) => (sess.entries || []).reduce((n, e) => n + (e.sets || []).filter(isWorkingSet).length, 0);
   const baseMuscleSets = Object.fromEntries(CATEGORIES.map((c) => [c.id, 0]));
   if (mode === 'avg4') {
     const from4 = addDays(targetMonday, -28);
@@ -680,9 +680,11 @@ export function computeWeekReview({
     for (const sess of allWorkoutsAsc) {
       if (sess.date < from4 || sess.date > to4) continue;
       activeWeeks.add(mondayOf(sess.date));
+      baseWeekSets += countSets(sess);
       for (const e of sess.entries || []) addEntryMuscleSets(baseMuscleSets, e);
     }
     const div = Math.max(1, activeWeeks.size);
+    baseWeekSets /= div;
     for (const k of Object.keys(baseMuscleSets)) {
       baseMuscleSets[k] = Math.round((baseMuscleSets[k] / div) * 10) / 10;
     }
@@ -691,6 +693,7 @@ export function computeWeekReview({
     const bTo = mode === 'week' ? effectiveCompareSunday : addDays(targetMonday, -1);
     for (const sess of allWorkoutsAsc) {
       if (sess.date < bFrom || sess.date > bTo) continue;
+      baseWeekSets += countSets(sess);
       for (const e of sess.entries || []) addEntryMuscleSets(baseMuscleSets, e);
     }
     for (const k of Object.keys(baseMuscleSets)) {
@@ -757,6 +760,7 @@ export function computeWeekReview({
     totals: {
       workouts: sessionGroups.length,
       totalWeekSets,
+      weekSetsDelta: baseWeekSets ? Math.round((totalWeekSets - baseWeekSets) * 10) / 10 : null,
       totalWeekKg: Math.round(totalWeekKg),
       totalDurationSec,
       comparedCount,

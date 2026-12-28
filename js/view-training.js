@@ -76,7 +76,7 @@ Views.workout = {
     return {
       title: 'Training',
       titleMarkup: html`<button type="button" class="${cls('bar-pick', name.length > 9 && 'is-long', longestWord(name) > 10 && 'is-wordy')}" data-act="choose-split" aria-label="Trainingstag: ${name}. Tippen zum Wechseln">${name.length > 9 ? html`<span>${name}${icon('chevron-down')}</span>` : html`<span>${name}</span>${icon('chevron-down')}`}</button>`,
-      subMarkup: html`<button type="button" class="bar-date" data-act="open-calendar" aria-label="${fmtDate(d.date, 'full')}. Kalender öffnen">${icon('calendar')}<span class="bar-day"><span>${fmtDate(d.date, 'day')}</span>${state ? html`<em class="${cls(d.editDirty && 'is-warn')}">· ${state}</em>` : ''}</span></button>`,
+      subMarkup: html`<button type="button" class="bar-date" data-act="open-calendar" aria-label="${fmtDate(d.date, 'full')}. Kalender öffnen">${icon('calendar')}<span class="bar-day">${d.editDirty ? html`<em class="is-warn">${state}</em>` : html`<span>${fmtDate(d.date, 'day')}</span>${state ? html`<em>· ${state}</em>` : ''}`}</span></button>`,
       actions: html`
         ${d.date !== today ? html`<button type="button" class="pill-btn" data-act="go-today">Heute</button>` : ''}
         ${rest ? '' : clockMarkup(d)}${rest ? '' : dialMarkup(d)}`
@@ -218,7 +218,7 @@ function actionsMarkup(d, counts, rest) {
       ${d.editDirty ? html`
         <div class="btn-row save-bar" data-key="save-bar">
           <button type="button" class="btn btn--lg" data-act="discard-edits">Verwerfen</button>
-          <button type="button" class="btn btn--primary btn--lg" data-act="finish">Änderungen speichern</button>
+          <button type="button" class="btn btn--primary btn--lg" data-act="finish">Speichern</button>
         </div>` : ''}
       ${add}
       <button type="button" class="text-btn text-btn--muted workout-more" data-act="saved-menu">${icon('more')}Weitere Aktionen</button>`;
@@ -279,7 +279,7 @@ function missedLately(date) {
   for (let i = 1; i <= 7; i++) {
     const iso = addDays(date, -i);
     const st = dayStatus(iso);
-    if (['open', 'skip', 'sick'].includes(st.kind) && st.split) out.push({ iso, split: st.split, kind: st.kind });
+    if (['open', 'skip', 'sick'].includes(st.kind) && st.split && !st.split.gone) out.push({ iso, split: st.split, kind: st.kind });
   }
   return out;
 }
@@ -681,6 +681,7 @@ Actions['timer-menu'] = async () => {
   } else if (choice === 'resume' && !d.timerStartedAt) {
     d.timerStartedAt = Date.now();
     d.timerManual = true;
+    delete d.timerIdle;
     Persist.draftNow();
     renderView('workout');
   } else if (choice === 'set') {
@@ -689,7 +690,7 @@ Actions['timer-menu'] = async () => {
       title: 'Trainingszeit anpassen',
       submitLabel: 'Übernehmen',
       fields: [{ name: 'minutes', label: 'Bisherige Dauer in Minuten', type: 'stepper', value: Math.min(curMin, MAX_TIMER_SEC / 60), min: 0, max: MAX_TIMER_SEC / 60,
-        hint: `Höchstens ${fmtDurationShort(MAX_TIMER_SEC)}, längere Anhalten automatisch` }]
+        hint: `Höchstens ${fmtDurationShort(MAX_TIMER_SEC)}, danach hält die Zeit von selbst an` }]
     });
     if (values) {
       d.timerElapsed = Math.max(0, Number(values.minutes) || 0) * 60;
@@ -705,6 +706,7 @@ Actions['timer-menu'] = async () => {
     delete d.timerStartedAt;
     delete d.timerElapsed;
     delete d.timerManual;
+    delete d.timerIdle;
     Persist.draftNow();
     renderView('workout');
     toast('Trainingszeit zurückgesetzt', { action: { label: 'Rückgängig', run: () => {
@@ -1134,6 +1136,10 @@ function toggleSet(el, quickJ = null) {
     }
     if (d.date === todayIso() && !d.editingSessionId && !d.timerStartedAt && !(d.timerElapsed > 0) && !isRestView(d)) {
       d.timerStartedAt = Date.now();
+      syncTimerInterval();
+    } else if (d.timerIdle && !d.editingSessionId && !d.timerStartedAt && d.date === todayIso()) {
+      if ((Number(d.timerElapsed) || 0) < MAX_TIMER_SEC) d.timerStartedAt = Date.now();      // nach langer Lücke geht es weiter
+      delete d.timerIdle;
       syncTimerInterval();
     }
     const bw = entryBwState(entry, d.date);

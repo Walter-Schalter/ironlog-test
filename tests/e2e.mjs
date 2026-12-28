@@ -1873,10 +1873,26 @@ check('Körpergewicht: Kopieren nimmt nur das Zusatzgewicht, Tauschen in alter E
   const set = p.locator('.ex.is-open .set').first();
   await set.locator('[data-field="weight"]').fill('14'); await set.locator('[data-field="reps"]').fill('10');
   await set.locator('.set-check').click(); await p.waitForTimeout(300);
+  for (const width of [320, 360, 412]) {
+    await p.setViewportSize({ width, height: 800 }); await p.waitForTimeout(80);
+    const over = await p.locator('.save-bar .btn').evaluateAll((list) => list.map((b) => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(); const k = b.getBoundingClientRect(); return Math.min(t.left - k.left, k.right - t.right); }));
+    assert.ok(over.every((x) => x >= 6), `Text passt in die Knöpfe bei ${width}: ${over}`);
+  }
   await p.locator('.save-bar [data-act="finish"]').click(); await p.waitForTimeout(400);
   const all = top(p).locator('[data-choice="all"], [data-choice="checked"]');
   if (await all.count()) { await all.first().click(); await p.waitForTimeout(400); }
   assert.equal(await p.evaluate(async (sid) => { const { S } = await import('/js/state.js'); return S.sessions.find((x) => x.id === sid).entries.find((e) => /hammer/i.test(e.exerciseId)).sets[0].weight; }, id), 14);
+});
+
+check('Uhr nach langer Lücke: Der nächste Haken lässt sie weiterlaufen, von Hand angehalten bleibt angehalten', async (p) => {
+  await openDemo(p);
+  const haken = async (idle) => {
+    await p.evaluate(async (x) => { const { S } = await import('/js/state.js'); delete S.draft.timerStartedAt; S.draft.timerElapsed = 1200; if (x) S.draft.timerIdle = true; else delete S.draft.timerIdle; }, idle);
+    await p.locator('.ex.is-open .set:not(.is-done) .set-check').first().click(); await p.waitForTimeout(400);
+    return p.evaluate(async () => { const { S } = await import('/js/state.js'); return [Boolean(S.draft.timerStartedAt), S.draft.timerElapsed]; });
+  };
+  assert.deepEqual(await haken(false), [false, 1200]);
+  assert.deepEqual(await haken(true), [true, 1200]);
 });
 
 check('Drop-Stufe nur halb ausgefüllt: Abschließen fragt nach, statt sie still wegzulassen', async (p) => {
@@ -1888,6 +1904,8 @@ check('Drop-Stufe nur halb ausgefüllt: Abschließen fragt nach, statt sie still
   await drop.locator('.set-row [data-field="weight"]').fill('10'); await drop.locator('.set-row [data-field="reps"]').fill('8');
   await drop.locator('.set-check').click(); await p.waitForTimeout(300);
   if (!(await drop.count())) { await p.locator('.ex').first().locator('[data-act="toggle-entry"]').click(); await p.waitForTimeout(300); }
+  const leer = await drop.locator('.drop-row [data-field="weight"]').evaluate((el) => getComputedStyle(el).backgroundColor);
+  assert.notEqual(leer, 'rgba(0, 0, 0, 0)', 'leere Felder bleiben auch im abgehakten Satz als Feld erkennbar');
   await drop.locator('.drop-row [data-field="weight"]').fill('7'); await p.waitForTimeout(200);
   await p.click('[data-act="finish"]'); await p.waitForTimeout(400);
   assert.match(await top(p).innerText(), /Drop-Stufe fehlt eine Zahl/);

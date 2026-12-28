@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.20.0 – 28.12.2026 (Umbau, Etappe 8, vierte Prüfrunde nach 8b)
+- **Plan:** Wochentag verlegen, Tag löschen oder zur Pause machen schreibt vergangene Wochen nicht mehr um (neues, optionales Feld `past` am Trainingstag). Mitten in der Woche verlegt zählt ein Training nur einmal. Trainingstage ohne festen Wochentag gelten vor ihrer ersten Einheit nicht mehr als verpasst.
+- **Training:** Nach einer langen Lücke läuft die Uhr beim nächsten Haken weiter. Leere Drop-Felder bleiben im abgehakten Satz sichtbar. Der Knopf beim Ändern heißt „Speichern“ und passt überall. „nicht gespeichert“ steht auch auf schmalen Handys im Kopf.
+- **Wochenseite:** Unterschied bei den Sätzen gegen die ganze Vergleichswoche, ein Wort („gleich“) statt zwei.
+- **Ernährung:** Mengen in Kilo und Liter, klare Grenze von 90 Tagen bei Dailys, ruhigere Zutatenliste.
+- **Backup:** verständliche Meldung bei einer falschen oder beschädigten Datei.
+
 ## 4.19.0 – 28.12.2026 (Umbau, Etappe 8, dritte Prüfrunde nach 8b)
 - **Training:** Pause bis 380 px unter der Trainingszeit, Pfeil direkt hinter dem Namen. Die Uhr endet beim letzten Haken, wenn 90 Minuten nichts mehr kam. „Freies Training“ übersteht einen Neustart und eine weitere Einheit am selben Tag. Negative Last ist wieder erlaubt (Unterstützung am Gerät).
 - **Fortschritt:** lange Übungsnamen als Titel in zwei bis drei Zeilen, Muskelverteilung mit Komma.

@@ -25,7 +25,7 @@ import {
 import {
   S, Idx, normExercise, normMachine, normSplit, normSet, normEntry, normSession, normDraft, loadState, Persist
 } from './state.js';
-import { createExercise, updateExercise, deleteExercise, createMachine, updateMachine, setSplitDays, plannedMuscleSets, suggestSets } from './plan-logic.js';
+import { createExercise, updateExercise, deleteExercise, createMachine, updateMachine, setSplitDays, createSplit, deleteSplit, plannedMuscleSets, suggestSets } from './plan-logic.js';
 import { buildBackupPayload, parseJsonLenient, parseBackup, applyBackup, factoryReset } from './backup.js';
 import {
   resyncIfStale, initDelegation, Back, initViewportTracking, toast, Sheets, switchTab, renderView
@@ -397,7 +397,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     maxAmountForKcal, netAnalysisCalc,
     normWeight, normWeightList, weightOn, weightStats, estimateTdee, proteinPerKg, linSlope,
     prevBodyValue, checkinDeltas, latestBodyValues, mergeCheckins, BODY_KEYS,
-    trendCurve, sessionEnergy, eatByDate, ENERGY, parseKcal, splitParts, joinSplitName, setSplitDays, plannedMuscleSets, suggestSets, bigMeter, mealsOf, usualFoods, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady,
+    trendCurve, sessionEnergy, eatByDate, ENERGY, parseKcal, splitParts, joinSplitName, setSplitDays, createSplit, deleteSplit, plannedMuscleSets, suggestSets, bigMeter, mealsOf, usualFoods, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady,
     parseCsv, importDateTime, parseNutritionImport, mergeNutritionImport, parseJsonLenient,
     CHANGELOG, THEMES, themeById, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit, weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint,
     finishDraft, calendarMonth, dayStatus, openDay, splitForDate, uncompleteSet, pendingRows, restoreView, pauseSec, upsertSession,

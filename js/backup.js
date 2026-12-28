@@ -55,7 +55,7 @@ export function parseBackup(jsonStr) {
   if (!jsonStr || !String(jsonStr).trim()) return { ok: false, error: 'Bitte Backup-Daten einfügen.' };
   let parsed;
   try { parsed = parseJsonLenient(jsonStr); } catch (e) {
-    return { ok: false, error: 'Das ist kein gültiges JSON. Bitte den kompletten Backup-Text einfügen.' };
+    return { ok: false, error: 'Das ist kein IRONLOG-Backup oder es ist unvollständig. Bitte die ganze Datei oder den kompletten Text nehmen.' };
   }
   const src = parsed && typeof parsed === 'object' ? (parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed) : null;
   if (!src || !Array.isArray(src.exercises) || !Array.isArray(src.machines) || !Array.isArray(src.splits) || !Array.isArray(src.sessions)) {

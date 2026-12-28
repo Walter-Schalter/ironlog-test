@@ -225,7 +225,8 @@ export function normSplit(s, idx = 0) {
     order: Number.isFinite(Number(s.order)) ? Number(s.order) : idx + 1,
     name: str(s.name).trim() || 'Trainingstag',
     isRest: Boolean(s.isRest),
-    items: (Array.isArray(s.items) ? s.items : []).map(normSplitItem).filter(Boolean)
+    items: (Array.isArray(s.items) ? s.items : []).map(normSplitItem).filter(Boolean),
+    ...(s.past === undefined ? {} : { past: (Array.isArray(s.past) ? s.past : []).filter((p) => p && p.d >= 0 && p.d <= 7 && typeof p.until === 'string') })
   };
 }
 
@@ -356,6 +357,7 @@ export function normDraft(d) {
   if (Number.isFinite(d.timerStartedAt) && d.timerStartedAt > 0) out.timerStartedAt = d.timerStartedAt;
   if (Number.isFinite(d.timerElapsed) && d.timerElapsed > 0) out.timerElapsed = Math.round(d.timerElapsed);
   if (d.timerManual) out.timerManual = true;
+  if (d.timerIdle) out.timerIdle = true;
   if (typeof d.openId === 'string') out.openId = d.openId;
   if (Number.isFinite(d.viewTs)) out.viewTs = d.viewTs;
   // Entwürfe der alten Version kennen „touched“ nicht: dort zählt, ob etwas eingetragen wurde

@@ -315,6 +315,7 @@ export const foldText = (s) => String(s || '').toLocaleLowerCase('de').normalize
 const NUM = '(\\d{1,3}\\.\\d{3}|\\d{1,4}(?:[.,]\\d{1,2})?)';
 const PACKS_RE = new RegExp(`(?:^|\\s)${NUM}\\s*[x×]\\s*${NUM}\\s*(?:g|gr|gramm|ml)(?=\\s|$)`, 'i');
 const GRAMS_RE = new RegExp(`(?:^|\\s)${NUM}\\s*(?:g|gr|gramm|ml)(?=\\s|$)`, 'i');
+const KILO_RE = new RegExp(`(?:^|\\s)${NUM}\\s*(?:kg|kilo|l|liter)(?=\\s|$)`, 'i');
 const UNIT_RE = new RegExp(`(?:^|\\s)${NUM}\\s*(stk|stück|stücke|stueck|portion|portionen)(?=\\s|$)`, 'i');
 const TIMES_RE = new RegExp(`(?:^|\\s)(?:${NUM}\\s*[x×]|[x×]\\s*${NUM})(?=\\s|$)`, 'i');
 const BARE_RE = new RegExp(`(?:^|\\s)${NUM}(?=\\s|$)(?!\\s*%)`, 'g');              // „3,5 %“ gehört zum Namen
@@ -334,6 +335,8 @@ export function splitAmount(query) {
   if (m) return make(m, 'grams', r1(parseNum(m[1]) * parseNum(m[2])));
   m = GRAMS_RE.exec(q);
   if (m) return make(m, 'grams', parseKcal(m[1]));
+  m = KILO_RE.exec(q);
+  if (m) return make(m, 'grams', r1(parseNum(m[1]) * 1000));
   m = UNIT_RE.exec(q);
   if (m) return make(m, 'count', parseNum(m[1]), { unit: /^p/i.test(m[2]) ? 'portion' : 'stuck' });
   m = TIMES_RE.exec(q);
