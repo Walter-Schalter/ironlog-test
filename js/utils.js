@@ -196,16 +196,6 @@ export function haptic(kind = 'tap') {
   } catch (_) { /* nicht unterstützt */ }
 }
 
-export function ringSvg(frac, size = 56, stroke = 6, extra = '') {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const f = clamp(Number(frac) || 0, 0, 1);
-  const m = size / 2;
-  return `<svg class="ring${extra ? ' ' + extra : ''}${f <= 0 ? ' is-zero' : ''}${f >= 1 ? ' is-full' : ''}" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">`
-    + `<circle class="ring-track" cx="${m}" cy="${m}" r="${r}" fill="none" stroke-width="${stroke}"/>`
-    + `<circle class="ring-fill" cx="${m}" cy="${m}" r="${r}" fill="none" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${(c * (1 - f)).toFixed(2)}" transform="rotate(-90 ${m} ${m})"/></svg>`;
-}
-
 /* ---------- DOM-Morphing --------------------------------------------------- */
 const keyOf = (node) => (node.nodeType === 1 ? node.getAttribute('data-key') : null);
 

@@ -1,15 +1,15 @@
-/* ==========================================================================
-   SHAREABLE WORKOUT RECAP CARD (1080 × 1350 Canvas PNG Export)
-   ========================================================================== */
+/* Bild zum Teilen: eine Einheit als Karte (1080 × 1350 Pixel) im Stil der App, ein Strich je Arbeitssatz. */
 
 import { fmtDate, fmtNum } from './utils.js';
 import { calcSetVolume, fmtDurationShort, isWorkingSet, sessionPRs, shortSplitName } from './workout-math.js';
 
 export const RECAP_STYLES = [
-  { id: 'oled', label: 'OLED Carbon' },
-  { id: 'glow', label: 'Nebula Glow' },
-  { id: 'grid', label: 'Telemetrie' }
+  { id: 'dark', label: 'Dunkel' },
+  { id: 'light', label: 'Hell' },
+  { id: 'clear', label: 'Für Fotos' }      // ohne Hintergrund, zum Auflegen auf ein eigenes Bild
 ];
+
+const RECAP_ROWS = 7;
 
 /**
  * Stellt alle Kennzahlen, Muskelanteile, PRs und Top-Übungen für eine Recap-Karte zusammen.
@@ -22,6 +22,7 @@ export function buildRecapData({ session, sessions, exercises, machines, kcal = 
 
   let totalSets = 0;
   let totalVolumeKg = 0;
+  let hasPin = false;               // mit Pin-Geräten wäre „kg bewegt“ nur die halbe Wahrheit
 
   for (const entry of session.entries || []) {
     const ex = exMap.get(entry.exerciseId);
@@ -38,7 +39,7 @@ export function buildRecapData({ session, sessions, exercises, machines, kcal = 
       if (!isWorkingSet(s)) continue;
       entrySets++;
       totalSets++;
-      if (unit === 'kg') totalVolumeKg += calcSetVolume(s);
+      if (unit === 'kg') totalVolumeKg += calcSetVolume(s); else hasPin = true;
       const score = (Number(s.weight) || 0) * (Number(s.reps) || 0);
       if (score >= bestScore) { bestScore = score; bestSet = s; }
     }
@@ -50,12 +51,13 @@ export function buildRecapData({ session, sessions, exercises, machines, kcal = 
         }
       }
       topExercises.push({
+        id: entry.exerciseId,
         name,
         sets: entrySets,
         unit,
         order: topExercises.length,
         volume: (entry.sets || []).reduce((acc, s) => acc + (isWorkingSet(s) ? calcSetVolume(s) : 0), 0),
-        bestLabel: bestSet ? `${fmtNum(bestSet.weight)} ${unit === 'pin' ? 'Pin' : 'kg'} × ${bestSet.reps}` : `${entrySets} Sätze`
+        bestLabel: !bestSet ? `${entrySets} Sätze` : unit === 'pin' ? `Pin ${fmtNum(bestSet.weight)} × ${bestSet.reps}` : `${fmtNum(bestSet.weight)} kg × ${bestSet.reps}`
       });
     }
   }
@@ -79,197 +81,108 @@ export function buildRecapData({ session, sessions, exercises, machines, kcal = 
     sets: totalSets,
     exercises: (session.entries || []).length,
     volumeKg: Math.round(totalVolumeKg),
+    hasPin,
     kcal: Math.round(Number(kcal) || 0),
     prs,
     muscles,
-    // mehr als fünf Übungen: die mit den meisten Arbeitssätzen (bei Gleichstand das größere Volumen), in der Reihenfolge der Einheit
-    topExercises: topExercises.slice().sort((x, y) => y.sets - x.sets || y.volume - x.volume || x.order - y.order).slice(0, 5)
-      .sort((x, y) => x.order - y.order).map(({ order, volume, ...rest }) => rest)
+    // mehr Übungen, als aufs Bild passen: die mit den meisten Arbeitssätzen (bei Gleichstand das größere Volumen), in der Reihenfolge der Einheit
+    topExercises: topExercises.slice().sort((x, y) => y.sets - x.sets || y.volume - x.volume || x.order - y.order)
+      .slice(0, RECAP_ROWS).sort((x, y) => x.order - y.order).map(({ order, volume, ...rest }) => rest)
   };
 }
 
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-}
+const INK = {
+  dark: { bg: '#0d0f11', ink: '#f2f3f4', ink2: '#a9adb1', line: '#26292d' },
+  light: { bg: '#fbfaf7', ink: '#16181a', ink2: '#5b6064', line: '#dedcd5' },
+  clear: { bg: null, ink: '#ffffff', ink2: '#ffffff', line: 'rgba(255,255,255,0.45)' }
+};
 
-/**
- * Zeichnet die Telemetrie-Karte in 1080 × 1350 px auf ein HTMLCanvasElement.
- */
-export function renderRecapCanvas(canvas, data, { style = 'oled', accent = '#3ddc97' } = {}) {
+/** Zeichnet die Karte auf ein Canvas. Oben Tag und Eckdaten, darunter jede Übung mit bestem Satz und Strichen. */
+export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3ddc97' } = {}) {
   if (!canvas || !data) return;
   const W = 1080;
   const H = 1350;
+  const L = 88;
+  const R = W - 88;
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+  const c = INK[style] || INK.dark;
+  const font = (weight, size) => { ctx.font = `${weight} ${size}px "Instrument Sans", system-ui, -apple-system, sans-serif`; };
+  const text = (t, x, y, { color = c.ink, align = 'left' } = {}) => { ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(t, x, y); };
+  const fit = (t, w) => { let v = String(t); if (ctx.measureText(v).width <= w) return v; while (v.length > 1 && ctx.measureText(`${v}…`).width > w) v = v.slice(0, -1); return `${v.trimEnd()}…`; };
+  ctx.clearRect(0, 0, W, H);
+  if (c.bg) { ctx.fillStyle = c.bg; ctx.fillRect(0, 0, W, H); }
+  // Auf Fotos sorgt ein weicher Schatten für Lesbarkeit
+  if (style === 'clear') { ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 2; }
 
-  // Hintergrund
-  ctx.fillStyle = '#040507';
-  ctx.fillRect(0, 0, W, H);
+  // Kopf
+  font(500, 34);
+  text(data.dateLabel, L, 128, { color: c.ink2 });
+  let size = 108;
+  font(680, size);
+  while (size > 64 && ctx.measureText(data.splitTitle).width > R - L) { size -= 6; font(680, size); }
+  text(fit(data.splitTitle, R - L), L - 3, 238);
+  const facts = [`${data.sets} ${data.sets === 1 ? 'Satz' : 'Sätze'}`, data.durationLabel !== '–' ? data.durationLabel : '', data.volumeKg > 0 && !data.hasPin ? `${fmtNum(data.volumeKg, 0)} kg bewegt` : ''].filter(Boolean);
+  font(500, 40);
+  text(facts.join('  ·  '), L, 306, { color: c.ink2 });
 
-  if (style === 'glow') {
-    const g1 = ctx.createRadialGradient(860, 180, 40, 860, 180, 680);
-    g1.addColorStop(0, `${accent}44`);
-    g1.addColorStop(1, 'transparent');
-    ctx.fillStyle = g1;
-    ctx.fillRect(0, 0, W, H);
-
-    const g2 = ctx.createRadialGradient(200, 1180, 30, 200, 1180, 560);
-    g2.addColorStop(0, `${accent}26`);
-    g2.addColorStop(1, 'transparent');
-    ctx.fillStyle = g2;
-    ctx.fillRect(0, 0, W, H);
-  } else if (style === 'grid') {
-    ctx.strokeStyle = 'rgba(255,255,255,0.045)';
-    ctx.lineWidth = 1;
-    for (let x = 60; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-    for (let y = 60; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-  }
-
-  // Äußerer Akzent-Rahmen
-  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-  ctx.lineWidth = 2;
-  roundRect(ctx, 36, 36, W - 72, H - 72, 42);
-  ctx.stroke();
-
-  // Brand-Header
-  ctx.fillStyle = accent;
-  roundRect(ctx, 80, 84, 14, 42, 7);
-  ctx.fill();
-
-  ctx.fillStyle = '#f5f6f8';
-  ctx.font = '800 34px system-ui, -apple-system, sans-serif';
-  ctx.fillText('IRONLOG', 112, 117);
-
-  ctx.fillStyle = '#8b93a3';
-  ctx.font = '600 24px system-ui, -apple-system, sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText(data.dateLabel, W - 84, 115);
-  ctx.textAlign = 'left';
-
-  // Split Titel
-  ctx.fillStyle = '#f5f6f8';
-  ctx.font = '800 66px system-ui, -apple-system, sans-serif';
-  ctx.fillText(String(data.splitTitle).slice(0, 22), 80, 226);
-
-  // KPI Grid (2 × 2)
-  const kpis = [
-    ['ARBEITSSÄTZE', String(data.sets)],
-    ['TONNAGE', data.volumeKg > 0 ? `${fmtNum(data.volumeKg, 0)} kg` : '–'],
-    ['DAUER', data.durationLabel],
-    data.kcal > 0 ? ['ENERGIE', `≈ ${fmtNum(data.kcal, 0)} kcal`] : ['ÜBUNGEN', String(data.exercises)]
-  ];
-  const kw = 446;
-  const kh = 148;
-  kpis.forEach(([lbl, val], idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const x = 80 + col * (kw + 28);
-    const y = 276 + row * (kh + 24);
-    ctx.fillStyle = '#0f1217';
-    roundRect(ctx, x, y, kw, kh, 28);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#8b93a3';
-    ctx.font = '700 20px system-ui, -apple-system, sans-serif';
-    ctx.fillText(lbl, x + 28, y + 48);
-    ctx.fillStyle = idx === 1 || idx === 0 ? accent : '#f5f6f8';
-    ctx.font = '800 46px system-ui, -apple-system, sans-serif';
-    ctx.fillText(val, x + 28, y + 110);
-  });
-
-  let cursorY = 638;
-
-  // PR Highlights
-  if (data.prs.length > 0) {
-    ctx.fillStyle = `${accent}1a`;
-    roundRect(ctx, 80, cursorY, W - 160, 108, 24);
-    ctx.fill();
-    ctx.strokeStyle = `${accent}66`;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = accent;
-    ctx.font = '800 24px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`★ ${data.prs.length} NEUE${data.prs.length === 1 ? 'R' : ''} BESTWERT${data.prs.length === 1 ? '' : 'E'}`, 108, cursorY + 42);
-    ctx.fillStyle = '#f5f6f8';
-    ctx.font = '600 24px system-ui, -apple-system, sans-serif';
-    const firstPr = data.prs[0];
-    // Lange Übungsnamen werden gekürzt, nicht die Leistung dahinter
-    const val = `${fmtNum(firstPr.weight)} × ${firstPr.reps} (${firstPr.kind === 'weight' ? 'neue Höchstlast' : `+${fmtNum(firstPr.deltaE1rm, 1)} e1RM`})`;
-    const maxW = W - 216;
-    const fit = (text, w) => { let s = String(text); if (ctx.measureText(s).width <= w) return s; while (s.length > 1 && ctx.measureText(`${s}…`).width > w) s = s.slice(0, -1); return `${s}…`; };
-    ctx.fillText(fit(`${fit(firstPr.name, Math.max(140, maxW - ctx.measureText(`: ${val}`).width))}: ${val}`, maxW), 108, cursorY + 82);
-    cursorY += 136;
-  }
-
-  // Muskel-Fokus Balken
-  if (data.muscles.length) {
-    ctx.fillStyle = '#8b93a3';
-    ctx.font = '700 20px system-ui, -apple-system, sans-serif';
-    ctx.fillText('MUSKEL-AKTIVIERUNG', 80, cursorY + 18);
-    cursorY += 44;
-    const maxS = Math.max(1, ...data.muscles.map((m) => m.sets));
-    data.muscles.forEach((m) => {
-      ctx.fillStyle = '#d1d5db';
-      ctx.font = '700 24px system-ui, -apple-system, sans-serif';
-      ctx.fillText(m.name, 80, cursorY + 24);
-      ctx.fillStyle = '#181c24';
-      roundRect(ctx, 280, cursorY + 4, 580, 22, 11);
-      ctx.fill();
+  // Übungen: gleichmäßig verteilt, bei wenigen aber nicht auseinandergezogen
+  const rows = data.topExercises;
+  const more = data.exercises - rows.length;
+  const top = 372;
+  const bottom = H - 150 - (more > 0 ? 44 : 0);
+  const rowH = Math.min(136, (bottom - top) / Math.max(1, rows.length));
+  const best = new Set(data.prs.map((x) => x.exerciseId));
+  rows.forEach((ex, i) => {
+    const y = top + i * rowH;
+    ctx.fillStyle = c.line;
+    ctx.fillRect(L, y, R - L, 2);
+    font(620, 42);
+    const mid = y + rowH / 2;
+    const w = ctx.measureText(ex.bestLabel).width;
+    text(ex.bestLabel, R, mid - 4, { align: 'right' });
+    text(fit(ex.name, R - L - w - 40), L, mid - 4);
+    for (let k = 0; k < Math.min(ex.sets, 24); k++) {
       ctx.fillStyle = accent;
-      roundRect(ctx, 280, cursorY + 4, Math.max(24, (m.sets / maxS) * 580), 22, 11);
+      ctx.beginPath();
+      ctx.roundRect(L + k * 26 + Math.floor(k / 5) * 10, mid + 16, 18, 26, 5);
       ctx.fill();
-      ctx.fillStyle = '#f5f6f8';
-      ctx.textAlign = 'right';
-      ctx.fillText(`${fmtNum(m.sets, 1)} ${m.sets === 1 ? 'Satz' : 'Sätze'}`, W - 80, cursorY + 24);
-      ctx.textAlign = 'left';
-      cursorY += 46;
-    });
-    cursorY += 18;
-  }
-
-  // Top-Übungen
-  if (data.topExercises.length && cursorY < 1180) {
-    ctx.fillStyle = '#8b93a3';
-    ctx.font = '700 20px system-ui, -apple-system, sans-serif';
-    ctx.fillText('TOP-ÜBUNGEN', 80, cursorY + 18);
-    cursorY += 44;
-    for (const ex of data.topExercises) {
-      if (cursorY > 1230) break;
-      ctx.fillStyle = '#f5f6f8';
-      ctx.font = '700 24px system-ui, -apple-system, sans-serif';
-      ctx.fillText(ex.name.slice(0, 34), 80, cursorY + 22);
-      ctx.fillStyle = '#aab1bd';
-      ctx.textAlign = 'right';
-      ctx.font = '700 24px system-ui, -apple-system, sans-serif';
-      ctx.fillText(ex.bestLabel, W - 80, cursorY + 22);
-      ctx.textAlign = 'left';
-      cursorY += 42;
     }
+    if (best.has(ex.id)) { font(620, 30); text('Neuer Bestwert', R, mid + 40, { color: accent, align: 'right' }); }
+  });
+  if (more > 0) {
+    font(500, 32);
+    text(`und ${more} weitere ${more === 1 ? 'Übung' : 'Übungen'}`, L, top + rows.length * rowH + 34, { color: c.ink2 });
   }
 
-  // Footer
-  ctx.fillStyle = '#6b7280';
-  ctx.font = '600 20px system-ui, -apple-system, sans-serif';
-  ctx.fillText('IRONLOG TELEMETRY · 100% OFFLINE', 80, H - 72);
+  // Fuß: trainierte Muskeln und Absender
+  ctx.fillStyle = c.line;
+  ctx.fillRect(L, H - 142, R - L, 2);
+  font(680, 32);
+  const mark = 'IRONLOG';
+  const mw = ctx.measureText(mark).width;
+  text(mark, R, H - 82, { align: 'right' });
+  font(500, 32);
+  let line = '';
+  for (const m of data.muscles) { const next = `${line}${line ? '  ·  ' : ''}${m.name} ${fmtNum(m.sets, 1)}`; if (ctx.measureText(next).width > R - L - mw - 40) break; line = next; }
+  text(line, L, H - 82, { color: c.ink2 });
+  ctx.shadowColor = 'transparent';
 }
 
 /**
- * Akzentfarbe für die (immer dunkle) Karte. Die Akzente der hellen Farbschemata sind für hellen Grund gemacht und wären
- * auf Schwarz kaum lesbar – sie werden bei gleichem Farbton aufgehellt, bis der Kontrast reicht (≥ 6 : 1).
- * Gibt immer #rrggbb zurück (die Karte hängt Deckkraft als zwei Hex-Ziffern an).
+ * Akzentfarbe für die Karte: bei gleichem Farbton so weit aufgehellt (dunkle Karte, Kontrast ≥ 6 : 1) oder abgedunkelt
+ * (helle Karte, ≥ 4,5 : 1), bis sie lesbar ist. Gibt immer #rrggbb zurück.
  */
-export function recapAccent(hex) {
+export function recapAccent(hex, onLight = false) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
-  if (!m) return '#3ddc97';
+  if (!m) return onLight ? '#0b7a4b' : '#3ddc97';
   const rgb = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255);
   const lum = (c) => { const f = (v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
-  const enough = (c) => (lum(c) + 0.05) / (lum([4 / 255, 5 / 255, 7 / 255]) + 0.05) >= 6;
+  const enough = onLight
+    ? (c) => (lum([251 / 255, 250 / 255, 247 / 255]) + 0.05) / (lum(c) + 0.05) >= 4.5
+    : (c) => (lum(c) + 0.05) / (lum([4 / 255, 5 / 255, 7 / 255]) + 0.05) >= 6;
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
   const toHex = (c) => `#${c.map((v) => Math.round(clamp01(v) * 255).toString(16).padStart(2, '0')).join('')}`;
   if (enough(rgb)) return toHex(rgb);
@@ -283,6 +196,7 @@ export function recapAccent(hex) {
     else hue = (rgb[0] - rgb[1]) / (max - min) + 4;
   }
   const fromHsl = (l) => { const c = (1 - Math.abs(2 * l - 1)) * sat; const x = c * (1 - Math.abs((hue % 2) - 1)); const b = l - c / 2; const [r, g, bl] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(hue) % 6]; return [r + b, g + b, bl + b]; };
+  if (onLight) { for (let l = (max + min) / 2 - 0.02; l >= 0.05; l -= 0.02) { const c = fromHsl(l); if (enough(c)) return toHex(c); } return '#16181a'; }
   for (let l = (max + min) / 2 + 0.02; l <= 0.9; l += 0.02) { const c = fromHsl(l); if (enough(c)) return toHex(c); }
   return '#3ddc97';
 }

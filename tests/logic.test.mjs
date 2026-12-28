@@ -1025,13 +1025,25 @@ describe('Unabhängige Prüfung 3.2 – behobene Funde', () => {
     assert.equal(ok.floored, false);
     assert.notEqual(ok.confidence.level, 'Untergrenze aus Körperdaten');
   });
-  test('Plan: Wochentag wird nur aus dem Titel genommen, wenn er vorne allein steht', () => {
-    const d = (name) => JSON.parse(JSON.stringify(app.planDayDisplay({ id: 'x', name, items: [] })));
-    same(d('Montag – Push'), { wds: [1], badge: true, title: 'Push' });
-    same(d('Push – Montag'), { wds: [1], badge: true, title: 'Push – Montag' });           // Name bleibt vollständig
-    same(d('Mo & Do – Oberkörper'), { wds: [1, 4], badge: true, title: 'Oberkörper' });
-    same(d('Beine'), { wds: [], badge: false, title: 'Beine' });
-    assert.equal(d('Montag').title, 'Montag');                                               // nie ein leerer Titel
+  test('Plan: Wochentage und Titel werden getrennt angezeigt und wieder zu einem Namen verbunden', () => {
+    const eq = (name, days, title, extra) => same(JSON.parse(JSON.stringify(app.splitParts({ id: 'x', name, items: [], ...extra }))), { days, title });
+    eq('Montag – Push', [1], 'Push');
+    eq('Push – Montag', [1], 'Push');
+    eq('Mo & Do – Oberkörper', [1, 4], 'Oberkörper');
+    eq('Push (Mo)', [1], 'Push');
+    eq('Montag: Beine (schwer)', [1], 'Beine (schwer)');
+    eq('Beine – schwer', [], 'Beine – schwer');
+    eq('Montag', [1], 'Training');                                                           // nie ein leerer Titel
+    eq('Sa & So – Pause', [6, 7], 'Pause', { isRest: true });
+    eq('Mittwoch', [3], 'Pause', { isRest: true });
+    // Hin und zurück: derselbe Inhalt, und jede ältere Fassung liest dieselben Tage aus dem Namen
+    for (const [days, title] of [[[1], 'Push'], [[1, 4], 'Push'], [[1, 3, 5], 'Ganzkörper'], [[], 'Beine – schwer']]) {
+      const name = app.joinSplitName(days, title);
+      eq(name, days, title);
+      same([...app.weekdaysInName(name)].sort(), days);
+    }
+    assert.equal(app.joinSplitName([1], 'Push'), 'Montag – Push');
+    assert.equal(app.joinSplitName([2, 5], 'Montag Push'), 'Di & Fr – Push');                // alter Wochentag im Titel verschwindet
   });
 });
 
@@ -2042,5 +2054,46 @@ describe('Fortschritt (4.10)', () => {
     assert.equal(app.goalEffect(2700, 2690).kgPerWeek, 0);           // praktisch gleich
     near(app.goalEffect(2140, 2690).kgPerWeek, -0.5, 1e-9);          // 550 kcal × 7 / 7.700
     near(app.goalEffect(3020, 2690).kgPerWeek, 0.3, 1e-9);
+  });
+});
+
+describe('Plan (4.11)', () => {
+  const names = () => JSON.parse(JSON.stringify(app.S.splits.map((x) => x.name)));
+  const setup = () => {
+    app.S.exercises = [{ id: 'bp', name: 'Bankdrücken', category: 'Brust', secondaryCategories: ['Trizeps'] }, { id: 'sq', name: 'Kniebeuge', category: 'Beine' }];
+    app.S.machines = [{ id: 'm1', exerciseId: 'bp', name: 'Bank', unit: 'kg' }, { id: 'm2', exerciseId: 'sq', name: 'Rack', unit: 'kg' }];
+    app.S.sessions = [];
+    app.S.splits = [
+      { id: 'day_mon_push', order: 1, name: 'Montag – Push', isRest: false, items: [{ exerciseId: 'bp', targetSets: 3 }] },
+      { id: 'b', order: 2, name: 'Do & Fr – Beine', isRest: false, items: [{ exerciseId: 'sq', targetSets: 4 }] },
+      { id: 'c', order: 3, name: 'Sonntag – Pause', isRest: true, items: [{ exerciseId: 'sq', targetSets: 9 }] }
+    ];
+    app.Idx.touch();
+  };
+  test('setSplitDays: Wochentag wechselt den Besitzer, Reihenfolge folgt der Woche, „ohne festen Tag“ hält auch beim Start-Plan', () => {
+    setup();
+    app.setSplitDays(app.S.splits[0], [5], 'Push');
+    same(names(), ['Donnerstag – Beine', 'Freitag – Push', 'Sonntag – Pause']);
+    same(JSON.parse(JSON.stringify(app.S.splits.map((x) => x.order))), [1, 2, 3]);
+    const push = app.S.splits[1];
+    app.setSplitDays(push, [], 'Push');
+    assert.equal(push.name, 'Push');
+    assert.equal(app.splitWeekdays(push).size, 0, 'die alte Kennung day_mon_push macht daraus nicht wieder Montag');
+    assert.equal(app.splitWeekdays(app.normSplit(JSON.parse(JSON.stringify(push)))).size, 0, 'bleibt nach Speichern und Backup');
+    app.setSplitDays(push, [2], 'Push');
+    same([...app.splitWeekdays(push)], [2]);
+    assert.equal('weekdays' in push, false);
+  });
+  test('plannedMuscleSets: Nebenmuskel halb, zwei Wochentage doppelt, Pausentage gar nicht', () => {
+    setup();
+    const n = app.plannedMuscleSets();
+    assert.equal(n.Brust, 3); assert.equal(n.Trizeps, 1.5); assert.equal(n.Beine, 8);
+  });
+  test('suggestSets: so viele Arbeitssätze wie zuletzt, sonst wie im Plan üblich', () => {
+    setup();
+    app.S.splits[1].items.push({ exerciseId: 'bp', targetSets: 4 });
+    assert.equal(app.suggestSets('sq'), 4);
+    app.S.sessions = [app.normSession({ id: 's', date: '2026-12-01', entries: [{ exerciseId: 'sq', machineId: 'm2', sets: [{ type: 'warmup', weight: 40, reps: 8 }, { weight: 80, reps: 8 }, { weight: 80, reps: 7 }] }] })];
+    assert.equal(app.suggestSets('sq'), 2);
   });
 });

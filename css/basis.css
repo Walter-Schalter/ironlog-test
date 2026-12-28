@@ -83,6 +83,7 @@ html:not(.is-ready) .app { visibility: hidden; }
 .appbar-title:has(.bar-back) + .appbar-sub { padding-left: 18px; }
 .appbar-sub { color: var(--ink2); font-size: 0.90625rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .appbar-actions { display: flex; align-items: center; flex: none; }
+.appbar-row:has(.bar-back) .appbar-actions { align-self: flex-start; }
 .appbar-extra { max-width: var(--page-max); margin: 0 auto; padding: 0 16px 10px; }
 
 .main { max-width: var(--page-max); margin: 0 auto; padding: 4px max(var(--gutter), env(safe-area-inset-right)) calc(var(--tabbar-h) + var(--sab) + 28px) max(var(--gutter), env(safe-area-inset-left)); }
@@ -382,3 +383,37 @@ html.is-locked .toast-root { bottom: auto; top: calc(var(--sat) + 10px); }
 .datepick-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
 .pr-badge { display: inline-flex; align-items: center; gap: 4px; color: var(--good); font-size: 0.8125rem; font-weight: 600; }
 .pr-badge .icon { width: 14px; height: 14px; }
+
+/* ---------- Backup, Import und kleine Helfer ----------------------------------------------- */
+.file-row { position: relative; cursor: pointer; }
+.file-row input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.file-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.backup-area { width: 100%; min-height: 150px; padding: 12px 14px; border: 0; border-radius: var(--r-ctl); background: var(--s3); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1rem; line-height: 1.4; resize: none; }
+.steps { margin: 0; padding: 0 0 0 20px; color: var(--ink2); font-size: 1rem; line-height: 1.6; }
+.steps b { color: var(--ink); font-weight: 600; }
+.bk-parts { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.bk-parts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: 260px; overflow: auto; }
+.bk-part.is-done { background: var(--acc-soft); color: var(--acc-ink); }
+.bk-confirm-btns { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; margin: 8px 0 12px; }
+.bk-showtext { display: flex; margin: 10px auto 0; }
+.ni-text { min-height: 96px; font-size: 1rem; }
+.ni-help { margin-top: 8px; }
+.ni-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding-left: 18px; color: var(--ink2); font-size: 0.90625rem; line-height: 1.45; }
+.ni-list code { padding: 0 4px; border-radius: 4px; background: var(--s3); color: var(--ink); font-size: 0.875rem; }
+.ni-preview { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.ni-preview .confirm-list { margin: 0; }
+.info-btn { position: relative; display: inline-flex; align-items: center; align-self: flex-start; gap: 6px; min-height: 44px; margin-left: -4px; padding: 0 4px; border-radius: var(--r-ctl); color: var(--ink2); font-size: 0.9375rem; font-weight: 500; }
+.info-btn .icon { width: 18px; height: 18px; }
+.info-btn.is-open { color: var(--ink); }
+.ios-hint { flex-wrap: wrap; }
+.ios-hint .notice-text { flex: 1 1 200px; }
+.stepper--compact { flex: none; grid-template-columns: 48px 60px 48px; }
+.stepper--compact .stepper-input { font-size: 1.125rem; }
+@media (max-width: 400px) { .seg-btn { padding: 0 3px; font-size: 0.875rem; letter-spacing: -0.01em; } }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled), .chip:hover, .pick-tool:hover { filter: brightness(1.08); }
+  button.row:hover, .pick-food:hover, .pick-item:hover, .menu-item:hover:not(:disabled), .icon-btn:hover:not(:disabled) { background: var(--s2); }
+  .panel .menu-item:hover:not(:disabled), .panel .pick-item:hover, .panel .pick-food:hover { background: var(--s3); }
+}

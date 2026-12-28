@@ -16,11 +16,7 @@ import { toast, Sheets, confirmDialog, formSheet, renderView, emptyState } from 
 import { weightOn } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 
-/* ==========================================================================
-   06 · GEMEINSAME DIALOGE
-   Übung auswählen / anlegen / bearbeiten, Gerät bearbeiten – von Training
-   und Plan gleichermaßen genutzt.
-   ========================================================================== */
+/* Gemeinsame Dialoge für Training und Plan: Übung auswählen, anlegen, bearbeiten; Geräte bearbeiten. */
 
 /** Mehrfachauswahl-Dialog: options = [{ value, label, kind: primary|soft|danger|ghost }] */
 export function choiceDialog({ title, message = '', details = null, options, iconName = null, danger = false }) {
@@ -69,7 +65,7 @@ export function pickExercise({ title, intro = '', currentId = null, allowCreate 
       body: html`
         ${intro ? html`<p class="form-intro" style="margin-bottom:14px">${intro}</p>` : ''}
         ${showSearch ? html`
-          <div class="field" style="margin-bottom:14px">
+          <div class="search-field" style="margin-bottom:12px">${icon('search')}
             <label class="sr-only" for="pick-search">Übung suchen</label>
             <input class="input" id="pick-search" type="search" placeholder="Übung suchen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
           </div>` : ''}
@@ -88,17 +84,15 @@ export function pickExercise({ title, intro = '', currentId = null, allowCreate 
               })}
             </div>
           </div>`) : emptyState({ iconName: 'dumbbell', title: 'Noch keine Übungen', text: 'Lege deine erste Übung an.' })}
-        <p class="hint" data-pick-none hidden style="padding:16px 4px">Keine Übung gefunden.</p>
-        ${allowCreate ? html`
-          <div style="margin-top:20px">
-            <button type="button" class="btn btn--tonal btn--lg btn--block" data-pick-create>${icon('plus')} Neue Übung anlegen</button>
-          </div>` : ''}`,
+        <p class="hint" data-pick-none hidden style="padding:12px 4px">Keine Übung gefunden.</p>`,
+      footer: allowCreate ? html`<button type="button" class="btn btn--lg btn--block" data-pick-create>${icon('plus')}<span data-pick-new>Neue Übung</span></button>` : null,
       onMount(el, handle) {
+        let newName = '';
         el.addEventListener('click', async (e) => {
           const item = e.target.closest('[data-pick]');
           if (item) { handle.close(item.dataset.pick); return; }
           if (e.target.closest('[data-pick-create]')) {
-            const ex = await openCreateExercise();
+            const ex = await openCreateExercise(newName);
             if (ex) handle.close(ex.id);
           }
         });
@@ -118,6 +112,10 @@ export function pickExercise({ title, intro = '', currentId = null, allowCreate 
               if (visible) any = true;
             });
             el.querySelector('[data-pick-none]').hidden = any;
+            // Nichts gefunden: Der getippte Name wird gleich für die neue Übung übernommen
+            newName = any ? '' : search.value.trim();
+            const label = el.querySelector('[data-pick-new]');
+            if (label) label.textContent = newName ? `„${newName}“ neu anlegen` : 'Neue Übung';
           });
         }
       },
@@ -128,7 +126,7 @@ export function pickExercise({ title, intro = '', currentId = null, allowCreate 
 
 const UNIT_OPTIONS = [
   { value: 'kg', label: 'Kilogramm (kg)', hint: 'Freie Gewichte, Scheiben, Kurzhanteln' },
-  { value: 'pin', label: 'Pin / Stufe', hint: 'Steckgewichte – du trägst die Stufe ein, nicht die Kilos' }
+  { value: 'pin', label: 'Pin / Stufe', hint: 'Steckgewichte: Du trägst die Stufe ein, nicht die Kilos' }
 ];
 const CATEGORY_OPTIONS = CATEGORIES.map((c) => ({ value: c.id, label: c.name }));
 
@@ -146,7 +144,7 @@ function bwFormBlock(cfg, { hasUnit = false } = {}) {
         return html`
           <div class="field bw-block">
             <label class="switch-row">
-              <span class="switch-text"><b>Körpergewicht mitrechnen</b><small>Holt automatisch dein Gewicht aus „Körper“ als Basis – im Training trägst du nur noch Zusatzgewicht ein.</small></span>
+              <span class="switch-text"><b>Körpergewicht mitrechnen</b><small>Für Dips oder Klimmzüge: Du trägst nur noch das Zusatzgewicht ein</small></span>
               <input type="checkbox" class="switch" name="bodyweight" ${enabled ? raw('checked') : ''}>
             </label>
             <div class="bw-subfields" data-bw-subfields ${enabled ? '' : raw('hidden')}>
@@ -168,9 +166,9 @@ function bwFormBlock(cfg, { hasUnit = false } = {}) {
                   </div>
                 </div>
               </div>
-              <p class="field-hint">Standard: 100 % &amp; 1,5 kg (Shirt, Hose, Schuhe). Bei Push-Ups z. B. eigenen Prozentwert eintragen.</p>
+              <p class="field-hint">Dips und Klimmzüge bewegen 100 % deines Gewichts, Liegestütze etwa 65 %.</p>
               <label class="switch-row">
-                <span class="switch-text"><b>Mit Gürtel / Kette (+1 kg)</b><small>Rechnet zusätzlich 1 kg für Dip-Gürtel &amp; Kette ein.</small></span>
+                <span class="switch-text"><b>Mit Gürtel oder Kette</b><small>Zählt 1 kg dazu</small></span>
                 <input type="checkbox" class="switch" name="bwBelt" ${belt ? raw('checked') : ''}>
               </label>
               <div class="bw-preview num" data-bw-preview></div>
@@ -207,7 +205,7 @@ function bwFormBlock(cfg, { hasUnit = false } = {}) {
         if (!isOn || !prevEl) return;
         const bodyKg = weightOn(Nutri.weights, todayIso());
         if (bodyKg === null) {
-          prevEl.textContent = 'Noch kein Körpergewicht im Reiter Körper eingetragen. Die Basis wird automatisch berechnet, sobald ein Gewicht vorhanden ist.';
+          prevEl.textContent = 'Noch kein Körpergewicht eingetragen. Gerechnet wird, sobald eins da ist.';
           return;
         }
         const rawPct = parseNum(pctIn && pctIn.value);
@@ -217,8 +215,8 @@ function bwFormBlock(cfg, { hasUnit = false } = {}) {
         const withBelt = Boolean(beltIn && beltIn.checked);
         const res = calcBodyweightBase(bodyKg, { enabled: true, pct, clothingKg, belt: withBelt });
         patch(prevEl, res.pct === 100
-          ? html`Aktuelle Basis: <b>${fmtNum(res.baseKg, 1)} kg</b> (${fmtNum(res.bodyKg, 1)} kg + ${fmtNum(res.clothingKg, 2)} kg Kleidung${res.belt ? ' + 1 kg Gürtel' : ''})`
-          : html`Aktuelle Basis: <b>${fmtNum(res.baseKg, 1)} kg</b> (${fmtNum(res.pct, 1)} % von ${fmtNum(res.rawTotalKg, 1)} kg · ${fmtNum(res.bodyKg, 1)} + ${fmtNum(res.gearKg, 2)} kg)`);
+          ? html`Zählt gerade <b>${fmtNum(res.baseKg, 1)} kg</b> (${fmtNum(res.bodyKg, 1)} kg + ${fmtNum(res.clothingKg, 2)} kg Kleidung${res.belt ? ' + 1 kg Gürtel' : ''})`
+          : html`Zählt gerade <b>${fmtNum(res.baseKg, 1)} kg</b> (${fmtNum(res.pct, 1)} % von ${fmtNum(res.rawTotalKg, 1)} kg · ${fmtNum(res.bodyKg, 1)} + ${fmtNum(res.gearKg, 2)} kg)`);
       };
       if (bwCheck) {
         bwCheck.addEventListener('change', () => {
@@ -250,8 +248,8 @@ function secondaryCatFormBlock(initialCats = [], initialPrimary = 'Brust') {
       render() {
         return html`
           <div class="field">
-            <span class="field-label">Sekundäre Muskelgruppen (0,5×)</span>
-            <div class="sec-chips" role="group" aria-label="Sekundäre Muskelgruppen">
+            <span class="field-label">Arbeitet auch mit (zählt halb)</span>
+            <div class="sec-chips" role="group" aria-label="Muskelgruppen, die mitarbeiten">
               ${TARGET_CATEGORIES.map((c) => {
                 const isPrim = c.id === initialPrimary;
                 const checked = !isPrim && selected.has(c.id);
@@ -262,7 +260,6 @@ function secondaryCatFormBlock(initialCats = [], initialPrimary = 'Brust') {
                   </label>`;
               })}
             </div>
-            <p class="field-hint">Optional · zählt mit 0,5 Arbeitssätzen pro Satz für Volumen &amp; Heatmap.</p>
           </div>`;
       },
       read(form, values) {
@@ -284,17 +281,17 @@ function secondaryCatFormBlock(initialCats = [], initialPrimary = 'Brust') {
   };
 }
 
-export async function openCreateExercise() {
+export async function openCreateExercise(name = '') {
   const sec = secondaryCatFormBlock([], 'Brust');
   const bw = bwFormBlock({ enabled: false, pct: DEFAULT_BW_PCT, clothingKg: DEFAULT_BW_CLOTHING_KG, belt: false }, { hasUnit: true });
   const values = await formSheet({
     title: 'Neue Übung',
     submitLabel: 'Übung anlegen',
     fields: [
-      { name: 'name', label: 'Name der Übung', placeholder: 'z. B. Schrägbankdrücken', required: true, autofocus: true },
+      { name: 'name', label: 'Name', value: name, placeholder: 'z. B. Schrägbankdrücken', required: true, autofocus: true },
       { name: 'category', label: 'Muskelgruppe', type: 'select', options: CATEGORY_OPTIONS, value: 'Brust' },
       sec.field,
-      { name: 'machineName', label: 'Erstes Gerät', value: 'Standard-Gerät', hint: 'Weitere Geräte kannst du später ergänzen.' },
+      { name: 'machineName', label: 'Erstes Gerät', value: 'Standard-Gerät', hint: 'Weitere kannst du später ergänzen.' },
       { name: 'unit', label: 'Einheit', type: 'choice', options: UNIT_OPTIONS, value: 'kg' },
       bw.field
     ],
@@ -318,7 +315,7 @@ export async function openEditExercise(exerciseId) {
     title: 'Übung bearbeiten',
     submitLabel: 'Speichern',
     fields: [
-      { name: 'name', label: 'Name der Übung', value: ex.name, required: true },
+      { name: 'name', label: 'Name', value: ex.name, required: true },
       { name: 'category', label: 'Muskelgruppe', type: 'select', options: CATEGORY_OPTIONS, value: primary },
       sec.field,
       bw.field
@@ -343,7 +340,7 @@ export async function confirmDeleteExercise(exerciseId) {
     title: `„${ex.name}“ löschen?`,
     iconName: 'trash',
     danger: true,
-    message: 'Die Übung wird aus der Übungsliste und aus dem Trainingsplan entfernt. Bereits gespeicherte Einheiten bleiben im Verlauf erhalten.',
+    message: 'Die Übung verschwindet aus Liste und Plan. Gespeicherte Einheiten bleiben erhalten.',
     details: html`
       <ul class="confirm-list">
         <li><span>Geräte, die mitgelöscht werden</span><b>${machines}</b></li>
@@ -369,7 +366,7 @@ export async function openCreateMachine(exerciseId) {
     subtitle: ex.name,
     submitLabel: 'Gerät anlegen',
     fields: [
-      { name: 'name', label: 'Name des Geräts', placeholder: 'z. B. Gym80 Brustpresse', required: true, autofocus: true },
+      { name: 'name', label: 'Name', placeholder: 'z. B. Gym80 Brustpresse', required: true, autofocus: true },
       { name: 'unit', label: 'Einheit', type: 'choice', options: UNIT_OPTIONS, value: 'kg' },
       bw.field,
       { name: 'setupNote', label: 'Einstellung (optional)', placeholder: 'z. B. Sitz 4, Rückenpolster 2', maxlength: 120 }
@@ -399,11 +396,11 @@ export async function openEditMachine(machineId, { focusNote = false, allowDelet
     subtitle: exerciseName(m.exerciseId),
     submitLabel: 'Speichern',
     fields: [
-      { name: 'name', label: 'Name des Geräts', value: m.name, required: true },
+      { name: 'name', label: 'Name', value: m.name, required: true },
       { name: 'setupNote', label: 'Einstellung', value: m.setupNote || '', placeholder: 'z. B. Sitz 4, Griff eng', maxlength: 120, autofocus: focusNote ? 'select' : false,
         hint: 'Wird im Training bei diesem Gerät angezeigt.' },
       { name: 'unit', label: 'Einheit', type: 'choice', options: UNIT_OPTIONS, value: m.unit === 'pin' ? 'pin' : 'kg',
-        hint: refs ? `Gilt auch für ${plural(refs, 'gespeicherte Einheit', 'gespeicherte Einheiten')} an diesem Gerät – die Zahlen selbst bleiben unverändert.` : '' },
+        hint: refs ? `Gilt auch für ${plural(refs, 'gespeicherte Einheit', 'gespeicherte Einheiten')}. Die Zahlen selbst bleiben unverändert.` : '' },
       bw.field
     ],
     validate: bw.validate,

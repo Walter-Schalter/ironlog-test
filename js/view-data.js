@@ -1,4 +1,4 @@
-/* Ansicht Daten: Farbschema, Backup-Dateien, App und Werkzeuge, „Was ist neu?“. */
+/* Einstellungen (hinter dem Zahnrad im Plan): Farbschema, Backup-Dateien, App und Werkzeuge, „Was ist neu?“. */
 
 import { APP_VERSION, DAY_MS, THEME_KEY, TEST_THEME, THEMES, themeById, CHANGELOG } from './constants.js';
 import {
@@ -13,19 +13,14 @@ import {
   removeDemoSessions, clearAllSessions, factoryReset
 } from './backup.js';
 import {
-  reportError, toast, Sheets, confirmDialog, formSheet, switchTab, renderView, infoNote, isFoldOpen
+  reportError, toast, Sheets, confirmDialog, formSheet, switchTab, renderView, actionSheet
 } from './ui.js';
 import { Actions, Changes, Views } from './registry.js';
+import { linkRow } from './stats-parts.js';
 import { choiceDialog } from './dialogs.js';
 import { Nutri } from './nutrition-store.js';
 import { openNutritionImport } from './view-nutri-import.js';
 import { restartApp } from './app.js';
-
-/* ==========================================================================
-   12 · DATEN
-   Backup (Datei teilen/sichern, Text), Wiederherstellen mit Prüfung und
-   Rückfrage, App-Installation, Speicherstatus und Werkzeuge.
-   ========================================================================== */
 
 /* ---------- Farbschema --------------------------------------------------------------------
    Reine Geräte-Einstellung (localStorage „ironlogtest_theme“), kein Teil des Backups. Die Farben selbst stehen
@@ -51,40 +46,29 @@ export function applyTheme(id, { persist = false } = {}) {
   return t;
 }
 Actions['theme'] = (el) => {
-  const t = applyTheme(el.dataset.id, { persist: true });
+  applyTheme(el.dataset.id, { persist: true });
   haptic();
   renderView('data');
-  toast(`Farbschema „${t.name}“`, { type: 'success', duration: 1400 });
+  if (themeSheet && !themeSheet.closed) themeSheet.setBody(themesMarkup());
 };
-/** Auswahl unter Daten: jede Kachel ist eine kleine Vorschau in ihren eigenen Farben. */
-function themePickerMarkup() {
-  const cur = document.documentElement.getAttribute('data-theme') || THEMES[0].id;
-  const active = THEMES.find((t) => t.id === cur) || THEMES[0];
-  const open = isFoldOpen('data-theme');
+/** Auswahl im Dialog: Jede Kachel zeigt das Schema in seinen eigenen Farben, ein Tipp gilt sofort. */
+let themeSheet = null;
+const activeTheme = () => themeById(document.documentElement.getAttribute('data-theme') || THEMES[0].id);
+function themesMarkup() {
+  const cur = activeTheme().id;
   return html`
-    <section class="card" aria-labelledby="data-theme-title">
-      <button type="button" class="card-head fold-toggle fold-theme-head" data-act="fold-card" data-fold="data-theme" aria-expanded="${open ? 'true' : 'false'}" aria-controls="fold-data-theme">
-        <span class="fold-btn-text">
-          <h3 class="card-title fold-theme-title" id="data-theme-title">
-            <span class="fold-theme-dot" aria-hidden="true"></span>
-            <span>${active.name}</span>
-          </h3>
-          <p class="card-sub">${active.note} · ${THEMES.length} Farbschemata</p>
-        </span>
-        ${icon('chevron-down', 'fold-chevron')}
-      </button>
-      ${open ? html`
-        <div class="themes themes--inside" id="fold-data-theme" role="radiogroup" aria-label="Farbschema">
-          ${THEMES.map((t) => html`
-            <button type="button" class="${cls('theme-opt', t.id === cur && 'is-active')}" role="radio" aria-checked="${t.id === cur ? 'true' : 'false'}"
-                    data-act="theme" data-id="${t.id}" data-theme="${t.id}" data-key="theme-${t.id}">
-              <span class="theme-prev" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="theme-name">${t.name}${t.id === cur ? icon('check') : ''}</span>
-              <span class="theme-sub">${t.note}</span>
-            </button>`)}
-        </div>` : ''}
-    </section>`;
+    <div class="themes" role="radiogroup" aria-label="Farbschema">
+      ${THEMES.map((t) => html`
+        <button type="button" class="${cls('theme-opt', t.id === cur && 'is-active')}" role="radio" aria-checked="${t.id === cur ? 'true' : 'false'}"
+                data-act="theme" data-id="${t.id}" data-key="theme-${t.id}">
+          <span class="theme-prev" data-theme="${t.id}" ${raw(t.kind === 'light' ? 'data-kind="light"' : '')} aria-hidden="true"><span><i></i><b></b></span><span><i></i><b></b></span><span><i></i><b class="off"></b></span></span>
+          <span class="theme-name">${t.name}</span>
+        </button>`)}
+    </div>
+    ${/SamsungBrowser/i.test(navigator.userAgent) ? html`
+      <p class="field-hint" data-key="samsung-dark" style="margin-top:14px">Farben sehen falsch aus? Samsung Internet färbt Seiten im Dunkelmodus selbst um. Schalte dort in den Einstellungen „Dunkelmodus für Webinhalte erzwingen“ aus oder öffne IRONLOG in Chrome.</p>` : ''}`;
 }
+Actions['theme-open'] = () => { themeSheet = Sheets.open({ title: 'Farbschema', body: themesMarkup(), onClose() { themeSheet = null; } }); };
 
 export const App = {
   installPrompt: null,
@@ -106,175 +90,101 @@ Views.data = {
   render() { patch($('#view-data'), dataMarkup()); }
 };
 
-function dataMarkup() {
-  const demo = hasDemoSessions();
-  const workouts = S.sessions.filter(isWorkoutSession).length;
-  const backupSub = S.lastBackupAt
-    ? `Letztes Backup: ${fmtAgo(S.lastBackupAt)} (${fmtDate(toIso(new Date(S.lastBackupAt)), 'numeric')})`
-    : (S.sessions.length || Nutri.log.length ? 'Noch kein Backup erstellt' : 'Training, Plan, Ziele und Ernährung in einer Datei');
+/** Stand der Sicherung: Text und ob es Zeit für eine neue ist. Der Plan-Reiter weist mit derselben Auskunft darauf hin. */
+export function backupState() {
   // Safari löscht Website-Daten nach 7 Tagen ohne Besuch, solange die App nicht auf dem Home-Bildschirm liegt → früher erinnern
   const iosTab = App.isIos && !App.isStandalone && App.persisted !== true;
-  const backupDays = iosTab ? 7 : 30;
-  const backupOld = (S.sessions.length > 0 || Nutri.log.length > 0) && (!S.lastBackupAt || Date.now() - S.lastBackupAt > backupDays * DAY_MS);
+  const first = [S.sessions, Nutri.log, Nutri.weights].flat().reduce((a, x) => (x.date < a ? x.date : a), '9');
+  const has = first !== '9';
+  const at = S.lastBackupAt;
+  const since = at || Date.parse(first);         // noch nie gesichert: zählt ab dem ersten Eintrag
+  return {
+    iosTab,
+    due: has && Date.now() - since > (at && !iosTab ? 30 : 7) * DAY_MS,
+    title: at ? `Zuletzt gesichert ${fmtAgo(at)}` : has ? 'Noch nie gesichert' : 'Backup'
+  };
+}
 
-  let storageTitle = 'Speicher';
-  let storageSub = 'Daten liegen lokal auf diesem Gerät';
-  let storageIcon = 'shield';
-  let storageKind = 'accent';
-  if (Storage.mode === 'memory') {
-    storageSub = 'Dieser Browser erlaubt kein dauerhaftes Speichern – Eingaben gehen beim Schließen verloren.';
-    storageIcon = 'alert'; storageKind = 'danger';
-  } else if (Storage.mode === 'ls') {
-    storageSub = 'Eingeschränkter Ersatzspeicher aktiv. Bitte regelmäßig ein Backup erstellen.';
-    storageIcon = 'alert'; storageKind = 'warn';
-  } else if (App.persisted === true) {
-    storageSub = 'Lokal auf diesem Gerät, vor automatischem Löschen geschützt';
-  } else if (App.persisted === false) {
-    storageSub = App.isStandalone
-      ? 'Lokal auf diesem Gerät gespeichert'
-      : (App.isIos
-        ? 'Im Safari-Tab gespeichert. Safari löscht diese Daten nach 7 Tagen ohne Besuch – auf dem Home-Bildschirm sind sie geschützt.'
-        : 'Lokal im Browser gespeichert. Als App installiert sind die Daten besser geschützt.');
-    storageKind = App.isStandalone ? 'accent' : (App.isIos ? 'warn' : 'plain');
-  }
+function storageInfo() {
+  if (Storage.mode === 'memory') return { bad: true, text: 'Dieser Browser speichert nichts dauerhaft. Eingaben gehen beim Schließen verloren.' };
+  if (Storage.mode === 'ls') return { bad: true, text: 'Nur eingeschränkter Ersatzspeicher. Sichere regelmäßig ein Backup.' };
+  if (App.persisted === true) return { text: 'Auf diesem Gerät, vor automatischem Löschen geschützt' };
+  if (App.isStandalone || App.persisted === null) return { text: 'Auf diesem Gerät' };
+  if (App.isIos) return { bad: true, text: 'Safari löscht die Daten nach 7 Tagen ohne Besuch. Auf dem Home-Bildschirm sind sie geschützt.' };
+  return { text: 'In diesem Browser. Als installierte App sind sie besser geschützt.' };
+}
 
-  let installRow = '';
-  if (App.isStandalone) {
-    installRow = html`
-      <div class="row">
-        <span class="row-icon row-icon--accent">${icon('phone')}</span>
-        <span class="row-text"><span class="row-title">Als App installiert</span><span class="row-sub">Startet vom Home-Bildschirm, auch ohne Internet</span></span>
-        <span class="row-end" style="color:var(--accent)">${icon('check')}</span>
-      </div>`;
-  } else if (App.installPrompt) {
-    installRow = html`
-      <button type="button" class="row" data-act="install-app">
-        <span class="row-icon row-icon--accent">${icon('phone')}</span>
-        <span class="row-text"><span class="row-title">App installieren</span><span class="row-sub">Auf den Home-Bildschirm legen – startet wie eine normale App</span></span>
-        <span class="row-end">${icon('chevron-right')}</span>
-      </button>`;
-  } else {
-    installRow = html`
-      <button type="button" class="row" data-act="install-help">
-        <span class="row-icon">${icon('phone')}</span>
-        <span class="row-text"><span class="row-title">Zum Home-Bildschirm hinzufügen</span><span class="row-sub">So installierst du IRONLOG als App</span></span>
-        <span class="row-end">${icon('chevron-right')}</span>
-      </button>`;
-  }
-
+function dataMarkup() {
+  const b = backupState();
+  const store = storageInfo();
+  const theme = activeTheme();
+  const install = App.isStandalone ? '' : App.installPrompt
+    ? linkRow('phone', 'Als App installieren', 'Startet vom Home-Bildschirm, auch ohne Internet', 'install-app')
+    : linkRow('phone', 'Zum Home-Bildschirm', 'So wird IRONLOG zur App', 'install-help');
   return html`
-    <section class="data-section" aria-labelledby="sec-backup">
-      <h2 class="section-title" id="sec-backup">Backup</h2>
-      ${backupOld ? html`
-        <div class="notice notice--warn">
-          ${icon('alert')}
-          <div class="notice-text"><b>${S.lastBackupAt ? `Dein letztes Backup ist über ${iosTab ? 'eine Woche' : 'einen Monat'} alt` : 'Du hast noch kein Backup'}</b><span>${iosTab
-            ? 'Safari löscht Website-Daten nach 7 Tagen ohne Besuch. Sichere ein Backup oder leg IRONLOG auf den Home-Bildschirm.'
-            : 'Deine Trainings- und Ernährungsdaten liegen nur auf diesem Gerät.'}</span></div>
-        </div>` : ''}
-      ${S.lsOrphans ? html`
-        <div class="notice notice--warn">
-          ${icon('alert')}
-          <div class="notice-text">
-            <b>${plural(S.lsOrphans.sessions.length, 'weiterer Eintrag', 'weitere Einträge')} gefunden</b>
-            <span>Aus einer früheren Sitzung, in der die Datenbank nicht erreichbar war.</span>
-          </div>
-          <button type="button" class="btn btn--sm btn--soft" data-act="ls-rescue">Ansehen</button>
-        </div>` : ''}
-      <div class="group">
-        <button type="button" class="row" data-act="backup-export">
-          <span class="row-icon row-icon--accent">${icon('download')}</span>
-          <span class="row-text"><span class="row-title">Backup erstellen</span><span class="row-sub">${backupSub}</span></span>
-          <span class="row-end">${icon('chevron-right')}</span>
-        </button>
-        <label class="row file-row">
-          <span class="row-icon">${icon('upload')}</span>
-          <span class="row-text"><span class="row-title">Backup aus Datei laden</span><span class="row-sub">Gesicherte .json-Datei auswählen</span></span>
-          <span class="row-end">${icon('chevron-right')}</span>
-          <input type="file" ${App.isIos ? '' : raw('accept=".json,.txt,application/json,text/plain"')} data-change="backup-file" aria-label="Backup-Datei auswählen">
-        </label>
-        <button type="button" class="row" data-act="nutri-import">
-          <span class="row-icon">${icon('apple')}</span>
-          <span class="row-text"><span class="row-title">Ernährung & Körper hinzufügen</span><span class="row-sub">JSON, IRONLOG-Backup oder Samsung-Health-CSV · vorhandene Daten bleiben</span></span>
-          <span class="row-end">${icon('chevron-right')}</span>
-        </button>
-        <button type="button" class="row" data-act="backup-paste">
-          <span class="row-icon">${icon('clipboard')}</span>
-          <span class="row-text"><span class="row-title">Backup als Text einfügen</span><span class="row-sub">Kopierten Backup-Text wiederherstellen</span></span>
-          <span class="row-end">${icon('chevron-right')}</span>
-        </button>
-        ${S.preUpdate ? html`
-          <button type="button" class="row" data-act="preupdate-open">
-            <span class="row-icon">${icon('shield')}</span>
-            <span class="row-text">
-              <span class="row-title">Sicherung vor dem Update</span>
-              <span class="row-sub">Stand vom ${fmtDate(toIso(new Date(S.preUpdate.takenAt)), 'numeric')} · ${plural(S.preUpdate.sessions, 'Eintrag', 'Einträge')}</span>
-            </span>
-            <span class="row-end">${icon('chevron-right')}</span>
-          </button>` : ''}
+    ${App.updateReady ? html`<div class="box list">${linkRow('refresh', 'Neue Version verfügbar', 'Tippen, um neu zu laden', 'app-reload')}</div>` : ''}
+    ${S.lsOrphans ? html`
+      <div class="notice notice--warn">
+        ${icon('alert')}
+        <div class="notice-text"><b>${plural(S.lsOrphans.sessions.length, 'weiterer Eintrag', 'weitere Einträge')} gefunden</b><span>Aus einer früheren Sitzung, in der die Datenbank nicht erreichbar war.</span></div>
+        <button type="button" class="btn btn--sm btn--soft" data-act="ls-rescue">Ansehen</button>
+      </div>` : ''}
+    <section class="box list" aria-labelledby="sec-backup">
+      <div class="box-head">
+        <h2 class="${cls('box-title', b.due && 'is-due')}" id="sec-backup">${b.title}</h2>
+        <p class="box-sub">${b.iosTab && b.due
+          ? 'Safari löscht Website-Daten nach 7 Tagen ohne Besuch. Sichere ein Backup oder leg IRONLOG auf den Home-Bildschirm.'
+          : 'Training, Ernährung, Gewicht und Plan liegen nur auf diesem Gerät, ohne Konto. Mit einem Backup ziehst du auch auf ein neues Handy um.'}</p>
+        <button type="button" class="btn btn--primary btn--lg btn--block" data-act="backup-export" style="margin-top:14px">${icon('download')}Backup sichern</button>
       </div>
-      <div style="padding:0 6px">${infoNote('backup', 'IRONLOG speichert alles nur auf diesem Gerät – ohne Konto, ohne Cloud. Ein Backup schützt bei Handywechsel oder gelöschten Browserdaten und lässt sich auf einem anderen Gerät wieder einspielen.', 'Warum ein Backup?')}</div>
+      <label class="row file-row">
+        <span class="row-icon">${icon('upload')}</span>
+        <span class="row-text"><span class="row-title">Backup laden</span><span class="row-sub">Du siehst vorher, was sich ändert</span></span>
+        <span class="row-end">${icon('chevron-right')}</span>
+        <input type="file" ${App.isIos ? '' : raw('accept=".json,.txt,application/json,text/plain"')} data-change="backup-file" aria-label="Backup-Datei auswählen">
+      </label>
+      ${linkRow('clipboard', 'Backup als Text einfügen', '', 'backup-paste')}
+      ${S.preUpdate ? linkRow('history', 'Sicherung vor dem Update', `${fmtDate(toIso(new Date(S.preUpdate.takenAt)), 'numeric')}, ${plural(S.preUpdate.sessions, 'Eintrag', 'Einträge')}`, 'preupdate-open') : ''}
     </section>
 
-    <section class="data-section" aria-labelledby="sec-theme">
-      <h2 class="section-title" id="sec-theme">Farbschema</h2>
-      ${themePickerMarkup()}
-      ${/SamsungBrowser/i.test(navigator.userAgent) ? html`
-        <div class="notice" data-key="samsung-dark">
-          ${icon('alert')}
-          <div class="notice-text"><b>Farben sehen anders aus oder alles ist dunkel?</b><span>Samsung Internet färbt Websites im Dunkelmodus selbst um – das kann IRONLOG nicht abschalten. Abhilfe: in Samsung Internet unter Einstellungen den Punkt „Dunkelmodus für Webinhalte erzwingen“ (je nach Version unter „Seitenansicht“ oder „Dunkelmodus“) ausschalten – oder IRONLOG in Chrome öffnen.</span></div>
-        </div>` : ''}
-    </section>
-
-    <section class="data-section" aria-labelledby="sec-app">
-      <h2 class="section-title" id="sec-app">App</h2>
-      <div class="group">
-        ${App.updateReady ? html`
-          <button type="button" class="row" data-act="app-reload">
-            <span class="row-icon row-icon--accent">${icon('refresh')}</span>
-            <span class="row-text"><span class="row-title">Neue Version verfügbar</span><span class="row-sub">Tippen, um die App neu zu laden</span></span>
-            <span class="row-end">${icon('chevron-right')}</span>
-          </button>` : ''}
-        ${installRow}
-        <div class="row">
-          <span class="${cls('row-icon', storageKind !== 'plain' && `row-icon--${storageKind}`)}">${icon(storageIcon)}</span>
-          <span class="row-text"><span class="row-title">${storageTitle}</span><span class="row-sub">${storageSub}</span></span>
-        </div>
+    <div class="box list">
+      <button type="button" class="row" data-act="theme-open">
+        <span class="row-icon"><span class="theme-dot"></span></span>
+        <span class="row-text"><span class="row-title">Farbschema</span><span class="row-sub">${theme.name}</span></span>
+        <span class="row-end">${icon('chevron-right')}</span>
+      </button>
+      ${install}
+      <div class="row">
+        <span class="${cls('row-icon', store.bad && 'row-icon--warn')}">${icon(store.bad ? 'alert' : 'shield')}</span>
+        <span class="row-text"><span class="row-title">${App.isStandalone ? 'Installiert, Daten lokal' : 'Speicher'}</span><span class="row-sub">${store.text}</span></span>
       </div>
-    </section>
+    </div>
 
-    <section class="data-section" aria-labelledby="sec-tools">
-      <h2 class="section-title" id="sec-tools">Werkzeuge</h2>
-      <div class="group">
-        <button type="button" class="row" data-act="demo-toggle">
-          <span class="row-icon">${icon('flask')}</span>
-          <span class="row-text">
-            <span class="row-title">${demo ? 'Demo-Verlauf entfernen' : 'Demo-Verlauf laden'}</span>
-            <span class="row-sub">${demo ? 'Löscht nur die Beispiel-Einheiten' : 'Beispiel-Einheiten zum Ausprobieren'}</span>
-          </span>
-          <span class="row-end">${icon('chevron-right')}</span>
-        </button>
-        <button type="button" class="row is-danger" data-act="clear-sessions" ${S.sessions.length ? '' : raw('disabled')}>
-          <span class="row-icon row-icon--danger">${icon('trash')}</span>
-          <span class="row-text"><span class="row-title">Alle Einheiten löschen</span><span class="row-sub">Plan, Übungen und Geräte bleiben erhalten</span></span>
-        </button>
-        <button type="button" class="row is-danger" data-act="nutri-clear" ${Nutri.log.length || Nutri.foods.length || Nutri.goals.length || Nutri.weights.length ? '' : raw('disabled')}>
-          <span class="row-icon row-icon--danger">${icon('apple')}</span>
-          <span class="row-text"><span class="row-title">Ernährungsdaten löschen</span><span class="row-sub">Einträge, Lebensmittel, Ziele, Gewicht und Körperprofil – Training bleibt erhalten</span></span>
-        </button>
-        <button type="button" class="row is-danger" data-act="factory-reset">
-          <span class="row-icon row-icon--danger">${icon('undo')}</span>
-          <span class="row-text"><span class="row-title">Auf Werkseinstellungen zurücksetzen</span><span class="row-sub">Löscht alles und stellt den Start-Plan wieder her</span></span>
-        </button>
-      </div>
-    </section>
+    <div class="box list">
+      ${linkRow('apple', 'Ernährung und Gewicht übernehmen', 'Aus Samsung Health (CSV), JSON oder einem Backup. Vorhandenes bleibt.', 'nutri-import')}
+      ${hasDemoSessions() ? linkRow('flask', 'Beispiel-Trainings entfernen', 'Deine eigenen bleiben', 'demo-toggle') : linkRow('flask', 'Beispiel-Trainings laden', 'Zum Ausprobieren, jederzeit wieder weg', 'demo-toggle')}
+      ${linkRow('trash', 'Daten löschen', 'Training, Ernährung oder alles', 'delete-menu')}
+    </div>
 
     <p class="app-foot">
-      <b>IRONLOG Test</b><br>
-      <button type="button" class="text-btn app-foot-btn" data-act="changelog">Version ${APP_VERSION} · Was ist neu?</button><br>
-      ${plural(workouts, 'Einheit', 'Einheiten')} · ${plural(S.exercises.length, 'Übung', 'Übungen')} · ${plural(S.machines.length, 'Gerät', 'Geräte')} · ${plural(Nutri.foods.length, 'Lebensmittel', 'Lebensmittel')}
+      <button type="button" class="text-btn app-foot-btn" data-act="changelog">Was ist neu in Version ${APP_VERSION}?</button><br>
+      ${S.sessions.filter(isWorkoutSession).length} Trainings · ${S.exercises.length} Übungen · ${Nutri.foods.length} Lebensmittel
     </p>`;
 }
+
+Actions['delete-menu'] = async () => {
+  const nutri = Nutri.log.length || Nutri.foods.length || Nutri.goals.length || Nutri.weights.length;
+  const choice = await actionSheet({
+    title: 'Daten löschen',
+    subtitle: 'Vor jedem Schritt wird noch einmal gefragt.',
+    actions: [
+      { value: 'clear-sessions', label: 'Alle Trainings', icon: 'dumbbell', hint: 'Plan, Übungen und Geräte bleiben', danger: true, disabled: !S.sessions.length },
+      { value: 'nutri-clear', label: 'Ernährung und Körper', icon: 'apple', hint: 'Einträge, Lebensmittel, Ziele, Gewicht. Training bleibt', danger: true, disabled: !nutri },
+      { value: 'factory-reset', label: 'Alles zurücksetzen', icon: 'undo', hint: 'Danach ist die App wie neu, mit dem Start-Plan', danger: true }
+    ]
+  });
+  if (choice) Actions[choice]();
+};
 
 /* ---------- Backup erstellen ------------------------------------------------------ */
 function markBackupDone() {
@@ -651,9 +561,6 @@ async function startImport(text) {
     reportError(e, 'import');
     return false;
   }
-  S.ui.planOpen.clear();
-  S.ui.libOpen.clear();
-  S.ui.folds.clear();
   S.ui.prog.exerciseId = null;
   S.ui.prog.weekMonday = null;
   S.ui.prog.compareMonday = null;
@@ -781,7 +688,7 @@ Actions['install-app'] = async () => {
 
 Actions['install-help'] = () => {
   Sheets.open({
-    title: 'Als App installieren',
+    title: 'IRONLOG als App',
     body: App.isIos ? html`
       <ol class="steps">
         <li>Öffne diese Seite in <b>Safari</b>.</li>
@@ -790,9 +697,9 @@ Actions['install-help'] = () => {
       </ol>
       <p class="hint" style="margin-top:16px">Wichtig: Die App auf dem Home-Bildschirm hat auf dem iPhone einen eigenen Speicher. Wenn du schon im Browser Einheiten eingetragen hast, erstelle vorher ein Backup und lade es in der installierten App.</p>` : html`
       <ol class="steps">
-        <li>Öffne das <b>Browser-Menü</b> (meist ⋮ oben rechts).</li>
+        <li>Öffne das <b>Browser-Menü</b> (meist ⋮).</li>
         <li>Wähle <b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b>.</li>
-        <li>Bestätige – IRONLOG erscheint wie eine normale App.</li>
+        <li>Bestätige. IRONLOG erscheint wie eine normale App.</li>
       </ol>
       <p class="hint" style="margin-top:16px">Die Installation funktioniert, wenn die Seite über eine sichere Adresse (https) geöffnet ist.</p>`
   });
@@ -867,9 +774,6 @@ Actions['factory-reset'] = async () => {
   });
   if (!sure) return;
   await factoryReset();
-  S.ui.planOpen.clear();
-  S.ui.libOpen.clear();
-  S.ui.folds.clear();
   S.ui.prog.exerciseId = null;
   S.ui.prog.weekMonday = null;
   S.ui.prog.compareMonday = null;
@@ -880,17 +784,19 @@ Actions['factory-reset'] = async () => {
 
 /* ---------- Was ist neu (Changelog) --------------------------------------------------------- */
 Actions['changelog'] = () => {
+  const item = (c) => html`
+    <section class="clog-item">
+      <h3 class="clog-v">${c.v}<small>${fmtDate(c.date, 'numeric')}</small></h3>
+      <ul>${c.items.map((t) => html`<li>${t}</li>`)}</ul>
+    </section>`;
+  const body = (all) => html`
+    <div class="clog">${(all ? CHANGELOG : CHANGELOG.slice(0, 5)).map(item)}</div>
+    ${all ? '' : html`<button type="button" class="btn btn--block" data-clog-all style="margin-top:16px">Ältere Versionen</button>`}`;
   Sheets.open({
     title: 'Was ist neu?',
     subtitle: `Du nutzt Version ${APP_VERSION}`,
     className: 'layer--tall',
-    body: html`
-      <div class="clog">
-        ${CHANGELOG.map((c) => html`
-          <section class="clog-item">
-            <h3 class="clog-v num">${c.v}<small>${fmtDate(c.date, 'numeric')}</small></h3>
-            <ul>${c.items.map((t) => html`<li>${t}</li>`)}</ul>
-          </section>`)}
-      </div>`
+    body: body(false),
+    onMount(el, handle) { el.addEventListener('click', (e) => { if (e.target.closest('[data-clog-all]')) handle.setBody(body(true)); }); }
   });
 };

@@ -2,6 +2,15 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.11.0 – 27.12.2026 (Umbau, Etappe 5)
+- **Plan neu** (`js/view-plan.js`, `js/view-library.js`, `css/plan.css`): Woche als Liste, eine Seite je Tag, ein Dialog je Übung. Wochentage über sieben Knöpfe (`setSplitDays`); gespeichert wird weiter im Namen („Mo & Do – Push“), damit alte Backups und Fassungen dieselben Tage lesen. Neues optionales Feld `weekdays: []` nur für „kein fester Tag“.
+- **Plan gegen Wochenziele** (`plannedMuscleSets`): geplante Sätze je Muskel, Nebenmuskeln halb.
+- **Satzzahl für neue Übungen** wird vorgeschlagen: wie zuletzt trainiert, sonst wie im Plan üblich (`suggestSets`).
+- **Übungen und Geräte** mit Suche und eigener Seite je Übung.
+- **Bild zum Teilen** neu gezeichnet: ein Strich je Satz, Dunkel, Hell oder ohne Hintergrund. Android teilt jetzt direkt über das Teilen-Menü.
+- **Einstellungen** in drei Gruppen, Backup-Erinnerung als Punkt am Reiter Plan.
+- `alt-bruecke.css`, `views.css` und `telemetry.css` sind weg: Alle Ansichten nutzen die neuen Bausteine.
+
 ## 4.10.0 – 27.12.2026 (Umbau, Etappe 4)
 - **Fünf Reiter neu geordnet:** Training · Ernährung · Körper · Fortschritt · Plan. Einstellungen und Backup liegen hinter dem Zahnrad im Plan.
 - **Fortschritt neu** (`js/view-stats.js`, `view-week.js`, `view-exercise.js`, `view-muscles.js`, `view-history.js`, `css/fortschritt.css`): Sätze je Muskel als Striche, Kraftentwicklung je Übung (`strengthTrend`: Schnitt der zwei besten Einheiten der letzten vier Wochen gegen die vier davor, ab 1,5 % zählt es), Übungen, die nicht vorankommen, stehen oben.

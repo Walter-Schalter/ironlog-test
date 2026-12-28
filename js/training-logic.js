@@ -264,7 +264,7 @@ function lastUsedMachineId(exerciseId, onOrBefore = null) {
   return list[0].machineId;
 }
 
-function pickMachineId(exerciseId, preferredId = null, onOrBefore = null) {
+export function pickMachineId(exerciseId, preferredId = null, onOrBefore = null) {
   const machines = Idx.machinesOf(exerciseId);
   if (!machines.length) return '';
   for (const cand of [lastUsedMachineId(exerciseId, onOrBefore), preferredId]) {

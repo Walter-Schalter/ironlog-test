@@ -14,6 +14,7 @@ export default ({ tab, act, seq, day }) => {
     ['training', wk],
     ['training-laeuft', seq(wk, check(6), later(13.7), async (p) => { await p.locator('.set-input').last().fill('9'); await p.waitForTimeout(200); })],
     ['training-fertig', seq(wk, check(13), later(48))],
+    ['teilen', seq(st, page('sessions'), tap('.srec', 450), tap('[data-act="log-recap"]', 900))], ['teilen-hell', seq(st, page('sessions'), tap('.srec', 450), tap('[data-act="log-recap"]', 900), tap('[data-recap-style="light"]', 400))], ['teilen-foto', seq(st, page('sessions'), tap('.srec', 450), tap('[data-act="log-recap"]', 900), tap('[data-recap-style="clear"]', 400))],
     ['training-gespeichert', seq(wk, async (p) => { await p.locator('[data-act="open-calendar"]').click(); await p.waitForTimeout(350); await p.locator('.cal-day.is-workout').last().click(); await p.waitForTimeout(350); })],
     ['training-pause', seq(wk, async (p) => { await p.locator('.week .wday').nth(2).click(); await p.waitForTimeout(300); })],
     ['essen', nu],
@@ -43,6 +44,15 @@ export default ({ tab, act, seq, day }) => {
     ['fort-einheiten', seq(st, page('sessions'))], ['fort-tag', seq(st, page('sessions'), tap('.srec', 450))], ['fort-nachtrag', seq(st, page('sessions'), tap('.cal-day.is-open, .cal-day.is-rest', 450))],
     ['koerper', bo], ['koerper-alles', seq(bo, tap('[data-act="body-range"][data-v="ALL"]'))], ['koerper-info', seq(bo, tap('[data-act="body-info"]', 450))], ['koerper-ziel', seq(bo, tap('[data-act="weight-goals"]', 450))],
     ['koerper-checkins', seq(bo, tap('[data-act="body-list"]'))], ['koerper-neu', seq(bo, tap('[data-act="body-checkin"]', 450))], ['koerper-masse', seq(bo, tap('[data-act="body-measure"]', 450))], ['koerper-mass', seq(bo, tap('.mline >> nth=2', 450))],
-    ['plan', tab('plan')], ['plan-uebungen', seq(tab('plan'), tap('[data-act="plan-tab"][data-v="library"]'))], ['einstellungen', seq(tab('plan'), tap('[data-act="open-data"]'))]
+    ['plan', tab('plan')], ['plan-tag', seq(tab('plan'), tap('[data-act="plan-day"]'))], ['plan-pause', seq(tab('plan'), tap('.pday.is-rest'))],
+    ['plan-uebung', seq(tab('plan'), tap('[data-act="plan-day"]'), tap('[data-act="plan-item"]', 450))], ['plan-neu', seq(tab('plan'), tap('[data-act="plan-add-day"]', 450))],
+    ['plan-tag-menue', seq(tab('plan'), tap('[data-act="plan-day"]'), tap('[data-act="plan-day-menu"]', 450))], ['plan-tag-bearbeiten', seq(tab('plan'), tap('[data-act="plan-day"]'), tap('[data-act="plan-day-menu"]', 450), tap('[data-value="edit"]', 450))],
+    ['plan-auswahl', seq(tab('plan'), tap('[data-act="plan-day"]'), tap('[data-act="plan-add-item"]', 450))],
+    ['plan-liste', seq(tab('plan'), tap('[data-act="plan-library"]'))], ['plan-karte', seq(tab('plan'), tap('[data-act="plan-library"]'), tap('[data-act="lib-open"]'))],
+    ['plan-karte-neu', seq(tab('plan'), tap('[data-act="plan-library"]'), tap('[data-act="lib-add-ex"]', 450))], ['plan-karte-aendern', seq(tab('plan'), tap('[data-act="plan-library"]'), tap('[data-act="lib-open"]'), tap('[data-act="lib-edit-ex"]', 450))],
+    ['plan-geraet', seq(tab('plan'), tap('[data-act="plan-library"]'), tap('[data-act="lib-open"]'), tap('[data-act="lib-machine"]', 450))],
+    ['einst', seq(tab('plan'), tap('[data-act="open-data"]'))], ['einst-farben', seq(tab('plan'), tap('[data-act="open-data"]'), tap('[data-act="theme-open"]', 450))],
+    ['einst-backup', seq(tab('plan'), tap('[data-act="open-data"]'), tap('[data-act="backup-export"]', 450))], ['einst-loeschen', seq(tab('plan'), tap('[data-act="open-data"]'), tap('[data-act="delete-menu"]', 450))],
+    ['einst-neu', seq(tab('plan'), tap('[data-act="open-data"]'), tap('[data-act="changelog"]', 450))], ['einst-text', seq(tab('plan'), tap('[data-act="open-data"]'), tap('[data-act="backup-paste"]', 450))]
   ];
 };

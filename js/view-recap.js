@@ -7,16 +7,10 @@ import { S } from './state.js';
 import { toast, Sheets } from './ui.js';
 import { Actions } from './registry.js';
 import { App } from './view-data.js';
-import { weightOn, sessionEnergy } from './body-logic.js';
-import { Nutri } from './nutrition-store.js';
 
-/* ==========================================================================
-   15 · IRONLOG 4.0 POWER FEATURES (Heatmap, Recap, Vorlagen)
-   ========================================================================== */
-
-/** Bild-Datei fürs Teilen-Menü des iPhones („Bild sichern“ legt die Karte in die Fotos) – null, wo das nicht geht. */
+/** Bild-Datei fürs Teilen-Menü des Handys – null, wo der Browser keine Bilder teilen kann. */
 function recapShareFile(blob, filename) {
-  if (!blob || !App.isIos || !(navigator.canShare && navigator.share)) return null;
+  if (!blob || !(navigator.canShare && navigator.share)) return null;
   try {
     const file = new File([blob], filename, { type: 'image/png' });
     return navigator.canShare({ files: [file] }) ? file : null;
@@ -25,40 +19,39 @@ function recapShareFile(blob, filename) {
 
 function openRecapStudio(session) {
   if (!session) return;
-  let style = 'oled';
-  const energy = sessionEnergy(session, weightOn(Nutri.weights, session.date));
+  let style = document.documentElement.dataset.kind === 'light' ? 'light' : 'dark';
   const data = buildRecapData({
     session,
     sessions: S.sessions,
     exercises: S.exercises,
-    machines: S.machines,
-    kcal: energy.kcal
+    machines: S.machines
   });
-  // Die Karte ist immer dunkel: Akzente der hellen Farbschemata werden dafür aufgehellt
-  const accent = recapAccent(window.getComputedStyle ? getComputedStyle(document.documentElement).getPropertyValue('--accent') : '');
+  const themeAcc = window.getComputedStyle ? getComputedStyle(document.documentElement).getPropertyValue('--acc') : '';
   const filename = `ironlog-recap-${session.date}.png`;
-  // iPhone: Teilen-Menü (zuverlässig auch in der Home-Bildschirm-App). Android-App (WebView) und iPhone ohne Bild-Teilen:
-  // das fertige Bild anzeigen – dort bewirkt ein Download nichts. Sonst wie bisher als PNG herunterladen.
+  // Teilen-Menü, wo es Bilder annimmt (auf Android zusätzlich „Speichern“). WebView-App und iPhone ohne Bild-Teilen:
+  // das fertige Bild anzeigen – dort bewirkt ein Download nichts. Sonst als PNG herunterladen.
   const canShare = Boolean(recapShareFile(new Blob(['x'], { type: 'image/png' }), filename));
   const inlineOnly = !canShare && (App.isIos || /;\s*wv\)/.test(navigator.userAgent));
 
   Sheets.open({
-    title: 'Workout-Recap',
-    subtitle: `${data.splitTitle} · ${data.dateLabel}`,
+    title: 'Training teilen',
     className: 'layer--tall',
     body: html`
       <div class="recap-sheet">
-        <div class="recap-styles" role="group" aria-label="Kartenstil" style="--seg-n:${RECAP_STYLES.length};--seg-i:0">
-          ${RECAP_STYLES.map((st) => html`<button type="button" class="${cls('recap-style-btn', st.id === style && 'is-active')}" data-recap-style="${st.id}">${st.label}</button>`)}
+        <div class="seg" role="group" aria-label="Aussehen" style="--seg-n:${RECAP_STYLES.length};--seg-i:${RECAP_STYLES.findIndex((st) => st.id === style)}">
+          ${RECAP_STYLES.map((st) => html`<button type="button" class="${cls('seg-btn', st.id === style && 'is-active')}" data-recap-style="${st.id}">${st.label}</button>`)}
         </div>
-        <div class="recap-preview-wrap">
+        <div class="${cls('recap-preview-wrap', `is-${style}`)}">
           <canvas class="recap-canvas" id="recap-canvas"></canvas>
         </div>
         <p class="recap-hint" role="status" hidden></p>
       </div>`,
-    footer: html`<button type="button" class="btn btn--primary btn--lg btn--block" data-recap-export>${canShare
-      ? html`${icon('share')}Recap teilen oder sichern`
-      : inlineOnly ? html`${icon('image')}Recap als Bild anzeigen` : html`${icon('download')}Recap als PNG speichern`}</button>`,
+    footer: html`
+      <div class="${cls(canShare && !App.isIos && 'btn-row')}">
+        <button type="button" class="btn btn--primary btn--lg btn--block" data-recap-export>${canShare
+          ? html`${icon('share')}Bild teilen` : inlineOnly ? html`${icon('image')}Bild anzeigen` : html`${icon('download')}Bild speichern`}</button>
+        ${canShare && !App.isIos ? html`<button type="button" class="btn btn--lg btn--block" data-recap-export="save">${icon('download')}Speichern</button>` : ''}
+      </div>`,
     onMount(el) {
       const canvas = el.querySelector('#recap-canvas');
       const hint = el.querySelector('.recap-hint');
@@ -72,14 +65,14 @@ function openRecapStudio(session) {
           hideImage();
           const img = document.createElement('img');
           img.className = 'recap-canvas recap-img';
-          img.alt = `Recap-Karte: ${data.splitTitle}`;
+          img.alt = `Training als Bild: ${data.splitTitle}`;
           img.src = String(fr.result);                  // data:-Adresse: lässt sich auf dem iPhone in die Fotos sichern
           canvas.hidden = true;
           canvas.after(img);
           shown = img;
           hint.textContent = App.isIos
             ? 'Bild gedrückt halten und „In Fotos sichern“ wählen.'
-            : 'Diese App kann hier keine Bilder speichern – mach ein Bildschirmfoto der Karte oder öffne IRONLOG im Browser.';
+            : 'Hier kann die App keine Bilder speichern. Mach ein Bildschirmfoto oder öffne IRONLOG im Browser.';
           hint.hidden = false;
           res();
         };
@@ -88,33 +81,36 @@ function openRecapStudio(session) {
       });
       const draw = () => {
         hideImage();
-        renderRecapCanvas(canvas, data, { style, accent });
+        renderRecapCanvas(canvas, data, { style, accent: recapAccent(themeAcc, style === 'light') });
         blob = null;
         try { canvas.toBlob((b) => { blob = b; }, 'image/png'); } catch (_) { /* Export meldet den Fehler */ }
       };
       draw();
+      if (document.fonts && document.fonts.load) document.fonts.load('600 40px "Instrument Sans"').then(() => { if (el.isConnected && !busy) draw(); }).catch(() => {});
       el.addEventListener('click', async (e) => {
         const sb = e.target.closest('[data-recap-style]');
         if (sb) {
           style = sb.dataset.recapStyle;
           const idx = Math.max(0, RECAP_STYLES.findIndex((st) => st.id === style));
-          const seg = el.querySelector('.recap-styles');
+          const seg = el.querySelector('.seg');
+          el.querySelector('.recap-preview-wrap').className = `recap-preview-wrap is-${style}`;
           if (seg) seg.style.setProperty('--seg-i', String(idx));
           el.querySelectorAll('[data-recap-style]').forEach((b) => b.classList.toggle('is-active', b.dataset.recapStyle === style));
           draw();
           haptic();
           return;
         }
-        if (!e.target.closest('[data-recap-export]') || busy) return;
+        const go = e.target.closest('[data-recap-export]');
+        if (!go || busy) return;
         busy = true;
         try {
-          if (canShare || inlineOnly) {
+          if ((canShare && go.dataset.recapExport !== 'save') || inlineOnly) {
             const png = blob || await new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('PNG-Erzeugung fehlgeschlagen'))), 'image/png'));
             if (inlineOnly) { await showImage(png); return; }
             try {
-              await navigator.share({ files: [recapShareFile(png, filename)], title: 'IRONLOG Workout-Recap' });
+              await navigator.share({ files: [recapShareFile(png, filename)], title: 'Mein Training' });
               haptic('success');
-              toast('Recap geteilt', { type: 'success' });
+              toast('Geteilt', { type: 'success' });
             } catch (err) {
               // Abbrechen im Teilen-Menü: nichts tun. Jeder andere Fehler (z. B. Safari lässt das Teilen nicht zu):
               // kein stiller Download, sondern das Bild zum Gedrückt-halten.
@@ -124,7 +120,7 @@ function openRecapStudio(session) {
           }
           await exportRecapPng(canvas, filename);
           haptic('success');
-          toast('Recap-PNG heruntergeladen', { type: 'success' });
+          toast('Bild gespeichert', { type: 'success' });
         } catch (_) {
           toast('Export nicht möglich', { type: 'warn' });
         } finally {
@@ -144,7 +140,7 @@ export function savedWorkSets(d) {
 Actions['open-recap'] = () => {
   const d = S.draft;
   const sess = d && d.editingSessionId ? S.sessions.find((s) => s.id === d.editingSessionId) : null;
-  if (d && d.editDirty) { toast('Speichere zuerst deine Änderungen – der Recap zeigt die gespeicherte Einheit.', { type: 'warn' }); return; }
+  if (d && d.editDirty) { toast('Speichere zuerst deine Änderungen. Das Bild zeigt die gespeicherte Einheit.', { type: 'warn' }); return; }
   if (sess) openRecapStudio(sess);
 };
 

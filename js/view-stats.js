@@ -168,17 +168,10 @@ Actions['volume-targets'] = (el) => {
           S.volumeTargets = next;
           Storage.bg(Storage.setMeta('volumeTargets', next));
           handle.close();
-          renderView('stats');
+          renderView();
           toast('Wochenziele gespeichert', { type: 'success' });
         }
       });
     }
   });
-};
-
-Actions['info-note'] = (el) => {
-  const id = el.dataset.id;
-  if (S.ui.info.has(id)) S.ui.info.delete(id); else S.ui.info.add(id);
-  haptic();
-  renderView();
 };

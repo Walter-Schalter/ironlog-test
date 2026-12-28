@@ -57,8 +57,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.10.0');
-    assert.equal(APP_BUILD, '4.10.0-pulse');
+    assert.equal(APP_VERSION, '4.11.0');
+    assert.equal(APP_BUILD, '4.11.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -392,16 +392,16 @@ describe('Bestwerte und Recap – Korrekturen aus der Prüfung (4.1)', () => {
     assert.equal(data.prs.length, 1);
   });
 
-  test('Recap: bei mehr als fünf Übungen die mit den meisten Arbeitssätzen, in der Reihenfolge der Einheit', () => {
-    const exs = Array.from({ length: 6 }, (_, i) => ({ id: `x${i}`, name: `Übung ${i}`, category: 'Brust' }));
+  test('Recap: bei mehr als sieben Übungen die mit den meisten Arbeitssätzen, in der Reihenfolge der Einheit', () => {
+    const exs = Array.from({ length: 8 }, (_, i) => ({ id: `x${i}`, name: `Übung ${i}`, category: 'Brust' }));
     const s = { id: 'v', date: '2026-11-30', splitName: 'Ganzkörper', isRestDay: false, entries: exs.map((e, i) => ({ exerciseId: e.id, machineId: `mx${i}`, unit: 'kg',
-      sets: Array.from({ length: i === 5 ? 6 : (i === 0 ? 2 : 1) }, () => set(i === 5 ? 200 : 10, 10)) })) };
+      sets: Array.from({ length: i === 7 ? 6 : (i === 0 ? 2 : 1) }, () => set(i === 7 ? 200 : 10, 10)) })) };
     const d = buildRecapData({ session: s, sessions: [s], exercises: exs, machines: [] });
     const names = d.topExercises.map((t) => t.name);
-    assert.equal(names.length, 5);
+    assert.equal(names.length, 7);
     assert.equal(names[0], 'Übung 0');
-    assert.equal(names[4], 'Übung 5');
-    assert.deepEqual(Object.keys(d.topExercises[0]).sort(), ['bestLabel', 'name', 'sets', 'unit']);
+    assert.equal(names[6], 'Übung 7');
+    assert.deepEqual(Object.keys(d.topExercises[0]).sort(), ['bestLabel', 'id', 'name', 'sets', 'unit']);
   });
 
   test('Recap-Akzent: helle Farbschemata werden für die dunkle Karte aufgehellt, Ergebnis immer #rrggbb', () => {
@@ -414,6 +414,8 @@ describe('Bestwerte und Recap – Korrekturen aus der Prüfung (4.1)', () => {
       assert.match(out, /^#[0-9a-f]{6}$/);
       assert.ok(contrast(out) >= 5.9, `${hex} → ${out}: ${contrast(out).toFixed(2)}`);
       if (contrast(hex) >= 6) assert.equal(out, hex);
+      const light = recapAccent(hex, true);                                     // helle Karte: dunkel genug
+      assert.ok((lum('#fbfaf7') + 0.05) / (lum(light) + 0.05) >= 4.4, `${hex} → ${light} auf Hell`);
     }
     assert.equal(recapAccent(' #3DDC97 '), '#3ddc97');
     assert.equal(recapAccent('rgb(1,2,3)'), '#3ddc97');

@@ -440,12 +440,103 @@ check('Körperprofil: Größe & Geschlecht bleiben gespeichert, Verbrauch ersche
   assert.equal(await top(p).locator('[data-change="body-sex"]').inputValue(), 'm');
 });
 
-check('Plan mit Wochentags-Marken', async (p) => {
+check('Plan: Woche, Tag bearbeiten, Wochentag wechselt den Besitzer, Übungen hinzufügen, Sätze, Reihenfolge, Zurück', async (p) => {
   await open(p);
   await closeChangelog(p);
-  await p.click('.tab[data-tab="plan"]'); await p.waitForTimeout(300);
-  assert.ok(await p.locator('.wd-badge').count() >= 5);
-  assert.match(await p.locator('.plan-day .row-title').first().textContent(), /Push/);
+  await toTab(p, 'plan');
+  const row = (t) => p.locator('.pday', { hasText: t });
+  assert.ok(await p.locator('.pday').count() >= 5);
+  assert.match((await p.locator('.pday').first().innerText()).replace(/\s+/g, ' '), /Mo Push .*5 Übungen, 11 Sätze/);
+  assert.match(await p.locator('#plan-woche').innerText(), /Plan reicht für \d von \d Zielen/);
+
+  // Tag öffnen, Dienstag dazu: Dienstag gehörte Pull und wechselt
+  await row('Push').click(); await p.waitForTimeout(300);
+  assert.equal(await p.locator('.plan-item').count(), 5);
+  await p.click('[data-act="plan-day-menu"]'); await p.waitForTimeout(350);
+  await top(p).locator('[data-value="edit"]').click(); await p.waitForTimeout(400);
+  await top(p).locator('.wdays-opt', { hasText: 'Di' }).click(); await p.waitForTimeout(100);
+  assert.match(await top(p).locator('[data-wd-hint]').innerText(), /Di gehört zu „Pull“ und wechselt hierher/);
+  await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(450);
+  assert.match(await p.locator('#bar-sub').innerText(), /^Mo, Di/);
+
+  // Übung im Dialog: ein Satz mehr gilt sofort; nach unten verschiebt
+  const first = await p.locator('.plan-item .row-title').first().innerText();
+  await p.locator('[data-act="plan-item"]').first().click(); await p.waitForTimeout(350);
+  await top(p).locator('[data-sets="1"]').click(); await p.waitForTimeout(150);
+  assert.match(await p.locator('.plan-item-sets').first().innerText(), /3 Sätze/);
+  await top(p).locator('[data-item="down"]').click(); await p.waitForTimeout(150);
+  assert.equal(await p.locator('.plan-item .row-title').nth(1).innerText(), first);
+  await top(p).locator('[data-item="remove"]').click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.plan-item').count(), 4);
+  await p.locator('.toast button').click(); await p.waitForTimeout(300);
+  assert.equal(await p.locator('.plan-item .row-title').nth(1).innerText(), first, 'Rückgängig setzt sie an dieselbe Stelle');
+
+  // Ziehen: erste Übung ans Ende
+  const [a, z] = [await p.locator('.drag-handle').first().boundingBox(), await p.locator('.drag-handle').last().boundingBox()];
+  const head = await p.locator('.plan-item .row-title').first().innerText();
+  await p.mouse.move(a.x + 20, a.y + 20); await p.mouse.down(); await p.mouse.move(a.x + 20, a.y + 80, { steps: 4 }); await p.mouse.move(a.x + 20, z.y + 40, { steps: 6 }); await p.waitForTimeout(120); await p.mouse.up(); await p.waitForTimeout(300);
+  assert.equal(await p.locator('.plan-item .row-title').last().innerText(), head);
+
+  // Hinzufügen: Suche ohne Treffer bietet den getippten Namen an
+  await p.click('[data-act="plan-add-item"]'); await p.waitForTimeout(400);
+  await top(p).locator('#pick-search').fill('Butterfly'); await p.waitForTimeout(150);
+  assert.match(await top(p).locator('[data-pick-create]').innerText(), /„Butterfly“ neu anlegen/);
+  await top(p).locator('[data-pick-create]').click(); await p.waitForTimeout(400);
+  assert.equal(await top(p).locator('input[name="name"]').inputValue(), 'Butterfly');
+  await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(600);
+  assert.match(await p.locator('.plan-item').last().innerText(), /Butterfly/);
+
+  // Zurück-Taste führt zur Woche; nach Neuladen steht alles noch da, auch im alten Namensformat
+  await p.goBack(); await p.waitForTimeout(300);
+  assert.match((await row('Push').innerText()).replace(/\s+/g, ' '), /^Mo Di Push/);
+  assert.match((await row('Pull').innerText()).replace(/\s+/g, ' '), /^– Pull/);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(400);
+  assert.deepEqual(await p.evaluate(() => window.IRONLOG.state.splits.filter((s) => /Pu(sh|ll)/.test(s.name)).map((s) => [s.name, s.items.length])), [['Mo & Di – Push', 6], ['Pull', 5]]);
+});
+
+check('Übungen und Geräte: suchen, Übung öffnen, Gerät anlegen, Verlauf und zurück, löschen', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'plan');
+  await p.click('[data-act="plan-library"]'); await p.waitForTimeout(300);
+  await p.fill('#lib-search', 'kabelturm'); await p.waitForTimeout(150);
+  const hits = await p.locator('[data-lib-group] .row:visible').count();
+  assert.ok(hits >= 2 && hits < 10, `Suche findet auch Geräte (${hits})`);
+  await p.fill('#lib-search', 'brustpr'); await p.waitForTimeout(150);
+  await p.locator('[data-lib-group] .row:visible').first().click(); await p.waitForTimeout(300);
+  assert.equal(await p.locator('#bar-title').innerText(), 'Brustpresse');
+  await p.click('[data-act="lib-add-machine"]'); await p.waitForTimeout(400);
+  await top(p).locator('input[name="name"]').fill('Hotel-Gym'); await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('[data-act="lib-machine"]', { hasText: 'Hotel-Gym' }).count(), 1);
+  await p.click('[data-act="lib-history"]'); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.tab.is-active').getAttribute('data-tab'), 'stats');
+  await p.goBack(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.tab.is-active').getAttribute('data-tab'), 'plan', 'zurück zur Übung');
+  assert.equal(await p.locator('#bar-title').innerText(), 'Brustpresse');
+  await p.click('[data-act="lib-delete-ex"]'); await p.waitForTimeout(400);
+  await top(p).locator('[data-confirm="yes"]').click(); await p.waitForTimeout(500);
+  assert.match(await p.locator('#bar-title').innerText(), /Übungen und Geräte/);
+});
+
+check('Einstellungen: Punkt am Plan erinnert ans Backup, Löschen fragt nach, Demo-Trainings an und aus', async (p) => {
+  await openDemo(p);
+  assert.equal(await p.locator('.tab.has-note').count(), 0, 'frisches Backup: kein Punkt');
+  await p.evaluate(() => { window.IRONLOG.state.lastBackupAt = Date.now() - 40 * 864e5; });
+  await toTab(p, 'plan');
+  assert.equal(await p.locator('.tab.has-note').getAttribute('data-tab'), 'plan');
+  await p.locator('#view-plan [data-act="open-data"]').click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('#sec-backup').innerText(), /Zuletzt gesichert vor/);
+  const count = () => p.evaluate(() => window.IRONLOG.state.sessions.length);
+  const before = await count();
+  await p.click('[data-act="demo-toggle"]'); await p.waitForTimeout(400);
+  await top(p).locator('.btn--primary').click(); await p.waitForTimeout(500);
+  assert.ok(await count() > before);
+  await p.click('[data-act="demo-toggle"]'); await p.waitForTimeout(500);
+  assert.equal(await count(), before, 'eigene Trainings bleiben');
+  await p.click('[data-act="delete-menu"]'); await p.waitForTimeout(350);
+  await top(p).locator('[data-value="clear-sessions"]').click(); await p.waitForTimeout(400);
+  await top(p).locator('[data-choice="delete"]').click(); await p.waitForTimeout(500);
+  assert.equal(await count(), 0);
+  assert.ok(await p.evaluate(() => window.IRONLOG.state.splits.length) > 3, 'der Plan bleibt');
 });
 
 /** Ernährung › ⋯ › Menüpunkt */
@@ -775,14 +866,15 @@ check('Handy: Fortschritt › Einheiten → Ernährung weitet die Seite nicht, T
 check('Samsung Internet: Hinweis zum erzwungenen Dunkelmodus nur dort unter Farbschema', async (p) => {
   await open(p); await closeChangelog(p);
   await openData(p);
+  await p.click('[data-act="theme-open"]'); await p.waitForTimeout(350);
   assert.equal(await p.locator('[data-key="samsung-dark"]').count(), 0, 'Chrome: kein Hinweis');
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE', serviceWorkers: 'block',
     userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36' });
   try {
     const s = await ctx.newPage();
     await open(s); await closeChangelog(s);
-    await openData(s);
-    assert.equal(await s.locator('#view-data [data-key="samsung-dark"]').count(), 1, 'Samsung: Hinweis da');
+    await openData(s); await s.click('[data-act="theme-open"]'); await s.waitForTimeout(350);
+    assert.equal(await s.locator('[data-key="samsung-dark"]').count(), 1, 'Samsung: Hinweis da');
   } finally { await ctx.close(); }
 });
 
@@ -792,7 +884,7 @@ check('Farbschema: Auswahl unter Daten stellt die App um, bleibt nach Neuladen, 
   await openData(p);
   const opts = p.locator('.theme-opt');
   assert.equal(await opts.count(), 0);
-  await p.locator('[data-act="fold-card"][data-fold="data-theme"]').click(); await p.waitForTimeout(250);
+  await p.click('[data-act="theme-open"]'); await p.waitForTimeout(350);
   assert.equal(await opts.count(), 9);
   assert.equal(await p.locator('.theme-opt[aria-checked="true"]').getAttribute('data-id'), 'orange', 'Test-App startet in Orange');
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'Auswahl passt in die Breite');
@@ -1138,18 +1230,18 @@ check('Workout-Recap: Karte in drei Stilen, Export als PNG, im Verlauf erreichba
   assert.match(await banner.innerText(), /1 Übung · 1 Satz/);
   await banner.locator('[data-act="open-recap"]').click(); await p.waitForTimeout(600);
   const sheet = top(p);
-  assert.deepEqual(await sheet.locator('[data-recap-style]').allInnerTexts(), ['OLED Carbon', 'Nebula Glow', 'Telemetrie']);
+  assert.deepEqual(await sheet.locator('[data-recap-style]').allInnerTexts(), ['Dunkel', 'Hell', 'Für Fotos']);
   const first = await cardPrint(p);
   assert.deepEqual([first.w, first.h], [1080, 1350]);
   assert.ok(first.lit > 200, 'Karte ist gezeichnet');
   const prints = [first.sum];
-  for (const id of ['glow', 'grid']) {
+  for (const id of ['light', 'clear']) {
     await sheet.locator(`[data-recap-style="${id}"]`).click(); await p.waitForTimeout(350);
     prints.push((await cardPrint(p)).sum);
   }
   assert.equal(new Set(prints).size, 3, 'drei verschiedene Bilder');
   // Rechner: Download mit sprechendem Namen; ein Doppeltipp lädt nur einmal herunter
-  assert.match(await sheet.locator('[data-recap-export]').innerText(), /Recap als PNG speichern/);
+  assert.match(await sheet.locator('[data-recap-export]').innerText(), /Bild speichern/);
   let downloads = 0;
   p.on('download', () => { downloads++; });
   const [dl] = await Promise.all([p.waitForEvent('download'), sheet.locator('[data-recap-export]').dblclick()]);
@@ -1178,7 +1270,7 @@ check('Workout-Recap auf dem iPhone: Teilen-Menü statt Download, Doppeltipp und
   await finishUnit(p);
   await p.locator('[data-act="open-recap"]').click(); await p.waitForTimeout(600);
   const btn = top(p).locator('[data-recap-export]');
-  assert.match(await btn.innerText(), /Recap teilen oder sichern/);
+  assert.match(await btn.innerText(), /Bild teilen/);
   let downloads = 0;
   p.on('download', () => { downloads++; });
   await btn.click(); await p.waitForTimeout(600);
@@ -1191,7 +1283,7 @@ check('Workout-Recap auf dem iPhone: Teilen-Menü statt Download, Doppeltipp und
   // Abbrechen: nichts passiert
   await p.evaluate(() => { window.__shareMode = 'abort'; });
   await btn.click(); await p.waitForTimeout(500);
-  assert.equal(await p.locator('.toast', { hasText: /nicht möglich|heruntergeladen/ }).count(), 0);
+  assert.equal(await p.locator('.toast', { hasText: /nicht möglich|gespeichert/ }).count(), 0);
   assert.equal(await top(p).locator('.recap-img').count(), 0);
   // Doppeltipp: ein Teilen-Menü
   await p.evaluate(() => { window.__shareMode = 'slow'; window.__shareCalls = 0; });
@@ -1204,7 +1296,7 @@ check('Workout-Recap auf dem iPhone: Teilen-Menü statt Download, Doppeltipp und
   assert.equal(await top(p).locator('.recap-img').count(), 1, 'Bild wird angezeigt');
   assert.match(await top(p).locator('.recap-img').getAttribute('src'), /^data:image\/png;base64,iVBOR/);
   assert.match(await top(p).locator('.recap-hint').innerText(), /gedrückt halten.*In Fotos sichern/);
-  await top(p).locator('[data-recap-style="glow"]').click(); await p.waitForTimeout(300);
+  await top(p).locator('[data-recap-style="light"]').click(); await p.waitForTimeout(300);
   assert.equal(await top(p).locator('.recap-img').count(), 0, 'anderer Stil: wieder die Vorschau');
 }, {
   userAgent: IPHONE_UA, hasTouch: true,
@@ -1228,12 +1320,12 @@ check('Workout-Recap in der Android-App: kein wirkungsloser Download, Bild zum A
   await finishUnit(p);
   await p.locator('[data-act="open-recap"]').click(); await p.waitForTimeout(600);
   const btn = top(p).locator('[data-recap-export]');
-  assert.match(await btn.innerText(), /Recap als Bild anzeigen/);
+  assert.match(await btn.innerText(), /Bild anzeigen/);
   let downloads = 0;
   p.on('download', () => { downloads++; });
   await btn.click(); await p.waitForTimeout(700);
   assert.equal(downloads, 0);
-  assert.equal(await p.locator('.toast', { hasText: /heruntergeladen/ }).count(), 0, 'keine Erfolgsmeldung für etwas, das nicht passiert');
+  assert.equal(await p.locator('.toast', { hasText: /gespeichert|heruntergeladen/ }).count(), 0, 'keine Erfolgsmeldung für etwas, das nicht passiert');
   assert.equal(await top(p).locator('.recap-img').count(), 1);
   assert.match(await top(p).locator('.recap-hint').innerText(), /Bildschirmfoto/);
 }, { userAgent: WEBVIEW_UA, acceptDownloads: true });
@@ -1629,8 +1721,8 @@ check('Körpergewicht-Übungen: nachträglich bearbeiten, variable Prozente, Bas
 
   // 2. Bestehende Übung nachträglich bearbeiten (100 % & 1,5 kg Standard, optional +1 kg Gürtel, keine Preset-%-Chips)
   await p.click('.tab[data-tab="plan"]'); await p.waitForTimeout(250);
-  await p.click('[data-act="plan-tab"][data-v="library"]'); await p.waitForTimeout(300);
-  await p.locator('[data-act="lib-toggle"]').first().click(); await p.waitForTimeout(300);
+  await p.click('[data-act="plan-library"]'); await p.waitForTimeout(300);
+  await p.locator('[data-act="lib-open"]').first().click(); await p.waitForTimeout(300);
   await p.locator('[data-act="lib-edit-ex"]').first().click(); await p.waitForTimeout(350);
   await top(p).locator('input[name="bodyweight"]').check(); await p.waitForTimeout(150);
   assert.equal(await top(p).locator('input[name="bwPct"]').inputValue(), '100');
@@ -1642,6 +1734,7 @@ check('Körpergewicht-Übungen: nachträglich bearbeiten, variable Prozente, Bas
   await top(p).locator('form button[type="submit"]').click(); await p.waitForTimeout(350);
 
   // 3. Neue Übung „Push-Ups“ mit freiem Prozentwert (65 % von 81,5 kg = 53 kg Basis)
+  await p.goBack(); await p.waitForTimeout(300);
   await p.click('[data-act="lib-add-ex"]'); await p.waitForTimeout(350);
   await top(p).locator('input[name="name"]').fill('Push-Ups');
   await top(p).locator('input[name="bodyweight"]').check(); await p.waitForTimeout(150);

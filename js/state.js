@@ -30,18 +30,14 @@ export const S = {
     tab: 'workout',
     statsTab: 'overview',     // overview | week | exercises | exercise | muscles | sessions
     body: { page: null, range: '8W', limit: 40, muscle: null, muscleRange: 'week' },
-    planTab: 'plan',          // plan | library
-    info: new Set(),          // geöffnete ⓘ-Erklärungen
+    plan: { page: 'week', splitId: null, exId: null },   // week | day | library | exercise
     nutri: { tab: 'track', date: null, goalHistOpen: false, filter: 'all', range: '7', from: null, to: null, metric: 'kcal', bar: null, listLimit: 14 },
     calYear: new Date().getFullYear(),
     calMonth: new Date().getMonth(),
     prog: {
       exerciseId: null, filter: null, metric: 'e1rm', range: '3M', listLimit: 20,
       weekMonday: null, compareMode: 'prev', compareMonday: null, exFilter: 'all'
-    },
-    folds: new Set(),
-    planOpen: new Set(),
-    libOpen: new Set()
+    }
   }
 };
 

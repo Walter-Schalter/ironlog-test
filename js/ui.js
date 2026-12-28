@@ -2,7 +2,7 @@
 
 import { $, $$, raw, html, cls, icon, clamp, prefersReducedMotion, haptic, patch } from './utils.js';
 import { Storage } from './storage.js';
-import { animateNumbers, animateRings } from './ui-motion.js';
+import { animateNumbers } from './ui-motion.js';
 import { hasUnsavedEdits } from './training-logic.js';
 import { S, Persist } from './state.js';
 import { Actions, Changes, Inputs, Views } from './registry.js';
@@ -638,7 +638,6 @@ export function renderView(tab = S.ui.tab) {
     renderAppBar();
     const viewEl = $(`#view-${tab}`);
     animateNumbers(viewEl);
-    animateRings(viewEl);
   } catch (e) {
     reportError(e, `render:${tab}`);
   }
@@ -660,6 +659,8 @@ function renderAppBar() {
   const foot = info.foot ? $(`#view-${tab} .foot`) : null;
   document.documentElement.style.setProperty('--foot-h', `${foot ? foot.offsetHeight : 0}px`);
   const bar = $('#appbar');
+  const planTab = $('.tab[data-tab="plan"]');
+  if (planTab && Views.plan && Views.plan.note) planTab.classList.toggle('has-note', Views.plan.note());
   if (bar && bar.offsetHeight) document.documentElement.style.setProperty('--bar-h', `${bar.offsetHeight}px`);
 }
 
@@ -672,18 +673,6 @@ Actions['tab'] = (el) => {
 };
 
 /* ---------- Kleine Bausteine -------------------------------------------------- */
-/** Auf-/Zuklappen direkt am Element (kein komplettes Neu-Rendern nötig). */
-export function toggleFold(el, set, id, openClass = 'is-open') {
-  const box = el.closest('[data-key]');
-  if (!box) return;
-  const open = !set.has(id);
-  if (open) set.add(id); else set.delete(id);
-  box.classList.toggle(openClass, open);
-  el.setAttribute('aria-expanded', open ? 'true' : 'false');
-  const wrap = box.querySelector('.plan-body-wrap, .lib-body-wrap');
-  if (wrap) { if (open) wrap.removeAttribute('inert'); else wrap.setAttribute('inert', ''); }
-}
-
 /** Segment-Umschalter mit gleitender Markierung. */
 export function segmented({ act, value, options, label, small = false }) {
   const idx = Math.max(0, options.findIndex((o) => o.value === value));
@@ -692,17 +681,6 @@ export function segmented({ act, value, options, label, small = false }) {
       ${options.map((o) => html`
         <button type="button" class="${cls('seg-btn', o.value === value && 'is-active')}" aria-pressed="${o.value === value ? 'true' : 'false'}"
                 data-act="${act}" data-v="${o.value}">${o.label}</button>`)}
-    </div>`;
-}
-
-/** Fortschritts-Ring als SVG (Anteil 0–1). Die Füllung animiert über stroke-dashoffset. */
-/** ⓘ-Erklärung: dezenter Knopf, Text erst auf Wunsch (Zustand je id, bleibt bis zum Neustart). */
-export function infoNote(id, text, label = 'Erklärung') {
-  const open = S.ui.info.has(id);
-  return html`
-    <div class="info-note" data-key="info-${id}">
-      <button type="button" class="info-note-btn" data-act="info-note" data-id="${id}" aria-expanded="${open ? 'true' : 'false'}">${icon('info')}<span>${label}</span></button>
-      ${open ? html`<p class="info-note-text">${text}</p>` : ''}
     </div>`;
 }
 
@@ -715,16 +693,3 @@ export function emptyState({ iconName = 'info', title, text = '', action = null 
       ${action || ''}
     </div>`;
 }
-
-export function isFoldOpen(id) {
-  return S.ui.folds.has(id);
-}
-
-Actions['fold-card'] = (el) => {
-  const id = el.dataset.fold;
-  if (!id) return;
-  if (S.ui.folds.has(id)) S.ui.folds.delete(id);
-  else S.ui.folds.add(id);
-  haptic();
-  renderView(S.ui.tab || 'stats');
-};

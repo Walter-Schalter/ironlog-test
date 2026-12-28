@@ -10,7 +10,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 - [x] **2. Training** (4.8.0): neue Grundgestaltung, `css/training.css`, Kalenderregeln `dayStatus`, Pause, Strichliste
 - [x] **3. Ernährung** (4.9.0): Tag, Eintragen, Verlauf, Ziele neu, `css/ernaehrung.css`, Gewohntes mit einem Tipp
 - [x] **4. Auswertung und Körper** (4.10.0): Reiter Körper und Fortschritt, Unterseiten Woche/Übungen/Muskeln/Einheiten, `css/fortschritt.css`
-- [ ] **5. Plan, Daten, Rest**
+- [x] **5. Plan, Einstellungen, Rest** (4.11.0): Wochenliste, Tagesseiten, Übungen und Geräte, Einstellungen, Bild zum Teilen, `css/plan.css`; alte CSS-Dateien entfernt
 - [ ] **6. Berechnungen**
 - [ ] **7. Eigene Ideen**
 - [ ] **8. Runden bis es sitzt**
@@ -46,3 +46,8 @@ Nr. 7 geprüft, bleibt: Ohne Training gilt rückblickend das Ruhetag-Ziel, weil 
 - **Getrennter Kalender und Verlauf:** zeigten dasselbe zweimal. Jetzt eine Seite.
 - **Aufklappbare Check-in-Zeilen:** Antippen öffnet den Eintrag direkt zum Ändern.
 - **Foto-Tipp im Check-in:** hatte mit dem Eintragen nichts zu tun.
+- **Aufklappbare Plan-Tage und Übungen:** jetzt eigene Seiten, die Liste bleibt kurz.
+- **Frage nach der Satzzahl beim Hinzufügen:** wird vorgeschlagen und lässt sich mit einem Tipp ändern.
+- **Drei rote Löschzeilen:** liegen hinter „Daten löschen“.
+- **Kalorien auf dem Teilen-Bild:** waren grob geschätzt und bei kurzen Einheiten falsch (Fehler 6).
+- **Stile „Nebula Glow“ und „Telemetrie“:** ersetzt durch Hell und ein Bild ohne Hintergrund.

@@ -12,7 +12,7 @@ import { Storage } from './storage.js';
 import {
   isWorkoutSession, DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, BW_BELT_KG, readBwFields, resolveBwConfig,
   calcBodyweightBase, calcBodyweightTotal, effectiveReps, calcE1RM, calcSetVolume, fmtTimer, weekdaysInName,
-  splitWeekdays, detectSetPR, sessionPRs
+  splitWeekdays, detectSetPR, sessionPRs, splitParts, joinSplitName
 } from './workout-math.js';
 import { computeMuscleHeatmap } from './heatmap.js';
 import { normMealTemplate, normTemplateList, templateTotals } from './meal-templates.js';
@@ -25,7 +25,7 @@ import {
 import {
   S, Idx, normExercise, normMachine, normSplit, normSet, normEntry, normSession, normDraft, loadState, Persist
 } from './state.js';
-import { createExercise, updateExercise, createMachine, updateMachine } from './plan-logic.js';
+import { createExercise, updateExercise, createMachine, updateMachine, setSplitDays, plannedMuscleSets, suggestSets } from './plan-logic.js';
 import { buildBackupPayload, parseJsonLenient, parseBackup, applyBackup, factoryReset } from './backup.js';
 import {
   resyncIfStale, initDelegation, Back, initViewportTracking, toast, Sheets, switchTab, renderView
@@ -34,7 +34,7 @@ import './registry.js';
 import './dialogs.js';
 import { draftPrScope, draftSiblingSets, prChipLabel } from './view-training.js';
 import './view-stats.js';
-import { planDayDisplay, initSortable } from './view-plan.js';
+import { initSortable } from './view-plan.js';
 import { storedTheme, applyTheme, App, detectStandalone } from './view-data.js';
 import {
   RECIPE_MAX_GRAMS, normPortion, normFood, normNutriEntry, normGoal, isTrainingDay, normGoalList, entryValues,
@@ -340,14 +340,14 @@ async function maybeShowChangelogV2() {
   if (!first) return;
   Sheets.open({
     title: 'Willkommen bei IRONLOG',
-    subtitle: 'Das kann die App',
     body: html`
       <ul class="cl-list">
-        <li><span class="row-icon row-icon--accent">${icon('apple')}</span><span><b>Ernährung</b>Kalorien und Makros tracken, Barcode-Scan, Online-Suche, Netto-Analyse für Gekochtes – mit eigenen Tageszielen.</span></li>
-        <li><span class="row-icon row-icon--accent">${icon('target')}</span><span><b>Körper</b>Check-ins mit Gewicht und Umfängen im Reiter Körper, Eiweiß in g/kg und geschätzter Tagesverbrauch.</span></li>
-        <li><span class="row-icon row-icon--accent">${icon('shield')}</span><span><b>Backup</b>Zuverlässiger sichern und Ernährung & Körper gezielt hinzufügen, z. B. aus Samsung Health.</span></li>
-        <li><span class="row-icon row-icon--accent">${icon('calendar')}</span><span><b>Skip & Krank</b>Trainingstage ohne Sätze als ausgelassen oder krank markieren – mit eigener Farbe im Kalender.</span></li>
+        <li>${icon('dumbbell')}<span><b>Training</b>Satz antippen, fertig. Die Werte vom letzten Mal stehen schon da.</span></li>
+        <li>${icon('apple')}<span><b>Ernährung</b>Suchen, scannen oder einfügen. Du siehst, was heute noch reinpasst.</span></li>
+        <li>${icon('chart')}<span><b>Fortschritt</b>Wo du stärker wirst und wo es hakt.</span></li>
+        <li>${icon('plan')}<span><b>Plan</b>Ein Beispielplan ist schon drin. Passe ihn an oder ersetze ihn.</span></li>
       </ul>
+      <p class="hint" style="margin-top:16px">Alles bleibt auf diesem Gerät, ohne Konto und ohne Internet. Ein Backup machst du unter Plan, Zahnrad.</p>
       <button type="button" class="btn btn--primary btn--lg btn--block" data-act="layer-close" style="margin-top:16px">Los geht’s</button>`
   });
 }
@@ -368,7 +368,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     maxAmountForKcal, netAnalysisCalc,
     normWeight, normWeightList, weightOn, weightStats, estimateTdee, proteinPerKg, linSlope,
     prevBodyValue, checkinDeltas, latestBodyValues, mergeCheckins, BODY_KEYS,
-    weightTrendSeries, sessionEnergy, eatByDate, ENERGY, parseKcal, planDayDisplay, bigMeter, mealsOf, usualFoods, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady,
+    weightTrendSeries, sessionEnergy, eatByDate, ENERGY, parseKcal, splitParts, joinSplitName, setSplitDays, plannedMuscleSets, suggestSets, bigMeter, mealsOf, usualFoods, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady,
     parseCsv, importDateTime, parseNutritionImport, mergeNutritionImport, parseJsonLenient,
     CHANGELOG, THEMES, themeById, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit, weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint,
     finishDraft, calendarMonth, dayStatus, pauseSec, upsertSession,

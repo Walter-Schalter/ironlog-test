@@ -1,0 +1,83 @@
+/* ==========================================================================
+   IRONLOG · Plan und Einstellungen
+   ========================================================================== */
+
+/* ---------- Die Woche --------------------------------------------------------- */
+.pday { min-height: 62px; }
+.pday-wd { flex: none; display: flex; flex-wrap: wrap; width: 2.7rem; column-gap: 0.28em; color: var(--ink2); font-size: 1.0625rem; font-weight: 600; line-height: 1.25; }
+.pday-wd i { font-style: normal; }
+.pday-wd.is-many { font-size: 0.875rem; }
+.pday.is-today .pday-wd, .pday.is-today .row-sub b { color: var(--acc-ink); }
+.pday.is-rest .row-title { color: var(--ink2); font-weight: 480; }
+.pday.is-rest .pday-wd { font-weight: 480; }
+.pday.is-today.is-rest .pday-wd { font-weight: 600; }
+.row--add { color: var(--acc-ink); font-size: 1rem; font-weight: 600; }
+.row--add .icon { flex: none; width: 21px; height: 21px; }
+.pday ~ .row--add .icon { margin-right: calc(2.7rem - 21px); }
+.row-sub--one { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.mrows--still:active { background: none; }
+/* Geplant ist nicht erledigt: graue Striche statt Akzent; genug Sätze = kräftiger */
+.mrow--plan .ticks i.on { background: var(--ink3); }
+.mrow--plan .ticks i.half { background: linear-gradient(to top, var(--ink3) 50%, var(--mark) 50%); }
+.mrow--plan.is-enough .ticks i.on { background: var(--ink); }
+.mrow--plan.is-enough .ticks i.half { background: linear-gradient(to top, var(--ink) 50%, var(--mark) 50%); }
+
+/* ---------- Ein Tag ------------------------------------------------------------- */
+.plan-items { position: relative; margin: 0; padding: 0; list-style: none; }
+.plan-item { position: relative; display: flex; align-items: stretch; background: var(--s1); touch-action: pan-y; }
+.plan-item:first-child { border-radius: var(--r-box) var(--r-box) 0 0; }
+.plan-item:last-child { border-radius: 0 0 var(--r-box) var(--r-box); }
+.plan-item + .plan-item { border-top: 1px solid var(--line); }
+.plan-item.is-shifting { transition: transform var(--t2) var(--ease); }
+.plan-item.is-dragging { z-index: 3; border-color: transparent; border-radius: var(--r-ctl); background: var(--s3); }
+.plan-item-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 9px 0 9px 14px; text-align: left; }
+.plan-item-main:active { background: var(--s2); }
+.plan-item-main .row-title { overflow-wrap: anywhere; }
+.plan-item-sets { flex: none; font-size: 1rem; font-weight: 560; }
+.drag-handle { display: grid; place-items: center; flex: none; width: 48px; color: var(--ink3); cursor: grab; touch-action: none; }
+.drag-handle .icon { width: 19px; height: 19px; }
+.plan-muscles { padding: 0 4px; color: var(--ink2); font-size: 0.9375rem; line-height: 1.5; }
+.plan-muscles b { color: var(--ink); font-weight: 600; }
+
+.wdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.wdays-opt { position: relative; cursor: pointer; }
+.wdays-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.wdays-opt span { display: grid; place-items: center; min-height: 48px; border-radius: var(--r-ctl); background: var(--s3); color: var(--ink2); font-size: 1rem; font-weight: 560; }
+.wdays-opt input:checked + span { background: var(--acc); color: var(--on-acc); font-weight: 650; }
+.wdays-opt input:focus-visible + span { outline: 2px solid var(--acc-ink); outline-offset: 2px; }
+.stepper-out { color: var(--ink2); font-size: 1rem; text-align: center; }
+.stepper-out b { margin-right: 2px; color: var(--ink); font-size: 1.5rem; font-weight: 640; }
+.stepper-btn:disabled { opacity: 0.35; }
+
+/* ---------- Übungen und Geräte ----------------------------------------------------- */
+.search-field { position: relative; display: block; }
+.search-field > .icon { position: absolute; left: 14px; top: 50%; width: 19px; height: 19px; margin-top: -9.5px; color: var(--ink2); pointer-events: none; }
+.search-field .input { padding-left: 42px; }
+.view > .search-field .input { background: var(--s1); }
+
+/* ---------- Einstellungen ------------------------------------------------------------ */
+.box-title.is-due { color: var(--warn); }
+.theme-dot { display: block; width: 18px; height: 18px; border-radius: 5px; background: var(--acc); }
+.themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; margin: 8px 0 18px; }
+.theme-opt { min-width: 0; text-align: center; }
+.theme-prev { display: flex; flex-direction: column; gap: 5px; padding: 11px 10px; border-radius: 12px; background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--line); }
+.theme-prev > span { display: flex; align-items: center; justify-content: space-between; padding: 5px 6px; border-radius: 5px; background: var(--s1); }
+.theme-prev i { width: 48%; height: 4px; border-radius: 2px; background: var(--ink); }
+.theme-prev b { width: 11px; height: 11px; border-radius: 3px; background: var(--acc); }
+.theme-prev b.off { background: var(--s4); }
+.theme-name { display: block; margin-top: 6px; color: var(--ink2); font-size: 0.9375rem; line-height: 1.25; overflow-wrap: anywhere; }
+.theme-opt.is-active .theme-prev { outline: 2.5px solid var(--acc-ink); outline-offset: 2px; }
+.theme-opt.is-active .theme-name { color: var(--ink); font-weight: 640; }
+.app-foot { padding: 4px 4px 0; color: var(--ink2); font-size: 0.875rem; line-height: 1.6; text-align: center; }
+.app-foot-btn { min-height: 44px; }
+.clog { display: flex; flex-direction: column; gap: 20px; }
+.clog-v { display: flex; align-items: baseline; gap: 9px; font-size: 1.125rem; font-weight: 650; }
+.clog-v small { color: var(--ink2); font-size: 0.875rem; font-weight: 450; }
+.clog-item ul { margin: 5px 0 0; padding-left: 18px; color: var(--ink2); font-size: 0.96875rem; line-height: 1.5; }
+.clog-item li + li { margin-top: 5px; }
+.tab.has-note::after { content: ""; position: absolute; top: 9px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2px var(--bg); }
+.cl-list { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.cl-list li { display: flex; gap: 14px; color: var(--ink2); font-size: 1rem; line-height: 1.4; }
+.cl-list .icon { flex: none; width: 24px; height: 24px; color: var(--acc-ink); }
+.cl-list b { display: block; color: var(--ink); font-size: 1.0625rem; font-weight: 640; }

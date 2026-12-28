@@ -9,9 +9,10 @@ import { Actions } from './registry.js';
 
 const trail = [];
 
-export function openStatsPage(page) {
+/** back: von einem anderen Reiter geöffnet – Zurück führt dorthin statt zur Hauptseite. */
+export function openStatsPage(page, back = null) {
   if (S.ui.tab !== 'stats') switchTab('stats');
-  trail.push({ page: S.ui.statsTab, y: window.scrollY });
+  trail.push({ page: S.ui.statsTab, y: window.scrollY, back });
   S.ui.statsTab = page;
   enterSub(goBack);
   haptic();
@@ -20,6 +21,7 @@ export function openStatsPage(page) {
 }
 function goBack() {
   const prev = trail.pop() || { page: 'overview', y: 0 };
+  if (prev.back) { resetStatsPages(); prev.back(); return; }
   S.ui.statsTab = prev.page;
   if (prev.page !== 'overview') enterSub(goBack);
   renderView('stats');

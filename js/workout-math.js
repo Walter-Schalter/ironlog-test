@@ -190,7 +190,49 @@ export function weekdaysInName(name) {
 export function splitWeekdays(split) {
   const fromName = weekdaysInName(split && split.name);
   if (fromName.size) return fromName;
+  if (split && Array.isArray(split.weekdays) && !split.weekdays.length) return new Set();   // ausdrücklich ohne festen Tag
   return new Set(LEGACY_SPLIT_WEEKDAYS[split && split.id] || []);
+}
+
+/** Besteht ein Namensteil nur aus Wochentagen (und „und/bis“)? */
+function isWeekdayOnly(seg) {
+  const tokens = String(seg || '').toLowerCase().split(/[^a-zäöüß]+/).filter(Boolean);
+  let any = false;
+  for (const t of tokens) {
+    if (WEEKDAY_WORDS.some(([, names, abbrs]) => names.includes(t) || abbrs.includes(t))) { any = true; continue; }
+    if (!WEEKDAY_CONNECTORS.has(t)) return false;
+  }
+  return any;
+}
+/**
+ * Name eines Plan-Tags in Wochentage und Titel zerlegt: „Montag – Push“ → [1], „Push“. Der Wochentag steckt weiterhin im
+ * Namen (so versteht ihn auch jede ältere Fassung und jedes Backup), angezeigt und bearbeitet wird er getrennt.
+ */
+export function splitParts(split) {
+  const name = String((split && split.name) || '').trim();
+  const days = [...splitWeekdays(split)].sort((a, b) => a - b);
+  const parts = name.replace(/\s*\(Abgehakt\)\s*$/i, '')
+    .replace(/\s*[([]([^()[\]]*)[)\]]/g, (m, inner) => (isWeekdayOnly(inner) ? '' : m))
+    .split(/(\s[–—-]\s|:\s+|\s*\|\s*)/);
+  let title = '';
+  for (let i = 0; i < parts.length; i += 2) {
+    if (isWeekdayOnly(parts[i])) continue;
+    title += (title && i ? parts[i - 1] : '') + parts[i];
+  }
+  title = title.trim();
+  return { days, title: title || (split && split.isRest ? 'Pause' : days.length ? 'Training' : name || 'Training') };
+}
+const DAY_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+/** Gegenstück zu splitParts: [1], „Push“ → „Montag – Push“; [1, 4] → „Mo & Do – Push“. */
+export function joinSplitName(days, title) {
+  const list = [...new Set(days)].sort((a, b) => a - b);
+  const names = WEEKDAY_WORDS.flatMap(([, full]) => full).join('|');
+  const clean = String(title || '').trim();
+  const bare = weekdaysInName(clean).size ? splitParts({ name: clean }).title.replace(new RegExp(`(^|[^a-zäöüß])(${names})(?![a-zäöüß])`, 'gi'), '$1').replace(/\s{2,}/g, ' ').trim() || 'Training' : clean;
+  if (!list.length) return bare;
+  const short = list.map((d) => DAY_LONG[d - 1].slice(0, 2));
+  const head = list.length === 1 ? DAY_LONG[list[0] - 1] : `${short.slice(0, -1).join(', ')} & ${short[short.length - 1]}`;
+  return `${head} – ${bare}`;
 }
 
 /* ---------- PR-Erkennung, Symmetrie & Konsistenz-Telemetrie ---------------- */

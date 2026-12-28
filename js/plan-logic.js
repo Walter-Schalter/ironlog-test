@@ -3,7 +3,9 @@
 import { CATEGORY_IDS } from './constants.js';
 import { clamp, uid } from './utils.js';
 import { Storage } from './storage.js';
-import { DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, readBwFields } from './workout-math.js';
+import {
+  DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, readBwFields, splitWeekdays, splitParts, joinSplitName, isWorkingSet
+} from './workout-math.js';
 import {
   splitById, insertIndexForNewSplit, exerciseName, machineName, unitOf, ensureMachine, buildSetRows, newDraftEntry,
   buildDraftForSplit, openDay
@@ -242,6 +244,70 @@ export function createSplit({ name, isRest }) {
   S.splits.splice(insertIndexForNewSplit(split.name), 0, split);
   saveSplitOrder();
   return split;
+}
+
+/** Wochentage und Titel eines Tages setzen. Ein Wochentag gehört nur einem Trainingstag: Beim bisherigen fällt er weg. */
+export function setSplitDays(split, days, title) {
+  const cur = splitParts(split);
+  const same = cur.title === title && cur.days.join() === days.join();
+  const changed = [];
+  const write = (sp, list, text) => {
+    sp.name = joinSplitName(list, text);
+    if (list.length) delete sp.weekdays; else sp.weekdays = [];
+    changed.push(sp);
+  };
+  for (const other of S.splits) {
+    if (other === split) continue;
+    const o = splitParts(other);
+    const left = o.days.filter((d) => !days.includes(d));
+    if (left.length !== o.days.length) write(other, left, o.title);
+  }
+  // Tage ohne Wochentag stehen hinter der Woche
+  const loose = changed.filter((sp) => sp.weekdays);
+  if (loose.length) S.splits = [...S.splits.filter((sp) => !loose.includes(sp)), ...loose];
+  if (!same) write(split, days, title);
+  if (cur.days.join() !== days.join() || loose.length) {
+    S.splits.splice(S.splits.indexOf(split), 1);
+    S.splits.splice(insertIndexForNewSplit(split.name), 0, split);
+    normalizeSplitOrder();
+  }
+  // Der Name wandert in noch nicht gespeicherte Entwürfe dieser Tage mit
+  for (const d of [S.draft, ...Object.values(S.drafts)]) {
+    const sp = d && !d.editingSessionId && changed.find((x) => x.id === d.splitId);
+    if (sp) d.splitName = sp.name;
+  }
+  Storage.bg(Storage.putMany('splits', S.splits));
+  Persist.draftNow();
+  return changed;
+}
+
+/** Geplante Arbeitssätze einer Woche je Muskelgruppe (Nebenmuskeln halb, mehrere Wochentage mehrfach, ohne festen Tag einmal). */
+export function plannedMuscleSets(splits = S.splits) {
+  const out = Object.fromEntries(CATEGORY_IDS.map((c) => [c, 0]));
+  for (const sp of splits) {
+    if (sp.isRest) continue;
+    const times = splitWeekdays(sp).size || 1;
+    for (const it of sp.items) {
+      const ex = Idx.ex(it.exerciseId);
+      if (!ex) continue;
+      const cat = ex.category || 'Sonstiges';
+      out[cat] += it.targetSets * times;
+      for (const sec of ex.secondaryCategories || []) if (sec !== cat && sec in out) out[sec] += it.targetSets * times * 0.5;
+    }
+  }
+  return out;
+}
+
+/** Vorschlag für neue Übungen im Plan: so viele Arbeitssätze wie zuletzt, sonst so viele, wie im Plan üblich sind. */
+export function suggestSets(exerciseId) {
+  for (const sess of S.sessions.slice().sort((a, b) => (a.date < b.date ? 1 : -1))) {
+    const e = sess.entries.find((x) => x.exerciseId === exerciseId);
+    const n = e ? e.sets.filter(isWorkingSet).length : 0;
+    if (n) return clamp(n, 1, 12);
+  }
+  const count = new Map();
+  for (const sp of S.splits) for (const it of sp.items) count.set(it.targetSets, (count.get(it.targetSets) || 0) + 1);
+  return count.size ? [...count].sort((a, b) => b[1] - a[1])[0][0] : 3;
 }
 
 export function moveSplit(index, direction) {

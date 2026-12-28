@@ -12,61 +12,61 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
-| T1 | Wochenleiste | „KW n“ mit Datumsbereich, Woche vor/zurück (`week-shift`), sieben Tage (`pick-day`) mit Marken für Training, Pause, Skip, Krank, Entwurf, heute. | nein | – | – | – |
-| T2 | Datum wählen | Beliebiges Datum, auch Zukunft (`pick-date`). | nein | – | – | – |
-| T3 | Zurück zu heute | „Heute“-Knopf, wenn ein anderer Tag offen ist (`go-today`). | nein | – | – | – |
-| T4 | Trainingstag wählen | Chips der Plan-Tage, eindeutige Kurznamen, zeigen „schon gespeichert“, Mond für Pause (`pick-split`). | nein | – | – | – |
-| T5 | Kopf der Einheit | Datum relativ, Tagesname, Status Entwurf/Gespeichert/Ungespeichert, Dauer, Ring x von y Sätzen, Fortschrittsbalken oben. | nein | – | – | – |
-| T6 | Automatisch richtiger Tag | Zeigt gespeicherte Einheit, sonst angefangenen Entwurf, sonst Plan-Tag nach Wochentag. | nein | – | – | – |
-| T7 | Entwurf je Datum und Tag | Eingaben werden sofort gesichert; auch nach Schließen oder Neuladen da. Leere Ansichten werden nicht gespeichert. | ja | – | – | – |
-| T8 | Wiedereinstieg | Beim Start heute; anderer Tag nur, wenn vor weniger als 3 Stunden verlassen. | nein | – | – | – |
-| T9 | Ungespeichert-Hinweis | Bei Änderungen an gespeicherter Einheit, mit „Verwerfen“ (`discard-edits`). | nein | – | – | – |
-| T10 | Schutz beim Wechseln | Anderer Tag mit ungespeicherten Änderungen: Speichern, Verwerfen oder Zurück. | nein | – | – | – |
-| T11 | Speicher-Warnung | Hinweis, wenn nur Ersatzspeicher oder nur Arbeitsspeicher verfügbar ist. | ja | – | – | – |
-| T12 | iPhone-Safari-Hinweis | Warnt vor Datenverlust nach 7 Tagen; Anleitung; wegklicken für 14 Tage (`ios-hint-dismiss`). | nein | – | – | – |
-| T13 | Recap-Banner | Nach dem Speichern „Recap ansehen“ (`open-recap`); nur mit Arbeitssätzen, gesperrt bei ungespeicherten Änderungen. | nein | – | – | – |
-| T14 | Pausentag abhaken | Ruhetag-Karte mit einem Tipp abhaken; „Markierung entfernen“ mit Rückgängig (`rest-unlog`). | nein | – | – | – |
-| T15 | Skip/Krank-Karte | Gespeicherter Skip oder Krank-Tag wird angezeigt und kann entfernt werden. | ja | – | – | – |
-| T16 | Übungskarte ein/ausklappen | Zeigt Kategorie, erledigt/gesamt (ohne Aufwärmsätze), zugeklappt eine Kurzfassung (`toggle-entry`). | nein | – | – | – |
-| T17 | Letzte Werte vorausgefüllt | Grau je Satz aus letzter Einheit mit gleicher Übung und Gerät, nicht aus der Zukunft; sonst nächste spätere. | ja | – | – | – |
-| T18 | Zeile „Zuletzt“ | Datum und Sätze der letzten Leistung. | ja | – | – | – |
-| T19 | Satz abhaken | Ein Tipp übernimmt graue Werte samt Partials und Drops (`set-toggle`). Ungültig: Wackeln, Feld markiert, Meldung. | ja | – | – | – |
-| T20 | Haken entfernen | Übernommene Werte verschwinden wieder, wenn seitdem nichts geändert wurde. | ja | – | – | – |
-| T21 | Last und Wdh. eingeben | Komma-Zahlen; Antippen markiert alles; unlesbare Eingabe entfernt den Haken. | ja | – | – | – |
-| T22 | Tastatur-Ablauf | Enter im Gewicht springt zu Wdh.; Enter in Wdh. hakt nur ab, wenn etwas getippt wurde. | ja | – | – | – |
-| T23 | Partials | Tipp zählt 0 bis 5 im Kreis; erster Tipp auf grauen Wert übernimmt ihn (`set-partials`). | ja | – | – | – |
-| T24 | Satzart | Arbeitssatz, Aufwärmsatz (W) oder Dropsatz (D) im Satz-Menü (`set-menu`). | ja | – | – | – |
-| T25 | Nach unten kopieren | Kopiert Werte (auch graue) in nächsten Satz, überschreibt und enthakt ihn oder hängt an. | ja | – | – | – |
-| T26 | Satz hinzufügen | Art richtet sich nach letzter Leistung, Dropsatz mit gleicher Stufenzahl (`add-set`). | ja | – | – | – |
-| T27 | Satz entfernen | Im Satz-Menü, mit Rückgängig. | ja | – | – | – |
-| T28 | Drop-Stufen | Stufe hinzufügen oder entfernen (`drop-add`, `drop-remove`), ohne Rückgängig. | ja | – | – | – |
-| T29 | Gerät wählen | Auswahl je Übung; zuletzt genutztes ist vorgewählt; ohne Eingaben werden Zeilen neu aufgebaut (`entry-machine`). | ja | – | – | – |
-| T30 | kg/Pin umschalten | Ein Tipp, mit Rückgängig; gilt für das Gerät samt Verlauf, Zahlen bleiben (`toggle-unit`). | ja | – | – | – |
-| T31 | Einstell-Notiz | Je Gerät ansehen, anlegen, ändern (max. 120 Zeichen, `machine-note`). | ja | – | – | – |
-| T32 | Körpergewicht mitrechnen | Basisleiste; je Satz Zusatz (auch negativ) und Gesamtgewicht. | ja | – | – | – |
-| T33 | Basis anpassen | „Anpassen“ Einstellungen ändern; ohne Gewicht „Eintragen“ öffnet Check-in (`bw-edit`, `bw-add-weight`). | ja | – | – | – |
-| T34 | Vorwerte übernehmen | Füllt alle Sätze der Übung; Rückgängig, wenn schon etwas getippt war (`entry-menu`). | ja | – | – | – |
-| T35 | Übung tauschen | Nur für diese Einheit, Rückfrage bei Eingaben, Satzzahl bleibt. | ja | – | – | – |
-| T36 | Übung/Gerät aus der Karte bearbeiten | Übung bearbeiten, Gerät bearbeiten, neues Gerät anlegen (wird gewählt). | ja | – | – | – |
-| T37 | Reihenfolge in der Einheit | Nach oben oder unten. | nein | – | – | – |
-| T38 | Übung aus Einheit entfernen | Mit Rückgängig. | nein | – | – | – |
-| T39 | Spontane Übung | „Übung hinzufügen“ mit 2 Sätzen, nur diese Einheit, neue Übung anlegbar (`add-exercise`). | ja | – | – | – |
-| T40 | Übungs-Auswahl | Nach Muskelgruppe, Suche ab 13 Übungen, Gerätezahl, aktuelle markiert, „Neue Übung anlegen“. | ja | – | – | – |
-| T41 | Bestwert (PR) | Beim Abhaken: Gewichts- oder 1RM-Bestwert (Pin: Stufe/Bestwert), Animation, Meldung, Pokal am Satz. | nein | – | – | – |
-| T42 | Auto-Zuklappen | Letzter Arbeitssatz fertig: Karte klappt zu, springt weiter (nicht beim Bearbeiten). | nein | – | – | – |
-| T43 | Trainingszeit starten | Erster Tipp startet; beim ersten abgehakten Satz automatisch; Haken alle weg setzt Autostart zurück. | ja | – | – | – |
-| T44 | Timer-Menü | Pause/Weiter, Minuten ändern, zurücksetzen (`timer-menu`); Selbststopp nach 3,5 Stunden. | ja | – | – | – |
-| T45 | Trainingszeit nachtragen | Bei gespeicherter Einheit 0–360 min, 0 entfernt; wird sofort gespeichert. | nein | – | – | – |
-| T46 | Abschließen | „Training abschließen“, „Tag ohne Sätze abhaken“ oder „Änderungen speichern“ (`finish`); danach Meldung mit Sätzen und Dauer. | ja | – | – | – |
-| T47 | Unvollständige Zeilen | Dialog: zurück und ergänzen (springt hin) oder ohne diese Zeile speichern. | ja | – | – | – |
-| T48 | Nicht abgehakte Sätze | „Alle speichern“ (fehlende Werte aus grauen), „Nur abgehakte“ oder „Zurück“. | ja | – | – | – |
-| T49 | Zukunftsdatum | Speichern fragt nach. | nein | – | – | – |
-| T50 | Skip oder Krank | Trainingstag ohne Sätze: Skip (Spruch wörtlich) oder Krank wählen. | ja | – | – | – |
-| T51 | Entwurf zurücksetzen | Nur ungespeichert mit Eingaben, mit Rückfrage (`reset-draft`). | nein | – | – | – |
-| T52 | Gespeicherte Einheit ändern | Werte jedes früheren Tages bearbeiten und speichern. | ja | – | – | – |
-| T53 | Weitere Einheit am Tag | Zweite Einheit beginnen; angefangener Entwurf wird wieder geöffnet (`saved-menu`). | nein | – | – | – |
-| T54 | Einheit löschen | Aus dem Menü, mit Rückgängig. | nein | – | – | – |
-| T55 | Planänderung während Training | Wirkt nur auf unberührte Entwürfe; neue Übung wird angehängt, Eingaben bleiben. | ja | – | – | – |
+| T1 | Wochenleiste | „KW n“ mit Datumsbereich, Woche vor/zurück (`week-shift`), sieben Tage (`pick-day`) mit Marken für Training, Pause, Skip, Krank, Entwurf, heute. | nein | geändert | Training, Leiste oben (wischen) | – |
+| T2 | Datum wählen | Beliebiges Datum, auch Zukunft (`pick-date`). | nein | geändert | Training › Datum › Kalender | – |
+| T3 | Zurück zu heute | „Heute“-Knopf, wenn ein anderer Tag offen ist (`go-today`). | nein | geändert | Training, „Heute“ im Kopf | – |
+| T4 | Trainingstag wählen | Chips der Plan-Tage, eindeutige Kurznamen, zeigen „schon gespeichert“, Mond für Pause (`pick-split`). | nein | geändert | Training, Tipp auf den Titel | – |
+| T5 | Kopf der Einheit | Datum relativ, Tagesname, Status Entwurf/Gespeichert/Ungespeichert, Dauer, Ring x von y Sätzen, Fortschrittsbalken oben. | nein | geändert | Training, Kopf mit Zeit und Strichliste | – |
+| T6 | Automatisch richtiger Tag | Zeigt gespeicherte Einheit, sonst angefangenen Entwurf, sonst Plan-Tag nach Wochentag. | nein | bleibt | Training | – |
+| T7 | Entwurf je Datum und Tag | Eingaben werden sofort gesichert; auch nach Schließen oder Neuladen da. Leere Ansichten werden nicht gespeichert. | ja | bleibt | Training | – |
+| T8 | Wiedereinstieg | Beim Start heute; anderer Tag nur, wenn vor weniger als 3 Stunden verlassen. | nein | bleibt | Training | – |
+| T9 | Ungespeichert-Hinweis | Bei Änderungen an gespeicherter Einheit, mit „Verwerfen“ (`discard-edits`). | nein | geändert | Training, Leiste unten | – |
+| T10 | Schutz beim Wechseln | Anderer Tag mit ungespeicherten Änderungen: Speichern, Verwerfen oder Zurück. | nein | bleibt | Training | – |
+| T11 | Speicher-Warnung | Hinweis, wenn nur Ersatzspeicher oder nur Arbeitsspeicher verfügbar ist. | ja | bleibt | Training, Hinweis oben | – |
+| T12 | iPhone-Safari-Hinweis | Warnt vor Datenverlust nach 7 Tagen; Anleitung; wegklicken für 14 Tage (`ios-hint-dismiss`). | nein | bleibt | Training, Hinweis oben | – |
+| T13 | Recap-Banner | Nach dem Speichern „Recap ansehen“ (`open-recap`); nur mit Arbeitssätzen, gesperrt bei ungespeicherten Änderungen. | nein | geändert | Training, Ergebniszeile › Teilen | – |
+| T14 | Pausentag abhaken | Ruhetag-Karte mit einem Tipp abhaken; „Markierung entfernen“ mit Rückgängig (`rest-unlog`). | nein | weg | Pausentage zählen von selbst; alte Haken lassen sich entfernen | – |
+| T15 | Skip/Krank-Karte | Gespeicherter Skip oder Krank-Tag wird angezeigt und kann entfernt werden. | ja | bleibt | Training | – |
+| T16 | Übungskarte ein/ausklappen | Zeigt Kategorie, erledigt/gesamt (ohne Aufwärmsätze), zugeklappt eine Kurzfassung (`toggle-entry`). | nein | geändert | Training, höchstens eine Übung offen | – |
+| T17 | Letzte Werte vorausgefüllt | Grau je Satz aus letzter Einheit mit gleicher Übung und Gerät, nicht aus der Zukunft; sonst nächste spätere. | ja | bleibt | Training, Satz-Tabelle | – |
+| T18 | Zeile „Zuletzt“ | Datum und Sätze der letzten Leistung. | ja | bleibt | Training, offene Übung | – |
+| T19 | Satz abhaken | Ein Tipp übernimmt graue Werte samt Partials und Drops (`set-toggle`). Ungültig: Wackeln, Feld markiert, Meldung. | ja | bleibt | Training, Satz-Tabelle | – |
+| T20 | Haken entfernen | Übernommene Werte verschwinden wieder, wenn seitdem nichts geändert wurde. | ja | bleibt | Training, Satz-Tabelle | – |
+| T21 | Last und Wdh. eingeben | Komma-Zahlen; Antippen markiert alles; unlesbare Eingabe entfernt den Haken. | ja | bleibt | Training, Satz-Tabelle | – |
+| T22 | Tastatur-Ablauf | Enter im Gewicht springt zu Wdh.; Enter in Wdh. hakt nur ab, wenn etwas getippt wurde. | ja | bleibt | Training, Satz-Tabelle | – |
+| T23 | Partials | Tipp zählt 0 bis 5 im Kreis; erster Tipp auf grauen Wert übernimmt ihn (`set-partials`). | ja | bleibt | Training, Satz-Tabelle | – |
+| T24 | Satzart | Arbeitssatz, Aufwärmsatz (W) oder Dropsatz (D) im Satz-Menü (`set-menu`). | ja | bleibt | Training, Tipp auf die Satznummer | – |
+| T25 | Nach unten kopieren | Kopiert Werte (auch graue) in nächsten Satz, überschreibt und enthakt ihn oder hängt an. | ja | bleibt | Training, Tipp auf die Satznummer | – |
+| T26 | Satz hinzufügen | Art richtet sich nach letzter Leistung, Dropsatz mit gleicher Stufenzahl (`add-set`). | ja | bleibt | Training, „Satz“ | – |
+| T27 | Satz entfernen | Im Satz-Menü, mit Rückgängig. | ja | bleibt | Training, Tipp auf die Satznummer | – |
+| T28 | Drop-Stufen | Stufe hinzufügen oder entfernen (`drop-add`, `drop-remove`), ohne Rückgängig. | ja | geändert | Training, Dropsatz, jetzt mit Rückgängig | – |
+| T29 | Gerät wählen | Auswahl je Übung; zuletzt genutztes ist vorgewählt; ohne Eingaben werden Zeilen neu aufgebaut (`entry-machine`). | ja | bleibt | Training, offene Übung | – |
+| T30 | kg/Pin umschalten | Ein Tipp, mit Rückgängig; gilt für das Gerät samt Verlauf, Zahlen bleiben (`toggle-unit`). | ja | geändert | Training, Spaltenkopf kg/Pin, fragt nach | – |
+| T31 | Einstell-Notiz | Je Gerät ansehen, anlegen, ändern (max. 120 Zeichen, `machine-note`). | ja | bleibt | Training, offene Übung | – |
+| T32 | Körpergewicht mitrechnen | Basisleiste; je Satz Zusatz (auch negativ) und Gesamtgewicht. | ja | bleibt | Training, offene Übung | – |
+| T33 | Basis anpassen | „Anpassen“ Einstellungen ändern; ohne Gewicht „Eintragen“ öffnet Check-in (`bw-edit`, `bw-add-weight`). | ja | bleibt | Training, offene Übung | – |
+| T34 | Vorwerte übernehmen | Füllt alle Sätze der Übung; Rückgängig, wenn schon etwas getippt war (`entry-menu`). | ja | bleibt | Training, Übung › ⋯ | – |
+| T35 | Übung tauschen | Nur für diese Einheit, Rückfrage bei Eingaben, Satzzahl bleibt. | ja | bleibt | Training, Übung › ⋯ | – |
+| T36 | Übung/Gerät aus der Karte bearbeiten | Übung bearbeiten, Gerät bearbeiten, neues Gerät anlegen (wird gewählt). | ja | bleibt | Training, Übung › ⋯ | – |
+| T37 | Reihenfolge in der Einheit | Nach oben oder unten. | nein | bleibt | Training, Übung › ⋯ | – |
+| T38 | Übung aus Einheit entfernen | Mit Rückgängig. | nein | bleibt | Training, Übung › ⋯ | – |
+| T39 | Spontane Übung | „Übung hinzufügen“ mit 2 Sätzen, nur diese Einheit, neue Übung anlegbar (`add-exercise`). | ja | bleibt | Training, „Übung hinzufügen“ | – |
+| T40 | Übungs-Auswahl | Nach Muskelgruppe, Suche ab 13 Übungen, Gerätezahl, aktuelle markiert, „Neue Übung anlegen“. | ja | geändert | Dialog; ohne Treffer gleich mit dem getippten Namen anlegen | – |
+| T41 | Bestwert (PR) | Beim Abhaken: Gewichts- oder 1RM-Bestwert (Pin: Stufe/Bestwert), Animation, Meldung, Pokal am Satz. | nein | geändert | Training, ruhige Zeile unter dem Satz | – |
+| T42 | Auto-Zuklappen | Letzter Arbeitssatz fertig: Karte klappt zu, springt weiter (nicht beim Bearbeiten). | nein | geändert | Training, die nächste Übung klappt auf | – |
+| T43 | Trainingszeit starten | Erster Tipp startet; beim ersten abgehakten Satz automatisch; Haken alle weg setzt Autostart zurück. | ja | bleibt | Training, Kopf | – |
+| T44 | Timer-Menü | Pause/Weiter, Minuten ändern, zurücksetzen (`timer-menu`); Selbststopp nach 3,5 Stunden. | ja | bleibt | Training, Tipp auf die Zeit | – |
+| T45 | Trainingszeit nachtragen | Bei gespeicherter Einheit 0–360 min, 0 entfernt; wird sofort gespeichert. | nein | bleibt | Training › ⋯ der gespeicherten Einheit | – |
+| T46 | Abschließen | „Training abschließen“, „Tag ohne Sätze abhaken“ oder „Änderungen speichern“ (`finish`); danach Meldung mit Sätzen und Dauer. | ja | geändert | Training, Leiste unten | – |
+| T47 | Unvollständige Zeilen | Dialog: zurück und ergänzen (springt hin) oder ohne diese Zeile speichern. | ja | bleibt | Dialog beim Abschließen | – |
+| T48 | Nicht abgehakte Sätze | „Alle speichern“ (fehlende Werte aus grauen), „Nur abgehakte“ oder „Zurück“. | ja | bleibt | Dialog beim Abschließen | – |
+| T49 | Zukunftsdatum | Speichern fragt nach. | nein | bleibt | Dialog beim Abschließen | – |
+| T50 | Skip oder Krank | Trainingstag ohne Sätze: Skip (Spruch wörtlich) oder Krank wählen. | ja | geändert | Training, Skip mit einem Tipp, Krank daneben | – |
+| T51 | Entwurf zurücksetzen | Nur ungespeichert mit Eingaben, mit Rückfrage (`reset-draft`). | nein | bleibt | Training | – |
+| T52 | Gespeicherte Einheit ändern | Werte jedes früheren Tages bearbeiten und speichern. | ja | bleibt | Training und Fortschritt › Einheiten | – |
+| T53 | Weitere Einheit am Tag | Zweite Einheit beginnen; angefangener Entwurf wird wieder geöffnet (`saved-menu`). | nein | bleibt | Training › ⋯ der gespeicherten Einheit | – |
+| T54 | Einheit löschen | Aus dem Menü, mit Rückgängig. | nein | bleibt | Training › ⋯ und Fortschritt › Einheiten | – |
+| T55 | Planänderung während Training | Wirkt nur auf unberührte Entwürfe; neue Übung wird angehängt, Eingaben bleiben. | ja | bleibt | Plan | – |
 
 
 ## Statistik/Fortschritt
@@ -254,22 +254,22 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
-| P1 | Unterbereiche | Training, Übungen, Ernährung (`plan-tab`). | nein | – | – | – |
-| P2 | Wochentag aus Namen | „Montag – …“ setzt Vorschlag für den Tag; Erklärung sichtbar. | nein | – | – | – |
-| P3 | Tageskarten | Wochentags-Marke, „Heute“, aufklappen (`plan-toggle`). | nein | – | – | – |
-| P4 | Tag anlegen | Name, Schalter Pausentag; wird nach Wochentag einsortiert (`plan-add-day`). | nein | – | – | – |
-| P5 | Tag ändern | Umbenennen/Art, hoch, runter, löschen (min. 1 Tag, Verlauf bleibt) (`plan-day-menu`). | nein | – | – | – |
-| P6 | Übung zum Tag | Übung wählen, Zielsätze 1–12 (`plan-add-item`). | ja | – | – | – |
-| P7 | Übung im Plan | Sätze ändern, dauerhaft tauschen, hoch/runter, entfernen mit Rückgängig (`plan-item-menu`). | nein | – | – | – |
-| P8 | Ziehen zum Sortieren | Mit automatischem Scrollen. | nein | – | – | – |
-| P9 | Übung anlegen | Name, Muskelgruppe, Nebenmuskeln, erstes Gerät, kg/Pin, Körpergewicht. | ja | – | – | – |
-| P10 | Körpergewicht-Einstellung | Anteil 1–200 %, Kleidung 0–20 kg, Gürtel +1 kg, Vorschau; nur bei kg. | ja | – | – | – |
-| P11 | Übung bearbeiten | Name, Gruppe, Nebenmuskeln, Körpergewicht. | ja | – | – | – |
-| P12 | Übung löschen | Rückfrage mit Zahlen; Verlauf bleibt lesbar; aus Plan entfernt. | nein | – | – | – |
-| P13 | Übungsbibliothek | Nach Muskelgruppe, aufklappen, Marken, „Neue Übung“. | nein | – | – | – |
-| P14 | Gerät anlegen | Name, Einheit, Körpergewicht, Einstell-Notiz (`lib-add-machine`). | ja | – | – | – |
-| P15 | Gerät bearbeiten | Name, Notiz, Einheit (gilt auch für alte Sätze), Körpergewicht. | ja | – | – | – |
-| P16 | Gerät löschen | Verlauf behält Namen; letztes Gerät wird durch „Standard-Gerät“ ersetzt. | nein | – | – | – |
+| P1 | Unterbereiche | Training, Übungen, Ernährung (`plan-tab`). | nein | geändert | Plan, Unterseiten statt Umschalter; Ziele unter Ernährung | – |
+| P2 | Wochentag aus Namen | „Montag – …“ setzt Vorschlag für den Tag; Erklärung sichtbar. | nein | geändert | Plan › Tag › ⋯, Knöpfe Mo bis So; im Namen gespeichert wie bisher | – |
+| P3 | Tageskarten | Wochentags-Marke, „Heute“, aufklappen (`plan-toggle`). | nein | geändert | Plan, Liste der Woche; ein Tag ist eine eigene Seite | – |
+| P4 | Tag anlegen | Name, Schalter Pausentag; wird nach Wochentag einsortiert (`plan-add-day`). | nein | geändert | Plan, „Trainingstag hinzufügen“ | – |
+| P5 | Tag ändern | Umbenennen/Art, hoch, runter, löschen (min. 1 Tag, Verlauf bleibt) (`plan-day-menu`). | nein | bleibt | Plan › Tag › ⋯ | – |
+| P6 | Übung zum Tag | Übung wählen, Zielsätze 1–12 (`plan-add-item`). | ja | geändert | Plan › Tag, Satzzahl wird vorgeschlagen | – |
+| P7 | Übung im Plan | Sätze ändern, dauerhaft tauschen, hoch/runter, entfernen mit Rückgängig (`plan-item-menu`). | nein | geändert | Plan › Tag, Tipp auf die Übung: ein Dialog für alles | – |
+| P8 | Ziehen zum Sortieren | Mit automatischem Scrollen. | nein | bleibt | Plan › Tag | – |
+| P9 | Übung anlegen | Name, Muskelgruppe, Nebenmuskeln, erstes Gerät, kg/Pin, Körpergewicht. | ja | bleibt | Plan › Übungen und Geräte | – |
+| P10 | Körpergewicht-Einstellung | Anteil 1–200 %, Kleidung 0–20 kg, Gürtel +1 kg, Vorschau; nur bei kg. | ja | bleibt | Übung oder Gerät bearbeiten | – |
+| P11 | Übung bearbeiten | Name, Gruppe, Nebenmuskeln, Körpergewicht. | ja | bleibt | Plan › Übungen und Geräte › Übung | – |
+| P12 | Übung löschen | Rückfrage mit Zahlen; Verlauf bleibt lesbar; aus Plan entfernt. | nein | bleibt | Plan › Übungen und Geräte › Übung | – |
+| P13 | Übungsbibliothek | Nach Muskelgruppe, aufklappen, Marken, „Neue Übung“. | nein | geändert | Plan › Übungen und Geräte, mit Suche und eigener Seite je Übung | – |
+| P14 | Gerät anlegen | Name, Einheit, Körpergewicht, Einstell-Notiz (`lib-add-machine`). | ja | bleibt | Plan › Übungen und Geräte › Übung | – |
+| P15 | Gerät bearbeiten | Name, Notiz, Einheit (gilt auch für alte Sätze), Körpergewicht. | ja | bleibt | Plan › Übungen und Geräte › Übung | – |
+| P16 | Gerät löschen | Verlauf behält Namen; letztes Gerät wird durch „Standard-Gerät“ ersetzt. | nein | bleibt | Plan › Übungen und Geräte › Übung › Gerät | – |
 
 
 ## Ziele
@@ -287,47 +287,47 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
-| B1 | Backup-Status | Alter der letzten Sicherung, Warnung ab 30 Tagen (7 im iPhone-Tab). | ja | – | – | – |
-| B2 | Alter Ersatzspeicher | Fund ansehen: übernehmen, ausblenden oder später (`ls-rescue`). | ja | – | – | – |
-| B3 | Backup sichern | Speichern unter, Teilen, Herunterladen, als Text teilen/kopieren/anzeigen, Android-App-Brücke (`backup-export`). | ja | – | – | – |
-| B4 | In Teilen kopieren | Für große Backups; zusammengesetzt wieder ladbar. | ja | – | – | – |
-| B5 | Ehrliche Bestätigung | Zählt erst, wenn bestätigt („Ist die Datei angekommen?“). | ja | – | – | – |
-| B6 | Backup aus Datei oder Text | `backup-file`, `backup-paste`; ungültig: Meldung; Umbrüche werden toleriert. | ja | – | – | – |
-| B7 | Laden: Auswahl | Ernährung zusammenführen oder alles ersetzen oder abbrechen; Vorher/Nachher-Zahlen und verworfene Datensätze. | ja | – | – | – |
-| B8 | Alte Backups | Fehlen Ernährung oder Teile davon, bleiben vorhandene Daten erhalten. | ja | – | – | – |
-| B9 | Ernährung & Körper hinzufügen | Mehrere Dateien/Text: JSON, IRONLOG-Backup, Samsung-Health-CSV; Vorschau, Doppelte übersprungen (`nutri-import`). | ja | – | – | – |
-| B10 | Import-Regeln | Check-ins füllen nur Lücken; Ziele, Profil, Gewichtsziel nur, wenn noch keine da. | ja | – | – | – |
-| B11 | Sicherung vor Update | Als Datei, zurückspielen (Rückfrage, Neustart) oder entfernen (`preupdate-open`). | ja | – | – | – |
-| B12 | Farbschema | 9 Schemata, je Gerät gespeichert, nicht im Backup; Samsung-Internet-Hinweis (`theme`). | nein | – | – | – |
-| B13 | App neu laden | `app-reload`. | nein | – | – | – |
-| B14 | App installieren | Knopf oder Anleitung iOS/Android, Status „installiert“ (`install-app`, `install-help`). | nein | – | – | – |
-| B15 | Speicher-Status | Anzeige, ob dauerhaft gespeichert wird. | ja | – | – | – |
-| B16 | Demo-Daten | 32 Beispiel-Einheiten hinzufügen (Rückfrage), entfernen (`demo-toggle`). | nein | – | – | – |
-| B17 | Verlauf löschen | Erst Backup oder direkt löschen; kein Rückgängig (`clear-sessions`). | nein | – | – | – |
-| B18 | Ernährung & Körper löschen | Mit Rückfrage (`nutri-clear`). | ja | – | – | – |
-| B19 | Werkseinstellungen | Zwei Stufen, alles zurück auf Start-Plan (`factory-reset`). | nein | – | – | – |
-| B20 | Version und Neuigkeiten | „Was ist neu?“ und Datenzahlen (`changelog`). | nein | – | – | – |
+| B1 | Backup-Status | Alter der letzten Sicherung, Warnung ab 30 Tagen (7 im iPhone-Tab). | ja | geändert | Einstellungen oben, dazu Punkt am Reiter und Zeile im Plan | – |
+| B2 | Alter Ersatzspeicher | Fund ansehen: übernehmen, ausblenden oder später (`ls-rescue`). | ja | bleibt | Einstellungen | – |
+| B3 | Backup sichern | Speichern unter, Teilen, Herunterladen, als Text teilen/kopieren/anzeigen, Android-App-Brücke (`backup-export`). | ja | bleibt | Einstellungen | – |
+| B4 | In Teilen kopieren | Für große Backups; zusammengesetzt wieder ladbar. | ja | bleibt | Einstellungen › Backup sichern | – |
+| B5 | Ehrliche Bestätigung | Zählt erst, wenn bestätigt („Ist die Datei angekommen?“). | ja | bleibt | Einstellungen › Backup sichern | – |
+| B6 | Backup aus Datei oder Text | `backup-file`, `backup-paste`; ungültig: Meldung; Umbrüche werden toleriert. | ja | bleibt | Einstellungen | – |
+| B7 | Laden: Auswahl | Ernährung zusammenführen oder alles ersetzen oder abbrechen; Vorher/Nachher-Zahlen und verworfene Datensätze. | ja | bleibt | Einstellungen › Backup laden | – |
+| B8 | Alte Backups | Fehlen Ernährung oder Teile davon, bleiben vorhandene Daten erhalten. | ja | bleibt | Einstellungen › Backup laden | – |
+| B9 | Ernährung & Körper hinzufügen | Mehrere Dateien/Text: JSON, IRONLOG-Backup, Samsung-Health-CSV; Vorschau, Doppelte übersprungen (`nutri-import`). | ja | bleibt | Einstellungen | – |
+| B10 | Import-Regeln | Check-ins füllen nur Lücken; Ziele, Profil, Gewichtsziel nur, wenn noch keine da. | ja | bleibt | Einstellungen | – |
+| B11 | Sicherung vor Update | Als Datei, zurückspielen (Rückfrage, Neustart) oder entfernen (`preupdate-open`). | ja | bleibt | Einstellungen | – |
+| B12 | Farbschema | 9 Schemata, je Gerät gespeichert, nicht im Backup; Samsung-Internet-Hinweis (`theme`). | nein | geändert | Einstellungen › Farbschema, Dialog mit Vorschau | – |
+| B13 | App neu laden | `app-reload`. | nein | bleibt | Einstellungen, wenn eine neue Version da ist | – |
+| B14 | App installieren | Knopf oder Anleitung iOS/Android, Status „installiert“ (`install-app`, `install-help`). | nein | bleibt | Einstellungen | – |
+| B15 | Speicher-Status | Anzeige, ob dauerhaft gespeichert wird. | ja | bleibt | Einstellungen | – |
+| B16 | Demo-Daten | 32 Beispiel-Einheiten hinzufügen (Rückfrage), entfernen (`demo-toggle`). | nein | bleibt | Einstellungen | – |
+| B17 | Verlauf löschen | Erst Backup oder direkt löschen; kein Rückgängig (`clear-sessions`). | nein | geändert | Einstellungen › Daten löschen | – |
+| B18 | Ernährung & Körper löschen | Mit Rückfrage (`nutri-clear`). | ja | geändert | Einstellungen › Daten löschen | – |
+| B19 | Werkseinstellungen | Zwei Stufen, alles zurück auf Start-Plan (`factory-reset`). | nein | geändert | Einstellungen › Daten löschen | – |
+| B20 | Version und Neuigkeiten | „Was ist neu?“ und Datenzahlen (`changelog`). | nein | bleibt | Einstellungen, unten | – |
 
 
 ## App-weit
 
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
-| A1 | Offline | App startet ohne Netz; Netz nur für Open Food Facts. | ja | – | – | – |
-| A2 | Update | Meldung „Neue Version – Neu starten“; Prüfung beim Zurückkehren (höchstens alle 30 min) und Zeile unter Daten. | ja | – | – | – |
-| A3 | Fünf Tabs | Training, Statistik, Ernährung, Plan, Daten; Scrollposition je Tab; aktiven Tab tippen scrollt nach oben. | nein | – | – | – |
-| A4 | Zurück-Taste | Schließt oberstes Fenster; von anderen Tabs erst zum Training. | ja | – | – | – |
-| A5 | Fenster | X, Hintergrund, Griff herunterziehen, Escape; Fokus kommt zurück; Hintergrund gesperrt. | ja | – | – | – |
-| A6 | Dialoge und Formulare | Bestätigen, Auswählen, Menü, Formular mit Pflichtfeldern und +/−-Feldern. | ja | – | – | – |
-| A7 | Meldungen | 4 s, mit Aktion 10 s; neues Fenster räumt sie weg; Rückgängig-Knopf. | ja | – | – | – |
-| A8 | Sofort speichern | Beim Verlassen oder Ausblenden werden Entwürfe gesichert. | ja | – | – | – |
-| A9 | Speicherfehler | Meldung bei fehlgeschlagenem Schreiben; Daten bleiben unverändert. | ja | – | – | – |
-| A10 | Mehrere Fenster | Veraltetes Fenster lädt neu, außer bei offener Eingabe; Farbschema wird mitgezogen. | ja | – | – | – |
-| A11 | Tageswechsel | Nach langer Pause wird heute geöffnet (ohne offenes Fenster). | nein | – | – | – |
-| A12 | Dauerhafter Speicher | Wird beim Browser angefragt. | ja | – | – | – |
-| A13 | Willkommen | Einmalige Meldung beim ersten Start. | nein | – | – | – |
-| A14 | Fehlerbildschirm | Bei Startfehler mit „Neu laden“; Aktionsfehler als Meldung. | ja | – | – | – |
-| A15 | Tastatur und Safe Areas | Fenster bleiben über der Bildschirmtastatur; Eingaben mindestens 16 px. | ja | – | – | – |
+| A1 | Offline | App startet ohne Netz; Netz nur für Open Food Facts. | ja | bleibt | überall | – |
+| A2 | Update | Meldung „Neue Version – Neu starten“; Prüfung beim Zurückkehren (höchstens alle 30 min) und Zeile unter Daten. | ja | bleibt | Meldung und Einstellungen | – |
+| A3 | Fünf Tabs | Training, Statistik, Ernährung, Plan, Daten; Scrollposition je Tab; aktiven Tab tippen scrollt nach oben. | nein | geändert | Training, Ernährung, Körper, Fortschritt, Plan | – |
+| A4 | Zurück-Taste | Schließt oberstes Fenster; von anderen Tabs erst zum Training. | ja | bleibt | überall, auch für Unterseiten | – |
+| A5 | Fenster | X, Hintergrund, Griff herunterziehen, Escape; Fokus kommt zurück; Hintergrund gesperrt. | ja | bleibt | überall | – |
+| A6 | Dialoge und Formulare | Bestätigen, Auswählen, Menü, Formular mit Pflichtfeldern und +/−-Feldern. | ja | bleibt | überall | – |
+| A7 | Meldungen | 4 s, mit Aktion 10 s; neues Fenster räumt sie weg; Rückgängig-Knopf. | ja | bleibt | überall | – |
+| A8 | Sofort speichern | Beim Verlassen oder Ausblenden werden Entwürfe gesichert. | ja | bleibt | überall | – |
+| A9 | Speicherfehler | Meldung bei fehlgeschlagenem Schreiben; Daten bleiben unverändert. | ja | bleibt | überall | – |
+| A10 | Mehrere Fenster | Veraltetes Fenster lädt neu, außer bei offener Eingabe; Farbschema wird mitgezogen. | ja | bleibt | überall | – |
+| A11 | Tageswechsel | Nach langer Pause wird heute geöffnet (ohne offenes Fenster). | nein | bleibt | überall | – |
+| A12 | Dauerhafter Speicher | Wird beim Browser angefragt. | ja | bleibt | überall | – |
+| A13 | Willkommen | Einmalige Meldung beim ersten Start. | nein | geändert | beim ersten Start, neuer Text | – |
+| A14 | Fehlerbildschirm | Bei Startfehler mit „Neu laden“; Aktionsfehler als Meldung. | ja | bleibt | überall | – |
+| A15 | Tastatur und Safe Areas | Fenster bleiben über der Bildschirmtastatur; Eingaben mindestens 16 px. | ja | bleibt | überall | – |
 
 
 ## Verhalten, das man leicht vergisst

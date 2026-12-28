@@ -1,283 +1,368 @@
-/* Ansicht Plan. */
+/* Ansicht Plan: die Woche mit ihren Trainingstagen, dahinter je eine Seite für Tag, Übungsliste und Übung. */
 
-import { WEEKDAYS_SHORT, CATEGORIES } from './constants.js';
-import {
-  $, raw, html, cls, icon, todayIso, weekdayOf, fmtNum, clamp, plural, haptic, patch
-} from './utils.js';
-import {
-  unitLabel, resolveBwConfig, SPLIT_SEPARATOR, shortSplitName, WEEKDAY_WORDS, WEEKDAY_CONNECTORS, splitWeekdays
-} from './workout-math.js';
-import { splitById, splitForDate, exerciseName, ensureMachine, refreshPristineDraft } from './training-logic.js';
+import { WEEKDAYS_SHORT, TARGET_CATEGORIES } from './constants.js';
+import { $, raw, html, cls, icon, todayIso, weekdayOf, fmtNum, clamp, plural, haptic, patch } from './utils.js';
+import { splitParts } from './workout-math.js';
+import { splitById, exerciseName, machineName, pickMachineId, ensureMachine, refreshPristineDraft, getCategoryTarget } from './training-logic.js';
 import { S, Idx, inferCategory, Persist } from './state.js';
 import {
-  saveSplit, createSplit, moveSplit, deleteSplit, addSplitItem, syncDraftWithTemplate
+  saveSplit, createSplit, moveSplit, deleteSplit, addSplitItem, syncDraftWithTemplate, setSplitDays, plannedMuscleSets, suggestSets
 } from './plan-logic.js';
-import {
-  toast, confirmDialog, actionSheet, formSheet, renderView, segmented, infoNote, emptyState, toggleFold
-} from './ui.js';
+import { toast, Sheets, confirmDialog, actionSheet, formSheet, renderView, switchTab, enterSub, leaveSub, emptyState } from './ui.js';
 import { Actions, Views } from './registry.js';
-import {
-  pickExercise, openCreateExercise, openEditExercise, confirmDeleteExercise, openCreateMachine, openEditMachine
-} from './dialogs.js';
+import { pickExercise } from './dialogs.js';
+import { linkRow, ticks } from './stats-parts.js';
+import { LibraryPage, ExerciseCard } from './view-library.js';
+import { backupState } from './view-data.js';
 
-/* ==========================================================================
-   11 · PLAN
-   Trainingsplan (Tage + Übungen) und Übungsliste mit Geräten – als zwei klar
-   getrennte Bereiche. Vorher lag der Plan unterhalb der kompletten
-   Übungsliste und war nur durch langes Scrollen erreichbar.
-   ========================================================================== */
+/* ---------- Seiten ---------------------------------------------------------------- */
+const PAGES = { day: { header: dayHeader, markup: dayMarkup, valid: () => splitById(S.ui.plan.splitId) }, library: LibraryPage, exercise: ExerciseCard };
+const HOME = { page: 'week', splitId: null, exId: null };
+let trail = [];
 
-Views.plan = {
-  header() {
-    return {
-      title: 'Plan',
-      actions: html`<button type="button" class="icon-btn" data-act="open-data" aria-label="Einstellungen, Backup und Farbschema">${icon('gear')}</button>`,
-      extra: segmented({
-        act: 'plan-tab', value: S.ui.planTab, label: 'Bereich im Plan',
-        options: [{ value: 'plan', label: 'Training' }, { value: 'library', label: 'Übungen' }]
-      })
-    };
-  },
-  render() {
-    patch($('#view-plan'), S.ui.planTab === 'library' ? libraryMarkup() : planMarkup());
-  }
+const currentPage = () => {
+  const page = PAGES[S.ui.plan.page];
+  return page && (!page.valid || page.valid()) ? page : null;
 };
-
-Actions['plan-tab'] = (el) => {
-  if (S.ui.planTab === el.dataset.v) return;
-  S.ui.planTab = el.dataset.v;
+export function openPlanPage(page, params = {}) {
+  if (S.ui.tab !== 'plan') switchTab('plan');
+  trail.push({ state: { ...S.ui.plan }, y: window.scrollY });
+  Object.assign(S.ui.plan, { page }, params);
+  enterSub(planBack);
   haptic();
   renderView('plan');
   window.scrollTo(0, 0);
+}
+export function planBack() {
+  const prev = trail.pop() || { state: HOME, y: 0 };
+  Object.assign(S.ui.plan, prev.state);
+  if (trail.length) enterSub(planBack);
+  renderView('plan');
+  window.scrollTo(0, prev.y);
+}
+/** Merkt sich die offene Seite, wenn von hier aus ein anderer Reiter geöffnet wird; der Aufruf stellt sie wieder her. */
+export function planReturn() {
+  const kept = { trail: trail.slice(), state: { ...S.ui.plan }, y: window.scrollY };
+  return () => {
+    switchTab('plan');
+    trail = kept.trail;
+    Object.assign(S.ui.plan, kept.state);
+    if (trail.length) enterSub(planBack);
+    renderView('plan');
+    window.scrollTo(0, kept.y);
+  };
+}
+/** Die offene Seite gibt es nicht mehr (Tag oder Übung gelöscht): eine Ebene zurück. */
+export function leavePlanPage() { leaveSub(); planBack(); }
+
+Views.plan = {
+  header() {
+    const page = currentPage();
+    if (!page) {
+      return { title: 'Plan', actions: html`<button type="button" class="icon-btn" data-act="open-data" aria-label="Einstellungen, Backup und Farbschema">${icon('gear')}</button>` };
+    }
+    const h = page.header();
+    return { ...h, titleMarkup: html`<button type="button" class="bar-back" data-act="sub-back" aria-label="Zurück">${icon('chevron-left')}<span>${h.title}</span></button>` };
+  },
+  render() {
+    const page = currentPage();
+    patch($('#view-plan'), page ? page.markup() : weekMarkup());
+    if (page && page.after) page.after();
+  },
+  note: () => backupState().due,          // Punkt am Reiter: Es wird Zeit für ein Backup
+  leave() { trail = []; Object.assign(S.ui.plan, HOME); leaveSub(); }
 };
 
-/* ---------- Trainingsplan --------------------------------------------------------- */
-function planMarkup() {
-  const todaySplit = splitForDate(todayIso());
+/* ---------- Hauptseite: die Woche --------------------------------------------------- */
+const dayFacts = (sp) => {
+  if (sp.isRest) return 'Pausentag';
+  if (!sp.items.length) return 'Noch keine Übungen';
+  return `${plural(sp.items.length, 'Übung', 'Übungen')}, ${plural(sp.items.reduce((n, it) => n + it.targetSets, 0), 'Satz', 'Sätze')}`;
+};
+const daysText = (days) => (days.length ? days.map((d) => WEEKDAYS_SHORT[d - 1]).join(', ') : 'Kein fester Tag');
+
+function weekMarkup() {
+  const wd = weekdayOf(todayIso());
+  const backup = backupState();
   return html`
-    <div style="padding:0 4px">${infoNote('plan-weekday', html`Steht ein Wochentag im Namen (z. B. „Montag – Push“ oder „Sa &amp; So – Pause“), wird der Tag an diesem Wochentag automatisch vorgeschlagen.`, 'Automatische Tageswahl')}</div>
-    <div class="plan-days">${S.splits.map((sp) => planDay(sp, todaySplit))}</div>
-    <button type="button" class="btn btn--tonal btn--lg btn--block" data-act="plan-add-day">${icon('plus')}Trainingstag hinzufügen</button>`;
+    <section class="box list" aria-label="Trainingstage">
+      ${S.splits.map((sp) => {
+        const { days, title } = splitParts(sp);
+        const today = days.includes(wd);
+        return html`
+          <button type="button" class="${cls('row pday', sp.isRest && 'is-rest', today && 'is-today')}" data-act="plan-day" data-id="${sp.id}" data-key="${sp.id}">
+            <span class="${cls('pday-wd', days.length > 2 && 'is-many')}">${days.length ? days.map((d) => html`<i>${WEEKDAYS_SHORT[d - 1]}</i>`) : html`<i>–</i>`}</span>
+            <span class="row-text"><span class="row-title">${title}</span>${today || title !== 'Pause' ? html`<span class="row-sub">${today ? html`<b>Heute</b>${title === 'Pause' ? '' : ', '}` : ''}${title === 'Pause' ? '' : dayFacts(sp)}</span>` : ''}</span>
+            <span class="row-end">${icon('chevron-right')}</span>
+          </button>`;
+      })}
+      <button type="button" class="row row--add" data-act="plan-add-day" data-key="add">${icon('plus')}<span>Trainingstag hinzufügen</span></button>
+    </section>
+    <div class="box list">
+      ${linkRow('dumbbell', 'Übungen und Geräte', `${plural(S.exercises.length, 'Übung', 'Übungen')}, ${plural(S.machines.length, 'Gerät', 'Geräte')}`, 'plan-library')}
+      ${backup.due ? html`
+        <button type="button" class="row" data-act="open-data">
+          <span class="row-icon row-icon--warn">${icon('shield')}</span>
+          <span class="row-text"><span class="row-title">${backup.title}</span><span class="row-sub">Deine Daten liegen nur auf diesem Handy</span></span>
+          <span class="row-end">${icon('chevron-right')}</span>
+        </button>` : ''}
+    </div>
+    ${coverageBox()}`;
 }
 
-/** Besteht ein Namensteil nur aus Wochentagen (und „und/bis“)? */
-function isWeekdayOnly(seg) {
-  const tokens = String(seg || '').toLowerCase().split(/[^a-zäöüß]+/).filter(Boolean);
-  let any = false;
-  for (const t of tokens) {
-    if (WEEKDAY_WORDS.some(([, names, abbrs]) => names.includes(t) || abbrs.includes(t))) { any = true; continue; }
-    if (!WEEKDAY_CONNECTORS.has(t)) return false;
-  }
-  return any;
-}
-/**
- * Anzeige eines Plan-Tags: Wochentags-Marke (bei 1–2 Tagen) und Titel. Der Kopf vor „ – “ fällt nur weg, wenn er
- * ausschließlich aus Wochentagen besteht („Montag – Push“ → „Push“); „Push – Montag“ bleibt vollständig.
- */
-export function planDayDisplay(sp) {
-  const wds = [...splitWeekdays(sp)].sort((a, b) => a - b);
-  const badge = wds.length >= 1 && wds.length <= 2;
-  const parts = String(sp.name || '').split(SPLIT_SEPARATOR);
-  const strip = badge && parts.length > 1 && isWeekdayOnly(parts[0]);
-  return { wds, badge, title: strip ? shortSplitName(sp.name) : sp.name };
-}
-
-function planDay(sp, todaySplit) {
-  const open = S.ui.planOpen.has(sp.id);
-  const sets = sp.items.reduce((n, it) => n + (it.targetSets || 0), 0);
-  const sub = sp.isRest
-    ? 'Pausentag'
-    : (sp.items.length ? `${plural(sp.items.length, 'Übung', 'Übungen')} · ${plural(sets, 'Satz', 'Sätze')}` : 'Noch keine Übungen');
-  // Wochentag(e) aus dem Namen als Marke links; der Titel zeigt dann nur noch den eigentlichen Tag („Push“)
-  const { wds, badge: useBadge, title: shortName } = planDayDisplay(sp);
-  const isToday = Boolean(todaySplit && todaySplit.id === sp.id);
-  const wdToday = wds.includes(weekdayOf(todayIso()));        // Marke nur hervorheben, wenn heute wirklich dieser Wochentag ist
+/** Reicht der Plan für die Wochenziele? Rechnet eine Woche genau nach Plan durch. */
+function coverageBox() {
+  const sets = plannedMuscleSets();
+  const rows = TARGET_CATEGORIES.map((c) => ({ id: c.id, name: c.name, count: sets[c.id], target: getCategoryTarget(c.id) })).filter((r) => r.count || r.target);
+  if (!rows.some((r) => r.count)) return '';
+  const aimed = rows.filter((r) => r.target > 0);
+  const short = aimed.filter((r) => r.count < r.target).sort((a, b) => (b.target - b.count) - (a.target - a.count));
+  const gap = short[0] && short[0].target - short[0].count;
   return html`
-    <section class="${cls('card plan-day', open && 'is-open')}" data-key="${sp.id}">
-      <header class="plan-day-head">
-        <button type="button" class="plan-day-toggle" data-act="plan-toggle" data-id="${sp.id}" aria-expanded="${open ? 'true' : 'false'}">
-          ${useBadge
-            ? html`<span class="${cls('wd-badge', sp.isRest && 'is-rest', wdToday && 'is-today', wds.length > 1 && 'is-two')}">${wds.map((w) => html`<i>${WEEKDAYS_SHORT[w - 1]}</i>`)}</span>`
-            : html`<span class="${cls('row-icon', !sp.isRest && 'row-icon--accent')}">${icon(sp.isRest ? 'moon' : 'dumbbell')}</span>`}
-          <span class="row-text">
-            <span class="row-title">${shortName}${isToday ? html` <span class="badge badge--accent" style="vertical-align:2px">Heute</span>` : ''}</span>
-            <span class="row-sub num">${sub}</span>
-          </span>
-          ${icon('chevron-down', 'log-chevron')}
-        </button>
-        <button type="button" class="icon-btn" data-act="plan-day-menu" data-id="${sp.id}" aria-label="Aktionen für ${sp.name}">${icon('more')}</button>
-      </header>
-      <div class="plan-body-wrap" ${open ? '' : raw('inert')}>
-        <div class="plan-body">
-          ${sp.isRest && sp.items.length ? html`<p class="hint">Dieser Tag ist als Pausentag markiert – die Übungen werden im Training nicht geladen.</p>` : ''}
-          ${sp.isRest && !sp.items.length ? html`<p class="hint">An Pausentagen sind keine Übungen geplant. Wenn du eine Übung hinzufügst, wird daraus ein Trainingstag.</p>` : ''}
-          ${sp.items.length ? html`
-            <ol class="plan-items" data-sortable="${sp.id}">
-              ${sp.items.map((it, k) => {
-                const name = exerciseName(it.exerciseId, it);
-                const mach = Idx.mach(it.defaultMachineId);
-                return html`
-                  <li class="plan-item" data-index="${k}">
-                    <button type="button" class="drag-handle" data-drag aria-label="${name} verschieben. Zum Sortieren ziehen; alternativ über das Aktionsmenü.">${icon('grip')}</button>
-                    <span class="plan-item-main">
-                      <span class="plan-item-name">${name}</span>
-                      <span class="plan-item-sub num">${plural(it.targetSets, 'Satz', 'Sätze')}${mach ? ` · ${mach.name}` : ''}</span>
-                    </span>
-                    <button type="button" class="icon-btn" data-act="plan-item-menu" data-id="${sp.id}" data-index="${k}" aria-label="Aktionen für ${name}">${icon('more')}</button>
-                  </li>`;
-              })}
-            </ol>` : ''}
-          <button type="button" class="add-set" data-act="plan-add-item" data-id="${sp.id}">${icon('plus')}Übung hinzufügen</button>
-        </div>
+    <section class="box" aria-labelledby="plan-woche">
+      <div class="box-head">
+        <h2 class="box-title" id="plan-woche">${!aimed.length ? 'Sätze je Woche' : short.length ? `Plan reicht für ${aimed.length - short.length} von ${aimed.length} Zielen` : 'Plan reicht für alle Wochenziele'}</h2>
+        <p class="box-sub">${short.length ? html`Am meisten fehlt ${short[0].name}: ${fmtNum(gap, 1)} ${gap === 1 ? 'Satz' : 'Sätze'} pro Woche.` : 'So viele Arbeitssätze macht eine Woche genau nach Plan.'}</p>
       </div>
+      <div class="mrows mrows--still">
+        ${rows.map((r) => html`<div class="${cls('mrow mrow--plan', r.target > 0 && r.count >= r.target && 'is-enough')}" data-key="m-${r.id}">
+          <span>${r.name}</span>${ticks(r.count, r.target)}<span class="mrow-val"><b>${fmtNum(r.count, 1)}</b>${r.target ? ` / ${r.target}` : ''}</span></div>`)}
+      </div>
+      ${linkRow('target', 'Wochenziele ändern', '', 'volume-targets')}
     </section>`;
 }
 
-Actions['plan-toggle'] = (el) => toggleFold(el, S.ui.planOpen, el.dataset.id);
+Actions['plan-day'] = (el) => openPlanPage('day', { splitId: el.dataset.id });
+Actions['plan-library'] = () => openPlanPage('library');
+
+/* ---------- Ein Trainingstag -------------------------------------------------------- */
+function dayHeader() {
+  const sp = splitById(S.ui.plan.splitId);
+  const { days, title } = splitParts(sp);
+  return {
+    title,
+    subtitle: `${daysText(days)} · ${dayFacts(sp)}`,
+    actions: html`<button type="button" class="icon-btn" data-act="plan-day-menu" data-id="${sp.id}" aria-label="Aktionen für ${title}">${icon('more')}</button>`,
+    foot: true
+  };
+}
+
+function dayMarkup() {
+  const sp = splitById(S.ui.plan.splitId);
+  const sets = plannedMuscleSets([{ ...sp, isRest: false, weekdays: [], name: '', id: '' }]);
+  const muscles = Object.entries(sets).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  return html`
+    ${sp.isRest ? html`
+      <section class="box pad"><p class="box-text" style="margin:0">${sp.items.length
+        ? 'Ein Pausentag. Seine Übungen kommen im Training nicht vor, bis du ihn über ⋯ wieder zum Trainingstag machst.'
+        : 'Hier ist kein Training geplant. Fügst du eine Übung hinzu, wird ein Trainingstag daraus.'}</p></section>` : ''}
+    ${sp.items.length ? html`
+      <div class="box">
+        <ol class="plan-items" data-sortable="${sp.id}">
+          ${sp.items.map((it, k) => {
+            const name = exerciseName(it.exerciseId, it);
+            const mach = pickMachineId(it.exerciseId, it.defaultMachineId, todayIso());
+            return html`
+              <li class="plan-item" data-index="${k}">
+                <button type="button" class="plan-item-main" data-act="plan-item" data-id="${sp.id}" data-index="${k}">
+                  <span class="row-text"><span class="row-title">${name}</span><span class="row-sub">${mach ? machineName(mach) : 'Kein Gerät'}</span></span>
+                  <span class="plan-item-sets">${plural(it.targetSets, 'Satz', 'Sätze')}</span>
+                </button>
+                <button type="button" class="drag-handle" data-drag aria-label="${name} verschieben: ziehen, oder antippen und „Nach oben“ wählen">${icon('grip')}</button>
+              </li>`;
+          })}
+        </ol>
+      </div>
+      ${muscles.length ? html`<p class="plan-muscles">${muscles.map(([m, n], i) => html`${i ? ' · ' : ''}${m} <b>${fmtNum(n, 1)}</b>`)}</p>` : ''}`
+      : sp.isRest ? '' : html`<div class="box">${emptyState({ title: 'Noch leer', text: 'Füge die Übungen in der Reihenfolge hinzu, in der du sie trainierst. Verschieben geht jederzeit.' })}</div>`}
+    <div class="foot"><div class="foot-row">
+      <button type="button" class="${cls('btn btn--lg btn--block', !sp.isRest && 'btn--primary')}" data-act="plan-add-item" data-id="${sp.id}">${icon('plus')}Übung hinzufügen</button>
+    </div></div>`;
+}
 
 function afterPlanChange(split, opts = {}) {
   if (split) syncDraftWithTemplate(split, opts);
   renderView('plan');
 }
 
+/** Tag anlegen oder ändern: Name, Wochentage als Knöpfe, Pausentag. */
 async function editSplitForm(split = null) {
-  const values = await formSheet({
-    title: split ? 'Trainingstag bearbeiten' : 'Neuer Trainingstag',
+  const cur = split ? splitParts(split) : { days: [], title: '' };
+  const owner = new Map();
+  for (const sp of S.splits) if (sp !== split) { const p = splitParts(sp); p.days.forEach((d) => owner.set(d, p.title)); }
+  return formSheet({
+    title: split ? 'Tag bearbeiten' : 'Neuer Trainingstag',
     submitLabel: split ? 'Speichern' : 'Tag anlegen',
     fields: [
-      { name: 'name', label: 'Name', value: split ? split.name : '', placeholder: 'z. B. Samstag – Ganzkörper', required: true, autofocus: !split,
-        hint: 'Tipp: Mit einem Wochentag im Namen wird der Tag automatisch am richtigen Tag vorgeschlagen.' },
-      { name: 'isRest', label: 'Pausentag', type: 'switch', value: split ? split.isRest : false, hint: 'Ohne Übungen – wird im Training nur abgehakt.' }
-    ]
+      { name: 'name', label: 'Name', value: split ? cur.title : '', placeholder: 'z. B. Push oder Ganzkörper', required: true, autofocus: !split },
+      {
+        name: 'days', type: 'custom',
+        render: () => html`
+          <fieldset class="field">
+            <legend class="field-label">Wochentage</legend>
+            <div class="wdays">${WEEKDAYS_SHORT.map((w, i) => html`
+              <label class="wdays-opt"><input type="checkbox" name="wd" value="${i + 1}" ${cur.days.includes(i + 1) ? raw('checked') : ''}><span>${w}</span></label>`)}
+            </div>
+            <p class="field-hint" data-wd-hint></p>
+          </fieldset>`,
+        read(form, values) { values.days = [...form.querySelectorAll('input[name="wd"]:checked')].map((x) => Number(x.value)); }
+      },
+      { name: 'isRest', label: 'Pausentag', type: 'switch', value: split ? split.isRest : false, hint: 'Kein Training geplant' }
+    ],
+    onMount(form) {
+      const hint = form.querySelector('[data-wd-hint]');
+      const update = () => {
+        const days = [...form.querySelectorAll('input[name="wd"]:checked')].map((x) => Number(x.value));
+        const moved = days.filter((d) => owner.has(d));
+        hint.textContent = moved.length
+          ? moved.map((d) => `${WEEKDAYS_SHORT[d - 1]} gehört zu „${owner.get(d)}“`).join(', ') + (moved.length === 1 ? ' und wechselt hierher.' : ' und wechseln hierher.')
+          : days.length ? 'An diesen Tagen steht das Training von selbst bereit.' : 'Ohne festen Tag wählst du das Training selbst aus.';
+      };
+      form.addEventListener('change', update);
+      update();
+    }
   });
-  return values;
 }
 
 Actions['plan-add-day'] = async () => {
   const values = await editSplitForm();
   if (!values) return;
   const split = createSplit(values);
-  S.ui.planOpen.add(split.id);
-  renderView('plan');
-  toast(`„${split.name}“ angelegt`, { type: 'success' });
+  setSplitDays(split, values.days.length ? values.days : splitParts(split).days, splitParts(split).title);
+  refreshPristineDraft();
+  openPlanPage('day', { splitId: split.id });
 };
 
 Actions['plan-day-menu'] = async (el) => {
   const split = splitById(el.dataset.id);
   if (!split) return;
   const i = S.splits.indexOf(split);
+  const { title, days } = splitParts(split);
   const choice = await actionSheet({
-    title: split.name,
+    title,
     actions: [
-      { value: 'edit', label: 'Bearbeiten', icon: 'pencil', hint: 'Name und Pausentag' },
-      { value: 'up', label: 'Nach oben', icon: 'arrow-up', disabled: i === 0 },
-      { value: 'down', label: 'Nach unten', icon: 'arrow-down', disabled: i === S.splits.length - 1 },
-      { value: 'delete', label: 'Trainingstag löschen', icon: 'trash', danger: true, disabled: S.splits.length <= 1,
+      { value: 'edit', label: 'Name und Wochentage', icon: 'pencil', hint: daysText(days) },
+      { value: 'up', label: 'Weiter nach oben', icon: 'arrow-up', disabled: i === 0 },
+      { value: 'down', label: 'Weiter nach unten', icon: 'arrow-down', disabled: i === S.splits.length - 1 },
+      { value: 'delete', label: 'Tag löschen', icon: 'trash', danger: true, disabled: S.splits.length <= 1,
         hint: S.splits.length <= 1 ? 'Mindestens ein Tag muss bleiben' : '' }
     ]
   });
   if (choice === 'edit') {
     const values = await editSplitForm(split);
     if (!values) return;
-    split.name = values.name;
     split.isRest = values.isRest;
-    saveSplit(split);
-    // Der Name wandert in noch nicht gespeicherte Entwürfe dieses Tages mit
-    for (const d of [S.draft, ...Object.values(S.drafts)]) {
-      if (d && !d.editingSessionId && d.splitId === split.id) d.splitName = split.name;
-    }
+    // Tippt jemand den Wochentag wie früher in den Namen, gilt er – außer es sind Knöpfe gewählt
+    const typed = splitParts({ name: values.name });
+    setSplitDays(split, values.days.length ? values.days : typed.days, typed.title);
     refreshPristineDraft();
     Persist.draftNow();
     renderView('plan');
-    toast('Trainingstag gespeichert', { type: 'success' });
+    toast('Tag gespeichert', { type: 'success' });
   } else if (choice === 'up' || choice === 'down') {
     moveSplit(i, choice === 'up' ? -1 : 1);
     renderView('plan');
+    toast(`Jetzt Platz ${S.splits.indexOf(split) + 1} von ${S.splits.length}`);
   } else if (choice === 'delete') {
     const refs = S.sessions.filter((s) => s.splitId === split.id).length;
     const ok = await confirmDialog({
-      title: `„${split.name}“ löschen?`,
+      title: `„${title}“ löschen?`,
       iconName: 'trash',
       danger: true,
-      message: `Der Tag wird aus dem Trainingsplan entfernt.${refs ? ` ${plural(refs, 'gespeicherte Einheit bleibt', 'gespeicherte Einheiten bleiben')} im Verlauf erhalten.` : ''}`,
-      confirmLabel: 'Trainingstag löschen'
+      message: `Der Tag verschwindet aus dem Plan.${refs ? ` ${plural(refs, 'gespeicherte Einheit bleibt', 'gespeicherte Einheiten bleiben')} erhalten.` : ''}`,
+      confirmLabel: 'Tag löschen'
     });
     if (!ok) return;
-    S.ui.planOpen.delete(split.id);
     deleteSplit(split.id);
-    renderView('plan');
-    toast('Trainingstag gelöscht');
+    leavePlanPage();
+    toast('Tag gelöscht');
   }
 };
 
-async function askTargetSets(title, value = 2) {
-  const values = await formSheet({
-    title,
-    submitLabel: 'Übernehmen',
-    fields: [{ name: 'sets', label: 'Geplante Arbeitssätze', type: 'stepper', value, min: 1, max: 12, hint: 'So viele Satz-Zeilen werden im Training vorbereitet.' }]
-  });
-  return values ? values.sets : null;
-}
-
+/* ---------- Übungen eines Tages ------------------------------------------------------ */
 Actions['plan-add-item'] = async (el) => {
   const split = splitById(el.dataset.id);
   if (!split) return;
-  const exId = await pickExercise({ title: 'Übung zum Tag hinzufügen', intro: split.name, allowCreate: true });
+  const exId = await pickExercise({ title: 'Übung hinzufügen', allowCreate: true });
   if (!exId || !Idx.ex(exId)) return;
-  const sets = await askTargetSets(exerciseName(exId), 2);
-  if (sets === null) return;
-  const item = addSplitItem(split.id, exId, sets);
-  S.ui.planOpen.add(split.id);
+  const item = addSplitItem(split.id, exId, suggestSets(exId));
   renderView('plan');
-  if (item) toast(`${exerciseName(exId)} hinzugefügt`, { type: 'success' });
+  if (!item) return;
+  const k = split.items.indexOf(item);
+  toast(`${exerciseName(exId)}: ${plural(item.targetSets, 'Satz', 'Sätze')}`, { type: 'success', action: { label: 'Ändern', run: () => openItem(split, k < 0 ? split.items.length - 1 : k) } });
 };
 
-Actions['plan-item-menu'] = async (el) => {
-  const split = splitById(el.dataset.id);
-  const k = Number(el.dataset.index);
-  const item = split && split.items[k];
+Actions['plan-item'] = (el) => { const split = splitById(el.dataset.id); if (split) openItem(split, Number(el.dataset.index)); };
+
+/** Alles zu einer Übung im Plan in einem Dialog. Die Satzzahl gilt sofort. */
+function openItem(split, k) {
+  const item = split.items[k];
   if (!item) return;
   const name = exerciseName(item.exerciseId, item);
-  const choice = await actionSheet({
+  const ex = Idx.ex(item.exerciseId);
+  const body = () => {
+    const i = split.items.indexOf(item);
+    return html`
+      <div class="stepper" data-stepper>
+        <button type="button" class="stepper-btn" data-sets="-1" aria-label="Ein Satz weniger" ${item.targetSets <= 1 ? raw('disabled') : ''}>${icon('minus')}</button>
+        <output class="stepper-out" aria-live="polite"><b>${item.targetSets}</b> ${item.targetSets === 1 ? 'Arbeitssatz' : 'Arbeitssätze'}</output>
+        <button type="button" class="stepper-btn" data-sets="1" aria-label="Ein Satz mehr" ${item.targetSets >= 12 ? raw('disabled') : ''}>${icon('plus')}</button>
+      </div>
+      <div class="menu-list" style="margin-top:12px">
+        ${[['swap', 'swap', 'Gegen eine andere tauschen', ''], ['open', 'dumbbell', 'Übung, Geräte und Verlauf', '', !ex],
+          ['up', 'arrow-up', 'Nach oben', '', i === 0], ['down', 'arrow-down', 'Nach unten', '', i === split.items.length - 1],
+          ['remove', 'trash', 'Aus dem Tag nehmen', 'is-danger']].map(([v, ic, label, c, off]) => html`
+          <button type="button" class="${cls('menu-item', c)}" data-item="${v}" ${off ? raw('disabled') : ''}>${icon(ic, 'menu-icon')}<span class="menu-label">${label}</span></button>`)}
+      </div>`;
+  };
+  Sheets.open({
     title: name,
-    subtitle: split.name,
-    actions: [
-      { value: 'sets', label: 'Anzahl Sätze ändern', icon: 'target', hint: `Aktuell ${plural(item.targetSets, 'Satz', 'Sätze')}` },
-      { value: 'swap', label: 'Übung austauschen', icon: 'swap', hint: 'Dauerhaft in diesem Trainingstag' },
-      { value: 'up', label: 'Nach oben', icon: 'arrow-up', disabled: k === 0 },
-      { value: 'down', label: 'Nach unten', icon: 'arrow-down', disabled: k === split.items.length - 1 },
-      { value: 'remove', label: 'Aus dem Tag entfernen', icon: 'trash', danger: true }
-    ]
+    subtitle: `${splitParts(split).title}, ${ex ? ex.category || inferCategory(ex.name) : 'gelöschte Übung'}`,
+    body: body(),
+    onMount(el, handle) {
+      el.addEventListener('click', async (e) => {
+        const step = e.target.closest('[data-sets]');
+        if (step) {
+          item.targetSets = clamp(item.targetSets + Number(step.dataset.sets), 1, 12);
+          item.targetRepRange = `${item.targetSets} WS`;
+          haptic();
+          saveSplit(split);
+          afterPlanChange(split);
+          handle.setBody(body());
+          return;
+        }
+        const b = e.target.closest('[data-item]');
+        if (!b) return;
+        const what = b.dataset.item;
+        const at = split.items.indexOf(item);
+        if (what === 'up' || what === 'down') { reorderSplitItem(split, at, at + (what === 'up' ? -1 : 1)); haptic(); handle.setBody(body()); return; }
+        handle.close();
+        if (what === 'open') openPlanPage('exercise', { exId: item.exerciseId });
+        if (what === 'swap') swapItem(split, item, name);
+        if (what === 'remove') {
+          split.items.splice(at, 1);
+          saveSplit(split);
+          afterPlanChange(split);
+          toast(`${name} entfernt`, {
+            action: { label: 'Rückgängig', run: () => { split.items.splice(Math.min(at, split.items.length), 0, item); saveSplit(split); afterPlanChange(split); } }
+          });
+        }
+      });
+    }
   });
-  if (!choice) return;
-  if (choice === 'sets') {
-    const sets = await askTargetSets(name, item.targetSets || 2);
-    if (sets === null) return;
-    item.targetSets = sets;
-    item.targetRepRange = `${sets} WS`;
-    saveSplit(split);
-    afterPlanChange(split);
-  } else if (choice === 'swap') {
-    const newId = await pickExercise({ title: 'Übung austauschen', intro: `„${name}“ dauerhaft in „${split.name}“ ersetzen.`, currentId: item.exerciseId, allowCreate: true });
-    const ex = newId ? Idx.ex(newId) : null;
-    if (!ex || newId === item.exerciseId) return;
-    item.exerciseId = newId;
-    item.labelOverride = ex.name;
-    item.defaultMachineId = ensureMachine(newId).id;
-    saveSplit(split);
-    afterPlanChange(split);
-    toast('Trainingsplan aktualisiert', { type: 'success' });
-  } else if (choice === 'up' || choice === 'down') {
-    reorderSplitItem(split, k, k + (choice === 'up' ? -1 : 1));
-  } else if (choice === 'remove') {
-    split.items.splice(k, 1);
-    saveSplit(split);
-    afterPlanChange(split);
-    toast('Übung aus dem Plan entfernt', {
-      action: { label: 'Rückgängig', run: () => { split.items.splice(Math.min(k, split.items.length), 0, item); saveSplit(split); afterPlanChange(split); } }
-    });
-  }
-};
+}
+
+async function swapItem(split, item, name) {
+  const newId = await pickExercise({ title: 'Übung tauschen', intro: `Ersetzt „${name}“ dauerhaft in „${splitParts(split).title}“.`, currentId: item.exerciseId, allowCreate: true });
+  const ex = newId ? Idx.ex(newId) : null;
+  if (!ex || newId === item.exerciseId) return;
+  item.exerciseId = newId;
+  item.labelOverride = ex.name;
+  item.defaultMachineId = ensureMachine(newId).id;
+  saveSplit(split);
+  afterPlanChange(split);
+  toast(`${ex.name} statt ${name}`, { type: 'success' });
+}
 
 function reorderSplitItem(split, from, to) {
   if (to < 0 || to >= split.items.length || from === to) return;
@@ -287,7 +372,7 @@ function reorderSplitItem(split, from, to) {
   afterPlanChange(split);
 }
 
-/* ---- Sortieren per Ziehen (mit Tastatur-/Menü-Alternative „Nach oben/unten“) ---- */
+/* ---- Sortieren per Ziehen (Alternative ohne Ziehen: „Nach oben/unten“ im Dialog der Übung) ---- */
 export function initSortable() {
   document.addEventListener('pointerdown', (e) => {
     const handle = e.target.closest('[data-drag]');
@@ -363,74 +448,3 @@ export function initSortable() {
     raf = requestAnimationFrame(autoScroll);
   });
 }
-
-/* ---------- Übungen & Geräte ------------------------------------------------------ */
-function libraryMarkup() {
-  const groups = CATEGORIES.map((cat) => ({
-    cat,
-    items: S.exercises
-      .filter((e) => (e.category || inferCategory(e.name)) === cat.id)
-      .sort((a, b) => a.name.localeCompare(b.name, 'de'))
-  })).filter((g) => g.items.length);
-
-  return html`
-    <button type="button" class="btn btn--tonal btn--lg btn--block" data-act="lib-add-ex">${icon('plus')}Neue Übung</button>
-    ${groups.length ? html`
-      <div class="lib">
-        ${groups.map((g) => html`
-          <section class="lib-cat" data-key="${g.cat.id}">
-            <h2 class="section-title">${g.cat.name} <span class="num">· ${g.items.length}</span></h2>
-            <div class="group">${g.items.map(libExercise)}</div>
-          </section>`)}
-      </div>` : html`<div class="card">${emptyState({ iconName: 'dumbbell', title: 'Noch keine Übungen', text: 'Lege deine erste Übung mit einem Gerät an.' })}</div>`}`;
-}
-
-function libExercise(ex) {
-  const open = S.ui.libOpen.has(ex.id);
-  const machines = Idx.machinesOf(ex.id);
-  const secLabel = ex.secondaryCategories && ex.secondaryCategories.length ? ` · +0,5× ${ex.secondaryCategories.join(', ')}` : '';
-  return html`
-    <div class="${cls('lib-ex', open && 'is-open')}" data-key="${ex.id}">
-      <button type="button" class="row" data-act="lib-toggle" data-id="${ex.id}" aria-expanded="${open ? 'true' : 'false'}">
-        <span class="row-text">
-          <span class="row-title">${ex.name}</span>
-          <span class="row-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${plural(machines.length, 'Gerät', 'Geräte')} · ${machines.map((m) => m.name).join(', ')}${secLabel}</span>
-        </span>
-        <span class="row-end">${icon('chevron-down', 'log-chevron')}</span>
-      </button>
-      <div class="lib-body-wrap" ${open ? '' : raw('inert')}>
-        <div class="lib-body">
-          ${machines.map((m) => {
-            const bw = resolveBwConfig(ex, m);
-            const noteText = m.setupNote || (bw.enabled ? `Mit Körpergewicht (${fmtNum(bw.pct, 1)} %)` : 'Keine Einstellung notiert');
-            return html`
-            <button type="button" class="mach-row" data-act="lib-machine" data-id="${m.id}" aria-label="Gerät ${m.name} bearbeiten">
-              ${icon('weight')}
-              <span class="mach-main">
-                <span class="mach-name">${m.name}</span>
-                <span class="mach-note">${noteText}</span>
-              </span>
-              ${bw.enabled ? html`<span class="badge badge--accent">${bw.pct !== 100 ? `KG ${fmtNum(bw.pct, 1)}%` : 'KG'}</span>` : ''}
-              <span class="badge">${unitLabel(m.unit)}</span>
-              ${icon('chevron-right')}
-            </button>`;
-          })}
-          <div class="lib-actions">
-            <button type="button" class="btn btn--sm btn--soft" data-act="lib-add-machine" data-id="${ex.id}">${icon('plus')}Gerät</button>
-            <button type="button" class="btn btn--sm btn--soft" data-act="lib-edit-ex" data-id="${ex.id}">${icon('pencil')}Übung bearbeiten</button>
-            <button type="button" class="btn btn--sm btn--ghost" style="color:var(--danger)" data-act="lib-delete-ex" data-id="${ex.id}">${icon('trash')}Löschen</button>
-          </div>
-        </div>
-      </div>
-    </div>`;
-}
-
-Actions['lib-toggle'] = (el) => toggleFold(el, S.ui.libOpen, el.dataset.id);
-Actions['lib-add-ex'] = async () => {
-  const ex = await openCreateExercise();
-  if (ex) { S.ui.libOpen.add(ex.id); renderView('plan'); }
-};
-Actions['lib-edit-ex'] = (el) => openEditExercise(el.dataset.id);
-Actions['lib-delete-ex'] = (el) => confirmDeleteExercise(el.dataset.id);
-Actions['lib-add-machine'] = (el) => openCreateMachine(el.dataset.id);
-Actions['lib-machine'] = (el) => openEditMachine(el.dataset.id, { allowDelete: true });
