@@ -44,9 +44,10 @@ export function normMealTemplate(raw) {
   };
 }
 
+export const MAX_TEMPLATES = 80;
 export function normTemplateList(list) {
   if (!Array.isArray(list)) return [];
-  return list.map(normMealTemplate).filter(Boolean).slice(0, 80);
+  return list.map(normMealTemplate).filter(Boolean).slice(0, MAX_TEMPLATES);
 }
 
 export function templateTotals(tpl) {

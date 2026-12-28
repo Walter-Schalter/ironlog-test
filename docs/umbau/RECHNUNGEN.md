@@ -27,9 +27,33 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 - **Beispiel:** 80 kg, 57 Minuten, 15 Sätze: alt 305 kcal, neu rund 230. In der App auf Zehner gerundet.
 - **Folge:** Der Tagesverbrauch insgesamt bleibt fast gleich, nur der Abstand zwischen Ruhetag und Trainingstag wird kleiner.
 
+### 2b. Tagesverbrauch in den ersten Wochen
+- **Alt:** Startwert Grundumsatz × 1,2, Trainings-kcal immer durch 28 Tage geteilt, auch wenn es erst zehn Tage Training gab. **Neu:** Grundumsatz × 1,3, geteilt durch die Tage seit der ersten Einheit (mindestens 7, höchstens 28).
+- **Grund:** 60 simulierte Verläufe je Fall (183 cm, 82 kg, viermal Training pro Woche, Wiegungen ± 0,5 kg), Fehler im Mittel:
+
+| Alltag ohne Training | nach 10 Tagen alt | neu | 21 Tage alt | neu | 28 Tage alt | neu | 70 Tage alt | neu |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| nur sitzen (× 1,2) | −66 | +128 | −8 | +67 | +4 | +22 | +4 | +9 |
+| wenig (× 1,3) | −164 | +35 | −68 | +9 | −23 | −2 | −5 | −1 |
+| mäßig (× 1,45) | −343 | −135 | −129 | −58 | −60 | −39 | −14 | −10 |
+| aktiv (× 1,6) | −541 | −331 | −192 | −115 | −97 | −76 | −15 | −10 |
+
+- **Kehrseite:** Wer den ganzen Tag sitzt, bekommt am Anfang etwas zu viel angezeigt, ab vier Wochen spielt das kaum noch eine Rolle. Mit × 1,4 wären es für diese Person nach zehn Tagen +223.
+- **Quelle:** FAO/WHO nennen für einen sitzenden oder leicht aktiven Alltag samt Freizeit 1,40 bis 1,69 (A). Weil das Training hier extra dazukommt, liegt der Startwert darunter.
+
+### 2c. Kein Zuschlag mehr bei gleicher Taille
+- **Alt:** Stieg das Gewicht bei gleicher Taille, zählte nur die halbe Zunahme als Energie. **Neu:** gestrichen, jedes Kilo zählt 7.700 kcal.
+- **Grund:** Bei 0,3 kg Zunahme pro Woche lag der Verbrauch nach 70 Tagen im Schnitt 121 kcal zu hoch und nur in 23 % der Fälle in der gezeigten Spanne, ohne Zuschlag 1 kcal und 98 % (selbst simuliert). Schwankungen dämpft die Rechnung schon über alle Wiegungen.
+
 ### 3. Wochenvergleich bei anderem Gewicht
 - **Alt:** Mehr Gewicht galt schon mit der Hälfte der Wiederholungen als „stärker“. 80 × 10 → 85 × 5 war ein Fortschritt.
-- **Neu:** Ändert sich das Gewicht, entscheidet das geschätzte Maximum des besten Satzes. Bis 2,5 % darunter bleibt es ein Fortschritt (80 × 10 → 85 × 8: 106,7 → 105,5), bis 7,5 % „gleich“, darunter „schwächer“ (85 × 5: 95,6). Bei gleichem Gewicht zählen die Wiederholungen aller Sätze zusammen, das Volumen und der beste Satz. Der Schnitt je Satz zählt nicht mehr allein: Er steigt schon, wenn der schwächste Satz wegfällt (80 × 10/9/7 → 80 × 10/9 galt bis 4.27.0 als „+10 % Vol.“, richtig sind −27 %). Angezeigt werden immer die echten Werte.
+- **Neu:** Ändert sich das Gewicht, entscheidet das geschätzte Maximum des besten Satzes. Bis 2,5 % darunter bleibt es ein Fortschritt (80 × 10 → 85 × 8: 106,7 → 105,5), bis 7,5 % „gleich“, darunter „schwächer“ (85 × 5: 95,6). Bei gleichem Gewicht zählt zuerst ebenfalls der beste Satz: ab 2,5 % mehr Maximum oder einer ganzen Wiederholung mehr „stärker“, ab 2,5 % weniger „schwächer“ (außer das Volumen ist gestiegen). Dazwischen zählen die Wiederholungen aller Sätze zusammen und das Volumen. So kann eine Übung nicht zugleich Bestwert und „schwächer“ sein (80 × 10/9/7 → 80 × 12/7/5: Maximum 106,7 → 112, bis 4.30.0 „−2 Wdh.“, richtig ist „+2 Wdh., bester Satz“). Der Schnitt je Satz zählt nicht mehr allein: Er steigt schon, wenn der schwächste Satz wegfällt (80 × 10/9/7 → 80 × 10/9 galt bis 4.27.0 als „+10 % Vol.“, richtig sind −27 %). Angezeigt werden immer die echten Werte.
+
+### 3b. Körpergewicht-Übungen: Zusatz und Wiederholungen entscheiden
+- **Alt:** Verglichen wurde die Gesamtlast. 0,5 kg mehr auf der Waage machte aus vier Wiederholungen weniger „stärker, +0,5 kg“ und einen Bestwert.
+- **Neu** (`setOnBase`): Für Wochenvergleich und Bestwerte rechnen beide Seiten mit derselben Körpergewicht-Basis. Damit zählen nur Zusatzgewicht (auch negatives, also Unterstützung) und Wiederholungen. 81,5 kg × 10/9/8 → 78,5 kg × 10/9/8 ist „gleich“, → 81 kg × 11/10/8 „+2 Wdh.“. Angezeigt und beim Volumen gezählt wird weiter die echte Gesamtlast. Sätze ohne gespeicherte Basis werden wie bisher nur untereinander verglichen.
+- **Grund:** Zusatz und Wiederholungen hast du in der Hand, Wasser und Essen nicht.
+- **Belassen:** Die Kraftkurve über Wochen zeigt die Gesamtlast, Abnehmen senkt sie also.
 
 ### 4. Verhältnis Drücken/Ziehen und Ober-/Unterkörper
 - **Alt:** nur Hauptmuskeln. **Neu:** Nebenmuskeln halb, wie überall sonst in der App. Vorher widersprachen sich zwei Zahlen auf derselben Seite.
@@ -39,7 +63,22 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 - **Alt:** Last × Wiederholungen, dadurch gewann oft der leichtere, längere Satz. **Neu:** geschätztes Maximum, wie bei den Bestwerten.
 
 ### 6. Kraftentwicklung je Übung (seit 4.10.0)
-- **Neu:** Schnitt der zwei besten Einheiten der letzten vier Wochen gegen die vier davor, ab 1,5 % zählt es. Ein einzelner guter oder schlechter Tag entscheidet damit nicht.
+- **Neu:** Schnitt der zwei besten Einheiten der letzten vier Wochen gegen die vier davor. Beide Seiten nehmen gleich viele Einheiten (die jüngsten), ab 2,5 % zählt es, bei nur einer Einheit gibt es kein Urteil.
+- **Grund:** Bis 4.30.0 zählte das Beste aus allen Einheiten ab 1,5 %. Wer im einen Zeitraum öfter trainiert, liegt dort schon durch Zufall höher. 3.000 simulierte Verläufe je Fall mit gleich gebliebener Kraft und 2 % Tagesform, fälschlich „stärker“ / „schwächer“:
+
+| Einheiten neu / davor | alt | neu |
+| --- | --- | --- |
+| 1 / 4 | 11 % / 47 % | kein Urteil |
+| 2 / 4 | 6 % / 49 % | 11 % / 11 % |
+| 4 / 2 | 48 % / 7 % | 12 % / 10 % |
+| 4 / 4 | 18 % / 17 % | 6 % / 6 % |
+| 8 / 8 | 14 % / 13 % | 4 % / 3 % |
+
+- **Kehrseite:** Echte 4 % mehr Kraft werden bei 4 / 4 in 82 % statt 93 % der Fälle erkannt.
+
+### 6b. Ziel und Zwischenziel erreicht
+- **Alt:** mit der ersten Wiegung am Ziel, auch durch Wasser oder Tippfehler. Bei 0,5 kg pro Woche war das im Schnitt 8 Tage zu früh, bei 0,25 kg 20 Tage. **Neu:** sobald der Trend dort ist, ohne Trend nach zwei Wiegungen hintereinander. Im Schnitt höchstens 2 Tage daneben (150 simulierte Verläufe je Fall, Streuung 0,5 kg).
+- Erreichtes bleibt erreicht: Es zählt der Trend, wie er am jeweiligen Tag dastand. Wiegungen vor dem 29.12.2026 gelten weiter nach der alten Regel (`WG.trendReachedFrom`).
 
 ### 7. Durchschnitt beim Essen (seit 4.9.0)
 - **Neu:** Der angefangene heutige Tag zählt nicht mit. Vorher drückte jedes Frühstück den Schnitt.
@@ -53,7 +92,7 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 ### 10. Ziel ausrechnen (neu seit 4.13.0)
 - Verbrauch ± Tempo × 7.700 ÷ 7, auf 50 kcal gerundet. Beispiel: Ruhetag 2.560, 0,5 kg weniger pro Woche: 2.560 − 550 = 2.010 → 2.000 kcal.
 - Ohne eigene Werte 2 g Eiweiß und 0,9 g Fett je Kilo, 30 g Ballaststoffe. Üblich sind 1,6–2,2 g Eiweiß je Kilo beim Krafttraining (Morton u. a. 2018) (A).
-- Tempo höchstens 0,75 kg pro Woche beim Abnehmen und 0,3 kg beim Zunehmen. Unter dem Grundumsatz steht ein Hinweis.
+- Tempo höchstens 0,75 kg pro Woche beim Abnehmen und 0,3 kg beim Zunehmen. Unter dem Grundumsatz steht ein Hinweis. Liegen die Makros durch eigenes Eiweiß und Fett mehr als 50 kcal über dem Ziel, liefert die Rechnung den Abstand (`over`).
 
 ### 11. Genauigkeit in der Anzeige
 - Körperfett ohne Nachkommastelle und mit Hinweis „auf 3 bis 4 Punkte genau“. Tagesverbrauch mit wahrscheinlicher Spanne unter „So wird gerechnet“. Wirkung des Kalorienziels auf 0,1 kg pro Woche, unter 100 kcal Abstand heißt es „hältst du dein Gewicht“.
@@ -70,7 +109,7 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 | Tagesverbrauch | 26 Tage, Schnitt 2.430 kcal gegessen, 250 kcal am Tag aus dem Körper → rund 2.680 | Energiebilanz über alle Wiegungen, Ausreißer gedämpft, 7.700 kcal je Kilo |
 | Grundumsatz: Katch-McArdle, sonst Mifflin-St Jeor | 80,9 kg, 18,7 % Fett → 65,8 kg × 21,6 + 370 = 1.791 | übliche Formeln, nur Startwert und Untergrenze |
 | Körperfett: 40 % US-Navy, 60 % RFM | 183 cm, Hals 38,7, Taille 85,1: Navy 15,1 %, RFM 21,0 % → 18,7 % | Navy lag bei fitten Soldaten im Schnitt 2,6 Punkte zu niedrig (A). Das Mittel gleicht das etwa aus. Ein direkter Vergleich an Trainierten fand sich nicht. |
-| Prognose | Tempo lässt mit einer Zeitkonstante von einem Jahr nach | Hall u. a., The Lancet 2011 |
+| Prognose | Tempo lässt mit einer Zeitkonstante von einem Jahr nach (das entspricht 253 Tagen Halbwertszeit) | Hall u. a., The Lancet 2011, nennen eine Halbwertszeit von etwa einem Jahr (A), die App rechnet also etwas vorsichtiger. Bei 4 kg mit 0,5 kg pro Woche macht das nur wenige Tage aus. |
 | Energie aus Makros | 4 / 4 / 9, Ballaststoffe 2 kcal je g | EU-Lebensmittelverordnung 1169/2011 |
 | Menge bis zum Ziel | (Ziel − gegessen) ÷ kcal je Gramm, abgerundet | stimmt |
 | Netto-Analyse | Summe der Zutaten ÷ Gewicht des fertigen Gerichts | berücksichtigt verdampftes Wasser |

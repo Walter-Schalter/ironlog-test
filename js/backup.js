@@ -31,7 +31,7 @@ export function buildBackupPayload() {
       sessions: S.sessions,
       drafts: S.drafts,
       volumeTargets: S.volumeTargets,
-      ...(Nutri.loaded ? { nutrition: { foods: Nutri.foods, entries: Nutri.log, goals: Nutri.goals, weights: Nutri.weights, profile: Nutri.profile, weightGoals: Nutri.weightGoals, ...(Nutri.templates.length ? { templates: Nutri.templates } : {}), ...(Nutri.creatine.length ? { creatine: Nutri.creatine } : {}), dailies: Nutri.dailies, ...(Object.keys(Nutri.dailyLog).length ? { dailyLog: Nutri.dailyLog } : {}) } } : {})
+      ...(Nutri.loaded ? { nutrition: { foods: Nutri.foods, entries: Nutri.log, goals: Nutri.goals, weights: Nutri.weights, profile: Nutri.profile, weightGoals: Nutri.weightGoals, templates: Nutri.templates, ...(Nutri.creatine.length ? { creatine: Nutri.creatine } : {}), dailies: Nutri.dailies, ...(Object.keys(Nutri.dailyLog).length ? { dailyLog: Nutri.dailyLog } : {}) } } : {})
     }
   };
 }

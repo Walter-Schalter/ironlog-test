@@ -365,21 +365,21 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     const kcal = kcalDays(28, 2200);
     const r0 = app.estimateTdee(app.normWeightList(series(3, 80, 0)), kcal, TODAY);
     assert.equal(r0.ok, false);
-    assert.match(r0.reason, /3 Wiegungen/);
+    assert.match(r0.reason, /Größe und Geschlecht.*wiege dich dreimal/);
     const fewDays = new Map([[app.addDays(TODAY, -1), 2000], [app.addDays(TODAY, -2), 2000]]);
     const r1 = app.estimateTdee(app.normWeightList(series(21, 80, 0)), fewDays, TODAY);
     assert.equal(r1.ok, false);
-    assert.match(r1.reason, /Kalorien an mind\. 7/);
+    assert.equal(r1.reason, 'Noch 5 Tage Essen eintragen, dann klappt die Schätzung.');
   });
-  test('Körperprofil: Startwert BMR × 1,2 ohne genug Daten', () => {
+  test('Körperprofil: Startwert BMR × 1,3 ohne genug Daten', () => {
     const w = app.normWeightList([{ date: TODAY, kg: 80 }]);
     const r = app.estimateTdee(w, new Map(), TODAY, [], { heightCm: 180, sex: 'm' });
-    // Mifflin: 10·80 + 6,25·180 − 5·30 + 5 = 1780 → × 1,2 = 2136
+    // Mifflin: 10·80 + 6,25·180 − 5·30 + 5 = 1780 → × 1,3 = 2314
     assert.equal(r.ok, true);
     assert.equal(r.source, 'prior');
     assert.equal(r.anchor.method, 'mifflin');
     assert.equal(r.anchor.bmr, 1780);
-    assert.equal(r.rest, 2140);
+    assert.equal(r.rest, 2310);
     assert.equal(r.balance, null);
   });
   test('Körperprofil: Untergrenze BMR × 1,15', () => {
@@ -541,17 +541,24 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     assert.equal(d.savedAt, 5);
     assert.ok(app.normNetDraft({ name: '', items: [{ name: 'Reis', per100: { kcal: 350 } }] }));
   });
-  test('Taillen-Check dämpft Gewichtsanstieg', () => {
-    const mk = (waistNow) => app.normWeightList([
-      ...series(35, 80, 0.03).map((c) => ({ ...c })),
-    ].map((c) => c.date === app.addDays(TODAY, -14) ? { ...c, m: { waist: 85 } } : c.date === app.addDays(TODAY, -2) ? { ...c, m: { waist: waistNow } } : c));
-    assert.equal(app.waistSteady(mk(85), app.addDays(TODAY, -1)), true);
-    assert.equal(app.waistSteady(mk(86), app.addDays(TODAY, -1)), false);
-    assert.equal(app.waistSteady(app.normWeightList(series(5, 80, 0)), TODAY), null);
-    const kcal = kcalDays(35, 2800);
-    const steady = app.estimateTdee(mk(85), kcal, TODAY);
-    const grown = app.estimateTdee(mk(86), kcal, TODAY);
-    assert.ok(steady.tdee > grown.tdee, `${steady.tdee} > ${grown.tdee}`);   // weniger als Masse gezählt → höherer Verbrauch
+  test('Verbrauch: Eine gleich gebliebene Taille ändert nichts an der Rechnung', () => {
+    const mk = (waistNow) => app.normWeightList(series(35, 80, 0.03).map((c) => (c.date === app.addDays(TODAY, -14) ? { ...c, m: { waist: 85 } } : c.date === app.addDays(TODAY, -2) ? { ...c, m: { waist: waistNow } } : c)));
+    const steady = app.estimateTdee(mk(85), kcalDays(35, 2800), TODAY);
+    assert.equal(steady.tdee, app.estimateTdee(mk(86), kcalDays(35, 2800), TODAY).tdee);
+    near(steady.tdee, 2800 - 0.03 * 7700, 20);                        // bis 4.30.0 rund 115 kcal zu hoch
+  });
+  test('Verbrauch am Anfang: Training zählt seit der ersten Einheit, nicht über vier leere Wochen', () => {
+    const w = app.normWeightList(series(10, 80, 0));
+    const prof = { heightCm: 180, sex: 'm' };
+    const mk = (days) => days.map((d) => app.normSession({ id: `a${d}`, date: app.addDays(TODAY, -d), splitId: 'sp1', splitName: 'Push', duration: 3600,
+      entries: [{ exerciseId: 'ex1', machineId: 'm1', sets: Array.from({ length: 16 }, () => ({ weight: 60, reps: 10, completed: true })) }] }));
+    const perDay = (days) => { const r = app.estimateTdee(w, new Map(), TODAY, mk(days), prof); return [r.tdee - r.rest, r.eatAvg]; };
+    let [extra, one] = perDay([10, 8, 5, 3]);
+    near(extra, one * 4 / 10, 10, 'zehn Tage');
+    [extra, one] = perDay([2]);
+    near(extra, one / 7, 10, 'höchstens so, als wäre jede Woche eine Einheit');
+    [extra, one] = perDay([90, 10, 8, 5, 3]);
+    near(extra, one * 4 / 28, 10, 'trainiert schon länger: das ganze Fenster');
   });
   test('Trainingsverbrauch: Dauer, sonst Sätze × 3,5 min + Aufwärmen, MET 3,5–5,5', () => {
     const sets = Array.from({ length: 20 }, () => ({ weight: 80, reps: 8, completed: true }));
@@ -1414,7 +1421,7 @@ describe('Unabhängige Prüfung 3.2 – behobene Funde', () => {
     const old = app.normWeightList(Array.from({ length: 10 }, (_, i) => ({ id: `o${i}`, date: app.addDays(TODAY, -(70 + i)), kg: 80, createdAt: i })));
     const r = app.estimateTdee(old, kcalDays(30, 2300), TODAY);
     assert.equal(r.ok, false);
-    assert.match(r.reason, /Wiegungen/);
+    assert.match(r.reason, /wiege dich/);
   });
   test('Verbrauch: greift die Untergrenze, heißt die Stufe auch so', () => {
     const weights = app.normWeightList(Array.from({ length: 35 }, (_, i) => ({ id: `w${i}`, date: app.addDays(TODAY, -i), kg: 80, createdAt: i })));
@@ -1522,6 +1529,30 @@ describe('Gewichtsziele und Prognose (3.4)', () => {
       assert.equal(s.reachedAt, TODAY);                                   // 72,7 am letzten Tag (72,4 drei Tage vorher reicht noch nicht)
       assert.equal(s.next, null);
       assert.equal(s.progress, 1);
+    });
+    test('Erreicht ist ein Ziel mit dem Trend, nicht mit einer einzelnen Wiegung', () => {
+      const day = (i) => app.addDays('2027-01-04', i);
+      const goal = (kg, startKg, milestones = []) => ({ target: { kg, setAt: day(0), startKg, startDate: day(0) }, milestones });
+      const at = (list, g) => app.weightGoalStatus(g, app.normWeightList(list.map(([i, kg]) => ({ id: `d${i}`, date: day(i), kg }))), day(60));
+      const calm = Array.from({ length: 21 }, (_, i) => [i, 81 + (i % 2 ? 0.2 : -0.2)]);
+      const slip = at([...calm, [21, 78]], goal(78, 82));
+      assert.deepEqual([slip.reached, slip.reachedAt, slip.next.kind, slip.next.touchedAt], [false, null, 'target', day(21)], 'Tippfehler oder Wasser');
+      // Langsam abnehmen: nicht schon mit der ersten tiefen Wiegung, und spätere höhere Wiegungen nehmen es nicht zurück
+      const down = Array.from({ length: 50 }, (_, i) => [i, Math.round((82 - 0.07 * i + (i % 2 ? 0.5 : -0.5)) * 10) / 10]);
+      const slow = at(down, goal(80, 82, [{ id: 'm', kg: 81 }]));
+      const real = (80 - 82) / -0.07;
+      assert.ok(slow.reachedAt > slow.steps[1].touchedAt && slow.reachedAt >= day(Math.round(real) - 5) && slow.reachedAt <= day(Math.round(real) + 7), `${slow.reachedAt}`);
+      assert.ok(slow.steps[0].reachedAt < slow.reachedAt);
+      const later = at([...down, ...Array.from({ length: 10 }, (_, i) => [50 + i, 80.6])], goal(80, 82));
+      assert.equal(later.reachedAt, slow.reachedAt);
+      // Ohne Trend: zwei Wiegungen hintereinander
+      assert.equal(at([[0, 82], [9, 78]], goal(78, 82)).reached, false);
+      assert.equal(at([[0, 82], [9, 78], [12, 77.8]], goal(78, 82)).reachedAt, day(12));
+      assert.equal(at([[0, 82], [9, 78], [12, 79], [15, 78]], goal(78, 82)).reached, false);
+      // Vor dieser Fassung erreichte Etappen bleiben erreicht
+      const old = app.weightGoalStatus({ target: { kg: 78, setAt: '2026-12-01', startKg: 82, startDate: '2026-12-01' }, milestones: [{ id: 'm', kg: 80 }] },
+        app.normWeightList([{ id: 'a', date: '2026-12-01', kg: 82 }, { id: 'b', date: '2026-12-20', kg: 80 }, { id: 'c', date: '2026-12-30', kg: 78 }]), '2026-12-30');
+      assert.deepEqual([old.steps[0].reachedAt, old.reached], ['2026-12-20', false]);
     });
     test('Zwischenziel außerhalb von Start–Ziel wird nicht gewertet', () => {
       const w = series(3, 1, 90, 0);
@@ -2525,6 +2556,28 @@ describe('Datensicherheit und Training: eingetragene Werte bleiben, was sie sind
   });
 });
 
+test('Vorlagen: leere Liste steht im Backup, bei 80 fällt keine still weg', async () => {
+  const before = app.Nutri.templates;
+  const tpl = (i) => ({ id: `v${i}`, name: `Vorlage ${i}`, createdAt: 1, items: [{ name: 'Quark', grams: 250, per100: { kcal: 67 } }] });
+  try {
+    app.Nutri.templates = [];
+    const file = app.buildBackupPayload();
+    same(file.data.nutrition.templates, []);
+    app.Nutri.templates = app.normTemplateList([tpl(1)]);
+    await app.applyBackup(app.parseBackup(JSON.stringify(file)).data);
+    same(app.Nutri.templates, [], 'beim Einspielen gilt der Stand der Datei');
+    app.Nutri.templates = app.normTemplateList([tpl(1)]);
+    delete file.data.nutrition.templates;                             // Datei aus einer älteren Fassung
+    await app.applyBackup(app.parseBackup(JSON.stringify(file)).data);
+    assert.equal(app.Nutri.templates.length, 1);
+    app.Nutri.templates = app.normTemplateList(Array.from({ length: 80 }, (_, i) => tpl(i)));
+    assert.equal(app.Nutri.saveTemplate(tpl(99)), false, 'voll');
+    assert.equal(app.Nutri.templates.length, 80);
+    assert.equal(app.Nutri.saveTemplate({ ...tpl(5), name: 'Neu' }), true, 'Ändern geht weiter');
+    assert.equal(app.Nutri.templates.find((t) => t.id === 'v5').name, 'Neu');
+  } finally { app.Nutri.templates = before; }
+});
+
 describe('Fortschritt (4.10)', () => {
   const T = '2026-12-14';
   const pt = (daysAgo, e1rm) => ({ date: app.addDays(T, -daysAgo), e1rm, t: -daysAgo });
@@ -2533,14 +2586,23 @@ describe('Fortschritt (4.10)', () => {
     assert.equal(up.state, 'up');
     assert.equal(up.prev, 99); assert.equal(up.cur, 105);          // ein schlechter Tag zieht das Ergebnis nicht herunter
     near(up.pct, 6.1, 1e-9);
-    assert.equal(app.strengthTrend([pt(40, 100), pt(5, 101)], T).state, 'same');      // unter 1,5 % ist Rauschen
-    assert.equal(app.strengthTrend([pt(40, 100), pt(5, 97)], T).state, 'down');
+    assert.equal(app.strengthTrend([pt(41, 100), pt(40, 100), pt(6, 102), pt(5, 102)], T).state, 'same');      // unter 2,5 % ist Rauschen
+    assert.equal(app.strengthTrend([pt(41, 100), pt(40, 100), pt(6, 97), pt(5, 97)], T).state, 'down');
     assert.equal(app.strengthTrend([pt(5, 97)], T).state, 'new');
     assert.equal(app.strengthTrend([pt(60, 97)], T).state, 'idle');
     assert.equal(app.strengthTrend([], T).last, null);
     // lange Pause: verglichen wird mit den vier Wochen vor der Pause, nach vier Monaten gar nicht mehr
-    assert.equal(app.strengthTrend([pt(95, 100), pt(90, 102), pt(3, 90)], T).prev, 101);
-    assert.equal(app.strengthTrend([pt(200, 100), pt(3, 90)], T).state, 'new');
+    assert.equal(app.strengthTrend([pt(95, 100), pt(90, 102), pt(5, 90), pt(3, 90)], T).prev, 101);
+    assert.equal(app.strengthTrend([pt(201, 100), pt(200, 100), pt(5, 90), pt(3, 90)], T).state, 'new');
+  });
+  test('strengthTrend: gleich viele Einheiten auf beiden Seiten, nach einer einzigen kein Urteil', () => {
+    const before = [pt(50, 104), pt(45, 100), pt(40, 96), pt(35, 100)];
+    const one = app.strengthTrend([...before, pt(3, 95)], T);
+    assert.deepEqual([one.state, one.pct, one.cur], ['new', null, 95], 'einmal nach dem Urlaub');
+    const two = app.strengthTrend([...before, pt(8, 98), pt(3, 98)], T);
+    assert.deepEqual([two.state, two.prev], ['same', 98], 'vier gegen zwei: die zwei jüngsten davor');
+    const many = app.strengthTrend([pt(40, 100), pt(35, 100), pt(20, 105), pt(15, 104), pt(8, 100), pt(3, 100)], T);
+    assert.deepEqual([many.state, many.cur], ['same', 100], 'mehr Einheiten sind nicht stärker');
   });
   test('mainGroup: das zuletzt benutzte Gerät, bei Gleichstand das mit mehr Einheiten', () => {
     const a = { name: 'A', points: [pt(9, 1), pt(3, 1)] };
@@ -2658,6 +2720,9 @@ test('Ziel ausrechnen: Kalorien aus Verbrauch und Tempo, Makros passen dazu, Eig
   assert.ok(tiny.base.carbs >= 0 && tiny.base.fat <= 40);
   const floor = app.planGoals({ tdee: 600, rest: 600, kg: 80, rate: -0.75 });
   assert.equal(floor.base.kcal, 1200); assert.equal(floor.low, true);
+  const above = app.planGoals({ tdee: 1500, rest: 1500, kg: 80, rate: -0.5, own: { protein: 250, fat: 55, fiber: 30 } });
+  assert.deepEqual([above.base.kcal, above.base.carbs, above.over], [1200, 0, 355], 'viel eigenes Eiweiß: Makros über dem Ziel');
+  assert.equal(cut.over, 0);
   const own = app.planGoals({ ...base, split: true, own: { protein: 160, fat: 70, fiber: 30, trainOn: true, train: { protein: 200, fat: null } } });
   assert.equal(own.base.protein, 160); assert.equal(own.train.protein, 200); assert.equal(own.train.fat, 70);
 });

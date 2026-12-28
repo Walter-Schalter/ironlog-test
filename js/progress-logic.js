@@ -6,12 +6,14 @@ import { splitWeekdays } from './workout-math.js';
 export const STRENGTH = {
   window: 28,      // Tage je Vergleichszeitraum
   best: 2,         // so viele beste Einheiten zählen je Zeitraum (ein einzelner Ausreißer entscheidet nicht)
-  minPct: 1.5      // darunter gilt „gleich geblieben“
+  minCount: 2,     // so viele Einheiten braucht jede Seite, sonst gibt es kein Urteil
+  minPct: 2.5      // darunter gilt „gleich geblieben“ (wie im Wochenvergleich)
 };
 
 /**
  * Kraftentwicklung an einem Gerät: Ø der zwei besten Einheiten (geschätztes 1RM) der letzten vier Wochen gegen die vier
- * Wochen davor. Fehlt der ältere Zeitraum, zählen die vier Wochen vor der letzten Einheit davor (höchstens 16 Wochen her).
+ * Wochen davor. Beide Seiten nehmen gleich viele Einheiten (die jüngsten): Wer öfter trainiert, hätte sonst schon durch
+ * Zufall das höhere Beste, wer nach dem Urlaub einmal da war, das niedrigere. Fehlt der ältere Zeitraum, zählen die vier Wochen vor der letzten Einheit davor (höchstens 16 Wochen her).
  * state: up | same | down | new (kein Vergleich) | idle (seit über vier Wochen nicht trainiert)
  */
 export function strengthTrend(points, today) {
@@ -21,15 +23,19 @@ export function strengthTrend(points, today) {
   if (!last) return out;
   const from = addDays(today, -(STRENGTH.window - 1));
   if (last.date < from) return { ...out, state: 'idle' };
-  const top = (list) => meanOf(list.map((p) => p.e1rm).sort((a, b) => b - a).slice(0, STRENGTH.best));
+  const top = (list, n = list.length) => meanOf(list.slice(-n).map((p) => p.e1rm).sort((a, b) => b - a).slice(0, STRENGTH.best));
   const older = pts.filter((p) => p.date < from);
-  out.cur = top(pts.filter((p) => p.date >= from));
+  const now = pts.filter((p) => p.date >= from);
+  out.cur = top(now);
   const ref = older[older.length - 1];
   if (!ref || dayIndex(today) - dayIndex(ref.date) > 112) return out;
   const refTo = ref.date;
   const refFrom = addDays(refTo, -(STRENGTH.window - 1));
   const base = older.filter((p) => p.date >= refFrom);
-  out.prev = top(base);
+  const n = Math.min(now.length, base.length);
+  if (n < STRENGTH.minCount) return out;
+  out.cur = top(now, n);
+  out.prev = top(base, n);
   out.since = base[0].date;
   out.until = refTo;
   if (!(out.prev > 0)) return out;
