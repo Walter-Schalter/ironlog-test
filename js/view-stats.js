@@ -10,7 +10,7 @@ import { getCategoryTarget, weeklyVolume } from './training-logic.js';
 import { plannedPerWeek } from './progress-logic.js';
 import { S } from './state.js';
 import { toast, Sheets, renderView, emptyState } from './ui.js';
-import { resetStatsPages, shownMonday, weekName, linkRow } from './stats-parts.js';
+import { resetStatsPages, shownMonday, weekName, linkRow, signed } from './stats-parts.js';
 import { barMarkup } from './nutri-parts.js';
 import { Actions, Views } from './registry.js';
 import { WeekPage, weekReview, countsText } from './view-week.js';
@@ -129,6 +129,11 @@ function steadyBox() {
             <small>${isoWeek(w.monday)}</small>
           </span>`)}
       </div>
+      <dl class="month-sum steady-sum">
+        <div><dt>Längste Serie</dt><dd>${t.bestStreakWeeks}<small> ${t.bestStreakWeeks === 1 ? 'Woche' : 'Wochen'}</small></dd></div>
+        ${t.tonnage28Kg ? html`<div><dt>In 28 Tagen bewegt</dt><dd>${fmtNum(t.tonnage28Kg / 1000, 1)}<small> t${t.tonnageDeltaPct ? html` · <span class="${cls(t.tonnageDeltaPct > 0 && 'is-acc')}">${signed(t.tonnageDeltaPct, 0, ' %')}</span>` : ''}</small></dd></div>` : ''}
+      </dl>
+      ${t.tonnage28Kg && S.machines.some((m) => m.unit === 'pin') ? html`<p class="hint steady-hint">Bewegt zählt nur Geräte mit Kilo, Pin-Stufen haben kein Gewicht.</p>` : ''}
       ${linkRow('calendar', 'Kalender und alle Einheiten', '', 'stats-page', 'data-v="sessions"')}
     </section>`;
 }

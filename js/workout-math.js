@@ -641,6 +641,15 @@ export function calcConsistencyTelemetry(sessions, machines, today, weeks = 12) 
   let currentStreakWeeks = 0;
   for (let mon = trained.has(curMonday) ? curMonday : addDays(curMonday, -7); trained.has(mon); mon = addDays(mon, -7)) currentStreakWeeks++;
 
+  let bestStreakWeeks = 0;
+  let run = 0;
+  let prev = null;
+  for (const mon of [...trained].sort()) {
+    run = prev !== null && addDays(prev, 7) === mon ? run + 1 : 1;
+    bestStreakWeeks = Math.max(bestStreakWeeks, run);
+    prev = mon;
+  }
+
   const maxWeekWorkouts = Math.max(1, ...weekCounts.map((w) => w.workouts));
   const tonnageDeltaPct = prevTonnage28Kg > 100
     ? Math.round(((tonnage28Kg - prevTonnage28Kg) / prevTonnage28Kg) * 100)
@@ -648,6 +657,7 @@ export function calcConsistencyTelemetry(sessions, machines, today, weeks = 12) 
 
   return {
     currentStreakWeeks,
+    bestStreakWeeks,
     workouts28,
     prevWorkouts28,
     tonnage28Kg: Math.round(tonnage28Kg),

@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.42.0');
-    assert.equal(APP_BUILD, '4.42.0-pulse');
+    assert.equal(APP_VERSION, '4.43.0');
+    assert.equal(APP_BUILD, '4.43.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -189,6 +189,8 @@ describe('PR-Erkennung, Symmetrie & Konsistenz', () => {
     assert.ok(cons.currentStreakWeeks >= 1);
     const long = Array.from({ length: 20 }, (_, i) => ({ ...sampleSessions[0], id: `w${i}`, date: addDays('2026-11-30', -7 * i - 7) }));
     assert.equal(calcConsistencyTelemetry(long, INITIAL_MACHINES, '2026-12-01', 12).currentStreakWeeks, 20, 'Serie endet nicht an den zwölf gezeigten Wochen');
+    const lost = calcConsistencyTelemetry(long, INITIAL_MACHINES, '2027-03-01', 12);
+    assert.deepEqual([lost.currentStreakWeeks, lost.bestStreakWeeks], [0, 20], 'längste Serie bleibt sichtbar, wenn sie gerissen ist');
   });
 });
 

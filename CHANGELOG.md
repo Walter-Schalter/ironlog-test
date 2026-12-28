@@ -2,6 +2,10 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.43.0 – 28.12.2026 (Umbau, Etappe 8c: Fund aus Prüfrunde 25)
+- **Fortschritt:** Längste Serie (jetzt über den ganzen Verlauf statt zwölf Wochen) und bewegtes Gewicht in 28 Tagen mit Vergleich sind wieder da. Sie fehlten seit dem Umbau.
+- **Übung › Einheiten:** geschätztes Maximum und Volumen je Einheit, wie in 4.7.2.
+
 ## 4.42.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 24)
 - **Fortschritt › Woche:** Tipp auf den Titel öffnet eine Liste aller Wochen mit Training. „Vergleichen mit“ endet nicht mehr nach 52 Wochen, alte Wochen stehen mit Jahr da.
 - **Datum:** Kurze Formen nennen das Jahr von selbst, wenn der Tag über 300 Tage her ist (Maße, Gewichtsziele, frühere Einheiten, Kraft, Wochen, Ernährungstage).

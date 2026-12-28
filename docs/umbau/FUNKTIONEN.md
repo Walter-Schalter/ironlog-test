@@ -76,7 +76,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | S1 | Unterbereiche | Übersicht, Fortschritt, Körper, Verlauf (`stats-tab`). | nein | neu | Reiter „Körper“ und „Fortschritt“ mit Unterseiten | – |
 | S2 | Diese Woche | Ring in %, x von y Arbeitssätzen, Muskelgruppen-Balken aufklappbar; Nebenmuskeln zählen 0,5. | nein | neu | Fortschritt, erste Karte (Striche je Muskel) | – |
 | S3 | Wochenziele je Muskel | 0–60 Sätze je Gruppe, „Sonstiges“ ohne Ziel (`volume-targets`). | nein | bleibt | Fortschritt › Muskeln › Wochenziele ändern | – |
-| S4 | Beständigkeit und Balance | Wochen-Serie mit Bestwert, Einheiten 28 Tage, Tonnage, 12-Wochen-Balken, Push/Pull, Ober-/Unterkörper. | nein | neu | Fortschritt „… Wochen in Folge trainiert“, Verhältnis unter Muskeln | – |
+| S4 | Beständigkeit und Balance | Wochen-Serie mit Bestwert, Einheiten 28 Tage, Tonnage, 12-Wochen-Balken, Push/Pull, Ober-/Unterkörper. | nein | neu | Fortschritt „… Wochen in Folge trainiert“ mit längster Serie und bewegtem Gewicht, Verhältnis unter Muskeln | – |
 | S5 | Sprung zur Heatmap | `goto-heatmap`. | nein | neu | Tipp auf die Muskelzeilen | – |
 | S6 | Wochenstand/Übungen | Umschalter im Fortschritt (`prog-view`). | nein | neu | Fortschritt › Vergleich mit der Vorwoche / Alle Übungen | – |
 | S7 | Woche wählen | Pfeile (nicht in Zukunft), Liste, „Heute“ (`wr-shift`, `wr-today`). | nein | bleibt | Pfeile und Tipp auf den Wochentitel (Hauptseite und Woche) | – |

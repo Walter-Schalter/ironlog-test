@@ -142,9 +142,9 @@ export const ExercisePage = {
           <div class="unit" data-key="u-${p.sessionId}">
             <span class="unit-date">${fmtDate(p.date, 'short', true)}</span>
             <span class="unit-sets">${setsText(p.sets, unit)}</span>
-            <span class="unit-val">${unit === 'pin' ? fmtNum(p.volume, 0) : fmtNum(p.e1rm, 0)}</span>
+            <span class="unit-val">${fmtNum(p.e1rm, unit === 'pin' ? 1 : 0)}<small>${fmtNum(p.volume, 0)}</small></span>
           </div>`)}
-        <p class="hint" style="padding:8px 14px 12px">Rechts: ${unit === 'pin' ? 'Volumen der Einheit' : 'geschätztes Maximum in kg'}</p>
+        <p class="hint" style="padding:8px 14px 12px">Rechts: geschätztes Maximum${unit === 'pin' ? ' als Pin' : ' in kg'}, darunter das Volumen der Einheit</p>
         ${all.length > rows.length ? html`<button type="button" class="btn btn--ghost btn--block" data-act="prog-more">${plural(all.length - rows.length, 'ältere Einheit', 'ältere Einheiten')} zeigen</button>` : ''}
       </section>`;
   },

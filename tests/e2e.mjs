@@ -2690,6 +2690,7 @@ check('Nach Trainingspause: Wirkung des Kalorienziels bleibt gleich, Fortschritt
   await p.locator('[data-act="body-part"][data-k="waist"]').first().click(); await p.waitForTimeout(350);
   assert.match(await top(p).innerText(), /seit \d+\. \S+ 2026/);
   // Jahreswechsel: Datum und Balken liegen in den Tageswerten nebeneinander, das Jahr steht erst nach langer Zeit dabei
+  assert.match(await at(60, 'stats'), /Längste Serie 1\d Wochen/i);              // gerissene Serie bleibt zu sehen
   for (const [days, year] of [[21, false], [330, true]]) {
     await at(days, 'nutrition');
     await p.click('[data-act="nutri-page"][data-v="overview"]'); await p.waitForTimeout(300);

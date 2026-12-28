@@ -328,3 +328,8 @@
 .week-choose > span { display: inline-flex; align-items: center; gap: 3px; }
 .week-choose .icon { flex: none; width: 17px; height: 17px; margin-right: -6px; color: var(--ink2); }
 .week-choose:active { opacity: 0.7; }
+.steady-sum { grid-template-columns: repeat(auto-fit, minmax(8.4em, 1fr)); margin: 4px 16px 14px; }
+.steady-sum .is-acc { color: var(--acc-ink); }
+.unit-val { text-align: right; }
+.unit-val small { display: block; color: var(--ink2); font-size: 0.8125rem; }
+.steady-hint { margin: -6px 16px 12px; }
