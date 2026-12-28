@@ -8,7 +8,7 @@
 
 /* ---------- Balken ---------------------------------------------------------- */
 .bar { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--mark); overflow: hidden; }
-.bar i { position: absolute; inset: 0; border-radius: 3px; background: var(--bar-fill); transform-origin: 0 50%; transition: transform var(--t2) var(--ease); }
+.bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--bar-fill); transition: width var(--t2) var(--ease); }
 .bar i.is-add { background: var(--acc-ink); opacity: 0.45; }
 .bar--quiet { height: 5px; }
 .mac:nth-child(1) .bar i { background: var(--grad-kh); }
@@ -30,16 +30,18 @@
 .stand-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .stand .stand-two { gap: 10px; }
 .stand .big { position: relative; padding: 14px 12px 13px 15px; border-radius: 17px; background: var(--s2); }
-.stand .big-head { padding-right: 54px; }
+.stand .big:has(.big-dial) { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(30px, var(--dial, 50px)); grid-template-rows: auto auto auto; column-gap: 6px; }   /* breite Zahl: der Ring wird kleiner, nie überdeckt */
+.stand .big-head { width: 0; min-width: 100%; }
+.stand .big-foot { grid-column: 1 / -1; }
 .stand .big-val { margin-top: 1px; color: var(--ink2); font-size: 0.9375rem; line-height: 1.3; }
 .stand .big-val b { display: block; color: var(--ink); }
-.big-dial { width: 52px; height: 52px; }
-.stand .big-dial { position: absolute; top: 14px; right: 12px; }
+.big-dial { grid-area: 1 / 2 / 3 / 3; align-self: start; width: 100%; aspect-ratio: 1; container-type: inline-size; }
 .big-dial .ring-track { stroke: var(--s4); }
 .big--protein .ring-fill { stroke: url(#ring-prot); }
 .big.is-over .ring-fill { stroke: url(#ring-warn); }
 .big-dial .dial-text { font-size: 0.875rem; }
 .big-dial small { color: var(--ink2); font-size: 0.8125rem; font-weight: 600; }
+@container (max-width: 47px) { .big-dial .dial-text { font-size: 0.8125rem; } .big-dial small { display: none; } }
 .stand-mac { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 4px 0; padding-top: 15px; border-top: 1px solid var(--line); }
 .big { display: block; min-width: 0; }
 .big-head { display: block; color: var(--ink2); font-size: 0.90625rem; line-height: 1.25; }
@@ -330,18 +332,17 @@ fieldset.field > legend { margin-bottom: 5px; }
 .goal-hist li { display: flex; flex-direction: column; gap: 1px; padding: 10px 0; border-top: 1px solid var(--line); color: var(--ink2); font-size: 0.9375rem; line-height: 1.4; }
 .goal-hist b { color: var(--ink); font-weight: 580; }
 
+@media (max-width: 400px) {
+  .stand .big { --dial: 40px; }
+  .stand .big-val b { font-size: 1.8125rem; }
+}
 @media (max-width: 385px) {
   .mac-name::before { display: none; }
   .stand .big { padding: 13px 10px 12px 12px; }
-  .stand .big-dial { top: 12px; right: 9px; width: 44px; height: 44px; }
-  .stand .big-dial .dial-text { font-size: 0.8125rem; }
-  .stand .big-dial small { display: none; }
-  .stand .big-head { padding-right: 44px; }
   .stand .big-val b { font-size: 1.625rem; }
   .foot-row .btn:is(.btn--primary, :not(.btn--primary)) { padding: 0 11px; }
 }
 @media (max-width: 350px) {
-  .stand .big-dial { width: 38px; height: 38px; }
   .stand .big-val b { font-size: 1.4375rem; }
   .stand .big-foot { font-size: 0.8125rem; letter-spacing: -0.03em; }
   .mac-val { font-size: 0.8125rem; letter-spacing: -0.03em; }

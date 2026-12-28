@@ -2,6 +2,11 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.16.1 – 28.12.2026 (Umbau, Etappe 8b)
+- **Breite Schriften:** Reiterleiste mit passenden Spaltenbreiten, der Ring wird kleiner statt die Zahl zu überdecken. Neuer Browser-Test mit breiter Schrift (320, 390, 412).
+- Balken über die Breite statt `scaleX` (beide Enden rund), Diagramme mit Abstand zum Kartenrand, Kalender „Schult.“ statt abgeschnitten, heute umrandet.
+- Aufgeräumt: ungenutzte Farben, Klassen und der Fazit-Text in `week-review.js`.
+
 ## 4.16.0 – 28.12.2026 (Umbau, Etappe 8b)
 - **Optik von 4.7.2 auf dem neuen Aufbau**, von Leon gewählt: OLED-Schwarz, runde Knöpfe, weiche Karten, schwebende Reiterleiste, Schrift des Handys. Regeln in `docs/umbau/RICHTUNG.md`.
 - **Farben:** `css/farben.css` trägt die Originalwerte aus 4.7.2, `tools/farben.mjs` und die Schrift Instrument Sans entfallen.

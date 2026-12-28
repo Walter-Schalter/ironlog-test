@@ -105,7 +105,7 @@ html:not(.is-ready) .app { visibility: hidden; }
 /* Schwebende Kapsel mit gleitender Markierung. Das Milchglas liegt auf einer eigenen Ebene, sonst zeichnet Safari den Text unscharf */
 body::after { content: ""; position: fixed; right: 0; bottom: 0; left: 0; z-index: 19; height: calc(var(--tabbar-h) + var(--tab-bottom) + 26px); pointer-events: none; background: linear-gradient(to top, var(--bg) 46%, var(--scrim0)); }
 body:has(.view:not([hidden]) .foot)::after { display: none; }   /* dort deckt die Fußleiste selbst ab */
-.tabbar { position: fixed; right: 0; bottom: var(--tab-bottom); left: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: min(calc(100% - 20px), 460px); height: var(--tabbar-h); margin: 0 auto; padding: 4px; border-radius: var(--r-full); box-shadow: var(--tab-shadow), 0 0 0 1px var(--line2); }
+.tabbar { position: fixed; right: 0; bottom: var(--tab-bottom); left: 0; z-index: 30; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr) minmax(0, 0.92fr) minmax(0, 1.22fr) minmax(0, 0.78fr); width: min(calc(100% - 20px), 460px); height: var(--tabbar-h); margin: 0 auto; padding: 4px; border-radius: var(--r-full); box-shadow: var(--tab-shadow), 0 0 0 1px var(--line2); }
 .tabbar::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--tab-bg); -webkit-backdrop-filter: saturate(190%) blur(28px); backdrop-filter: saturate(190%) blur(28px); }
 .tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; border-radius: var(--r-full); color: var(--ink2); font-size: 0.8125rem; font-weight: 550; letter-spacing: -0.03em; line-height: 1.2; text-align: center; transition: color var(--t2) ease; }
 .tab .icon { position: relative; width: 22px; height: 22px; stroke-width: 1.85; transition: transform var(--t2) var(--ease); }
@@ -159,7 +159,6 @@ html.kb-open .tabbar, html.kb-open body::after { visibility: hidden; }
 .text-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; color: var(--acc-ink); font-size: 0.9375rem; font-weight: 600; }
 .text-btn:active { opacity: 0.6; }
 .text-btn--muted { color: var(--ink2); }
-.text-btn--danger { color: var(--danger); }
 
 /* ---------- Flächen, Überschriften, Listen ---------------------------------- */
 .box, .card, .group { background: var(--s1) var(--card-sheen); border-radius: var(--r-box); box-shadow: var(--card-sh); }
@@ -174,8 +173,7 @@ button.row:disabled { opacity: 0.45; }
 .row-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 12px; background: var(--s3); color: var(--ink); }
 .row-icon .icon { width: 20px; height: 20px; }
 .row-icon--accent { background: var(--acc-soft); color: var(--acc-ink); }
-.row-icon--danger { color: var(--danger); }
-.row-icon--warn, .row-icon--skip { color: var(--warn); }
+.row-icon--warn { color: var(--warn); }
 .row-text { flex: 1; min-width: 0; }
 .row-title { display: block; font-size: 1.0625rem; font-weight: 620; line-height: 1.3; }
 .row-sub { display: block; margin-top: 1px; color: var(--ink2); font-size: 0.875rem; line-height: 1.35; }
@@ -246,8 +244,6 @@ select option { background: var(--s2); color: var(--ink); }
 .notice-text span { color: var(--ink2); }
 .notice--success > .icon, .notice--ok > .icon { color: var(--good); }
 .notice--warn > .icon { color: var(--warn); }
-.notice--danger { background: var(--danger-soft); box-shadow: none; }
-.notice--danger > .icon { color: var(--danger); }
 .empty { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 22px 16px; }
 .empty-icon { display: none; }
 .empty-title { font-size: 1.125rem; font-weight: 640; }
@@ -255,8 +251,6 @@ select option { background: var(--s2); color: var(--ink); }
 .empty .btn { margin-top: 12px; }
 .badge { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 7px; border-radius: 6px; background: var(--s3); color: var(--ink2); font-size: 0.8125rem; font-weight: 580; line-height: 1.2; white-space: nowrap; }
 .badge .icon { width: 13px; height: 13px; stroke-width: 2.8; }
-.badge--accent { background: var(--acc-soft); color: var(--acc-ink); }
-.badge--warn { color: var(--warn); }
 
 /* ---------- Dialoge --------------------------------------------------------- */
 .layer { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; }
@@ -341,7 +335,8 @@ html.is-locked .toast-root { bottom: auto; top: calc(var(--sat) + 10px); }
 
 @media (min-width: 900px) { :root { --page-max: 720px; } }
 @media (max-width: 350px) {
-  .tab { font-size: 0.75rem; }
+  .tab { font-size: 0.75rem; letter-spacing: -0.055em; }
+  .tab-label { text-overflow: clip; }
   .appbar-row { padding-left: 12px; }
 }
 

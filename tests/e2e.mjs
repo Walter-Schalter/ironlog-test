@@ -122,7 +122,7 @@ check('Fortschritt mit Demo-Daten: Unterseiten, Woche, Vergleich, Übung, Muskel
   assert.match(main, /Letzte Woche.*4 von 4 Trainings/, 'montags ohne Training zählt die letzte Woche');
   assert.match(main, /\d+ von \d+ Übungen stärker/);
   // Muskelzeilen: Balken und Zahl passen zusammen (voll ab dem Wochenziel)
-  const rows = await p.evaluate(() => [...document.querySelectorAll('#view-stats .mrows .mrow')].map((r) => [new DOMMatrix(getComputedStyle(r.querySelector('.bar i')).transform).a, ...r.querySelector('.mrow-val').textContent.split('/').map((x) => parseFloat(x.replace(',', '.')))]));
+  const rows = await p.evaluate(() => [...document.querySelectorAll('#view-stats .mrows .mrow')].map((r) => [r.querySelector('.bar i').getBoundingClientRect().width / r.querySelector('.bar').getBoundingClientRect().width, ...r.querySelector('.mrow-val').textContent.split('/').map((x) => parseFloat(x.replace(',', '.')))]));
   assert.ok(rows.length >= 6 && rows.every(([a, b, z]) => Math.abs(a - Math.min(1, b / z)) < 0.01), JSON.stringify(rows));
   // Woche: Filter, Vergleichsbasis, Dialog zu einer Übung und weiter in deren Verlauf
   await p.locator('[data-act="stats-page"][data-v="week"]').click(); await p.waitForTimeout(300);
@@ -800,6 +800,24 @@ for (const [w, h] of [[320, 640], [390, 844], [1024, 768]]) {
       assert.deepEqual(r, { on: [tab], anders: true, passt: true, hoch: true });
     }
   }, { viewport: { width: w, height: h } });
+}
+
+for (const w of [320, 390, 412]) {
+  check(`Breite Handy-Schrift (${w} px): Reiter ungekürzt, Ringe überdecken keine Zahl`, async (p) => {
+    await openDemo(p);
+    await p.addStyleTag({ content: ':root { --font: "DejaVu Sans", Verdana, sans-serif !important; --font-num: "DejaVu Sans", Verdana, sans-serif !important; }' });
+    await toTab(p, 'nutrition'); await p.waitForTimeout(400);
+    const bad = await p.evaluate(() => {
+      const out = [...document.querySelectorAll('.tab-label')].filter((l) => l.scrollWidth > l.clientWidth + 1).map((l) => l.textContent);
+      document.querySelectorAll('.stand .big').forEach((b) => {
+        const r = document.createRange(); r.selectNodeContents(b.querySelector('.big-val b'));
+        const n = r.getBoundingClientRect(), d = b.querySelector('.big-dial').getBoundingClientRect(), k = b.getBoundingClientRect();
+        if (n.right > d.left || d.right > k.right || d.width < 30) out.push(`${b.textContent.trim().slice(0, 12)}: Zahl bis ${n.right}, Ring ${d.left} bis ${d.right}, Kachel bis ${k.right}`);
+      });
+      return out;
+    });
+    assert.deepEqual(bad, []);
+  }, { viewport: { width: w, height: 800 } });
 }
 
 /** Kontrast im gerenderten DOM: Textfarbe (mit Deckkraft) gegen die tatsächlich darunterliegenden Flächen. */

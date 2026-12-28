@@ -7,8 +7,9 @@ const share = (v, goal) => (goal ? clamp((Number(v) || 0) / goal, 0, 1) : 0);
 
 /** Balken: Stand, dazu optional der Anteil, der gerade hinzukommt (add). */
 export function barMarkup(value, goal, { add = 0, tone = '' } = {}) {
+  const pct = (v) => +(share(v, goal) * 100).toFixed(2);
   return html`<span class="${cls('bar', tone && `bar--${tone}`)}" aria-hidden="true">${add
-    ? html`<i class="is-add" style="transform:scaleX(${share(value + add, goal).toFixed(4)})"></i>` : ''}<i style="transform:scaleX(${share(value, goal).toFixed(4)})"></i></span>`;
+    ? html`<i class="is-add" style="width:${pct(value + add)}%"></i>` : ''}<i style="width:${pct(value)}%"></i></span>`;
 }
 
 /** Große Angabe für Kalorien oder Eiweiß: was noch fehlt, Ring, „x von y“. Mit add (Dialoge) ein Balken, der zeigt, was dazukommt. */
@@ -33,7 +34,7 @@ export function macroMeter(key, eaten, goal) {
   const m = NUTRI_META[key];
   return html`
     <span class="mac" data-k="${key}">
-      <span class="mac-name">${m.label.replace('Kohlenhydrate', 'Kohlen\u00adhydrate')}</span>
+      <span class="mac-name">${m.label.replace('Kohlenhydrate', 'Kohlen\u00adhydrate').replace('Ballaststoffe', 'Ballast\u00adstoffe')}</span>
       <span class="mac-val"><b>${fmtN(key, eaten)}</b>${goal ? ` / ${fmtN(key, goal)}` : ''} g</span>
       ${goal ? barMarkup(eaten, goal, { tone: 'quiet' }) : ''}
     </span>`;

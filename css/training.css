@@ -20,6 +20,8 @@
 /* ---------- Ring der Einheit: erledigte von allen Arbeitssätzen ---------------- */
 .sess-dial { width: 56px; height: 56px; margin-left: 10px; }
 .sess-dial .dial-text { font-size: 1.1875rem; }
+.sess-dial.is-long .dial-text { font-size: 1.0625rem; letter-spacing: -0.05em; }
+.sess-dial.is-long small { font-size: 0.75rem; }
 .sess-dial .dial-text small { color: var(--ink2); font-size: 0.8125rem; font-weight: 600; letter-spacing: -0.02em; }
 
 /* ---------- Woche ----------------------------------------------------------- */
@@ -168,7 +170,8 @@
 :is(.cal-day, .cal-mark).is-sick { box-shadow: inset 0 0 0 1px var(--mark); }
 :is(.cal-day, .cal-mark).is-open { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--edge); }
 .cal-day.is-planned, .cal-day.is-none { color: var(--ink3); }
-.cal-day.is-today b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.cal-day.is-today { box-shadow: inset 0 0 0 1.5px var(--ink2); }
+.cal-day.is-today b { color: var(--ink); font-weight: 700; }
 .cal-day.is-selected { box-shadow: inset 0 0 0 2px var(--acc); }
 .cal-day:active { background: var(--s3); }
 .cal-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 12px; color: var(--ink2); font-size: 0.875rem; }

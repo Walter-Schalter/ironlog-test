@@ -29,7 +29,7 @@
 .btn.is-danger { color: var(--danger); }
 
 /* ---------- Woche: Sätze je Muskel ----------------------------------------------- */
-.box-nav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; padding: 6px 4px 0; }
+.box-nav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; padding: 12px 6px 2px; }
 .box-nav--in { margin: -8px -10px 6px; padding: 0; }
 .box-nav .box-title { text-align: center; }
 .box-nav .box-title small { display: block; color: var(--ink2); font-size: 0.90625rem; font-weight: 450; letter-spacing: 0; line-height: 1.35; }
@@ -110,7 +110,7 @@
 .sets small { color: var(--ink2); font-size: 0.875rem; font-weight: 450; }
 
 /* ---------- Übung ----------------------------------------------------------------------------- */
-.chart { position: relative; width: 100%; padding: 0 2px; touch-action: pan-y; -webkit-user-select: none; user-select: none; outline: none; }
+.chart { position: relative; width: calc(100% - 20px); margin: 0 10px; touch-action: pan-y; -webkit-user-select: none; user-select: none; outline: none; }
 .chart svg { display: block; width: 100%; overflow: visible; }
 .chart:focus-visible { outline: 2px solid var(--acc-ink); outline-offset: 2px; border-radius: 8px; }
 .chart-grid { stroke: var(--line); stroke-width: 1; }

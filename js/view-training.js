@@ -111,7 +111,7 @@ function clockMarkup(d) {
 function dialMarkup(d) {
   const { checked, total } = draftSetCounts(d);
   if (!total) return '';
-  return html`<span class="dial sess-dial" role="img" aria-label="${checked} von ${total} Sätzen erledigt">${raw(ringSvg(checked / total, 56, 5))}<span class="dial-text" aria-hidden="true">${checked}<small>/${total}</small></span></span>`;
+  return html`<span class="${cls('dial sess-dial', checked > 9 && 'is-long')}" role="img" aria-label="${checked} von ${total} Sätzen erledigt">${raw(ringSvg(checked / total, 56, 5))}<span class="dial-text" aria-hidden="true">${checked}<small>/${total}</small></span></span>`;
 }
 
 /* ---------- Markup ------------------------------------------------------------ */
@@ -137,7 +137,7 @@ function weekMarkup(date) {
                   aria-pressed="${iso === date ? 'true' : 'false'}" aria-label="${fmtDate(iso, 'full')}${iso === today ? ', heute' : ''}${name ? `, ${name}` : ''}${info.text ? `, ${info.text}` : ''}${draft ? ', angefangen' : ''}">
             <span class="wday-wd">${wd}</span>
             <span class="wday-num">${parseIso(iso).getDate()}${info.icon ? icon(info.icon) : ''}${draft ? html`<i class="wday-draft"></i>` : ''}</span>
-            <span class="wday-name">${name.split(/ & |\/| und |, /)[0]}</span>
+            <span class="wday-name">${shortTag(name)}</span>
           </button>`;
       })}
     </div>`;
@@ -757,6 +757,12 @@ Actions['open-calendar'] = () => {
 };
 Actions['cal-go'] = (el) => { Sheets.closeAll(); haptic(); return goToDay(el.dataset.date); };
 
+/** Tagesname für schmale Spalten: „Schultern & Arme“ → „Schult.“ (nie mitten im Buchstaben abgeschnitten). */
+function shortTag(name) {
+  const first = String(name || '').split(/ & |\/| und |, /)[0];
+  return first.length > 8 ? `${first.slice(0, 6)}.` : first;
+}
+
 /** Monatsraster (Training-Kalender und Fortschritt › Kalender). */
 export function calendarGrid(year, month, { selected = null, act = 'cal-go' } = {}) {
   const cal = calendarMonth(year, month);
@@ -767,7 +773,7 @@ export function calendarGrid(year, month, { selected = null, act = 'cal-go' } = 
       ${cal.cells.map((c) => html`
         <button type="button" class="${cls('cal-day', `is-${c.kind}`, c.isToday && 'is-today', c.date === selected && 'is-selected')}" data-act="${act}" data-date="${c.date}"
                 aria-label="${fmtDate(c.date, 'full')}${c.label ? `, ${c.label}` : ''}${DAY_STATE[c.kind] && DAY_STATE[c.kind].text ? `, ${DAY_STATE[c.kind].text}` : ''}">
-          <b>${c.day}</b><small>${c.label}</small>
+          <b>${c.day}</b><small>${shortTag(c.label)}</small>
         </button>`)}
     </div>`;
 }

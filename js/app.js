@@ -1,5 +1,5 @@
 /* ==========================================================================
-   IRONLOG 4.0 · Einstieg: Start, Lebenszyklus, PWA, Test-Zugang.
+   IRONLOG · Einstieg: Start, Lebenszyklus, PWA, Test-Zugang.
    ========================================================================== */
 
 import {

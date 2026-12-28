@@ -732,35 +732,6 @@ export function computeWeekReview({
   const catchupItems = plan.planItems.filter((p) => p.status === 'catchup');
   const isPartial = targetMonday === curMon && openPlanCount > 0;
 
-  // Klartext-Fazit
-  let headline = 'Noch keine Einheiten in dieser Woche';
-  let subline = 'Sobald du eine Einheit abschließt, siehst du hier deinen Vergleich.';
-  if (sessionGroups.length > 0) {
-    if (comparedCount === 0) {
-      headline = mode === 'week' ? `Keine gemeinsamen Übungen mit KW ${compareWeekNum}` : 'Erste Vergleichsbasis aufgebaut';
-      subline = `${sessionGroups.length} ${sessionGroups.length === 1 ? 'Einheit' : 'Einheiten'} · ${totalWeekSets} Arbeitssätze`;
-    } else if (upCount > downCount && upCount >= comparedCount * 0.5) {
-      headline = isPartial
-        ? `Starker Zwischenstand – ${upCount} von ${comparedCount} Übungen gesteigert`
-        : `Starke Woche – ${upCount} von ${comparedCount} Übungen gesteigert`;
-      subline = [
-        heavierCount > 0 ? `${heavierCount}× mehr Gewicht` : '',
-        weightPrCount > 0 ? `${weightPrCount}× neue Bestlast` : '',
-        isPartial && plan.plannedCount > 0 ? `${donePlanCount} von ${plan.plannedCount} Einheiten` : ''
-      ].filter(Boolean).join(' · ') || `${sameCount} stabil · ${downCount} schwächer`;
-    } else if (upCount >= downCount) {
-      headline = isPartial
-        ? `Solider Zwischenstand – ${upCount + sameCount} von ${comparedCount} Übungen stabil oder stärker`
-        : `Solide Woche – ${upCount + sameCount} von ${comparedCount} Übungen gehalten oder gesteigert`;
-      subline = `${upCount} stärker · ${sameCount} stabil · ${downCount} schwächer`;
-    } else {
-      headline = isPartial
-        ? `Zäher Zwischenstand – ${downCount} von ${comparedCount} Übungen unter Vergleich`
-        : `Härtere Woche – ${downCount} von ${comparedCount} Übungen unter Vergleich`;
-      subline = `${upCount} stärker · ${sameCount} stabil · ${downCount} schwächer`;
-    }
-  }
-
   return {
     targetMonday,
     targetSunday,
@@ -809,8 +780,6 @@ export function computeWeekReview({
       compSetsBase: Math.round(compSetsBase * 10) / 10,
       compSetsDelta
     },
-    headline,
-    subline,
     muscleRows,
     maxMuscleSets,
     sessionGroups
