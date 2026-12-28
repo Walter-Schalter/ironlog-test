@@ -94,7 +94,7 @@ export function openWeightGoals() {
 
     const kcal = v.trend.ok ? Math.round(Math.abs(v.trend.kcalPerDay) / 10) * 10 : 0;
     const trendLine = v.trend.ok
-      ? html`<p class="wg-trend num">Trend aus ${plural(v.trend.n, 'Check-in', 'Check-ins')} in ${{ 28: 'vier Wochen', 56: 'acht Wochen' }[v.trend.days] || 'vier Monaten'}: <b>${fmtKgRate(v.trend.ratePerWeek)}</b>${kcal >= 50 ? `, das sind etwa ${v.trend.kcalPerDay > 0 ? '+' : '−'}${fmtNum(kcal, 0)} kcal am Tag` : ''}. Dass sich das Tempo nach und nach abschwächt, ist eingerechnet.</p>`
+      ? html`<p class="wg-trend num">Trend aus ${plural(v.trend.n, 'Check-in', 'Check-ins')} der letzten ${{ 28: 'vier Wochen', 56: 'acht Wochen' }[v.trend.days] || 'vier Monate'}: <b>${fmtKgRate(v.trend.ratePerWeek)}</b>${kcal >= 50 ? `, das sind etwa ${v.trend.kcalPerDay > 0 ? '+' : '−'}${fmtNum(kcal, 0)} kcal am Tag` : ''}${kcal >= 50 ? '. Dass sich das Tempo nach und nach abschwächt, ist eingerechnet.' : '.'}</p>`
       : '';
 
     // Was für alle Ziele gilt (zu wenige Messungen, Stillstand, falsche Richtung), steht einmal oben

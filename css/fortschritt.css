@@ -275,6 +275,7 @@
   .wg-ends b { letter-spacing: -0.03em; }
   .mline { grid-template-columns: minmax(0, 1fr) auto 2.6rem; gap: 6px; padding-right: 10px; }
   .srow .spark { width: 44px; }
+  .srow:has(.is-new, .is-idle, .is-noload) .spark { display: none; }
 }
 .target-row { display: grid; grid-template-columns: minmax(0, 1fr) 190px; align-items: center; gap: 12px; padding: 5px 0; font-size: 1.0625rem; }
 .target-row + .target-row { border-top: 1px solid var(--line); }

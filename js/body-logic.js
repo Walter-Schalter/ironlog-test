@@ -579,7 +579,7 @@ function figurePartValue(m, keys) {
  */
 export function sidesFilled(all) {
   const last = {};
-  return all.map((c) => {
+  const out = all.map((c) => {
     if (!c.m) return c;
     const m = { ...c.m };
     for (const base of FIGURE_LIMBS) for (const suf of ['r', 't']) {
@@ -593,6 +593,25 @@ export function sidesFilled(all) {
     }
     return { ...c, m };
   });
+  // Vor ihrer ersten Messung bekommt eine Seite den Abstand, den sie dort zur anderen hat: So ändert sie das Mittel nicht
+  for (const base of FIGURE_LIMBS) for (const suf of ['r', 't']) {
+    const [both, l, r] = [`${base}_${suf}`, `${base}L_${suf}`, `${base}R_${suf}`];
+    const i = out.findIndex((c) => c.m && (c.m[both] !== undefined || (c.m[l] !== undefined && c.m[r] !== undefined)));
+    if (i < 1) continue;
+    const gap = out[i].m[l] !== undefined && out[i].m[r] !== undefined ? out[i].m[r] - out[i].m[l] : 0;
+    for (const c of out.slice(0, i)) {
+      if (!c.m || (c.m[l] === undefined) === (c.m[r] === undefined)) continue;
+      if (c.m[l] === undefined) c.m[l] = c.m[r] - gap; else c.m[r] = c.m[l] + gap;
+    }
+  }
+  return out;
+}
+
+/** Wurde ein Körperteil (Seite für Seite) mindestens zweimal gemessen? Vorher gibt es nichts zu vergleichen. */
+export function measuredTwice(all, base, suf = 'r') {
+  const n = { L: 0, R: 0 };
+  for (const c of all) for (const side of ['L', 'R']) if (c.m && (c.m[`${base}_${suf}`] !== undefined || c.m[`${base}${side}_${suf}`] !== undefined || c.m[base] !== undefined)) n[side]++;
+  return Math.max(n.L, n.R) > 1;
 }
 
 /** Erster und jüngster Wert eines Feldes über alle Check-ins (null, wenn nie gemessen). */

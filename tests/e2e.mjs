@@ -863,7 +863,7 @@ check('Einmal pro Woche gewogen: Trend, Tempo und Prognose sind da', async (p) =
   assert.match(weekly, /Trend 81,\d kg −0,4 kg pro Woche/i);
   assert.match(weekly, /ca\. \d+–\d+ (Wochen|Monate)/);
   await p.click('[data-act="weight-goals"]'); await p.waitForTimeout(350);
-  assert.match(await top(p).innerText(), /Trend aus 8 Check-ins in acht Wochen: −0,4\d kg/);
+  assert.match(await top(p).innerText(), /Trend aus 8 Check-ins der letzten acht Wochen: −0,4\d kg/);
   assert.match(await run(14, 7), /Trend 7\d,\d kg −0,4 kg pro Woche/i, 'alle zwei Wochen, zuletzt vor zehn Tagen');
   const rare = await run(30, 14 - 50);
   assert.match(rare, /Trend nach der nächsten Wiegung/i);
@@ -886,6 +886,17 @@ check('Nur angespannt gemessen: steht dabei, mit Änderung und Verlauf', async (
   assert.match(await top(p).innerText(), /Angespannt, Mittel aus links und rechts, \+1,3 cm/);
   assert.equal(await top(p).locator('[data-part-chart] svg').count(), 1);
   if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}m2.png` });
+  // Erst eine Seite, später beide: Die neue Seite ist keine Änderung. Je Seite nur einmal gemessen: nichts zu vergleichen
+  await putMeta(p, [['bodyWeights', [
+    { id: 'a', date: '2026-11-16', kg: 82, m: { armL_r: 36, thighL_r: 60, calfL_r: 38 } },
+    { id: 'b', date: '2026-12-14', kg: 82, m: { armL_r: 36, armR_r: 37, thighR_r: 58, calfL_r: 38.5 } }]]]);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await toTab(p, 'body'); await p.waitForTimeout(300);
+  const line = async (k) => (await p.locator(`.mline[data-k="${k}"]`).innerText()).replace(/\s+/g, ' ').trim();
+  assert.equal(await line('arm'), 'Oberarm L 36 R 37 ±0,0');
+  assert.equal(await line('thigh'), 'Oberschenkel L 60 R 58');
+  assert.equal(await line('calf'), 'Unterschenkel links 38,5 +0,5');
+  await p.locator('.mline[data-k="thigh"]').click(); await p.waitForTimeout(400);
+  assert.match(await top(p).innerText(), /Je Seite ein Messwert/);
 }, { viewport: { width: 360, height: 760 } });
 
 check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansicht, bleibt nach Neuladen und Backup', async (p) => {
@@ -912,7 +923,7 @@ check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansi
   await fillKg('82');
   let sheet = await top(p).innerText();
   assert.match(sheet, /Start[\s\S]*89,6 kg[\s\S]*Ziel[\s\S]*82 kg/, 'Start = aktuelles Gewicht');
-  assert.match(sheet, /Trend aus \d+ Check-ins in vier Wochen: −0,49 kg\/Woche/);
+  assert.match(sheet, /Trend aus \d+ Check-ins der letzten vier Wochen: −0,49 kg\/Woche/);
   assert.match(sheet, /82 kg\s*Zielgewicht\s+noch 7,6 kg · ca\. \d+–\d+ Wochen/, 'Prognose als Spanne');
   assert.match(sheet, /(Anfang|Mitte|Ende) \S+ 20\d\d/, 'voraussichtliches Datum');
 

@@ -2,6 +2,11 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.48.0 – 28.12.2026 (Umbau, Etappe 8c: Fund aus Prüfrunde 30)
+- **Körper, Maße:** Erst nur links gemessen, später beide Seiten: Karte und Fenster zeigten „+0,5 cm“, obwohl sich nichts geändert hatte. Eine neue Seite verändert das Mittel jetzt nicht mehr, und ohne zweite Messung steht keine Änderung da. Einseitig Gemessenes heißt „Oberarm links“. Wird nur noch angespannt gemessen, zeigt die Karte das.
+- **Texte:** „Trend aus 8 Check-ins der letzten vier Wochen“; der Umriss wird nur erwähnt, wenn er zu sehen ist; „Ziel ausrechnen“ sagt nur, was wirklich gleich bleibt.
+- **320 px:** Zahl und Einheit bleiben in der Wochenzeile zusammen, kurze Übungsnamen brechen bei „wenig Daten“ nicht mehr.
+
 ## 4.47.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 29)
 - **Plan und Kalender:** Freitag ausgefallen, in der nächsten Woche dasselbe Training vorgezogen: Es stand „3 von 4“, weil die Einheit für die Vorwoche zählte. Eine Einheit zählt jetzt immer zuerst in der Woche, in der sie gemacht wurde. Ein Test mit zufälligen Verläufen sichert das ab.
 - **Nachtragen:** „An diesem Tag geplant“ fehlte seit 4.46.0, das geplante Training stand nicht mehr oben.

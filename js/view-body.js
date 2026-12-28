@@ -13,7 +13,7 @@ import { splitWeekdays } from './workout-math.js';
 import { barMarkup } from './nutri-parts.js';
 import {
   BODY_SINGLE, BODY_PAIRS, kgList, checkinDeltas, latestBodyValues, weightStats, weightTrend, trendNeeds, trendCurve,
-  fmtKg, fmtForecastSpan, forecastHint, bodyFigureModel, bodyFigureGeometry, sidesFilled, estimateTdee, WG
+  fmtKg, fmtForecastSpan, forecastHint, bodyFigureModel, bodyFigureGeometry, sidesFilled, measuredTwice, estimateTdee, WG
 } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { goalPlanRow } from './goal-plan.js';
@@ -302,32 +302,35 @@ function partSeries(base, tensed = false) {
     return v.length ? { t: isoTs(c.date), date: c.date, y: v.reduce((a, b) => a + b, 0) / v.length } : null;
   }).filter(Boolean);
 }
-/** Entspannt lässt sich nichts vergleichen, angespannt schon (oder es gibt nur das): Dann zeigen Karte und Fenster angespannt. */
-const mostlyTensed = (base) => { const calm = partSeries(base).length; return calm < 2 && partSeries(base, true).length > calm; };
+/** Angespannt zeigen, wenn sich entspannt nichts vergleichen lässt oder zuletzt nur noch angespannt gemessen wurde. */
+const mostlyTensed = (base) => {
+  const [calm, flex] = [partSeries(base), partSeries(base, true)];
+  return calm.length < 2 ? flex.length > calm.length : flex.length > 1 && flex[flex.length - 2].date > calm[calm.length - 1].date;
+};
+/** Änderung seit der ersten Messung (null, solange nichts zweimal gemessen wurde). */
+function partChange(base, tensed) {
+  const pts = partSeries(base, tensed);
+  return pts.length > 1 && measuredTwice(Nutri.weights, base, tensed ? 't' : 'r') ? Math.round((pts[pts.length - 1].y - pts[0].y) * 10) / 10 : null;
+}
 function measuresBox(values) {
   const model = bodyFigureModel(Nutri.weights, Nutri.profile);
   const t = tdeeNow();
   const a = t.anchor;
   const sum = (part) => (part && part.delta !== null ? html`<i class="${cls('md', goodChange(part.k, part) && 'is-good')}">${fmtDelta(part.delta, '').trim()}</i>` : '');
-  const change = (base) => {
-    const p = model.parts[base];
-    if (p && p.measured && p.delta !== null) return { ...p, k: base };
-    return null;
-  };
   // Angespannt steht dabei, verglichen wird angespannt mit angespannt
   const tensed = (r) => r.vals[0][2].endsWith('_t');
-  const flexed = (base) => { const pts = partSeries(base, true); return pts.length > 1 ? { k: base, measured: true, delta: Math.round((pts[pts.length - 1].y - pts[0].y) * 10) / 10 } : null; };
-  const lines = measureLines(values).map((r) => ({ ...r, tensed: tensed(r), sum: sum(tensed(r) ? flexed(r.base) : change(r.base)) }));
+  const lines = measureLines(values).map((r) => ({ ...r, tensed: tensed(r), sum: sum({ k: r.base, measured: true, delta: partChange(r.base, tensed(r)) }) }));
+  const sideOf = (r) => (r.vals.length === 1 ? { L: ' links', R: ' rechts' }[r.vals[0][0]] || '' : '');
   const allTensed = lines.every((r) => r.tensed);
   const first = !lines.some((r) => r.sum);                                    // erste Messung: noch nichts zu vergleichen
   return html`
     <section class="box" aria-labelledby="m-title">
-      <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, ${allTensed ? 'angespannt' : lines.some((r) => r.tensed) ? 'entspannt, wenn nichts dabeisteht' : 'entspannt'}. ${first ? 'Ab der zweiten Messung steht rechts die Änderung.' : html`Rechts die Änderung seit der ersten Messung<span class="fig-only">, gestrichelt der Umriss von damals</span>.`}</p></div>
+      <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, ${allTensed ? 'angespannt' : lines.some((r) => r.tensed) ? 'entspannt, wenn nichts dabeisteht' : 'entspannt'}. ${first ? 'Ab der zweiten Messung steht rechts die Änderung.' : html`Rechts die Änderung seit der ersten Messung${model.changed ? html`<span class="fig-only">, gestrichelt der Umriss von damals</span>` : ''}.`}</p></div>
       <div class="measure">
         ${figureSvg(model)}
         <div class="${cls('measure-list', first && 'measure-list--first')}">${lines.map((r) => html`
           <button type="button" class="${cls('mline', r.vals.length === 2 && 'mline--pair')}" data-act="body-part" data-k="${r.base}" data-key="ml-${r.base}">
-            <span>${r.label}${r.tensed && !allTensed ? html`<small class="mline-t">angespannt</small>` : ''}</span>
+            <span>${r.label}${sideOf(r)}${r.tensed && !allTensed ? html`<small class="mline-t">angespannt</small>` : ''}</span>
             <b>${r.vals.length === 2 ? html`<small>L</small> ${fmtNum(r.vals[0][1].value, 1)} <small>R</small> ${fmtNum(r.vals[1][1].value, 1)}` : fmtNum(r.vals[0][1].value, 1)}</b>
             ${r.sum}
           </button>`)}</div>
@@ -359,11 +362,14 @@ Actions['body-part'] = (el) => {
   const tensed = mostlyTensed(base);
   const pts = partSeries(base, tensed);
   const suf = tensed ? 't' : 'r';
+  const has = (sd) => list.some((c) => c.m[`${base}${sd}_${suf}`] !== undefined);
+  const which = !pair || !(has('L') || has('R')) ? '' : has('') || (has('L') && has('R')) ? 'Mittel aus links und rechts, ' : has('L') ? 'nur links, ' : 'nur rechts, ';
+  const delta = partChange(base, tensed);
   Sheets.open({
     title: (single || pair)[1],
-    subtitle: pts.length > 1 ? `${tensed ? 'Angespannt, ' : ''}${pair && list.some((c) => c.m[`${base}L_${suf}`] !== undefined || c.m[`${base}R_${suf}`] !== undefined) ? 'Mittel aus links und rechts, ' : ''}${fmtDelta(pts[pts.length - 1].y - pts[0].y, 'cm')} seit ${fmtDate(pts[0].date, 'dayMonth')}` : 'Ein Messwert',
+    subtitle: delta === null ? (pts.length > 1 ? 'Je Seite ein Messwert' : 'Ein Messwert') : `${tensed ? 'angespannt, ' : ''}${which}${fmtDelta(delta, 'cm')} seit ${fmtDate(pts[0].date, 'dayMonth')}`.replace(/^[a-z]/, (x) => x.toUpperCase()),
     body: html`
-      ${pts.length > 1 ? html`<div class="chart" data-part-chart></div>` : ''}
+      ${delta !== null ? html`<div class="chart" data-part-chart></div>` : ''}
       ${measureTable(keys, list)}`,
     onMount(box) {
       const host = box.querySelector('[data-part-chart]');

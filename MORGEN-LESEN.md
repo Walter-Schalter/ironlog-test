@@ -1,6 +1,6 @@
 # Guten Morgen, Leon
 
-**Stand: 4.47.0 ist online, 5.0.0 folgt.** Der Stil der alten App ist zurück: Schein, Verläufe, getönte Knöpfe, Abzeichen, Nährstofffarben.
+**Stand: 4.48.0 ist online, 5.0.0 folgt.** Der Stil der alten App ist zurück: Schein, Verläufe, getönte Knöpfe, Abzeichen, Nährstofffarben.
 https://walter-schalter.github.io/ironlog-test/
 App öffnen, bei „Neue Version“ auf **Neu starten** tippen. Deine Daten bleiben, wie sie sind.
 
@@ -9,7 +9,7 @@ App öffnen, bei „Neue Version“ auf **Neu starten** tippen. Deine Daten blei
 - **Training:** Nur die aktuelle Übung ist offen, die nächste klappt von selbst auf. Ein Tipp je Satz. Die Pause läuft blass neben der Zeit mit.
 - **Ernährung:** Gewohntes mit einem Tipp, Suche mit Menge („skyr 250“, „haferflocken 3 el“).
 - **Ziel ausrechnen:** Abnehmen, Halten oder Zunehmen aus deinem echten Verbrauch.
-- **Eigene Reiter** für Körper und Fortschritt. Einstellungen und Backup liegen unten im Plan.
+- **Eigene Reiter** für Körper und Fortschritt. Einstellungen und Backup liegen im Plan hinter dem Zahnrad oben rechts.
 - **App-Symbol lange drücken:** direkt zu Essen, Scan oder Gewicht.
 
 ## Weg
