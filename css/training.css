@@ -220,3 +220,9 @@
   .bar-wd { display: none; }                                               /* der Wochentag steht in der Woche darunter */
   .cal-day small { font-size: 0.6875rem; }
 }
+@media (max-width: 389px) { .cal-day small { letter-spacing: -0.045em; } }
+@media (max-width: 350px) {
+  .wday-name { letter-spacing: -0.06em; }
+  .pill-btn ~ .clock { padding: 0 11px; font-size: 1.0625rem; }
+  .appbar .pill-btn { padding-inline: 11px; }
+}

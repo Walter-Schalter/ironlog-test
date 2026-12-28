@@ -280,7 +280,7 @@ function measuresBox(values) {
   };
   return html`
     <section class="box" aria-labelledby="m-title">
-      <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, entspannt. Rechts die Änderung seit der ersten Messung, gestrichelt der Umriss von damals.</p></div>
+      <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, entspannt. Rechts die Änderung seit der ersten Messung<span class="fig-only">, gestrichelt der Umriss von damals</span>.</p></div>
       <div class="measure">
         ${figureSvg(model)}
         <div class="measure-list">${measureLines(values).map((r) => html`

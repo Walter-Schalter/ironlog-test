@@ -299,9 +299,19 @@ function buildPlanStatus({ splits, sessions, weekWorkouts, weekSkips, targetMond
     else if (slot.kind === 'open') push(slot.split, 'missed', `${day} offen`, null, day);
   }
 
-  // Trainingstage ohne festen Wochentag: einmal je Woche
+  /** Plan-Tag, für den diese Einheit nachgeholt oder vorgezogen wurde. */
+  const usedFor = (w) => {
+    for (let i = -7; i <= 7; i++) {
+      const iso = addDays(w.date, i);
+      const slot = i ? cal.slot(iso) : null;
+      if (slot && slot.kind === 'madeup' && slot.by === w.date && slot.log.id === w.id) return iso;
+    }
+    return null;
+  };
+
+  // Trainingstage ohne festen Wochentag: einmal je Woche. Was schon für die Vorwoche zählt, zählt nicht noch einmal
   for (const split of cal.looseIn(targetMonday)) {
-    const done = weekWorkouts.filter((w) => w.splitId === split.id);
+    const done = weekWorkouts.filter((w) => w.splitId === split.id && !usedFor(w));
     const skip = weekSkips.find((s) => s.splitId === split.id);
     done.forEach((w) => sessionMeta.set(w.id, { status: 'done', catchupLabel: '' }));
     if (done.length) push(split, 'done', wd(done[0].date), done[0].date);
@@ -313,12 +323,7 @@ function buildPlanStatus({ splits, sessions, weekWorkouts, weekSkips, targetMond
   // Alles andere: nachgeholt oder vorgezogen (auch für die Nachbarwoche) oder zusätzlich
   for (const w of weekWorkouts) {
     if (sessionMeta.has(w.id)) continue;
-    let from = null;
-    for (let i = -7; i <= 7 && !from; i++) {
-      const iso = addDays(w.date, i);
-      const slot = i ? cal.slot(iso) : null;
-      if (slot && slot.kind === 'madeup' && slot.by === w.date && slot.log.id === w.id) from = iso;
-    }
+    const from = usedFor(w);
     if (from) {
       const label = `${wd(w.date)} ${from > w.date ? 'vorgezogen' : 'nachgeholt'}`;
       const inWeek = from >= targetMonday && from <= targetSunday;

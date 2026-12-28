@@ -1,9 +1,9 @@
 /* Ansicht Plan: die Woche mit ihren Trainingstagen, dahinter je eine Seite für Tag, Übungsliste und Übung. */
 
 import { WEEKDAYS_SHORT, TARGET_CATEGORIES } from './constants.js';
-import { $, raw, html, cls, icon, todayIso, weekdayOf, fmtNum, clamp, plural, haptic, patch } from './utils.js';
+import { $, raw, html, cls, icon, todayIso, weekdayOf, mondayOf, addDays, fmtNum, clamp, plural, haptic, patch } from './utils.js';
 import { splitParts } from './workout-math.js';
-import { splitById, exerciseName, machineName, pickMachineId, ensureMachine, refreshPristineDraft, openDay, splitForDate, getCategoryTarget } from './training-logic.js';
+import { splitById, exerciseName, machineName, pickMachineId, ensureMachine, refreshPristineDraft, openDay, splitForDate, plannedSplitOn, getCategoryTarget } from './training-logic.js';
 import { S, Idx, inferCategory, Persist } from './state.js';
 import {
   saveSplit, createSplit, moveSplit, deleteSplit, addSplitItem, syncDraftWithTemplate, setSplitDays, plannedMuscleSets, suggestSets
@@ -84,12 +84,13 @@ const daysText = (days) => (days.length ? days.map((d) => WEEKDAYS_SHORT[d - 1])
 
 function weekMarkup() {
   const wd = weekdayOf(todayIso());
+  const now = plannedSplitOn(todayIso());                                    // was heute wirklich gilt: Änderungen greifen teils erst ab Montag
   const backup = backupState();
   return html`
     <section class="box list" aria-label="Trainingstage">
       ${S.splits.map((sp) => {
         const { days, title } = splitParts(sp);
-        const today = days.includes(wd);
+        const today = sp.isRest ? days.includes(wd) && !now : Boolean(now) && now.id === sp.id;
         return html`
           <button type="button" class="${cls('row pday', sp.isRest && 'is-rest', today && 'is-today')}" data-act="plan-day" data-id="${sp.id}" data-key="${sp.id}">
             <span class="${cls('pday-wd', days.length > 1 && 'is-many')}">${days.length ? days.map((d) => html`<i>${WEEKDAYS_SHORT[d - 1]}</i>`) : html`<i>–</i>`}</span>
@@ -217,7 +218,10 @@ async function editSplitForm(split = null) {
         const days = [...form.querySelectorAll('input[name="wd"]:checked')].map((x) => Number(x.value));
         const moved = days.filter((d) => owner.has(d));
         hint.textContent = moved.length
-          ? moved.map((d) => `${WEEKDAYS_SHORT[d - 1]} gehört zu „${owner.get(d)}“`).join(', ') + (moved.length === 1 ? ' und wechselt hierher.' : ' und wechseln hierher.')
+          ? [...new Set(moved.map((d) => owner.get(d)))].map((name) => {
+            const wd = moved.filter((d) => owner.get(d) === name).map((d) => WEEKDAYS_SHORT[d - 1]);
+            return wd.length > 1 ? `${wd.slice(0, -1).join(', ')} und ${wd[wd.length - 1]} gehören zu „${name}“ und wechseln hierher.` : `${wd[0]} gehört zu „${name}“ und wechselt hierher.`;
+          }).join(' ')
           : days.length ? 'An diesen Tagen steht das Training von selbst bereit.' : 'Ohne festen Tag wählst du das Training selbst aus.';
       };
       form.addEventListener('change', update);
@@ -270,12 +274,19 @@ Actions['plan-day-menu'] = async (el) => {
     if (!values) return;
     // Tippt jemand den Wochentag wie früher in den Namen, gilt er – außer es sind Knöpfe gewählt
     const typed = splitParts({ name: values.name });
+    const before = splitParts(split).days;
     changePlan(() => {
       setSplitDays(split, values.days.length ? values.days : typed.days, typed.title, values.isRest);
     });
     Persist.draftNow();
     renderView('plan');
-    toast('Tag gespeichert', { type: 'success' });
+    // Ist das Training diese Woche schon gemacht, zieht es erst nächste Woche um: dazusagen, sonst wirkt es widersprüchlich
+    const late = !split.isRest && splitParts(split).days.some((wd) => {
+      const iso = addDays(mondayOf(todayIso()), wd - 1);
+      const own = plannedSplitOn(iso);
+      return !before.includes(wd) && iso >= todayIso() && !(own && own.id === split.id);
+    });
+    toast(late ? 'Gespeichert, gilt ab nächster Woche' : 'Tag gespeichert', { type: 'success' });
   } else if (choice === 'up' || choice === 'down') {
     moveSplit(i, choice === 'up' ? -1 : 1);
     renderView('plan');

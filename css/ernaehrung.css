@@ -46,7 +46,7 @@
 .big-dial .dial-text { font-size: 0.875rem; }
 .big-dial small { color: var(--ink2); font-size: 0.8125rem; font-weight: 600; }
 @container (max-width: 47px) { .big-dial .dial-text { font-size: 0.8125rem; } .big-dial small { display: none; } }
-.stand-mac { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 4px 0; padding-top: 15px; border-top: 1px solid var(--line); }
+.stand-mac { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); gap: 10px; margin: 16px 4px 0; padding-top: 15px; border-top: 1px solid var(--line); }
 .big { display: block; min-width: 0; }
 .big-head { display: block; color: var(--ink2); font-size: 0.90625rem; line-height: 1.25; }
 .big.is-over .big-head { color: var(--warn); }
@@ -86,7 +86,7 @@
 .nlist { overflow: hidden; }
 .nrow { display: flex; align-items: stretch; min-height: 62px; }
 .nrow + .nrow { border-top: 1px solid var(--line); }
-.ntime { position: relative; flex: none; display: grid; place-items: center; width: 60px; }
+.ntime { position: relative; flex: none; display: grid; place-items: center; width: max(60px, 3.6rem); }
 .ntime-text { color: var(--ink2); font-size: 0.90625rem; }
 .ntime-input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
 .ntime-input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
@@ -256,7 +256,7 @@ fieldset.field > legend { margin-bottom: 5px; }
 .nnet-item > .icon-btn { width: 40px; color: var(--ink3); }
 .nnet-item-text { min-width: 0; min-height: 48px; }
 .nnet-item-name { display: block; padding-right: 22px; font-weight: 560; overflow-wrap: anywhere; line-height: 1.25; }
-.nnet-edit { display: inline-block; width: 13px; height: 13px; color: var(--ink3); vertical-align: -1px; }
+.nnet-edit { display: inline-block; width: 13px; height: 13px; margin: 0 -18px 0 5px; color: var(--ink3); vertical-align: -1px; }
 .nnet-item-sub { display: block; color: var(--ink2); font-size: 0.875rem; line-height: 1.35; }
 .nnet-weights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .nnet-gross { display: flex; align-items: center; min-height: 48px; font-size: 1.1875rem; font-weight: 620; }
@@ -349,6 +349,12 @@ fieldset.field > legend { margin-bottom: 5px; }
   .stand .big { --dial: 40px; }
   .stand .big-val b { font-size: 1.8125rem; }
 }
+@media (max-width: 389px) {
+  /* „221,2 / 240 g“ muss neben den Fettwert passen */
+  .stand-mac { grid-template-columns: minmax(max-content, 1.25fr) minmax(max-content, 0.95fr) minmax(max-content, 1.05fr); gap: 8px; margin-inline: 1px; }
+  .mac-val { font-size: 0.8125rem; letter-spacing: -0.03em; }
+  .mac-val b { font-size: 1.0625rem; }
+}
 @media (max-width: 385px) {
   .mac-name::before { display: none; }
   .stand .big { padding: 13px 10px 12px 12px; }
@@ -358,11 +364,12 @@ fieldset.field > legend { margin-bottom: 5px; }
 @media (max-width: 350px) {
   .stand .big-val b { font-size: 1.4375rem; }
   .stand .big-foot { font-size: 0.8125rem; letter-spacing: -0.03em; }
-  .mac-val { font-size: 0.8125rem; letter-spacing: -0.03em; }
+  .mac-val { font-size: 0.78125rem; }
   .mac-val b { font-size: 1rem; }
-  .stand-mac { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr) minmax(0, 1.1fr); gap: 10px; }
+  .avg { gap: 5px 6px; }
+  .avg-val { font-size: 0.875rem; }
   .pick-tool { padding: 0 5px; gap: 4px; }
-  .dval { grid-template-columns: 6.3em minmax(12px, 1fr) 5em 3.4em; gap: 6px; }
+  .dval { grid-template-columns: 5.9em minmax(10px, 1fr) 5.5em 3.4em; gap: 6px; }
 }
 .pick-filter { margin: 0 0 6px; }
 .pick-more { margin-top: 4px; }

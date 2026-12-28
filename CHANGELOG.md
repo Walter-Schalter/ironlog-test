@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.22.0 – 28.12.2026 (Umbau, Etappe 8, sechste Prüfrunde nach 8b)
+- **Plan:** Änderungen neu gebaut. Die laufende Woche steht als feste Liste fest, eine Änderung verschiebt darin nur Offenes, Umbenennen rührt sie nicht an (`planBase` entfällt, dafür optional `planUndo` und `planLost`). Behebt: Pause gemachter Tag kam als verpasst zurück, Tausch über zwei Tage verlor ein Training, die Vorwoche änderte sich nachträglich. Neuer Test mit zufälligen Doppelwochen: 60 im normalen Lauf, `ALLES=5` rechnet 5.000.
+- **Wochenseite:** Eine Einheit, die für die Vorwoche nachgeholt wurde, zählt bei Trainings ohne festen Tag nicht zusätzlich für diese Woche.
+- **Plan-Seite:** „Heute“ steht nur beim Training, das heute wirklich dran ist. Gilt ein neuer Wochentag erst ab nächster Woche, steht das in der Meldung.
+- **Schmale Handys:** Nährwerte-Zeile, Kalendernamen, Wochenleiste, Verlauf und Gewichtsziele haben Platz, geprüft auf allen Seiten in acht Breiten mit langen Zahlen. Uhrzeit in der Essensliste wächst mit großer Schrift.
+- **Kleinigkeiten:** Löschkreuz in der Übungssuche, Stift neben Netto-Namen, Hinweis bei Wochentagen, Text zur Figur nur mit Figur.
+
 ## 4.21.0 – 28.12.2026 (Umbau, Etappe 8, fünfte Prüfrunde nach 8b)
 - **Start:** Der Kurzbefehl „Barcode scannen“ am App-Symbol öffnet den Scanner (vorher Skriptfehler beim Start).
 - **Plan:** Änderungen derselben Woche rechnen immer vom Plan am Wochenanfang aus (optionales Feld `planBase`). Gemachtes bleibt an seinem Tag, mehrfaches Verlegen und Tauschen zählt nichts doppelt. Ein Test rechnet 6.720 Lagen durch (`ALLES=1`), im normalen Lauf jede 23.

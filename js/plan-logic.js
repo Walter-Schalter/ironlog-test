@@ -1,10 +1,10 @@
 /* Fachlogik Übungen, Geräte und Trainingsplan. */
 
 import { CATEGORY_IDS } from './constants.js';
-import { addDays, clamp, mondayOf, todayIso, uid } from './utils.js';
+import { addDays, clamp, mondayOf, todayIso, uid, weekdayOf } from './utils.js';
 import { Storage } from './storage.js';
 import {
-  DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, readBwFields, splitWeekdays, splitParts, joinSplitName, isWorkingSet, planCalendar
+  DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, readBwFields, splitWeekdays, splitParts, joinSplitName, isWorkingSet, isWorkoutSession, planCalendar
 } from './workout-math.js';
 import {
   splitById, insertIndexForNewSplit, exerciseName, machineName, unitOf, ensureMachine, buildSetRows, newDraftEntry,
@@ -249,56 +249,93 @@ export function createSplit({ name, isRest }) {
 }
 
 /**
- * Wochentage eines Tages ändern, ohne Vergangenes umzuschreiben: Neue gelten ab heute (daySince), weggefallene stehen in
- * past mit dem Tag, bis zu dem sie galten. In der laufenden Woche bleibt die Zahl der Trainings gleich: Gemachtes bleibt an
- * seinem Tag und der neue Tag gilt ab nächster Woche; Offenes wandert mit, wenn der neue Tag noch kommt, sonst bleibt es
- * diese Woche am alten Tag. Jede weitere Änderung derselben Woche rechnet wieder vom Plan am Wochenanfang aus (planBase).
+ * Wochentage eines Tages ändern, ohne Vergangenes umzuschreiben. Gespeichert wird wochenweise: Frühere Wochen behalten den
+ * alten Plan (past bis Montag), ab nächsten Montag gilt der neue (daySince). Die laufende Woche steht als feste Liste von
+ * Tagen dazwischen (past von Montag bis Montag): Gemachtes bleibt an seinem Tag. Offenes zieht auf den neuen Tag um, wenn er
+ * diese Woche noch kommt und frei ist, sonst bleibt es, wo es war. stolen: Ein anderes Training übernimmt den Tag.
  */
-function moveDays(sp, list, wasRest, again = false) {
+function moveDays(sp, list, wasRest, stolen = false) {
+  const old = wasRest ? [] : splitParts(sp).days;
+  const want = sp.isRest ? [] : list;
+  if (wasRest === Boolean(sp.isRest) && old.join() === want.join()) return;
   const today = todayIso();
   const monday = mondayOf(today);
   const next = addDays(monday, 7);
+  const now = weekdayOf(today);
   const dateOf = (d) => addDays(monday, d - 1);
-  const before = wasRest ? [] : splitParts(sp).days;
-  const want = sp.isRest ? [] : list;
-  if (!again && wasRest === Boolean(sp.isRest) && before.join() === want.join()) return;
-  const heirloom = (sp.past || []).filter((p) => p.id);                       // aufbewahrt für gelöschte Tage
-  const base = sp.planBase && sp.planBase.monday === monday ? sp.planBase
-    : { monday, days: before, rest: wasRest, since: { ...sp.daySince }, past: (sp.past || []).filter((p) => !p.id) };
-  const logs = S.sessions.filter((s) => s.splitId === sp.id);
-  const past = [...base.past];
-  const since = {};
-  for (const d of want) if (!base.days.includes(d)) since[d] = today; else if (base.since[d]) since[d] = base.since[d];
-
-  const cal = planCalendar({
-    splits: [{ ...sp, isRest: base.rest, name: joinSplitName(base.days, 'x'), daySince: base.since, past: base.past }, ...S.splits.filter((x) => x !== sp)],
-    sessions: S.sessions, today
-  });
-  // Neue Tage gelten noch diese Woche, außer ein gemachtes anderes Training liegt dort oder das heutige gilt schon für die Vorwoche
-  const forLastWeek = [1, 2, 3, 4, 5, 6, 7].some((i) => { const x = cal.slot(addDays(today, -i)); return x && x.kind === 'madeup' && x.by === today && x.split.id === sp.id; });
-  const taken = (d) => (forLastWeek && dateOf(d) === today) || S.splits.some((x) => x !== sp && (x.past || []).some((p) => p.d === d && p.until > dateOf(d) && !(p.from > dateOf(d))));
-  const added = want.filter((d) => !base.days.includes(d));
-  const late = added.filter((d) => dateOf(d) >= today && !taken(d));
-  added.filter((d) => dateOf(d) >= today && taken(d)).forEach((d) => { since[d] = next; });
-  const early = added.length > late.length;
-  const gone = base.days.filter((d) => !want.includes(d)).map((d) => {
-    const slot = cal.slot(dateOf(d));
-    return { d, date: dateOf(d), kind: slot && slot.split.id === sp.id ? slot.kind : 'none' };
-  }).sort((a, b) => ['done', 'madeup', 'none'].includes(b.kind) - ['done', 'madeup', 'none'].includes(a.kind));
-  for (const { d, date, kind } of gone) {
-    let until = today;
-    const to = late.shift();
-    if (kind === 'done' || kind === 'madeup') { if (date >= today) until = addDays(date, 1); if (to) since[to] = next; }
-    else if (kind === 'none') { if (to) since[to] = next; }
-    else if (to) { if (date < today) until = monday; }
-    else if (date >= today && early) until = next;
-    else if (date === today && (kind === 'skip' || kind === 'sick')) until = next;
-    if (logs.length && !(base.since[d] >= until)) past.push({ d, ...(base.since[d] ? { from: base.since[d] } : {}), until });
+  const undo = sp.planUndo && sp.planUndo.date === today ? sp.planUndo
+    : { date: today, days: old, rest: wasRest, past: (sp.past || []).filter((p) => !p.id), since: { ...sp.daySince } };
+  const inherited = (sp.past || []).filter((p) => p.id);                      // aufbewahrt für gelöschte Tage
+  const cal = planCalendar({ splits: S.splits.concat(S.splits.includes(sp) ? [] : [sp]).map((x) => (x === sp ? { ...sp, isRest: wasRest } : x)), sessions: S.sessions, today });
+  const owner = (d) => { const x = cal.plannedOn(dateOf(d)); return x ? x.id : null; };
+  const save = (past, since) => {
+    if (Object.keys(since).length) sp.daySince = since; else delete sp.daySince;
+    if (past.length + inherited.length) sp.past = [...past, ...inherited]; else delete sp.past;
+  };
+  const trained = (iso) => S.sessions.some((s) => s.date === iso && s.splitId === sp.id && isWorkoutSession(s));
+  // Am selben Tag wieder zurück: alles wie vorher, außer der Tag ist inzwischen anders belegt oder heute wurde schon trainiert
+  if (!trained(today) && undo.rest === Boolean(sp.isRest) && undo.days.join() === want.join() && !stolen && want.every((d) => [null, sp.id].includes(owner(d)))) {
+    save(undo.past, undo.since); delete sp.planUndo; delete sp.planLost;
+    return;
   }
-  if (!base.rest && !base.days.length && logs.length && (sp.isRest || want.length)) past.push({ d: 0, until: today });   // war ohne festen Tag
-  if (Object.keys(since).length) sp.daySince = since; else delete sp.daySince;
-  if (past.length + heirloom.length) sp.past = [...past, ...heirloom]; else delete sp.past;
-  if (base.rest === Boolean(sp.isRest) && base.days.join() === want.join()) delete sp.planBase; else sp.planBase = base;
+
+  // 1. Die laufende Woche: was steht fest, was ist noch offen?
+  const week = [1, 2, 3, 4, 5, 6, 7];
+  const mine = week.filter((d) => owner(d) === sp.id).map((d) => ({ d, kind: cal.slot(dateOf(d)).kind }));
+  const done = mine.filter((x) => x.kind === 'done' || x.kind === 'madeup').map((x) => x.d);
+  const gone = mine.filter((x) => !done.includes(x.d) && (x.d < now || (x.d === now && (x.kind === 'skip' || x.kind === 'sick')))).map((x) => x.d);
+  const open = mine.map((x) => x.d).filter((d) => !done.includes(d) && !gone.includes(d));
+  // Eine Einheit dieses Trainings, die schon für die Vorwoche zählt, darf nicht doppelt gelten
+  const spent = new Set(week.map((d) => cal.slot(addDays(monday, d - 8))).filter((x) => x && x.kind === 'madeup' && x.split.id === sp.id).map((x) => x.by));
+  // Ohne festen Tag und diese Woche schon gemacht: Die Einheit bekommt ihren Tag, damit sie weiter als dieses Training zählt
+  const loose = !mine.length && cal.looseIn(monday).some((x) => x.id === sp.id);
+  const did = loose ? week.filter((d) => !spent.has(dateOf(d)) && trained(dateOf(d))) : [];
+  const own = did.length === 1 ? did.find((d) => owner(d) === null) : 0;
+  if (own) { mine.push({ d: own, kind: 'done' }); done.push(own); }
+  const floating = did.length > 0 && !own;                                    // an dem Tag war etwas anderes geplant
+  const lost = sp.planLost && sp.planLost.monday === monday ? sp.planLost.days : [];
+  const after = [...spent].sort().pop() || '';                                // ein Plan-Tag davor nähme sie der Vorwoche weg
+  const free = (d) => [null, sp.id].includes(owner(d)) && dateOf(d) > after && !done.includes(d) && !gone.includes(d);
+  const kept = want.filter((d) => open.includes(d));
+  const fresh = want.filter((d) => d >= now && !kept.includes(d) && free(d));
+  const room = Math.max(0, want.length - done.length - kept.length);
+  const added = room && !floating ? fresh.slice(-room) : [];                  // schon Gemachtes braucht keinen neuen Tag mehr
+  // So viele Trainings sollen es bleiben (ohne festen Tag zählt als eins). Verlorene Tage füllen nur auf, was der neue Plan verlangt
+  const oldN = wasRest ? 0 : Math.max(1, old.length);
+  const newN = sp.isRest ? 0 : Math.max(1, want.length);
+  const less = Math.max(0, oldN - newN);
+  const goal = floating ? 0 : Math.max(mine.length - less, Math.min(mine.length + lost.length - less, newN));
+  const extra = Math.max(0, newN - oldN - lost.length);
+  const replaced = Math.max(0, added.length - (open.length - kept.length) - lost.length - extra);
+  const missed = gone.slice(0, Math.max(0, gone.length - replaced));
+  const days = [...done, ...kept, ...added, ...missed];
+  if (want.length) {
+    // Ein Tag, der schon vorbei ist, wird aus einem Training ohne festen Tag kein verpasstes
+    const late = loose && !lost.length ? [] : want.filter((d) => d < now);
+    for (const d of [...open, ...lost, ...late]) if (days.length < goal && !days.includes(d) && free(d)) days.push(d);
+  }
+  if (stolen) sp.planLost = { monday, days: [...lost, ...open.filter((d) => !days.includes(d))] }; else delete sp.planLost;
+
+  // 2. Aufschreiben: frühere Wochen · diese Woche · ab nächster Woche
+  const used = S.sessions.some((s) => s.splitId === sp.id);
+  const past = [];
+  const since = {};
+  const keep = (p) => { const until = p.until < monday ? p.until : monday; if (!(p.from >= until)) past.push({ ...p, until }); };
+  (sp.past || []).filter((p) => !p.id).forEach(keep);
+  const from = sp.daySince || {};
+  for (const d of new Set([...old, ...want])) {
+    const stays = old.includes(d) && want.includes(d) && days.includes(d);
+    if (stays) { if (from[d]) since[d] = from[d]; if (!(from[d] > monday)) continue; }
+    else if (want.includes(d)) since[d] = next;
+    if (old.includes(d) && used && !stays) keep({ d, ...(from[d] ? { from: from[d] } : {}), until: monday });
+  }
+  for (const d of days) if (!(old.includes(d) && want.includes(d)) || from[d] > monday) past.push({ d, from: monday, until: next });
+  // 0 steht für „ohne festen Tag“: seit wann, und für frühere Wochen bis wann
+  if (!sp.isRest && !want.length) { if (old.length || wasRest) since[0] = monday; else if (from[0]) since[0] = from[0]; }
+  if (!wasRest && !old.length && used && (sp.isRest || want.length)) keep({ d: 0, ...(from[0] ? { from: from[0] } : {}), until: monday });
+  if (loose && (floating || want.length) && !days.length) past.push({ d: 0, from: monday, until: next });
+  save(past, since);
+  sp.planUndo = undo;
 }
 
 /** Verschwindet ein Tag aus dem Plan, bewahrt ein anderer auf, wann er galt: Vergangene Wochen bleiben, wie sie waren. */
@@ -316,7 +353,7 @@ export function setSplitDays(split, days, title, isRest = split.isRest) {
   const same = cur.title === title && cur.days.join() === days.join() && wasRest === isRest;
   const changed = [];
   const write = (sp, list, text) => {
-    moveDays(sp, list, sp === split ? wasRest : sp.isRest);
+    moveDays(sp, list, sp === split ? wasRest : Boolean(sp.isRest), sp !== split);
     sp.name = joinSplitName(list, text);
     if (list.length) delete sp.weekdays; else sp.weekdays = [];
     changed.push(sp);
@@ -343,11 +380,6 @@ export function setSplitDays(split, days, title, isRest = split.isRest) {
     S.splits.splice(S.splits.indexOf(split), 1);
     S.splits.splice(insertIndexForNewSplit(split.name), 0, split);
     normalizeSplitOrder();
-  }
-  // Behält ein Training diese Woche seinen alten Tag, rechnen schon geänderte andere neu (Tage tauschen)
-  for (const other of S.splits) {
-    if (other === split || !other.planBase || other.planBase.monday !== mondayOf(todayIso())) continue;
-    moveDays(other, splitParts(other).days, Boolean(other.isRest), true);
   }
   // Der Name wandert in noch nicht gespeicherte Entwürfe dieser Tage mit
   for (const d of [S.draft, ...Object.values(S.drafts)]) {

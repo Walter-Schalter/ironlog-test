@@ -228,7 +228,7 @@ check('Mengen-Sheet: Tippen bei vorgewählter Portion behält Fokus und alle Zif
   assert.equal(await p.inputValue('#namount-g'), '150');
   await p.keyboard.press('Enter'); await p.waitForTimeout(300);
   assert.equal(await p.locator('.nrow').count(), 1);
-  assert.match(await p.locator('.nrow-sub').first().innerText(), /150 g/);
+  assert.match(await p.locator('.nrow-sub').first().innerText(), /150\sg/);
 });
 
 check('Gespeicherte Einheit bearbeiten: erste Eingabe zerstört die Karten nicht', async (p) => {
@@ -455,6 +455,26 @@ check('Körperprofil: Größe & Geschlecht bleiben gespeichert, Verbrauch ersche
   await p.locator('[data-act="body-info"]').click(); await p.waitForTimeout(350);
   assert.equal(await top(p).locator('[data-change="body-height"]').inputValue(), '180');
   assert.equal(await top(p).locator('[data-change="body-sex"]').inputValue(), 'm');
+});
+
+check('Plan: schon gemachtes Training verlegt gilt ab nächster Woche, „Heute“ steht nur, wo heute wirklich trainiert wird', async (p) => {
+  await openDemo(p); await toTab(p, 'plan');
+  const today = () => p.locator('.pday.is-today').allInnerTexts().then((x) => x.map((t) => t.replace(/\s+/g, ' ')).join('|'));
+  assert.match(await today(), /^Mo Push Heute/);
+  // Push ist heute schon gemacht und zieht auf Mittwoch um: Diese Woche ändert sich nichts mehr
+  await p.evaluate(async () => {
+    const { S, Idx } = await import('/js/state.js'); const { todayIso } = await import('/js/utils.js');
+    const sp = S.splits.find((x) => /Push/.test(x.name)); const old = S.sessions.find((x) => x.splitId === sp.id);
+    S.sessions.unshift({ ...old, id: 'heute-push', date: todayIso() }); Idx.touch();
+  });
+  await p.locator('.pday', { hasText: 'Push' }).click(); await p.waitForTimeout(300);
+  await p.click('[data-act="plan-day-menu"]'); await p.waitForTimeout(350);
+  await top(p).locator('[data-value="edit"]').click(); await p.waitForTimeout(400);
+  await top(p).locator('.wdays-opt', { hasText: 'Mo' }).click(); await top(p).locator('.wdays-opt', { hasText: 'Mi' }).click();
+  await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(450);
+  assert.match(await p.locator('.toast').last().innerText(), /gilt ab nächster Woche/);
+  const plan = await p.evaluate(async () => { const m = await import('/js/training-logic.js'); const u = await import('/js/utils.js'); const mo = u.mondayOf(u.todayIso()); return [0, 2, 7, 9].map((n) => { const x = m.plannedSplitOn(u.addDays(mo, n)); return x ? x.name.split(' ').pop() : '-'; }).join(' '); });
+  assert.equal(plan, 'Push - - Push');
 });
 
 check('Plan: Woche, Tag bearbeiten, Wochentag wechselt den Besitzer, Übungen hinzufügen, Sätze, Reihenfolge, Zurück', async (p) => {
@@ -1907,6 +1927,19 @@ check('Satz-Tabelle: „102,75“ steht auf jeder Breite ganz im Feld, auch mit 
       return [el.clientWidth - parseFloat(st.paddingLeft) * 2 - c.measureText('102,75').width, parseFloat(st.fontSize)];
     }, root);
     assert.ok(frei[0] >= 0 && frei[1] >= 16, `${width} px, Schrift ${root}: ${frei}`);
+  }
+});
+
+check('Nährwerte: „221,2 / 240 g“ und „49,4 / 70 g“ berühren sich auf keiner Breite', async (p) => {
+  await openDemo(p); await toTab(p, 'nutrition');
+  for (const width of [320, 343, 360, 375, 384, 393, 412, 440]) {
+    await p.setViewportSize({ width, height: 800 }); await p.waitForTimeout(60);
+    const gaps = await p.evaluate(() => {
+      const els = [...document.querySelectorAll('.stand-mac .mac-val')]; els.forEach((el, i) => { el.querySelector('b').textContent = ['221,2', '149,4', '38,5'][i]; });
+      const box = els.map((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); });
+      return [box[1].left - box[0].right, box[2].left - box[1].right, els[2].closest('.stand').getBoundingClientRect().right - box[2].right].map((x) => Math.round(x * 10) / 10);
+    });
+    assert.ok(gaps.every((g, i) => g >= (i < 2 ? 3 : 0)), `${width} px: ${gaps}`);
   }
 });
 

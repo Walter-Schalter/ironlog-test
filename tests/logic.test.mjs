@@ -504,8 +504,8 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     same(app.usualFoods(log, '2026-12-14', '19:30').map((x) => x.foodId), ['abends']);
   });
   test('Mengenangabe: Gramm, Portion, Schnell-Eintrag', () => {
-    assert.equal(app.amountText({ grams: 120.5 }), '120,5 g');
-    assert.equal(app.amountText({ grams: 360, portion: { label: 'Becher', count: 0.8 } }), '0,8 × Becher · 360 g');
+    assert.equal(app.amountText({ grams: 120.5 }), '120,5\u00a0g');
+    assert.equal(app.amountText({ grams: 360, portion: { label: 'Becher', count: 0.8 } }), '0,8 × Becher · 360\u00a0g');
     assert.equal(app.amountText({ grams: 100, quick: true }), 'Schnell eingetragen');
     assert.equal(app.amountText({ grams: 25, quick: true, portion: { label: 'Portion', count: 0.25 } }), '0,25 Portionen');
     assert.equal(app.amountText({ grams: 150, quick: true, portion: { label: 'Portion', count: 1.5 } }), '1,5 Portionen');
@@ -802,8 +802,9 @@ describe('Skip & Krank', () => {
       assert.equal(app.dayStatus('2026-12-04').kind, 'planned', 'ab heute gilt der neue Freitag');
       assert.equal(app.dayStatus('2026-12-04').split.id, 'push');
       assert.equal(app.dayStatus('2026-11-16').kind, 'workout');
+      const vorher = JSON.stringify([push.daySince, push.past]);
       app.setSplitDays(push, [1, 5], 'Drücken');
-      assert.equal(push.daySince[5], TODAY, 'Umbenennen ändert das Datum nicht');
+      assert.equal(JSON.stringify([push.daySince, push.past]), vorher, 'Umbenennen ändert die Daten nicht');
       app.setSplitDays(push, [1], 'Push');
       assert.equal(push.daySince, undefined);
       assert.equal(offen().length, 0);
@@ -913,6 +914,92 @@ describe('Skip & Krank', () => {
     }
     assert.ok(faelle > 250);
     assert.equal(fehler.length, 0, `${fehler.length} von ${faelle}:\n${fehler.slice(0, 25).join('\n')}`);
+  });
+  test('Plan zweimal in einer Woche geändert (Prüfrunde 6): Pause bleibt Pause, Tausch verliert nichts, Vorwoche bleibt', () => {
+    const tage = [1, 2, 4, 5]; const ids = ['push', 'pull', 'beine', 'arme'];
+    const day = (n) => new Date(Date.UTC(2026, 10, 30 + n)).toISOString().slice(0, 10);
+    const lauf = (logs, schritte) => {
+      let splits = ids.map((id, i) => ({ id, order: i, isRest: false, name: app.joinSplitName([tage[i]], id), items: [{ exerciseId: 'ex1', defaultMachineId: 'm1' }] }));
+      let sessions = logs.map(([n, id]) => einheit(day(n), id)); let a; let heute;
+      for (const [n, was] of schritte) {
+        heute = n; a = loadApp({ now: Date.UTC(2026, 10, 30 + n, 17, 0, 0) });
+        const setze = () => { a.S.splits = splits; a.S.sessions = sessions.slice().sort((x, y) => y.date.localeCompare(x.date)); a.S.drafts = {}; a.S.draft = null; a.Idx.touch(); };
+        setze();
+        if (typeof was === 'string') sessions = [...sessions, einheit(day(n), was)]; else was(a, (id) => a.S.splits.find((s) => s.id === id));
+        splits = a.S.splits.map((s) => a.normSplit(JSON.parse(JSON.stringify(s)))); setze();
+      }
+      const w = (m) => { const r = a.computeWeekReview({ sessions: a.S.sessions, exercises: [], machines: [], splits: a.S.splits, today: day(heute), weekMonday: day(m), compareMode: 'prev' }).plan; return `${r.doneCount} von ${r.plannedCount}`; };
+      const dran = a.splitForDate(day(heute));
+      return { diese: w(0), vorige: w(-7), dran: dran ? dran.id : null };
+    };
+    const voll = [[-7, 'push'], [-6, 'pull'], [-4, 'beine'], [-3, 'arme']];
+    const pause = lauf(voll, [[0, 'push'], [0, (a, s) => a.setSplitDays(s('pull'), [2], 'pull', true)], [3, (a, s) => a.setSplitDays(s('beine'), [4], 'Beine neu')]]);
+    assert.equal(pause.diese, '1 von 3', 'Pause gemachter Tag kommt nicht zurück');
+    const tausch = lauf(voll, [[0, 'push'], [0, (a, s) => a.setSplitDays(s('beine'), [2], 'beine')], [1, 'beine'], [2, (a, s) => a.setSplitDays(s('pull'), [4], 'pull')], [3, () => {}]]);
+    assert.equal(tausch.diese, '2 von 4'); assert.equal(tausch.dran, 'pull', 'das verdrängte Training ist am neuen Tag dran');
+    const vorwoche = lauf([[-14, 'pull'], [-12, 'beine'], [-10, 'arme'], [-7, 'push']], [[0, (a, s) => a.setSplitDays(s('beine'), [3], 'beine')], [2, 'beine'], [3, (a, s) => a.setSplitDays(s('push'), [1], 'Drücken')]]);
+    assert.equal(vorwoche.vorige, '1 von 4', 'die Vorwoche wird nicht umgeschrieben');
+    assert.equal(vorwoche.diese, '1 von 4'); assert.equal(vorwoche.dran, null);
+  });
+  test('Plan an verschiedenen Tagen einer Woche ändern: zufällige Wochen, nach jeder Änderung stimmt alles', () => {
+    const ids = ['push', 'pull', 'beine', 'arme'];
+    const day = (n) => new Date(Date.UTC(2026, 10, 30 + n)).toISOString().slice(0, 10);
+    const apps = Array.from({ length: 14 }, (_, i) => loadApp({ now: Date.UTC(2026, 10, 30 + i, 17, 0, 0) }));
+    const fehler = []; const runden = process.env.ALLES ? Number(process.env.ALLES) * 1000 : 60; let schritte = 0;
+    for (let seed = 1; seed <= runden; seed++) {
+      let x = seed * 7919; const rnd = (n) => { x = (x * 48271) % 2147483647; return x % n; };
+      const plan = [[1], [2], [4], [5]]; if (seed % 3 === 0) plan[0] = [1, 6]; if (seed % 7 === 0) plan[3] = [];
+      let splits = ids.map((id, i) => ({ id, order: i, isRest: false, name: apps[0].joinSplitName(plan[i], id), items: [{ exerciseId: 'ex1', defaultMachineId: 'm1' }] }));
+      let sessions = []; const verlauf = []; const wieder = new Set();
+      for (let w = -3; w < 0; w++) ids.forEach((id, i) => (plan[i].length ? plan[i] : [3]).forEach((wd) => {
+        const r = w === -1 ? rnd(6) : 0; const n = w * 7 + wd - 1;
+        if (r === 4) sessions.push(marke(day(n), id, 'skip')); else if (r !== 5) sessions.push(einheit(day(n), id));
+      }));
+      for (let heute = 0; heute < 14; heute++) {
+        const a = apps[heute];
+        a.S.splits = splits; a.S.sessions = sessions.sort((p, q) => q.date.localeCompare(p.date)); a.S.drafts = {}; a.S.draft = null; a.Idx.touch();
+        const woche = (m) => a.computeWeekReview({ sessions: a.S.sessions, exercises: [], machines: [], splits: a.S.splits, today: day(heute), weekMonday: m, compareMode: 'prev' }).plan;
+        const text = (m) => woche(m).items.map((i) => `${i.splitId}:${i.status}:${i.plannedWdLabel}`).sort().join(' ');
+        const montag = heute < 7 ? 0 : 7;
+        const frueher = () => { let t = ''; for (let m = -21; m < montag; m += 7) t += `${text(day(m))}|`; for (let i = -21; i < montag; i++) t += `${a.dayStatus(day(i)).kind} `; return t; };
+        const aendern = () => {
+          const sp = a.S.splits[rnd(a.S.splits.length)]; const tage = a.splitParts(sp).days; const art = rnd(8);
+          const vorher = woche(day(montag)); const alt = frueher(); const altText = text(day(montag)); const belegt = new Set(a.S.splits.filter((s) => s !== sp && !s.isRest).flatMap((s) => a.splitParts(s).days));
+          let gleichViel = false; let gleich = false; let zurueck = false;               // am selben Tag ein- und ausgeschaltet
+          if (art === 0) { a.setSplitDays(sp, tage, `${sp.id} neu`); gleich = true; verlauf.push(`Tag ${heute + 1}: ${sp.id} umbenannt`); }
+          else if (art === 1) { if (sp.isRest) wieder.add(`${heute}${sp.id}`); else zurueck = wieder.has(`${heute}${sp.id}`); a.setSplitDays(sp, tage, sp.id, !sp.isRest); verlauf.push(`Tag ${heute + 1}: ${sp.id} ${sp.isRest ? 'Pause' : 'wieder Training'}`); }
+          else if (art === 2 && a.S.splits.length > 2) { a.deleteSplit(sp.id); verlauf.push(`Tag ${heute + 1}: ${sp.id} gelöscht`); }
+          else {
+            const neu = [...new Set(tage.length ? tage.map(() => 1 + rnd(7)) : [1 + rnd(7)])].sort();
+            gleichViel = !sp.isRest && vorher.items.some((i) => i.splitId === sp.id && i.status !== 'extra') && neu.length === tage.length && !neu.some((d) => belegt.has(d));
+            a.setSplitDays(sp, neu, sp.id); verlauf.push(`Tag ${heute + 1}: ${sp.id} ${tage} → ${neu}`);
+          }
+          schritte++;
+          const nachher = woche(day(montag)); const extra = (r) => r.items.filter((i) => i.status === 'extra').length; const los = a.S.splits.some((s) => !s.isRest && !a.splitParts(s).days.length) || seed % 7 === 0;
+          const melde = (t) => fehler.push(`Lauf ${seed}: ${t}\n   ${verlauf.join('; ')}\n   Einheiten: ${sessions.filter((s) => s.date >= day(-7)).map((s) => `${s.date.slice(5)} ${s.splitId}${s.skipKind || ''}`).reverse().join(', ')}\n   vorher ${altText}\n   nachher ${text(day(montag))}`);
+          if (alt !== frueher()) melde('Vergangenes geändert');
+          else if (gleich && altText !== text(day(montag))) melde('Umbenennen ändert die Woche');
+          else if (zurueck) return;
+          else if (nachher.doneCount < vorher.doneCount) melde('gemachtes Training verloren');
+          else if (extra(nachher) > extra(vorher)) melde('Extra dazugekommen');
+          else if (gleichViel && !los && !sp.planLost && nachher.plannedCount !== vorher.plannedCount && !(nachher.plannedCount > vorher.plannedCount && nachher.plannedCount <= new Set(a.S.splits.filter((s) => !s.isRest).flatMap((s) => a.splitParts(s).days)).size)) melde(`geplant ${vorher.plannedCount} → ${nachher.plannedCount}`);
+          const soll = new Set(a.S.splits.filter((s) => !s.isRest).flatMap((s) => a.splitParts(s).days));
+          for (let i = montag + 14; i < montag + 21; i++) if (Boolean(a.dayStatus(day(i)).split) !== soll.has((i % 7) + 1)) { melde(`übernächste Woche, Tag ${(i % 7) + 1}`); break; }
+        };
+        if (rnd(4) === 0) aendern();
+        const dran = a.dayStatus(day(heute)).split; const r = rnd(10);
+        const wer = dran && r < 7 ? dran.id : r === 8 ? a.S.splits[rnd(a.S.splits.length)].id : null;
+        if (wer && a.S.splits.some((s) => s.id === wer)) { sessions = [einheit(day(heute), wer), ...a.S.sessions]; verlauf.push(`Tag ${heute + 1}: ${wer} trainiert`); }
+        else if (dran && r === 9) { sessions = [marke(day(heute), dran.id, 'skip'), ...a.S.sessions]; verlauf.push(`Tag ${heute + 1}: ${dran.id} Skip`); } else sessions = a.S.sessions;
+        a.S.sessions = sessions; a.Idx.touch();
+        if (rnd(3) === 0) aendern();
+        if (rnd(6) === 0) aendern();
+        splits = a.S.splits.map((s) => a.normSplit(JSON.parse(JSON.stringify(s))));
+      }
+    }
+    const arten = {}; for (const f of fehler) { const k = f.split('\n')[0].replace(/Lauf \d+: /, ''); arten[k] = (arten[k] || 0) + 1; }
+    assert.ok(schritte > 300);
+    assert.equal(fehler.length, 0, `${fehler.length} von ${schritte} ${JSON.stringify(arten)}:\n${fehler.sort((p, q) => p.length - q.length).slice(0, 6).join('\n')}`);
   });
   test('Bekommt ein Trainingstag den Tag der Pause, verschwindet der leere Pausentag', () => {
     mitPlan(() => {

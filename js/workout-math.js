@@ -283,6 +283,13 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
     const since = split.daySince && split.daySince[wd];
     return since && iso < since ? null : split;
   }
+  /** Lief das Training in dieser Woche ohne festen Tag? Dann zählt die Einheit dort und nicht als vorgezogen. */
+  const looseMemo = new Map();
+  const isLoose = (split, iso) => {
+    const monday = mondayOf(iso);
+    if (!looseMemo.has(monday)) looseMemo.set(monday, new Set(looseIn(monday).map((sp) => sp.id)));
+    return looseMemo.get(monday).has(split.id);
+  };
   /** An welchem anderen Tag wurde dieser Plan-Tag nachgeholt oder vorgezogen? Jede Einheit gilt nur für einen Plan-Tag. */
   function madeUpOn(iso, split) {
     const isPlanned = (d) => { const p = plannedOn(d); return Boolean(p && p.id === split.id); };
@@ -302,7 +309,7 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
     let before = null;
     for (let i = 1; i <= 7 && !before; i++) {
       const d = addDays(iso, -i);
-      if (isPlanned(d)) before = d; else if (extra(d)) extras.unshift(d);
+      if (isPlanned(d)) before = d; else if (extra(d) && !isLoose(split, d)) extras.unshift(d);
     }
     if (!extras.length) return null;
     let taken = before ? !didIt(before, split) : false;
@@ -332,7 +339,7 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
     const sunday = addDays(monday, 6);
     const fixed = new Set();
     for (let i = 0; i < 7; i++) { const p = plannedOn(addDays(monday, i)); if (p) fixed.add(p.id); }
-    const now = list.filter((sp) => usable(sp) && !splitWeekdays(sp).size && !past.some((p) => p.split.id === sp.id && p.d > 0 && p.until > sunday));
+    const now = list.filter((sp) => usable(sp) && !splitWeekdays(sp).size && !(sp.daySince && sp.daySince[0] > monday) && !past.some((p) => p.split.id === sp.id && p.d > 0 && p.until > sunday));
     const then = past.filter((p) => p.d === 0 && p.until > monday && (!p.from || p.from <= sunday)).map((p) => p.split);
     return [...now, ...then].filter((sp, i, all) => !fixed.has(sp.id) && all.findIndex((x) => x.id === sp.id) === i
       && (sunday >= today || (sessions || []).some((s) => s.date <= sunday && belongs(s, sp))));

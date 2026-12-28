@@ -44,7 +44,7 @@ export const r1 = (v) => Math.round((Number(v) || 0) * 10) / 10;
 export const nowHHMM = () => { const d = new Date(); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
 /** Nährwert formatiert: kcal ohne, Gramm mit einer Nachkommastelle. */
 export const fmtN = (key, v) => fmtNum(key === 'kcal' ? Math.round(Number(v) || 0) : r1(v), NUTRI_META[key].digits);
-export const fmtG = (g) => `${fmtNum(r1(g), 1)} g`;
+export const fmtG = (g) => `${fmtNum(r1(g), 1)}\u00a0g`;
 
 export function emptyTotals() { return { kcal: 0, carbs: 0, protein: 0, fat: 0, fiber: 0 }; }
 
