@@ -2,6 +2,11 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.35.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 16)
+- **Text-Import:** Mengen wie „2x … je“, „ich hatte 2 Stück“ und „1/2 … à“ werden eingerechnet. Unklare Mengen stehen im Hinweis, mit Knopf („× 2: 482 kcal“, „Nur dieser Teil: 600 kcal“). Zufallstest um Mengen erweitert.
+- **Wochenvergleich:** „auf dasselbe Körpergewicht gerechnet“, wenn die Differenz nicht zu den echten Volumen darüber passt.
+- **Eingabe:** „+7,5“ wird in Zahlenfeldern angenommen.
+
 ## 4.34.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 15)
 - **Text-Import:** Summen zählen einmal, egal ob sie über oder unter den Teilen stehen. „je 50 kcal“ und „1,5 Portionen à“ werden malgenommen, Minuswerte (Sport) nicht addiert, Tabellen mit Mengenspalte richtig gelesen. Jede nicht gezählte Kalorienzahl steht im Hinweis. Zufallstest mit 4.000 Texten.
 - **Schmale Handys, große Schrift:** „Ziel ausrechnen“, Tageswerte, lange Namen und Knöpfe brechen um statt abgeschnitten zu sein.

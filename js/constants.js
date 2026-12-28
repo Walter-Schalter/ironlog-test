@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.34.0';
-export const APP_BUILD = '4.34.0-pulse';
+export const APP_VERSION = '4.35.0';
+export const APP_BUILD = '4.35.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,15 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.35.0',
+    date: '2026-12-28',
+    items: [
+      'Nährwerte aus Text rechnen Mengen mit: „2x Cheeseburger je 300 kcal“ sind 600. Ist die Menge unklar, fragt ein Knopf nach.',
+      'Wochenvergleich sagt dazu, wenn auf dasselbe Körpergewicht gerechnet wurde.',
+      'Zusatzgewicht lässt sich auch mit Plus eintippen, zum Beispiel „+7,5“.'
+    ]
+  },
   {
     v: '4.34.0',
     date: '2026-12-28',
