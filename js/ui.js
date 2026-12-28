@@ -42,7 +42,25 @@ export function resyncIfStale() {
   return true;
 }
 
+/**
+ * Doppeltipp auf dieselbe Stelle: Rückt nach dem ersten Tipp etwas anderes unter den Finger (Liste rutscht nach, Fenster
+ * geht zu), soll der zweite das nicht treffen. Wiederholtes Tippen auf denselben Knopf bleibt möglich.
+ */
+const DOUBLE_TAP_MS = 300;                                      // wie Android selbst
+function guardDoubleTap() {
+  let last = null;
+  document.addEventListener('click', (e) => {
+    if (!e.detail || e.target.closest('input, select, textarea, label')) return;      // Tastatur und Felder nie sperren
+    const el = e.target.closest('button, a, [data-act]');
+    const sig = el ? JSON.stringify(el.dataset) : '';
+    const near = last && e.timeStamp - last.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 16;
+    if (near && el && el !== last.el && sig !== last.sig) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    last = { t: e.timeStamp, x: e.clientX, y: e.clientY, el, sig };
+  }, true);
+}
+
 export function initDelegation() {
+  guardDoubleTap();
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');
     if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;

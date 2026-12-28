@@ -55,6 +55,9 @@ export function nonNeg(v, max = Infinity) {
   return Math.min(n, max);
 }
 
+/** Von Hand getippte Menge: „1.250“ g sind 1250, nicht 1,25 (die App schreibt Tausender selbst mit Punkt). */
+export const typedAmount = (v, max = Infinity) => nonNeg(parseKcal(v), max);
+
 /** loose: Schnell-Einträge/-Gerichte (Werte je Portion statt je 100 g) dürfen größer sein. */
 function normPer100(p, loose = false) {
   const src = p && typeof p === 'object' ? p : {};
@@ -73,7 +76,7 @@ export function normPortion(p) {
 
 export function normRecipeItem(it) {
   if (!it || typeof it !== 'object') return null;
-  const grams = nonNeg(it.grams, RECIPE_MAX_GRAMS);
+  const grams = typedAmount(it.grams, RECIPE_MAX_GRAMS);
   if (!grams) return null;
   return { name: str(it.name).trim().slice(0, 80) || 'Zutat', foodId: str(it.foodId), grams: r1(grams), per100: normPer100(it.per100) };
 }
@@ -240,12 +243,12 @@ export function netAnalysisCalc(items, netInput, netTouched) {
   let gross = 0;
   const tot = emptyTotals();
   for (const it of items) {
-    const g = nonNeg(it.grams, RECIPE_MAX_GRAMS) || 0;
+    const g = typedAmount(it.grams, RECIPE_MAX_GRAMS) || 0;
     gross += g;
     const v = valuesFor(it.per100, g);
     for (const k of NUTRI_KEYS) tot[k] += v[k];
   }
-  const net = netTouched ? (nonNeg(netInput, RECIPE_MAX_GRAMS) || 0) : gross;
+  const net = netTouched ? (typedAmount(netInput, RECIPE_MAX_GRAMS) || 0) : gross;
   const per100 = {};
   for (const k of NUTRI_KEYS) per100[k] = net > 0 ? (tot[k] / net) * 100 : 0;
   return { gross, net, tot, per100 };
@@ -304,7 +307,7 @@ export function usualFoods(log, date, time, limit = 4) {
 export const kcalFromMacros = (v) => 4 * (v.carbs || 0) + 4 * (v.protein || 0) + 9 * (v.fat || 0) + 2 * (v.fiber || 0);
 
 export const foldText = (s) => String(s || '').toLocaleLowerCase('de').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const NUM = '(\\d{1,4}(?:[.,]\\d{1,2})?)';
+const NUM = '(\\d{1,3}\\.\\d{3}|\\d{1,4}(?:[.,]\\d{1,2})?)';
 const PACKS_RE = new RegExp(`(?:^|\\s)${NUM}\\s*[x×]\\s*${NUM}\\s*(?:g|gr|gramm|ml)(?=\\s|$)`, 'i');
 const GRAMS_RE = new RegExp(`(?:^|\\s)${NUM}\\s*(?:g|gr|gramm|ml)(?=\\s|$)`, 'i');
 const UNIT_RE = new RegExp(`(?:^|\\s)${NUM}\\s*(stk|stück|stücke|stueck|portion|portionen)(?=\\s|$)`, 'i');
@@ -325,14 +328,14 @@ export function splitAmount(query) {
   let m = PACKS_RE.exec(q);
   if (m) return make(m, 'grams', r1(parseNum(m[1]) * parseNum(m[2])));
   m = GRAMS_RE.exec(q);
-  if (m) return make(m, 'grams', parseNum(m[1]));
+  if (m) return make(m, 'grams', parseKcal(m[1]));
   m = UNIT_RE.exec(q);
   if (m) return make(m, 'count', parseNum(m[1]), { unit: /^p/i.test(m[2]) ? 'portion' : 'stuck' });
   m = TIMES_RE.exec(q);
   if (m) return make(m, 'count', parseNum(m[1] ?? m[2]));
   m = Array.from(q.matchAll(BARE_RE)).pop();                                    // die letzte Zahl ist die Menge
   if (!m) return null;
-  const n = parseNum(m[1]);
+  const n = parseKcal(m[1]);
   return make(m, n < 10 ? 'count' : 'grams', n, { sure: false });
 }
 

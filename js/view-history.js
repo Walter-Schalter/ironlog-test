@@ -6,7 +6,7 @@ import {
 } from './utils.js';
 import { realSets, isWorkoutSession, fmtDurationShort, shortSplitName } from './workout-math.js';
 import {
-  splitForDate, exerciseName, machineName, unitOf, sessionSummary, buildDraftForSplit, draftFromSession, startedDraftFor,
+  splitForDate, plannedSplitOn, exerciseName, machineName, unitOf, sessionSummary, buildDraftForSplit, draftFromSession, startedDraftFor,
   openDay, removeSession, quickLogSplit, calendarMonth, dayStatus
 } from './training-logic.js';
 import { S, Idx, Persist } from './state.js';
@@ -126,7 +126,7 @@ export function openDaySheet(date) {
   const logs = Idx.sessionsOn(date);
   const future = date > todayIso();
   const trainSplits = S.splits.filter((sp) => !sp.isRest && sp.items.length > 0);
-  const planned = splitForDate(date);
+  const planned = plannedSplitOn(date);
   const splits = trainSplits.slice().sort((a, b) => (b === planned) - (a === planned));
   Sheets.open({
     title: fmtDate(date, 'full'),
@@ -142,8 +142,8 @@ export function openDaySheet(date) {
               <span class="pick-main">${shortSplitName(sp.name)}${sp === planned ? html`<small>An diesem Tag geplant</small>` : ''}</span><span class="pick-end">${icon('plus')}</span>
             </button>`)}
         </div>` : ''}
-      ${!logs.length && future ? html`<p class="form-intro">Dieser Tag kommt erst noch.${planned && !planned.isRest ? ` Geplant ist ${shortSplitName(planned.name)}.` : ''}</p>` : ''}`,
-    footer: html`<button type="button" class="btn btn--soft btn--lg btn--block" data-day-train>${future ? 'Geplanten Tag ansehen' : logs.length ? html`${icon('plus')}Weitere Einheit eintragen` : 'Selbst eintragen'}</button>`,
+      ${!logs.length && future ? html`<p class="form-intro">Dieser Tag kommt erst noch.${planned ? ` Geplant ist ${shortSplitName(planned.name)}.` : ''}</p>` : ''}`,
+    footer: html`<button type="button" class="btn btn--soft btn--lg btn--block" data-day-train>${future ? (planned ? 'Geplanten Tag ansehen' : 'Tag öffnen') : logs.length ? html`${icon('plus')}Weitere Einheit eintragen` : 'Selbst eintragen'}</button>`,
     onMount(el, h) {
       el.addEventListener('click', async (e) => {
         const at = (k) => { const b = e.target.closest(`[data-day-${k}]`); return b ? b.getAttribute(`data-day-${k}`) : null; };

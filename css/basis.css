@@ -65,6 +65,7 @@ body::before { content: ""; position: fixed; top: 0; right: 0; left: 0; z-index:
 .splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: var(--bg); color: var(--acc); transition: opacity var(--t2) ease, visibility 0s linear var(--t2); }
 .splash-mark { width: 52px; height: 52px; }
 .splash-word { color: var(--ink2); font-size: 0.9375rem; font-weight: 600; }
+.splash-note { max-width: 19rem; padding: 0 16px; color: var(--ink2); font-size: 0.9375rem; line-height: 1.4; text-align: center; }
 html.is-ready .splash { opacity: 0; visibility: hidden; pointer-events: none; }
 html:not(.is-ready) .app { visibility: hidden; }
 .fatal { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; padding: calc(var(--sat) + 24px) 24px calc(var(--sab) + 24px); background: var(--bg); }

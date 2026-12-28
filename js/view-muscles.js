@@ -62,7 +62,7 @@ function figure(parts, data, selected, label) {
 }
 
 /* ---------- Seite --------------------------------------------------------------------------------- */
-const balanceText = (st) => ({ 'Zu wenig Daten': 'noch zu wenig Sätze', Ausgewogen: 'ausgewogen', 'Push-lastig': 'mehr Drücken als Ziehen', 'Pull-lastig': 'mehr Ziehen als Drücken', 'Oberkörper-lastig': 'viel Oberkörper', 'Unterkörper-lastig': 'viel Unterkörper' }[st] || st);
+const balanceText = (st) => ({ 'Zu wenig Daten': 'noch zu wenig Sätze', Ausgewogen: 'ausgewogen', 'Push-lastig': 'mehr Drücken als Ziehen, gut ist etwa gleich viel', 'Pull-lastig': 'mehr Ziehen als Drücken, gut ist etwa gleich viel', 'Oberkörper-lastig': 'viel Oberkörper', 'Unterkörper-lastig': 'viel Unterkörper' }[st] || st);
 
 export const MusclesPage = {
   header() { return { title: 'Muskeln' }; },
@@ -79,7 +79,7 @@ export const MusclesPage = {
       <div class="pair">
         <span class="pair-names"><b>${a} ${va}</b><b>${vb} ${b}</b></span>
         <span class="pair-bar" aria-hidden="true"><i style="flex:${va || 0.01}"></i><i style="flex:${vb || 0.01}"></i></span>
-        <small>${balanceText(status)}</small>
+        <small>${status === 'Ausgewogen' && a === 'Oberkörper' ? 'ausgewogen, oben sind mehr Sätze üblich' : balanceText(status)}</small>
       </div>`;
     return html`
       ${segmented({ act: 'muscle-range', value: ui.muscleRange, options: [{ value: 'week', label: weekName(mon) }, { value: '4w', label: 'Vier Wochen' }], label: 'Zeitraum' })}

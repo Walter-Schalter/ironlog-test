@@ -99,12 +99,13 @@ Actions['week-filter'] = (el) => {
 Actions['week-base'] = async () => {
   const r = current();
   const weeks = r.availableWeeks.filter((w) => w.workouts > 0 && w.monday !== r.targetMonday).slice(0, 52);
+  const on = S.ui.prog.compareMode === 'week' ? S.ui.prog.compareMonday : S.ui.prog.compareMode || 'prev';
   const pick = await actionSheet({
     title: 'Vergleichen mit',
     actions: [
-      { value: 'prev', label: 'Vorwoche', icon: 'chevron-left' },
-      { value: 'avg4', label: 'Schnitt der 4 Wochen davor', icon: 'chart' },
-      ...weeks.map((w) => ({ value: w.monday, label: `Woche ${w.week}`, hint: `${w.range} · ${plural(w.workouts, 'Training', 'Trainings')}`, icon: 'calendar' }))
+      { value: 'prev', label: 'Vorwoche', icon: 'chevron-left', selected: on === 'prev' },
+      { value: 'avg4', label: 'Schnitt der 4 Wochen davor', icon: 'chart', selected: on === 'avg4' },
+      ...weeks.map((w) => ({ value: w.monday, label: `Woche ${w.week}`, hint: `${w.range} · ${plural(w.workouts, 'Training', 'Trainings')}`, icon: 'calendar', selected: on === w.monday }))
     ]
   });
   if (!pick) return;

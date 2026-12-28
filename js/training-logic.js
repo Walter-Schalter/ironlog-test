@@ -10,7 +10,7 @@ import {
   isRealSet, isWorkingSet, isWorkoutSession, DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, BW_BELT_KG, resolveBwConfig,
   calcBodyweightBase, calcBodyweightTotal, isBwTotalSet, effectiveReps, calcE1RM, calcSetVolume,
   capForgottenTimer as _capForgottenTimer, fmtTimer, SPLIT_SEPARATOR, shortSplitName, weekdaysInName,
-  splitWeekdays
+  splitWeekdays, planCalendar
 } from './workout-math.js';
 import { S, Idx, sortSessions, normSet, Persist } from './state.js';
 import { renderView } from './ui.js';
@@ -32,18 +32,20 @@ export function splitById(id) {
   return S.splits.find((s) => s.id === id) || null;
 }
 
-/** Der laut Plan vorgesehene Trainingstag für ein Datum. */
+/**
+ * Der laut Plan vorgesehene Tag für ein Datum (auch ein Pausentag). Hat der Plan feste Wochentage, ist ein Datum ohne
+ * Eintrag Pause (null). Ein Plan ganz ohne Wochentage schlägt seinen ersten Tag vor.
+ */
 export function splitForDate(iso) {
   const wd = weekdayOf(iso);
-  return S.splits.find((s) => splitWeekdays(s).has(wd)) || S.splits[0] || null;
+  const split = S.splits.find((s) => splitWeekdays(s).has(wd));
+  return split || (S.splits.some((s) => splitWeekdays(s).size) ? null : S.splits[0] || null);
 }
 
-/** Trainingstag, der laut Plan ausdrücklich an diesem Wochentag liegt (ohne Rückfall) – sonst null. */
-export function plannedSplitOn(iso) {
-  const wd = weekdayOf(iso);
-  const split = S.splits.find((s) => splitWeekdays(s).has(wd)) || null;
-  return split && !split.isRest ? split : null;
-}
+const calendar = (today = todayIso()) => planCalendar({ splits: S.splits, sessions: S.sessions, today, sessionsOn: (iso) => Idx.sessionsOn(iso) });
+
+/** Trainingstag, der laut Plan ausdrücklich an diesem Datum liegt (ohne Rückfall) – sonst null. */
+export const plannedSplitOn = (iso) => calendar().plannedOn(iso);
 
 /**
  * Status eines Tages für Wochenleiste und Kalender (BAUPLAN 2.6):
@@ -54,41 +56,19 @@ export function plannedSplitOn(iso) {
  */
 export function dayStatus(iso, today = todayIso()) {
   const logs = Idx.sessionsOn(iso);
+  const cal = calendar(today);
   const workout = logs.find(isWorkoutSession);
-  const split = plannedSplitOn(iso);
-  if (workout) return { kind: 'workout', split, log: workout };
-  const marked = logs.find((x) => x.skipKind);
-  const by = split ? madeUpOn(iso, split) : null;                           // Nachgeholt schlägt auch Skip und Krank
-  if (marked && !by) return { kind: marked.skipKind, split, log: marked };
-  if (!split) return { kind: 'rest', split: null, log: logs[0] || null };
-  if (by) return { kind: 'madeup', split, by, log: logs[0] || null };
-  if (iso >= today) return { kind: 'planned', split, log: null };
-  if (logs.length) return { kind: 'rest', split, log: logs[0] };          // früher von Hand als erledigt abgehakt
-  const first = S.sessions.reduce((m, s) => (s.splitId === split.id && isWorkoutSession(s) && (!m || s.date < m) ? s.date : m), null);
-  if (!first || first > iso) return { kind: 'rest', split: null, log: null };
-  return { kind: 'open', split, log: null };
-}
-
-/** An welchem anderen Tag wurde dieser Plan-Tag nachgeholt oder vorgezogen? Jede Einheit gilt nur für einen Plan-Tag. */
-function madeUpOn(iso, split) {
-  const isPlanned = (d) => { const p = plannedSplitOn(d); return Boolean(p && p.id === split.id); };
-  const didIt = (d) => Idx.sessionsOn(d).find((s) => s.splitId === split.id && isWorkoutSession(s));
-  const extra = (d) => !isPlanned(d) && didIt(d);
-  for (let i = 1; i <= 7; i++) {
-    const d = addDays(iso, i);
-    if (isPlanned(d)) break;
-    if (extra(d)) return d;
+  if (workout) return { kind: 'workout', split: cal.plannedOn(iso), log: workout };
+  const slot = cal.slot(iso);
+  if (!slot) {
+    const marked = logs.find((x) => x.skipKind);
+    return { kind: marked ? marked.skipKind : 'rest', split: null, log: marked || logs[0] || null };
   }
-  let candidate = null;
-  for (let i = 1; i <= 7; i++) {
-    const d = addDays(iso, -i);
-    if (isPlanned(d)) {
-      // Die Einheit dazwischen gehört zuerst zum früheren Plan-Tag, falls der ausgefallen ist
-      return candidate && didIt(d) ? candidate : null;
-    }
-    if (extra(d)) candidate = d;
-  }
-  return candidate;
+  const { kind, split } = slot;
+  if (kind === 'madeup') return { kind, split, by: slot.by, log: logs[0] || null };
+  if (kind === 'checked') return { kind: 'rest', split, log: slot.log };   // früher von Hand als erledigt abgehakt
+  if (kind === 'fresh') return { kind: 'rest', split: null, log: null };
+  return { kind, split, log: slot.log };
 }
 
 const WEEKDAY_ABBREV = [
@@ -327,8 +307,8 @@ export function newDraftEntry(exerciseId, { targetSets = 2, targetRepRange = '',
 }
 
 export function buildDraftForSplit(splitId, date) {
-  const split = splitById(splitId) || S.splits[0] || null;
   const day = date || todayIso();
+  const split = splitById(splitId) || (splitId ? S.splits[0] || null : splitForDate(day));
   if (!split || split.isRest) {
     return { splitId: split ? split.id : '', splitName: split ? split.name : 'Pausentag', isRest: true, date: day, entries: [], touched: false };
   }
@@ -539,13 +519,14 @@ export function restoreView(saved) {
     const merged = sess ? mergeLegacyEdit(saved, sess) : null;
     if (merged) { S.draft = merged; return; }
   }
+  // Ungespeicherte Änderungen an einer Einheit nie still verwerfen, egal wie lange die App zu war
+  if (saved && saved.editingSessionId && saved.editDirty && S.sessions.some((s) => s.id === saved.editingSessionId)) { S.draft = saved; return; }
   const recent = saved && Number.isFinite(saved.viewTs) && Date.now() - saved.viewTs < RESUME_WINDOW_MS;
   const resume = saved && (saved.date === today || recent);
   if (!resume) { openDay(today); return; }
 
   if (saved.editingSessionId) {
     const sess = S.sessions.find((s) => s.id === saved.editingSessionId);
-    if (sess && saved.editDirty) { S.draft = saved; return; }     // ungespeicherte Änderungen zurückholen
     if (sess) { S.draft = draftFromSession(sess); return; }
     openDay(saved.date);
     return;
@@ -716,7 +697,7 @@ export function completeSet(entry, setIdx) {
   if (r === null || !Number.isFinite(r) || r <= 0) return { ok: false, missing: 'reps' };
 
   const adoptedAll = !typedW && !typedR;
-  const before = !typedW || !typedR
+  const before = !typedW || !typedR || set.type === 'dropset'
     ? { weight: set.weight, reps: set.reps, partials: set.partials, drops: (set.drops || []).map((d) => ({ ...d })) }
     : null;
   set.weight = numToInput(w);
@@ -724,7 +705,8 @@ export function completeSet(entry, setIdx) {
   if (set.partials === null || set.partials === undefined) {
     set.partials = adoptedAll && ghost ? clamp(Number(ghost.partials) || 0, 0, 5) : 0;
   }
-  if (set.type === 'dropset' && adoptedAll && ghost && Array.isArray(ghost.drops)) {
+  // Graue Drop-Stufen stehen sichtbar in der Zeile, also gelten sie auch, wenn Last oder Wiederholungen neu eingetippt sind
+  if (set.type === 'dropset' && ghost && Array.isArray(ghost.drops)) {
     set.drops.forEach((d, k) => {
       const g = ghost.drops[k];
       if (!g) return;
@@ -773,8 +755,8 @@ export function cleanDraftSet(s, bwBase = null) {
   const drops = s.type === 'dropset'
     ? (s.drops || [])
       .map((d) => {
-        const dw = parseNum(d && d.weight);
         const dr = parseNum(d && d.reps);
+        const dw = bwBase !== null && d && String(d.weight ?? '').trim() === '' ? 0 : parseNum(d && d.weight);
         if (dw === null || dr === null || !(dr > 0)) return null;
         if (bwBase !== null) {
           if (bwBase + dw < 0) return null;
@@ -828,6 +810,18 @@ export function draftSetCounts(draft) {
   return { total, checked, filledUnchecked, totalChecked, totalUnchecked, anyValid: totalChecked + totalUnchecked };
 }
 
+/** Erste Drop-Stufe mit einer Eingabe, die sich so nicht speichern lässt (-1 = keine). Bei Körpergewicht heißt ein leeres Gewicht „ohne Zusatz“. */
+function halfDrop(s, bwBase) {
+  if (s.type !== 'dropset') return -1;
+  return (s.drops || []).findIndex((d) => {
+    const rawW = String(d.weight ?? '').trim();
+    const rawR = String(d.reps ?? '').trim();
+    if (!rawW && !rawR) return false;
+    const w = rawW === '' && bwBase !== null ? 0 : parseNum(rawW);
+    return w === null || (bwBase !== null && bwBase + w < 0) || !(parseNum(rawR) > 0);
+  });
+}
+
 /**
  * Zeilen mit Eingaben, die so noch nicht gespeichert werden können – damit beim Abschließen nichts
  * stillschweigend verloren geht:
@@ -840,7 +834,15 @@ export function pendingRows(draft) {
     const bw = entryBwState(entry, draft.date);
     const bwBase = bw.hasBodyKg ? bw.baseKg : null;
     entry.sets.forEach((s, j) => {
-      if (cleanDraftSet(s, bwBase) || !setHasTypedValue(s)) return;
+      if (!setHasTypedValue(s)) return;
+      if (cleanDraftSet(s, bwBase)) {
+        const k = halfDrop(s, bwBase);
+        if (k < 0) return;
+        // Der Satz selbst ist vollständig, eine Drop-Stufe aber nur zur Hälfte ausgefüllt
+        const g = draft === S.draft && !s.completed ? ((ghostSet(entry, j) || {}).drops || [])[k] : null;
+        out.push({ i, j, entry, drop: k, missing: parseNum(s.drops[k].weight) === null ? 'weight' : 'reps', kind: g ? 'ghostable' : 'incomplete', valid: true });
+        return;
+      }
       const rawW = String(s.weight ?? '').trim();
       const rawR = String(s.reps ?? '').trim();
       const w = parseNum(rawW);
@@ -934,7 +936,7 @@ export function finishDraft(mode = 'all', skipKind = null) {
     date: draft.date,
     timestamp: existing ? existing.timestamp : Date.now(),
     splitId: draft.splitId || (entries.length ? '' : 'rest_day'),
-    splitName: entries.length ? baseName : (isRestSplit ? (baseName || 'Pausentag') : `${baseName} (Abgehakt)`),
+    splitName: entries.length ? (isRestSplit ? 'Training' : baseName) : (isRestSplit ? (baseName || 'Pausentag') : `${baseName} (Abgehakt)`),
     isRestDay: entries.length === 0,
     entries
   };

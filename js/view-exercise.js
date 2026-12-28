@@ -55,7 +55,7 @@ export function strengthRow(x) {
   const val = t.state === 'idle' ? 'Pause' : t.pct === null ? 'neu' : t.state === 'same' ? 'gleich' : unit === 'pin' ? WORD[t.state] : signed(t.pct, 1, ' %');
   return html`
     <button type="button" class="row srow" data-act="stats-exercise" data-ex="${x.id}" data-mach="${x.group.machineId}" data-key="s-${x.id}">
-      <span class="row-text"><span class="row-title">${x.name}</span><span class="row-sub">${unit === 'pin' ? 'Pin ' : ''}${fmtSetShort(t.last.topSet)} · ${fmtDate(t.last.date, 'short')}</span></span>
+      <span class="row-text"><span class="row-title">${x.name}</span><span class="row-sub">${unit === 'pin' ? `Pin ${fmtSetShort(t.last.topSet)}` : fmtSetShort(t.last.topSet).replace(/^[\d.,]+/, '$& kg')} · ${fmtDate(t.last.date, 'short')}</span></span>
       ${spark(x.group.points)}
       <span class="${cls('srow-val', `is-${t.state}`)}">${val}</span>
     </button>`;
@@ -120,7 +120,7 @@ export const ExercisePage = {
       <section class="box" aria-labelledby="chart-title">
         <div class="box-head">
           <h2 class="${cls('box-title', `is-${t.state}`)}" id="chart-title">${title}</h2>
-          <p class="box-sub">${t.pct === null ? METRICS[metric].long : `Letzte vier Wochen im Schnitt ${fmtMetric('e1rm', t.cur, unit)}, davor ${fmtMetric('e1rm', t.prev, unit)}`}</p>
+          <p class="box-sub">${t.pct === null ? METRICS[metric].long : `Die zwei besten Einheiten in vier Wochen: ${fmtMetric('e1rm', t.cur, unit)}, in den vier davor ${fmtMetric('e1rm', t.prev, unit)}`}</p>
         </div>
         <div class="chart" id="prog-chart" data-morph-skip></div>
         <div class="chart-ctl">

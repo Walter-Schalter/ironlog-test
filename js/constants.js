@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.14.0';
-export const APP_BUILD = '4.14.0-pulse';
+export const APP_VERSION = '4.15.0';
+export const APP_BUILD = '4.15.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,18 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.15.0',
+    date: '2026-12-28',
+    items: [
+      'Updates laden jetzt immer komplett, bevor sie übernehmen. Reißt das Netz dabei ab, läuft die bisherige Version einfach weiter.',
+      'Der zweite Tipp eines Doppeltipps trägt nichts Falsches mehr ein, zum Beispiel beim Gewohnten in der Ernährung.',
+      'Klimmzüge und Dips: „Nach unten kopieren“ übernimmt nur das Zusatzgewicht, nicht mehr dein ganzes Körpergewicht.',
+      'Drop-Stufen gehen beim Abhaken und Abschließen nicht mehr verloren, ungespeicherte Änderungen an alten Einheiten auch nicht.',
+      'Fortschritt und Kalender zählen geplante und nachgeholte Trainings jetzt gleich, auch bei mehreren Tagen je Woche.',
+      'Neue Wochentage im Plan gelten ab heute und machen vergangene Wochen nicht mehr „offen“.'
+    ]
+  },
   {
     v: '4.14.0',
     date: '2026-12-28',

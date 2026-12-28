@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Kennung der Fassung – bitte nicht entfernen: daran erkennt sw.js die App (Offline-Start, Updates) -->
-  <meta name="ironlog-build" content="4.14.0-pulse">
+  <meta name="ironlog-build" content="4.15.0-pulse">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#000000">
   <meta name="mobile-web-app-capable" content="yes">
@@ -107,11 +107,12 @@
   </svg>
 
   <!-- Startbild: sichtbar, bis die Daten geladen sind (meist < 100 ms) -->
-  <div class="splash" id="splash" aria-hidden="true">
+  <div class="splash" id="splash" role="status">
     <svg class="splash-mark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round">
       <path d="M20 32h24M20 18v28M10 24v16M44 18v28M54 24v16"/>
     </svg>
     <span class="splash-word">IRONLOG Test</span>
+    <p class="splash-note" id="splash-note" hidden></p>
   </div>
 
   <div class="app" id="app">
@@ -166,6 +167,33 @@
     <div class="fatal"><div class="fatal-box"><h1>JavaScript wird benötigt</h1><p>IRONLOG läuft komplett in deinem Browser. Bitte JavaScript aktivieren.</p></div></div>
   </noscript>
 
+  <script data-start-guard>
+    // Startet die App nicht (z. B. weil ein Update mittendrin abgerissen ist): Update fertig laden lassen und dann von selbst neu starten.
+    (function () {
+      var root = document.documentElement, note = document.getElementById('splash-note'), sw = navigator.serviceWorker, busy = false;
+      function ready() { return root.classList.contains('is-ready'); }
+      function again() {
+        try {
+          if (Date.now() - Number(sessionStorage.getItem('ironlogtest_restart') || 0) < 20000) return;      // nie im Kreis
+          sessionStorage.setItem('ironlogtest_restart', String(Date.now()));
+        } catch (_) { return; }
+        location.reload();
+      }
+      function help() {
+        if (busy || ready()) return;
+        busy = true;
+        note.textContent = 'Ein Update wird fertig geladen. Lass die App kurz mit Internet offen. Deine Daten sind sicher.';
+        note.hidden = false;
+        if (!sw) return;
+        sw.addEventListener('controllerchange', function () { if (!ready()) again(); });
+        var look = function () { sw.getRegistration().then(function (r) { return r && r.update(); }).catch(function () {}); };
+        look();
+        window.addEventListener('online', look);
+      }
+      window.addEventListener('error', function (e) { if (!ready() && (!e.target || e.target === window || e.target.type === 'module')) help(); }, true);
+      window.addEventListener('load', function () { setTimeout(help, 8000); });
+    })();
+  </script>
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>

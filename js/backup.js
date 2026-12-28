@@ -291,7 +291,7 @@ export async function factoryReset() {
   const next = { exercises: clone(INITIAL_EXERCISES), machines: clone(INITIAL_MACHINES), splits: clone(INITIAL_SPLITS) };
   next.splits.forEach((sp, i) => { sp.order = i + 1; });
   const targets = { ...DEFAULT_VOLUME_TARGETS };
-  await Storage.replaceStores({ ...next, sessions: [] }, { volumeTargets: targets, draftsMap: {}, activeDraft: null, nutriFoods: [], nutriLog: [], nutriGoals: [], bodyWeights: [], bodyProfile: null, weightGoals: null, netAnalysisDraft: null, nutriTemplates: [], nutriCreatine: [], nutriDailies: null, nutriDailyLog: {}, seenChangelogV2: false });
+  await Storage.replaceStores({ ...next, sessions: [] }, { volumeTargets: targets, draftsMap: {}, activeDraft: null, nutriFoods: [], nutriLog: [], nutriGoals: [], bodyWeights: [], bodyProfile: null, weightGoals: null, netAnalysisDraft: null, nutriTemplates: [], nutriCreatine: [], nutriDailies: null, nutriDailyLog: {}, seenChangelogV2: false, lastBackupAt: null });
   Nutri.netDraft = null; Nutri.foods = []; Nutri.log = []; Nutri.goals = []; Nutri.weights = []; Nutri.profile = normBodyProfile(null);
   Nutri.templates = []; Nutri.creatine = []; Nutri.dailies = defaultDailies(); Nutri.dailyLog = {}; Nutri.weightGoals = normWeightGoals(null); Nutri.loaded = true; Nutri.touch();
   S.exercises = next.exercises;
@@ -300,6 +300,7 @@ export async function factoryReset() {
   S.sessions = [];
   S.drafts = {};
   S.volumeTargets = targets;
+  S.lastBackupAt = null;
   Persist.aliases = {};
   Persist.markSynced();
   Idx.touch();

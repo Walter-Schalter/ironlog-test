@@ -2,65 +2,63 @@
 
 Gym- und Ernährungs-Tracker als **Offline-Web-App (PWA)** ohne Build-Schritt.
 Online: https://walter-schalter.github.io/ironlog-test/ (GitHub Pages, Branch `main`, Wurzelordner).
-Besitzer: Leon (Android, Galaxy S25 Ultra). Die App muss weiterhin auch auf dem iPhone laufen.
-Das ist der **Teststand**. Die Hauptversion ist `Walter-Schalter/Gym-Tracker`; beide haben denselben Funktionsstand (ab 4.7.1). Absichtlich verschieden sind nur Speichernamen sowie Name, Symbol und Start-Farbe (Orange) der Test-App. Deshalb nie ganze Dateien hinüberkopieren.
-
-**Laufender Umbau:** `BAUPLAN.md` ist verbindlich und geht bei Gestaltung, Aufbau und Funktionsumfang den Regeln hier vor. Stand in `FORTSCHRITT.md`, falls vorhanden.
+Besitzer: Leon (Android, Galaxy S25 Ultra). Die App muss auch auf dem iPhone laufen.
+Das ist der **Teststand**. Die Hauptversion `Walter-Schalter/Gym-Tracker` ist auf dem Stand vor dem Umbau (4.7.x); nie ganze Dateien hinüberkopieren.
+Der Umbau auf 5.0.0 ist in `BAUPLAN.md` (Auftrag; **Abschnitt 2 „Was fest ist“ gilt weiter**) und `FORTSCHRITT.md` beschrieben. Alter Stand: Branch `sicherung-4.7.2` (nie verändern).
 
 ## Sprache und Zusammenarbeit
-- Antworten, Commit-Texte, CHANGELOG und Texte in der App auf **Deutsch** (du-Form, Zahlen deutsch: 62,5 · 2.500).
+- Antworten, Commit-Texte, CHANGELOG und Texte in der App auf **Deutsch** (du-Form, Zahlen deutsch: 62,5 · 2.500, in der App keine Gedankenstriche).
 - Leon programmiert nicht und liest meist auf dem Handy: Ergebnis zuerst, kurz, einfach, keine langen Schritt-Protokolle.
-- Fertige, getestete Änderungen **direkt auf `main` pushen** (geht damit online) – ohne vorher zu fragen,
-  außer Leon sagt vorher, dass noch nichts gepusht werden soll.
-- **Keine Funktion darf verloren gehen.** Wird etwas ausgeblendet oder umgebaut, muss die Funktion woanders erreichbar bleiben.
+- Fertige, getestete Änderungen **direkt auf `main` pushen** (geht damit online), ohne vorher zu fragen, außer Leon sagt vorher, dass noch nichts gepusht werden soll.
+- **Keine Funktion darf verloren gehen.** Die Liste steht in `docs/umbau/FUNKTIONEN.md` (mit Ort in der App).
 
 ## Aufbau
+Fünf Reiter: Training · Ernährung · Körper · Fortschritt · Plan. Einstellungen und Backup liegen hinter dem Zahnrad im Plan.
+
 | Pfad | Inhalt |
 | --- | --- |
 | `index.html` | Gerüst, SVG-Symbole, Tab-Leiste, Start-Skript fürs Farbschema (kein Aufblitzen) |
-| `css/theme.css` | Design-Tokens und die 9 Farbschemata (`data-theme`, helle mit `data-kind="light"`) |
-| `css/base.css` | Bausteine: Buttons, Karten, Chips, Segmente, Felder, Listen, Sheets, Toast |
-| `css/views.css` | Ansichten: Training, Statistik, Ernährung, Plan, Daten |
-| `css/telemetry.css` | Heatmap, Recap, PR-Animation, Ernährungs-Werkzeuge |
-| `css/design.css` | **Design „Pulse“ (ab 4.2.0)** – wird zuletzt geladen und legt das aktuelle Aussehen über alles. Aussehen ändern = hier ändern. |
-| `js/app.js` | App: Zustand `S`, Ansichten `Views.*`, Aktionen `Actions['…']` (über `data-act`), Sheets |
+| `css/farben.css` | die 9 Farbschemata, **erzeugt** von `node tools/farben.mjs`, nicht von Hand ändern |
+| `css/basis.css` | Schrift, Maße, alle gemeinsamen Bausteine; dazu je Bereich `training`, `ernaehrung`, `fortschritt` (auch Körper), `plan` |
+| `js/view-*.js` | Ansichten und Dialoge; `ui.js`, `dialogs.js`, `stats-parts.js`, `nutri-parts.js` gemeinsame Bausteine |
+| `js/*-logic.js`, `workout-math.js`, `trend.js`, `week-review.js`, `heatmap.js`, `goal-plan.js` | Rechnen ohne Oberfläche. Formeln mit Grund und Quelle: `docs/umbau/RECHNUNGEN.md` |
+| `js/state.js`, `storage.js`, `nutrition-store.js`, `backup.js` | Zustand `S`, Speicher, Ernährung `Nutri`, Backup |
 | `js/constants.js` | `APP_VERSION`, `APP_BUILD`, `THEMES`, `CHANGELOG` („Was ist neu?“ in der App) |
-| `js/storage.js` | IndexedDB `IronlogTestDB` v1 (nur Teststand) |
-| `js/utils.js`, `workout-math.js`, `charts.js`, `heatmap.js`, `recap.js`, `meal-templates.js`, `nutri-paste.js`, `ui-motion.js`, `week-review.js` | Hilfen, Rechnen (e1RM, PR), Diagramme, Heatmap, Recap-Bild, Mahlzeiten-Vorlagen, Nährwert-Import aus Text, Animationen, Wochenvergleich |
-| `sw.js` | Service Worker: `BUILD` + vollständige `ASSETS`-Liste (Offline-Cache) |
-| `tests/` | `logic.test.mjs`, `features.test.mjs` (node --test, mit `harness.mjs`), `e2e.mjs` (Playwright, echtes Chromium). Eigene Prüfskripte als `tests/_*` (per `.gitignore` ausgeschlossen) |
-| `vendor/` | ZXing (Barcode-Scanner), lokal – keine CDNs |
+| `sw.js` | Service Worker: `BUILD` und vollständige `ASSETS`-Liste (Offline-Cache) |
+| `tests/` | `logic`, `features` (node --test, mit `harness.mjs`), `e2e.mjs` (echtes Chromium), `rundgang.mjs` (Bilder aller Seiten), `demo-daten.mjs`. Eigene Prüfskripte als `tests/_*` (nicht im Git) |
 
-Rendering: `html`-Template-Funktion maskiert alle Werte (`raw()` nur bewusst), `patch()` gleicht DOM per `data-key` ab
-und erhält Fokus/Eingaben, Ereignisse laufen über Delegation (`data-act` → `Actions`, `data-change` → `Changes`).
+Rendering: `html`-Template maskiert alle Werte (`raw()` nur bewusst), `patch()` gleicht das DOM per `data-key` ab und erhält Fokus und Eingaben,
+Ereignisse laufen über `data-act` → `Actions`, `data-change` → `Changes`, `data-input` → `Inputs`.
+
+**Gestaltung** („Strichliste“, `docs/umbau/RICHTUNG.md`): Striche zählen Sätze, Balken messen Mengen, keine Ringe. Ein Akzent nur für erledigt, nächste Hauptaktion, ausgewählt.
+Keine Verläufe, kein Leuchten, keine Pillen, keine Karten in Karten, keine Großbuchstaben-Überschriften, Schrift nie unter 13 px.
 
 ## Feste Regeln
-1. **Datenbank:** Der Teststand nutzt IndexedDB `IronlogTestDB` Version 1 und localStorage-Schlüssel mit `ironlogtest_`.
-   Die Hauptversion `Gym-Tracker` liegt unter derselben Adresse und nutzt `GymProgressDB` und `ironlog_`. Diese Namen hier **nie**
-   verwenden, auch nicht beim Übernehmen von Code aus `Gym-Tracker` (ein Test prüft das). Stores/Schlüssel nie ändern, ohne zu fragen.
-2. **Backup:** Format `IRONLOG_GYM_TRACKER` v10 muss einspielbar bleiben; neue Felder nur optional.
-3. **Offline-first:** keine CDNs, keine externen Skripte, Schriften nur als lokale Datei mit freier Lizenz. Einzige Netzquelle: Open Food Facts auf Tipp.
-4. **Build-Kennung überall gleich** (Format `X.Y.Z-pulse`):
-   `index.html` (meta `ironlog-build`), `js/constants.js` (`APP_VERSION` + `APP_BUILD`), `sw.js` (Kopfkommentar + `const BUILD`),
-   `package.json` (`version`, hier ohne „-pulse“: `X.Y.Z`), `tests/features.test.mjs` (Erwartung). Ohne neue Build-Kennung bekommen Handys mit
-   installiertem Service Worker die Änderung nicht.
+1. **Datenbank:** IndexedDB `IronlogTestDB` Version 1 und localStorage-Schlüssel mit `ironlogtest_`. Die Hauptversion liegt unter derselben Adresse und nutzt
+   `GymProgressDB` und `ironlog_`: Diese Namen hier **nie** verwenden (ein Test prüft das). Stores und Schlüssel nie ändern, ohne zu fragen.
+2. **Backup:** Format `IRONLOG_GYM_TRACKER` v10 muss einspielbar bleiben; neue Felder nur optional. Eingetragene Werte nie umgerechnet überschreiben.
+3. **Offline-first:** keine CDNs, keine externen Skripte, Schriften nur lokal mit freier Lizenz. Einzige Netzquelle: Open Food Facts.
+4. **Build-Kennung überall gleich** (`X.Y.Z-pulse`): `index.html` (meta `ironlog-build`), `js/constants.js` (`APP_VERSION` + `APP_BUILD`), `sw.js` (Kopfkommentar + `const BUILD`),
+   `package.json` (nur `X.Y.Z`), `tests/features.test.mjs` (Erwartung). Ohne neue Kennung bekommen installierte Handys die Änderung nicht.
 5. **Neue Dateien** unter `css/` oder `js/` immer in `sw.js` → `ASSETS` eintragen (ein Test prüft das).
 6. **Zahlen aus Eingaben** immer über `parseNum` (Komma!) bzw. `parseKcal` (Tausenderpunkt), nie `Number()`.
-7. Korrekturen klein und gezielt halten, keine großen Umbauten ohne Auftrag. Neue Funktionen und Design dagegen hochwertig und mit eigenen Ideen. Pause zwischen Sätzen nur als blasse Zeit neben der Trainingszeit:
-   kein Ton, keine Vibration, kein Countdown, keine Soll-Zeit, keine Warnung. Solange sie nicht gebaut ist, sperrt ein Test noch jeden Pausen-Timer.
-8. Android (Chrome, Samsung Internet) zuerst, iPhone muss weiter gehen: Tippflächen ≥ 44 pt, Eingabefelder ≥ 16 px Schrift, Safe Areas, prüfen bei 320/390/412/440 pt,
-   hell und dunkel. Helle Schemata: `color-scheme: only light` (sonst färben Android-Browser die Seite selbst um).
-9. Kontraste: Text ≥ 4,5 : 1 in **jedem** der 9 Farbschemata (die Browser-Tests messen das).
+7. Korrekturen klein und gezielt halten. Neue Funktionen und Design dagegen hochwertig und mit eigenen Ideen.
+8. **Pause zwischen Sätzen** nur als kleine, blasse Zeit neben der Trainingszeit: kein Ton, keine Vibration, kein Countdown, keine Soll-Zeit, keine Warnung.
+   Ein Satz mit unveränderten Werten ist genau ein Tipp, nie mehr.
+9. Android (Chrome, Samsung Internet) zuerst, iPhone muss weiter gehen: Tippflächen ≥ 44, Eingabefelder ≥ 16 px Schrift, Safe Areas, prüfen bei 320/390/412/440, hell und dunkel.
+   Helle Schemata: `color-scheme: only light` (sonst färben Android-Browser die Seite selbst um).
+10. Kontraste: Text ≥ 4,5 : 1 in **jedem** der 9 Farbschemata (die Browser-Tests messen das).
+11. Schon verworfen, nicht wieder bauen: Scheibenrechner, Vorschläge für mehr Gewicht, Restbudget-Vorschläge, dazu die Entwürfe unter „Abgelehnt“ in `BAUPLAN.md`.
 
 ## Tests
 ```bash
-npm test                                   # Logik-Tests (node --test), ca. 1 s
+npm test                                   # Logik-Tests, ca. 1 s
 npm i --no-save playwright@1 && npx playwright install chromium   # einmalig, nur wenn kein Chromium da ist
 E2E_ONLY="Gewichtsziele" npm run test:e2e   # nur Browser-Tests mit diesem Text im Namen
-npm run test:e2e                           # alle Browser-Tests, ca. 3–7 min
+npm run test:e2e                           # alle Browser-Tests, ca. 3 min
+node tests/rundgang.mjs --aus ORDNER --seiten --nur plan   # Bilder von Seiten; --breite, --schema, --leer
 ```
-Beim Arbeiten nur die passenden Tests, alle Browser-Tests **einmal** am Ende. Änderungen, die nur `*.md` betreffen, brauchen weder
-Browser-Tests noch eine neue Version.
+Beim Arbeiten nur die passenden Tests, alle Browser-Tests **einmal** am Ende. Änderungen nur an `*.md` brauchen weder Browser-Tests noch eine neue Version.
 Nichts pushen, solange ein Test rot ist. Jede Fehlerkorrektur bekommt nach Möglichkeit einen Test, der ohne sie fehlschlägt.
 GitHub Actions (`.github/workflows/tests.yml`) führt beide Stufen bei jedem Push aus.
 

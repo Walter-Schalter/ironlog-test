@@ -154,6 +154,9 @@ Actions['nutri-bar'] = (el) => { S.ui.nutri.bar = S.ui.nutri.bar === el.dataset.
 function nutriChartMarkup(days) {
   const metric = NUTRI_KEYS.includes(S.ui.nutri.metric) ? S.ui.nutri.metric : 'kcal';
   const m = NUTRI_META[metric];
+  // Reicht der Zeitraum weit vor den ersten Eintrag zurück, beginnt das Diagramm dort statt mit leeren Monaten
+  const first = days.findIndex((d) => d.tracked);
+  if (days.length > 31 && first > 0) days = days.slice(Math.min(first, days.length - 31));
   const weekly = days.length > 62;
   let buckets;
   if (weekly) {
@@ -256,7 +259,7 @@ function nutriDayListMarkup(days) {
         <button type="button" class="dval" data-act="nutri-day-open" data-date="${d.date}" data-key="${d.date}">
           <span class="dval-day"><b>${relativeDay(d.date) || fmtDate(d.date, 'day')}</b></span>
           ${barMarkup(d.totals.kcal, (d.goal && d.goal.kcal) || peak)}
-          <span class="dval-num"><b>${fmtN('kcal', d.totals.kcal)}</b> kcal</span>
+          <span class="${cls('dval-num', d.goal && d.goal.kcal && d.totals.kcal > d.goal.kcal * 1.05 && 'is-over')}"><b>${fmtN('kcal', d.totals.kcal)}</b> kcal</span>
           <span class="dval-num"><b>${fmtNum(d.totals.protein, 0)}</b> g E</span>
         </button>`)}
     </section>

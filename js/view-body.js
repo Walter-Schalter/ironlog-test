@@ -100,11 +100,14 @@ function goalRow(v) {
   const n = s.next;
   const span = n ? (v.nextFc.status === 'ok' ? fmtForecastSpan(v.nextFc.days) : forecastHint(v.nextFc, v.trend).short) : '';
   const title = s.reached ? `${fmtKg(s.targetKg)} erreicht` : n.kind === 'target' ? `Ziel ${fmtKg(n.kg)}` : `Zwischenziel ${fmtKg(n.kg)}`;
+  // Der Balken gehört zum genannten Ziel: Weg vom Start bis dorthin
+  const way = n && s.startKg !== null ? Math.abs(n.kg - s.startKg) : 0;
+  const done = s.reached ? 100 : way && s.doneKg !== null ? Math.min(100, (s.doneKg / way) * 100) : null;
   return html`
     <button type="button" class="row goal-row" data-act="weight-goals">
       <span class="row-text">
         <span class="goal-line"><b>${title}</b><span>${s.reached || n.restKg === null ? '' : `noch ${fmtKg(n.restKg)}`}</span></span>
-        ${s.progress !== null ? barMarkup(s.progress * 100, 100) : ''}
+        ${done !== null ? barMarkup(done, 100) : ''}
         <span class="row-sub">${s.reached ? 'Leg ein neues Ziel fest, wenn du magst' : [span, n.kind === 'target' ? '' : `Ziel ${fmtKg(s.targetKg)}`].filter(Boolean).join(' · ')}</span>
       </span>
       <span class="row-end">${icon('chevron-right')}</span>
@@ -258,7 +261,7 @@ function measuresBox(values) {
   };
   return html`
     <section class="box" aria-labelledby="m-title">
-      <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, entspannt. Rechts: seit dem ersten Mal.</p></div>
+      <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, entspannt. Rechts: seit dem ersten Mal, an der Figur gestrichelt.</p></div>
       <div class="measure">
         ${figureSvg(model)}
         <div class="measure-list">${measureLines(values).map((r) => html`

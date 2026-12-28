@@ -141,7 +141,22 @@ function drawLineChart(host) {
   const last = main.points[main.points.length - 1];
   const lx = sx(last.t);
   const nearEnd = lx > W - mR - 34;
-  svg += `<text class="chart-endlabel" x="${r1(nearEnd ? Math.min(W - 2, lx + 5) : lx)}" y="${r1(Math.max(13, sy(last.y) - 11))}" text-anchor="${nearEnd ? 'end' : 'middle'}">${esc(cfg.formatValue(last.y, last))}</text>`;
+  // Der Wert steht über dem Punkt, außer die Linie liefe dort durch die Zahl und darunter wäre mehr Platz
+  const end = Math.min(W - 2, Math.max(lx + 5, Math.min(W - 10, lx + 27)));         // rechter Rand der Zahl
+  const xy = main.points.map((p) => [sx(p.t), sy(p.y)]);
+  const hits = (top, bottom) => {
+    const [from, to] = nearEnd ? [end - 56, end] : [lx - 30, lx + 30];
+    let n = series.filter((q) => q.kind === 'dots').flatMap((q) => q.points).filter((p) => sx(p.t) > from && sx(p.t) < to && sy(p.y) > top && sy(p.y) < bottom).length * 3;
+    for (let i = 1; i < xy.length; i++) for (let k = 0; k <= 20; k++) {
+      const x = xy[i - 1][0] + ((xy[i][0] - xy[i - 1][0]) * k) / 20;
+      const yy = xy[i - 1][1] + ((xy[i][1] - xy[i - 1][1]) * k) / 20;
+      if (x > from && x < to && yy > top && yy < bottom) n++;
+    }
+    return n;
+  };
+  const ly = sy(last.y);
+  const below = ly + 24 < H - mB && hits(ly + 8, ly + 25) < hits(ly - 24, ly - 7);
+  svg += `<text class="chart-endlabel" x="${r1(nearEnd ? end : lx)}" y="${r1(below ? ly + 22 : Math.max(13, ly - 11))}" text-anchor="${nearEnd ? 'end' : 'middle'}">${esc(cfg.formatValue(last.y, last))}</text>`;
 
   svg += `<g class="chart-active" visibility="hidden"><line class="chart-cross" y1="${mT - 6}" y2="${H - mB}"/>`;
   series.forEach((s) => { svg += `<circle class="chart-dot${s.kind === 'dots' ? ' is-raw' : ''}" r="5.5" data-series="${esc(s.id)}"/>`; });

@@ -1,10 +1,10 @@
 /* Ernährung: Netto-Analyse für Gekochtes. */
 
-import { raw, html, icon, fmtNum, numToInput, parseNum, uid, haptic } from './utils.js';
+import { raw, html, icon, fmtNum, numToInput, uid, haptic } from './utils.js';
 import { S } from './state.js';
 import { toast, Sheets, renderView } from './ui.js';
 import {
-  NUTRI_KEYS, NUTRI_META, RECIPE_MAX_GRAMS, r1, fmtN, nonNeg, normRecipeItem, normFood, valuesFor, netAnalysisCalc
+  NUTRI_KEYS, NUTRI_META, RECIPE_MAX_GRAMS, r1, fmtN, typedAmount, normRecipeItem, normFood, valuesFor, netAnalysisCalc
 } from './nutrition-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { nutriDate } from './view-nutrition.js';
@@ -70,7 +70,7 @@ export function openNetAnalysis({ food: source = null, date = nutriDate(), thenT
           <legend class="field-label">Zutaten mit Rohgewicht</legend>
           <div class="nnet-items">
             ${st.items.map((it) => {
-              const v = valuesFor(it.per100, nonNeg(it.grams) || 0);
+              const v = valuesFor(it.per100, typedAmount(it.grams) || 0);
               return html`
                 <div class="nnet-item" data-key="${it.key}">
                   <button type="button" class="nnet-item-text" data-n="edit-item" data-id="${it.key}" aria-label="${it.name} bearbeiten">
@@ -198,7 +198,7 @@ export function openNetAnalysis({ food: source = null, date = nutriDate(), thenT
         const fail = (msg, sel) => { errEl.textContent = msg; errEl.hidden = false; haptic('warn'); const f = sel && el.querySelector(sel); if (f) f.focus(); };
         const name = st.name.trim();
         if (!name) return fail('Bitte einen Namen eintragen.', '#nn-name');
-        const tooBig = st.items.find((it) => (parseNum(it.grams) || 0) > RECIPE_MAX_GRAMS);
+        const tooBig = st.items.find((it) => (typedAmount(it.grams) || 0) > RECIPE_MAX_GRAMS);
         if (tooBig) return fail(`„${tooBig.name}“: höchstens ${fmtNum(RECIPE_MAX_GRAMS, 0)} g je Zutat.`, `[data-n-input="grams"][data-id="${tooBig.key}"]`);
         const items = st.items.map((it) => normRecipeItem({ name: it.name, foodId: it.foodId, grams: it.grams, per100: it.per100 }));
         const badIdx = items.findIndex((x) => !x);

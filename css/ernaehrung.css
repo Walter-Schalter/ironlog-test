@@ -35,8 +35,8 @@
 .big-val b { font-size: 2.0625rem; font-weight: 660; letter-spacing: -0.02em; }
 .big .bar { margin: 8px 0 6px; }
 .big-foot { display: block; color: var(--ink2); font-size: 0.90625rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mac { display: block; min-width: 0; color: var(--ink2); font-size: 0.875rem; line-height: 1.3; }
-.mac-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mac { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; color: var(--ink2); font-size: 0.875rem; line-height: 1.3; }
+.mac-name { display: block; overflow-wrap: anywhere; }
 .mac-val { display: block; white-space: nowrap; }
 .mac-val b { color: var(--ink); font-size: 1.03125rem; font-weight: 620; }
 .mac .bar { margin-top: 6px; }
@@ -103,6 +103,7 @@ html.kb-open .foot { visibility: hidden; }
 .vals td { color: var(--ink2); }
 .vals td b { color: var(--ink); }
 .gp-vals td small { display: block; color: var(--ink2); font-size: 0.875rem; }
+.vals td small { display: block; font-size: 0.8125rem; line-height: 1.1; }
 .vals td.is-over { color: var(--warn); }
 .vals td.is-good { color: var(--acc-ink); }
 .vals-kg { margin-top: 10px; }
@@ -275,6 +276,7 @@ fieldset.field > legend { margin-bottom: 5px; }
 .dval + .dval { border-top: 1px solid var(--line); }
 .dval:active { background: var(--s2); }
 .dval b { color: var(--ink); font-weight: 580; }
+.dval-num.is-over b { color: var(--warn); }
 .dval-num, .dval-day { white-space: nowrap; }
 .dval-num { text-align: right; }
 .dval .bar { height: 5px; }

@@ -3,7 +3,7 @@
    ========================================================================== */
 
 import { CATEGORIES, MAX_TIMER_SEC } from './constants.js';
-import { addDays, clamp, dayIndex, mondayOf, pad2, parseNum } from './utils.js';
+import { addDays, clamp, dayIndex, mondayOf, pad2, parseNum, weekdayOf } from './utils.js';
 
 export const isRealSet = (s) => Number(s.reps) > 0;
 export const realSets = (entry) => entry.sets.filter(isRealSet);
@@ -233,6 +233,70 @@ export function joinSplitName(days, title) {
   const short = list.map((d) => DAY_LONG[d - 1].slice(0, 2));
   const head = list.length === 1 ? DAY_LONG[list[0] - 1] : `${short.slice(0, -1).join(', ')} & ${short[short.length - 1]}`;
   return `${head} – ${bare}`;
+}
+
+/* ---------- Plan und Kalender: Was war geplant, was ist daraus geworden? -------- */
+/**
+ * Eine Rechnung für Wochenleiste, Kalender und Wochenseite (BAUPLAN 2.6).
+ * plannedOn(iso): Trainingstag, der laut Plan an diesem Datum liegt, sonst null. Kam der Wochentag erst später dazu
+ *   (split.daySince), gelten frühere Tage nicht als geplant.
+ * slot(iso): Was wurde aus dem geplanten Training? kind = done · madeup (an einem anderen Tag, by) · skip · sick ·
+ *   planned (heute/künftig) · checked (ohne Sätze abgehakt) · fresh (vor der ersten Einheit dieses Tags) · open
+ */
+export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
+  const list = splits || [];
+  const ids = new Set(list.map((sp) => sp.id));
+  let byDate = null;
+  const on = sessionsOn || ((iso) => {
+    if (!byDate) { byDate = new Map(); for (const s of sessions || []) byDate.set(s.date, [...(byDate.get(s.date) || []), s]); }
+    return byDate.get(iso) || [];
+  });
+  const plain = (name) => shortSplitName(name).toLowerCase().trim();
+  /** Gehört die Einheit zu diesem Plan-Tag? Der Name zählt nur, wenn es ihren Plan-Tag nicht mehr gibt. */
+  const belongs = (s, split) => s.splitId === split.id || (!ids.has(s.splitId) && plain(s.splitName) === plain(split.name));
+  const didIt = (iso, split) => on(iso).find((s) => isWorkoutSession(s) && belongs(s, split)) || null;
+
+  function plannedOn(iso) {
+    const wd = weekdayOf(iso);
+    const split = list.find((sp) => splitWeekdays(sp).has(wd)) || null;
+    if (!split || split.isRest) return null;
+    const since = split.daySince && split.daySince[wd];
+    return since && iso < since ? null : split;
+  }
+  /** An welchem anderen Tag wurde dieser Plan-Tag nachgeholt oder vorgezogen? Jede Einheit gilt nur für einen Plan-Tag. */
+  function madeUpOn(iso, split) {
+    const isPlanned = (d) => { const p = plannedOn(d); return Boolean(p && p.id === split.id); };
+    const extra = (d) => !isPlanned(d) && didIt(d, split);
+    for (let i = 1; i <= 7; i++) {
+      const d = addDays(iso, i);
+      if (isPlanned(d)) break;
+      if (extra(d)) return d;
+    }
+    let candidate = null;
+    for (let i = 1; i <= 7; i++) {
+      const d = addDays(iso, -i);
+      // Die Einheit dazwischen gehört zuerst zum früheren Plan-Tag, falls der ausgefallen ist
+      if (isPlanned(d)) return candidate && didIt(d, split) ? candidate : null;
+      if (extra(d)) candidate = d;
+    }
+    return candidate;
+  }
+  function slot(iso) {
+    const split = plannedOn(iso);
+    if (!split) return null;
+    const logs = on(iso);
+    const log = didIt(iso, split);
+    if (log) return { kind: 'done', split, log, by: iso };
+    const by = madeUpOn(iso, split);                                        // Nachgeholt schlägt auch Skip und Krank
+    if (by) return { kind: 'madeup', split, log: didIt(by, split), by };
+    const marked = logs.find((x) => x.skipKind);
+    if (marked) return { kind: marked.skipKind, split, log: marked, by: null };
+    if (iso >= today) return { kind: 'planned', split, log: null, by: null };
+    if (logs.length && !logs.some(isWorkoutSession)) return { kind: 'checked', split, log: logs[0], by: null };
+    const known = (sessions || []).some((s) => s.date <= iso && isWorkoutSession(s) && belongs(s, split));
+    return { kind: known ? 'open' : 'fresh', split, log: null, by: null };
+  }
+  return { plannedOn, slot };
 }
 
 /* ---------- PR-Erkennung, Symmetrie & Konsistenz-Telemetrie ---------------- */
@@ -498,19 +562,10 @@ export function calcConsistencyTelemetry(sessions, machines, today, weeks = 12) 
     }
   }
 
+  // Wochen in Folge über den ganzen Verlauf; die laufende Woche zählt mit, sobald trainiert wurde
+  const trained = new Set((sessions || []).filter((x) => isWorkoutSession(x) && x.date <= today).map((x) => mondayOf(x.date)));
   let currentStreakWeeks = 0;
-  const startCheck = weekCounts[weeks - 1].workouts > 0 ? weeks - 1 : weeks - 2;
-  for (let i = startCheck; i >= 0; i--) {
-    if (weekCounts[i].workouts > 0) currentStreakWeeks++;
-    else break;
-  }
-
-  let bestStreakWeeks = 0;
-  let run = 0;
-  for (const w of weekCounts) {
-    if (w.workouts > 0) { run++; if (run > bestStreakWeeks) bestStreakWeeks = run; }
-    else run = 0;
-  }
+  for (let mon = trained.has(curMonday) ? curMonday : addDays(curMonday, -7); trained.has(mon); mon = addDays(mon, -7)) currentStreakWeeks++;
 
   const maxWeekWorkouts = Math.max(1, ...weekCounts.map((w) => w.workouts));
   const tonnageDeltaPct = prevTonnage28Kg > 100
@@ -519,7 +574,6 @@ export function calcConsistencyTelemetry(sessions, machines, today, weeks = 12) 
 
   return {
     currentStreakWeeks,
-    bestStreakWeeks,
     workouts28,
     prevWorkouts28,
     tonnage28Kg: Math.round(tonnage28Kg),

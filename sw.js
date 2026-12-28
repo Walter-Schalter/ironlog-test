@@ -1,12 +1,16 @@
-/* IRONLOG · Service Worker · Build 4.14.0-pulse
+/* IRONLOG · Service Worker · Build 4.15.0-pulse
    ----------------------------------------------------------------------------
    Aufgabe: Die App startet auch ohne Netz (Studio-Keller) und aktualisiert
-   sich selbst, sobald eine neue index.html auf dem Server liegt.
+   sich selbst, sobald eine neue sw.js auf dem Server liegt.
 
    Grundsätze
-   · Die App-Seite wird „stale-while-revalidate“ ausgeliefert: sofort aus dem
-     Cache, im Hintergrund wird nach einer neuen Fassung gesehen. Liegt eine
-     vor, zeigt die App „Neue Version – Neu starten“.
+   · Jede Fassung hat ihren eigenen Cache, der alle Dateien genau dieser Fassung
+     enthält. Eine neue Fassung wird erst komplett geladen und übernimmt dann
+     auf einmal. Reißt die Verbindung ab, bleibt alles beim Alten und der
+     Browser versucht es später erneut. Alte und neue Dateien mischen sich nie.
+   · Die App-Seite kommt sofort aus dem Cache. Im Hintergrund wird nachgesehen,
+     ob der Server eine andere Fassung hat. Ist sie geladen, zeigt die App
+     „Neue Version“ mit „Neu starten“.
    · „…/“ und „…/index.html“ sind dieselbe Seite (ein Cache-Eintrag).
    · In den Cache kommt nur, was sich als vollständige IRONLOG-Seite ausweist
      (Kennung <meta name="ironlog-build"> und abschließendes </html>). Fehler-
@@ -20,16 +24,15 @@
      Service Worker seine Kopie auf und überlässt die Adresse dem Server –
      aber erst, wenn sich das nach einigen Minuten bestätigt (eine einzelne
      veraltete Antwort direkt nach einem Upload kostet die Offline-Kopie nicht).
-   · Eine ältere sw.js wird erst abgelöst, wenn die eigene Kopie der App
-     sicher im Cache liegt – der Offline-Start geht beim Umstieg nie verloren.
    Nutzerdaten (IndexedDB) fasst diese Datei an keiner Stelle an.
    ---------------------------------------------------------------------------- */
 'use strict';
 
-const BUILD = '4.14.0-pulse';
+const BUILD = '4.15.0-pulse';
 const SW_MARK = 'IRONLOG · Service Worker';
 const SCOPE = self.registration.scope;                       // z. B. https://name.github.io/gym/
-const CACHE = 'ironlog-app:' + new URL(SCOPE).pathname;      // je Installationsort ein eigener Cache
+const FAMILY = 'ironlog-app:' + new URL(SCOPE).pathname;     // je Installationsort eigene Caches …
+const CACHE = FAMILY + '@' + BUILD;                          // … und darin je Fassung einer
 const ROOT_KEY = SCOPE;
 const BUILD_HEADER = 'X-Ironlog-Build';
 const FOREIGN_CONFIRM_MS = 12 * 60 * 1000;                   // länger als die Cache-Zeit von GitHub Pages (10 min)
@@ -187,22 +190,17 @@ async function stepAside(key) {
   await notifyUpdate(key);
 }
 
-/** Seite neu vom Server holen; bei geänderter IRONLOG-Fassung Cache aktualisieren und offene Fenster informieren. */
+/**
+ * Nachsehen, ob unter der App-Adresse noch die App liegt. Eine neue Fassung wird hier nie einzeln übernommen: Der Browser
+ * prüft bei jedem Start sw.js und installiert sie vollständig. (Hier kein registration.update(): Aus dem Service Worker
+ * heraus verzögern Browser das um Minuten, und solange hängt der Wechsel.)
+ */
 async function refreshNow(key, cacheMode) {
   const doc = await fetchDocument(key, cacheMode);
   if (doc.state === 'foreign') { await stepAside(key); return 'foreign'; }
   if (doc.state !== 'app') return doc.state;
-  const cache = await caches.open(CACHE);
-  const old = await cache.match(key);
-  const oldText = old ? await old.text() : null;
-  await cache.delete(foreignNoteKey(key));                     // die App-Seite ist (wieder) da → Merkzettel verwerfen
-  if (oldText === doc.text) return 'same';
-  await cache.put(key, new Response(doc.text, {
-    status: 200,
-    headers: { 'Content-Type': 'text/html; charset=utf-8', [BUILD_HEADER]: doc.build }
-  }));
-  if (oldText !== null) await notifyUpdate(key);
-  return 'updated';
+  if (await cachedPage(key)) await (await caches.open(CACHE)).delete(foreignNoteKey(key));   // die App-Seite ist (wieder) da → Merkzettel verwerfen
+  return doc.build === BUILD ? 'same' : 'newer';
 }
 
 const inflight = new Map();
@@ -222,21 +220,33 @@ async function cachedPage(key) {
 }
 
 /* ---------- Installation & Aktivierung -------------------------------------------- */
+/** Eine Datei dieser Fassung holen. Die Kennung in der Adresse umgeht Zwischenspeicher, die nach einem Upload noch Altes liefern. */
+async function fetchFile(url) {
+  const res = await fetch(new Request(url + '?v=' + BUILD, { cache: 'no-store', credentials: 'same-origin' }));
+  if (!res.ok || res.type !== 'basic' || res.redirected) throw new Error('Datei fehlt: ' + url);
+  const body = await res.blob();                             // ganz übertragen, sonst Fehler
+  return new Response(body, { status: 200, headers: { 'Content-Type': res.headers.get('Content-Type') || 'application/octet-stream' } });
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
+    // Alles oder nichts: Scheitert eine Datei, scheitert die Installation. Die bisherige Fassung läuft weiter,
+    // beim nächsten Start versucht es der Browser erneut.
+    const had = await caches.has(CACHE);
     try {
+      const doc = await fetchDocument(ROOT_KEY + '?v=' + BUILD, 'no-store');
+      if (doc.state !== 'app' || doc.build !== BUILD) throw new Error('Start-Seite passt nicht zu dieser Fassung');
+      const files = await Promise.all(ASSETS.map(async (url) => [url, await fetchFile(url)]));
       const cache = await caches.open(CACHE);
-      const addAsset = (url) => fetch(new Request(url, { cache: 'reload' }))
-        .then((res) => (res.ok && res.type === 'basic' && !res.redirected ? cache.put(url, res) : null))
-        .catch(() => null);
-      // Start-Seite frisch vom Server (am HTTP-Cache vorbei) – dadurch ist die App direkt nach dem
-      // Einspielen offline startfähig, auch wenn gerade noch eine ältere Fassung angezeigt wird.
-      await Promise.all([refreshPage(ROOT_KEY, 'reload'), ...ASSETS.map(addAsset)]);
-    } catch (_) { /* Cache-Speicher nicht verfügbar: App läuft online weiter */ }
-    // Ist noch eine frühere sw.js aktiv, hält sie die App offline startfähig. Sie wird erst abgelöst, wenn die
-    // eigene Kopie der Start-Seite sicher im Cache liegt – sonst scheitert diese Installation bewusst und der
-    // Browser versucht es beim nächsten Start erneut (z. B. wenn die Verbindung gerade abgerissen ist).
-    if (self.registration.active && !(await cachedPage(ROOT_KEY))) throw new Error('Start-Seite noch nicht hinterlegt');
+      await Promise.all(files.map(([url, res]) => cache.put(url, res)));
+      await cache.put(ROOT_KEY, new Response(doc.text, {
+        status: 200,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', [BUILD_HEADER]: doc.build }
+      }));
+    } catch (err) {
+      if (!had) await caches.delete(CACHE);
+      throw err;
+    }
     await self.skipWaiting();
   })());
 });
@@ -247,6 +257,10 @@ async function dropLegacyCaches() {
   const startPages = [SCOPE, SCOPE + 'index.html'];
   for (const name of await caches.keys()) {
     if (name === CACHE) continue;
+    if (name === FAMILY || name.startsWith(FAMILY + '@')) {
+      if (!self.registration.installing) await caches.delete(name);      // lädt schon die nächste Fassung, räumt sie selbst auf
+      continue;
+    }
     const cache = await caches.open(name);
     const urls = (await cache.keys()).map((req) => bare(req.url)).filter((url) => url.startsWith(origin));
     const ours = urls.some((url) => startPages.includes(url)) && urls.every((url) => url.startsWith(SCOPE));
@@ -269,8 +283,8 @@ async function clientReady(client, data) {
   const url = typeof data.url === 'string' ? data.url : (client && client.url) || '';
   if (!url.startsWith(SCOPE)) return;
   const key = pageKey(url);
-  if (data.check || !(await cachedPage(key))) await refreshPage(key);
-  else if (inflight.has(key)) await inflight.get(key);
+  if (data.check) await refreshPage(key);
+  try { await caches.delete(FAMILY); } catch (_) { /* aufräumen ist optional: Fassungen bis 4.14 legen ihren Cache beim Ablösen manchmal noch einmal an */ }
   if (!client || typeof data.build !== 'string' || !data.build) return;
   const hit = await cachedPage(key);
   const build = hit ? hit.headers.get(BUILD_HEADER) : '';
@@ -299,25 +313,13 @@ async function servePage(event) {
   }
   // Keine IRONLOG-Seite hinterlegt: die Anfrage geht unverändert ans Netz (echte Antwort inkl. 404 und Weiterleitungen)
   if (key !== ROOT_KEY) return fetch(event.request);
-  let res;
-  try { res = await fetch(event.request); } catch (_) { return offlineResponse(); }
-  if (res.ok) event.waitUntil(refreshPage(key));              // gleich für den nächsten Offline-Start hinterlegen
-  return res;
+  try { return await fetch(event.request); } catch (_) { return offlineResponse(); }
 }
 
 async function serveAsset(event, url) {
   let hit = null;
   try { hit = (await caches.match(url, { cacheName: CACHE, ignoreVary: true })) || null; } catch (_) { /* ohne Cache weiter */ }
-  const store = (res) => {
-    if (!res.ok || res.type !== 'basic' || res.redirected) return res;
-    const copy = res.clone();
-    return caches.open(CACHE).then((cache) => cache.put(url, copy)).catch(() => {}).then(() => res);
-  };
-  if (hit) {
-    event.waitUntil(fetch(new Request(url, { cache: 'no-cache' })).then(store).catch(() => {}));
-    return hit;
-  }
-  return fetch(event.request).then(store);
+  return hit || fetch(event.request);
 }
 
 self.addEventListener('fetch', (event) => {

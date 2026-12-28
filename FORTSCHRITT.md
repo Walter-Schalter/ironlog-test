@@ -15,7 +15,14 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 - [x] **7. Eigene Ideen** (4.13.0): Suche mit Menge, Ziel ausrechnen, Schnellstart am Symbol und Text teilen. Verworfen: Bildschirm beim Training anlassen (kostet Akku, Handy-Einstellung reicht), Vorschläge für mehr Gewicht (hatte Leon schon entfernt)
 - [ ] **8. Runden bis es sitzt**
   - Runde 1 (4.14.0): Bildprüfer, Codeprüfer, Trainingswoche als neuer Nutzer. Nennenswert: Kalorienziel an Pausentagen, falsche Portion bei „3 el“, Trend bei Tippfehler, Untergrenze beim Ziel, widersprüchliche Fortschrittszahlen, versteckte Einstellungen. Alles behoben.
+  - Runde 2 (4.15.0): Bildprüfer, Codeprüfer, Vielnutzer. Nennenswert: abgebrochenes Update konnte den Start zerstören, Körpergewicht beim Kopieren und Tauschen, verlorene Drop-Stufen, Doppeltipp, Woche und Kalender widersprachen sich. Alles behoben, mit Tests.
+  - **Rückmeldung von Leon (28.12.): „wirkt wie eine billige Version von dem, was ich schon habe.“** Das geht vor. Aufbau bleibt, die Optik wird neu gemacht (Etappe 8b). Die Zählung der Prüfrunden beginnt danach von vorn.
+- [ ] **8b. Neue Optik:** Tiefe, Licht, Farbe. Muss neben 4.7.2 auf jedem Bildschirm klar hochwertiger wirken.
 - [ ] **Abnahme und Version 5.0.0**
+
+## Rückmeldungen von Leon
+- 28.12.2026: Der flache, bräunliche Look der „Strichliste“ (4.8 bis 4.15) wirkt billiger als 4.7.2. Nichts darf billig oder lieblos aussehen.
+- 28.12.2026: Arbeit darf auf mehrere Chats aufgeteilt werden, wenn die Aufgaben klar gegliedert sind.
 
 ## Fehler aus 4.7.2, die mitbehoben werden
 1. Kalender zählt Pausentage als „offen“, nachgeholte Einheiten kennt er nicht (Bauplan 2.6).

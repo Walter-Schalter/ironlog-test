@@ -2,6 +2,14 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.15.0 – 28.12.2026 (Umbau, Etappe 8, Runde 2)
+- **Update-Sicherheit (`sw.js`):** eigener Cache je Fassung, alles oder nichts. Vorher konnten sich nach einem Verbindungsabbruch alte und neue Dateien mischen, dann startete die App nicht mehr. `index.html` hat dazu eine Starthilfe, die ein hängendes Update zu Ende lädt und neu startet.
+- **Doppeltipp-Schutz:** Rückt nach einem Tipp etwas anderes unter den Finger, trifft der zweite es nicht.
+- **Training:** Körpergewicht beim Kopieren und Tauschen richtig, Drop-Stufen gehen nicht mehr still verloren, Kopieren behält den Satztyp und hat „Rückgängig“. Haken und Zeit bleiben beim Korrigieren einer Zahl. Nachgetragene Tage bekommen keine erfundene Trainingszeit. Ungespeicherte Änderungen bleiben über Nacht offen.
+- **Plan und Kalender:** eine gemeinsame Rechnung (`planCalendar`) für Wochenleiste, Kalender und Wochenseite. Neues optionales Feld `daySince` an Plan-Tagen (Wochentag gilt ab diesem Datum). Tage ohne Plan sind Pause.
+- **Fortschritt:** Die Wochen in Folge zählen über den ganzen Verlauf. Zahlen im Gewichtsdiagramm liegen nicht mehr auf der Linie.
+- **Ernährung:** „1.250“ g wird als 1250 gelesen, Tageswerte über dem Ziel sind gelb, lange Zeiträume beginnen beim ersten Eintrag.
+
 ## 4.14.0 – 28.12.2026 (Umbau, Etappe 8, Runde 1)
 - **Fehler:** `isTrainingDay` zählte Pausentage aus dem Plan (und Skip, Krank) als Trainingstag, das Kalorienziel war dort zu hoch. Auch in 4.7.2.
 - **Suche mit Menge:** Portionen werden an jedem Wortanfang erkannt („3 el“, „2 becher“ bei „Großer Becher“, Mehrzahl), „2 x 125 g“ wird gerechnet, „3,5 %“ gehört zum Namen. Passt keine Portion, wird nicht geraten. Die Online-Suche bleibt nicht mehr hängen.

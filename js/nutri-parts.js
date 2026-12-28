@@ -32,7 +32,7 @@ export function macroMeter(key, eaten, goal) {
   const m = NUTRI_META[key];
   return html`
     <span class="mac" data-k="${key}">
-      <span class="mac-name">${m.label}</span>
+      <span class="mac-name">${m.label.replace('Kohlenhydrate', 'Kohlen\u00adhydrate')}</span>
       <span class="mac-val"><b>${fmtN(key, eaten)}</b>${goal ? ` / ${fmtN(key, goal)}` : ''} g</span>
       ${goal ? barMarkup(eaten, goal, { tone: 'quiet' }) : ''}
     </span>`;
@@ -55,7 +55,7 @@ export function valueTable(tot, goal, { kg = null } = {}) {
         const u = k === 'kcal' ? '' : ' g';
         return html`<tr data-k="${k}"><th scope="row">${NUTRI_META[k].label}</th><td><b>${fmtN(k, tot[k])}${u}</b></td>${any ? html`
           <td>${g[k] ? `${fmtN(k, g[k])}${u}` : '–'}</td>
-          <td class="${cls(gap.state === 'over' && (k === 'protein' || k === 'fiber' ? 'is-good' : 'is-over'))}">${gap.state === 'nogoal' ? '–' : gap.state === 'over' ? `+${fmtN(k, gap.value)}${u}` : gap.state === 'exact' ? '0' : `${fmtN(k, gap.value)}${u}`}</td>` : ''}</tr>`;
+          <td class="${cls(gap.state === 'over' && (k === 'protein' || k === 'fiber' ? 'is-good' : 'is-over'))}">${gap.state === 'nogoal' ? '–' : gap.state === 'over' ? html`${fmtN(k, gap.value)}${u}<small>drüber</small>` : gap.state === 'exact' ? '0' : `${fmtN(k, gap.value)}${u}`}</td>` : ''}</tr>`;
       })}</tbody>
     </table>
     ${kg ? html`<p class="hint vals-kg">Eiweiß je Kilo Körpergewicht: <b>${fmtNum(tot.protein / kg, 2)} g</b>${g.protein ? `, Ziel ${fmtNum(g.protein / kg, 2)} g` : ''} (bei ${fmtNum(kg, 1)} kg)</p>` : ''}`;

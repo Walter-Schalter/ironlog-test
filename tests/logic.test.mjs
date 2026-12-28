@@ -737,6 +737,98 @@ describe('Skip & Krank', () => {
       assert.equal(app.dayStatus('2026-11-17', '2026-11-20').kind, 'open');
     });
   });
+  test('Wochentag dazugenommen: Vergangenes wird nicht nachträglich „offen“, der Plan gilt ab heute', () => {
+    mitPlan(() => {
+      setSessions([einheit('2026-11-09', 'push'), einheit('2026-11-16', 'push'), einheit('2026-11-23', 'push')]);
+      const offen = () => ['2026-11-12', '2026-11-19', '2026-11-26'].filter((d) => app.dayStatus(d).split);
+      const push = app.S.splits[0];
+      app.setSplitDays(push, [1, 5], 'Push');                                             // Mo → Mo & Fr
+      assert.equal(app.dayStatus('2026-11-20').kind, 'rest');
+      assert.equal(app.dayStatus('2026-12-04').kind, 'planned', 'ab heute gilt der neue Freitag');
+      assert.equal(app.dayStatus('2026-12-04').split.id, 'push');
+      assert.equal(app.dayStatus('2026-11-16').kind, 'workout');
+      app.setSplitDays(push, [1, 5], 'Drücken');
+      assert.equal(push.daySince[5], TODAY, 'Umbenennen ändert das Datum nicht');
+      app.setSplitDays(push, [1], 'Push');
+      assert.equal(push.daySince, undefined);
+      assert.equal(offen().length, 0);
+      const { daySince, ...ohne } = { ...push, daySince: { 5: TODAY } };
+      assert.equal(app.normSplit(ohne).daySince, undefined, 'alte Backups ohne das Feld bleiben, wie sie sind');
+      assert.equal(app.normSplit({ ...push, daySince: { 5: TODAY } }).daySince[5], TODAY);
+    });
+  });
+  test('Tag ohne Plan ist Pause, nicht der erste Trainingstag', () => {
+    mitPlan(() => {
+      setSessions([]);
+      app.S.splits = app.S.splits.filter((s) => s.id !== 'p2');                           // Pausentag am Wochenende gelöscht
+      app.S.drafts = {};
+      assert.equal(app.splitForDate('2026-12-05'), null);
+      app.openDay('2026-12-05');
+      assert.equal(app.S.draft.isRest, true);
+      assert.equal(app.S.draft.entries.length, 0);
+      app.S.splits.forEach((s) => { s.name = s.name.split(' – ')[1]; s.weekdays = []; });
+      assert.equal(app.splitForDate('2026-12-05').id, 'push', 'ein Plan ganz ohne Wochentage schlägt den ersten Tag vor');
+    });
+  });
+  test('Bekommt ein Trainingstag den Tag der Pause, verschwindet der leere Pausentag', () => {
+    mitPlan(() => {
+      setSessions([]);
+      app.setSplitDays(app.S.splits[1], [2, 3], 'Pull');
+      same(app.S.splits.map((s) => s.id), ['push', 'pull', 'beine', 'p2']);
+    });
+  });
+  test('Freies Training an einem Pausentag heißt „Training“, nicht „Pause“', () => {
+    mitPlan(() => {
+      setSessions([]);
+      app.S.draft = { splitId: 'p1', splitName: 'Mittwoch – Pause', isRest: true, date: '2026-11-25', touched: true, entries: [{ entryId: 'e', exerciseId: 'ex1', machineId: 'm1', sets: [{ sid: 'a', type: 'normal', weight: '40', reps: '10', partials: 0, drops: [], completed: true }] }] };
+      const rec = app.finishDraft('all');
+      assert.equal(rec.splitName, 'Training');
+      assert.equal(rec.isRestDay, false);
+    });
+  });
+  test('Wochenseite und Kalender rechnen gleich: jeder geplante Tag zählt, Nachgeholtes auch über die Woche hinaus', () => {
+    const tag = (id, name) => ({ id, name, isRest: false, items: [{ exerciseId: 'ex1', defaultMachineId: 'm1' }] });
+    const woche = (sessions, weekMonday) => app.computeWeekReview({ sessions, exercises: [], machines: [], splits: [tag('gk', 'Mo, Mi & Fr – Ganzkörper')], today: TODAY, weekMonday, compareMode: 'prev' }).plan;
+    const alle = [einheit('2026-11-09', 'gk'), einheit('2026-11-11', 'gk'), einheit('2026-11-13', 'gk'), einheit('2026-11-16', 'gk')];
+    const p = woche(alle, '2026-11-16');
+    same([p.doneCount, p.plannedCount], [1, 3]);
+    same(p.items.map((x) => x.status), ['done', 'missed', 'missed']);
+    // Freitag am Samstag nachgeholt (gleiche Woche) und Freitag am Sonntag der Woche davor vorgezogen
+    const q = woche([...alle, einheit('2026-11-18', 'gk'), einheit('2026-11-21', 'gk')], '2026-11-16');
+    same([q.doneCount, q.plannedCount], [3, 3]);
+    assert.equal(q.items[2].note, 'Sa nachgeholt');
+    // Nur montags geplant, am Montag darauf ist wieder Training; das Nachholen vom Freitag liegt in der nächsten Woche
+    const fr = (sessions, weekMonday) => app.computeWeekReview({ sessions, exercises: [], machines: [], splits: [tag('b', 'Freitag – Beine')], today: TODAY, weekMonday, compareMode: 'prev' });
+    const liste = [einheit('2026-11-13', 'b'), einheit('2026-11-23', 'b'), einheit('2026-11-27', 'b')];
+    assert.equal(fr(liste, '2026-11-16').plan.items[0].note, 'Fr, nachgeholt am 23.11.');
+    const danach = fr(liste, '2026-11-23');
+    same([danach.plan.doneCount, danach.plan.plannedCount], [1, 1]);
+    assert.match(danach.sessionGroups.find((g) => g.date === '2026-11-23').catchupLabel, /nachgeholt \(Plan: Fr, 20\.11\.\)/);
+  });
+  test('Drop-Stufen: graue Werte gelten auch bei neuer Last, halb ausgefüllte gehen nicht still verloren', () => {
+    setSessions([app.normSession({ id: 'alt', date: '2026-11-23', splitId: 'x', splitName: 'x', entries: [{ exerciseId: 'exd', machineId: 'md', sets: [{ weight: 60, reps: 8, type: 'dropset', drops: [{ weight: 40, reps: 6 }, { weight: 30, reps: 5 }] }] }] })]);
+    const satz = (mehr) => ({ sid: 'a', type: 'dropset', weight: '', reps: '', partials: null, drops: [{ weight: '', reps: '' }, { weight: '', reps: '' }], completed: false, ...mehr });
+    const e = { entryId: 'e', exerciseId: 'exd', machineId: 'md', sets: [satz({ weight: '62,5', reps: '8' })] };
+    app.S.draft = { date: TODAY, entries: [e], splitId: 'x', splitName: 'x' };
+    assert.equal(app.completeSet(e, 0).ok, true);
+    same(e.sets[0].drops.map((d) => [d.weight, d.reps]), [['40', '6'], ['30', '5']]);
+    app.uncompleteSet(e.sets[0]);
+    same(e.sets[0].drops.map((d) => [d.weight, d.reps]), [['', ''], ['', '']]);
+    assert.equal(e.sets[0].weight, '62,5', 'selbst Getipptes bleibt');
+    e.sets[0] = satz({ weight: '60', reps: '8', drops: [{ weight: '45', reps: '' }] });
+    same(app.pendingRows(app.S.draft).map((p) => [p.kind, p.drop, p.missing]), [['ghostable', 0, 'reps']]);
+    e.exerciseId = 'neu';
+    same(app.pendingRows(app.S.draft).map((p) => [p.kind, p.drop]), [['incomplete', 0]]);
+  });
+  test('Ungespeicherte Änderungen an einer Einheit überstehen auch einen Tag Pause', () => {
+    const sess = session('2026-11-20');
+    setSessions([sess]);
+    const d = { ...app.draftFromSession(sess), editDirty: true, viewTs: NOW - 30 * 3600 * 1000 };
+    app.restoreView(d);
+    assert.equal(app.S.draft.editingSessionId, sess.id);
+    app.restoreView({ ...d, editDirty: false });
+    assert.equal(app.S.draft.date, TODAY, 'ohne Änderungen geht es bei heute weiter');
+  });
   test('Vorwert für einen dazugenommenen Satz: der letzte abgehakte Satz von heute (ein Tipp genügt)', () => {
     setSessions([]);
     const leer = (sid) => ({ sid, type: 'normal', weight: '', reps: '', partials: null, drops: [], completed: false });
@@ -2113,6 +2205,7 @@ test('Menge in der Suche mittippen: Gramm, Stück, Portion, Zahl ohne Einheit', 
   same(p('skyr 250'), ['skyr', 250, null, false]);
   same(p('250 g Skyr Natur'), ['Skyr Natur', 250, null, true]);
   same(p('skyr 62,5g'), ['skyr', 62.5, null, true]);
+  same(p('eintopf 1.250 g'), ['eintopf', 1250, null, true]);
   same(p('2x brötchen'), ['brötchen', null, 2, true]);
   same(p('brötchen x2'), ['brötchen', null, 2, true]);
   same(p('skyr 2 becher'), ['skyr becher', null, 2, false]);

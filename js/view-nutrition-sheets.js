@@ -9,7 +9,7 @@ import { S } from './state.js';
 import { toast, Sheets, actionSheet, renderView } from './ui.js';
 import { Actions } from './registry.js';
 import {
-  NUTRI_KEYS, NUTRI_META, NUTRI_MAX_GRAMS, TIME_RE, r1, nowHHMM, fmtN, fmtG, nonNeg, normFood, entryValues,
+  NUTRI_KEYS, NUTRI_META, NUTRI_MAX_GRAMS, TIME_RE, r1, nowHHMM, fmtN, fmtG, nonNeg, typedAmount, normFood, entryValues,
   sumEntries, valuesFor, maxAmountForKcal, amountText, kcalFromMacros, foldText, splitAmount, amountFor, namesPortion
 } from './nutrition-logic.js';
 import { Nutri } from './nutrition-store.js';
@@ -433,7 +433,7 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
   // Schnell-Gerichte: Werte gelten je Portion → statt Gramm wird die Anzahl der Portionen eingegeben (1 Portion = 100 Recheneinheiten)
   const perPortion = Boolean((food && food.quick) || (entry && entry.quick));
   if (perPortion) st.grams = numToInput(r1((Number(start.grams) || 100) / 100));
-  const gramsOf = () => (perPortion ? (nonNeg(st.grams, 99) || 0) * 100 : (nonNeg(st.grams, NUTRI_MAX_GRAMS) || 0));
+  const gramsOf = () => (perPortion ? (nonNeg(st.grams, 99) || 0) * 100 : (typedAmount(st.grams, NUTRI_MAX_GRAMS) || 0));
   const factorOf = () => nonNeg(st.factor, 99) || 0;
   const recent = perPortion ? [] : recentGrams(food);
   const base = nutriDayBase(date, entry ? entry.id : null);
@@ -447,7 +447,7 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
         ${nutriMaxMarkup({ date, base, per100, perPortion, current: perPortion ? (nonNeg(st.grams) || 0) : gramsOf(), chip: true })}
       </div>`;
   };
-  const gNum = () => nonNeg(st.grams);
+  const gNum = () => typedAmount(st.grams);
   const chips = () => (perPortion ? '' : html`
     <div class="chips namount-chips" role="group" aria-label="Menge wählen">
       <button type="button" class="${cls('chip', !st.portion && gNum() === 100 && 'is-selected')}" data-n="grams-chip" data-g="100">100 g</button>
@@ -511,7 +511,7 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
           st.grams = t.value;
           if (!perPortion && st.portion) {
             // Portion bleibt aktiv, solange die Menge einem (Komma-)Vielfachen entspricht – sonst sauber lösen
-            const g = nonNeg(t.value) || 0;
+            const g = typedAmount(t.value) || 0;
             const f = Math.round((g / st.portion.grams) * 100) / 100;
             if (g > 0 && f > 0 && Math.abs(f * st.portion.grams - g) <= 0.05) st.factor = numToInput(f);
             else { st.portion = null; st.factor = '1'; }
@@ -557,7 +557,7 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
       el.addEventListener('submit', (e) => {
         e.preventDefault();
         const errEl = el.querySelector('.form-error');
-        const rawAmount = nonNeg(st.grams);
+        const rawAmount = typedAmount(st.grams);
         const grams = perPortion ? (rawAmount || 0) * 100 : rawAmount;
         if (!grams || grams > NUTRI_MAX_GRAMS || (perPortion && rawAmount > 50)) {
           errEl.textContent = perPortion
@@ -1047,7 +1047,7 @@ export function openFoodEditor({ food = null, prefill = {}, source = '', then = 
         const portions = [];
         for (const p of st.portions) {
           const label = String(p.label || '').trim();
-          const grams = nonNeg(p.grams, NUTRI_MAX_GRAMS);
+          const grams = typedAmount(p.grams, NUTRI_MAX_GRAMS);
           if (!label && !String(p.grams || '').trim()) continue;      // leere Zeile einfach ignorieren
           if (!label || !grams) return fail('Jede Portion braucht eine Bezeichnung und eine Grammzahl.', `[data-id="${p.id}"]`);
           portions.push({ id: p.id, label: label.slice(0, 40), grams: r1(grams) });

@@ -1820,6 +1820,100 @@ check('Körpergewicht-Übungen: nachträglich bearbeiten, variable Prozente, Bas
   assert.equal(await editCard.locator('.set').nth(1).locator('[data-field="weight"]').inputValue(), '0');
 });
 
+check('Doppeltipp trifft nichts Nachgerücktes: Gewohntes nur einmal, Fenster zu ohne Reiterwechsel', async (p) => {
+  await openDemo(p);
+  await p.click('.tab[data-tab="nutrition"]'); await p.waitForTimeout(300);
+  const rows = () => p.locator('.nrow').count();
+  const before = await rows();
+  const at = async (sel) => { const b = await sel.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const [x, y] = await at(p.locator('.usual-btn').first());
+  await p.mouse.click(x, y); await p.waitForTimeout(150); await p.mouse.click(x, y); await p.waitForTimeout(400);
+  assert.equal(await rows(), before + 1, 'der zweite Tipp trägt nicht die nachgerückte Kachel ein');
+  await p.waitForTimeout(300); await p.locator('.usual-btn').first().click(); await p.waitForTimeout(300);
+  assert.equal(await rows(), before + 2, 'danach geht es normal weiter');
+}, { hasTouch: true });
+
+check('Körpergewicht: Kopieren nimmt nur das Zusatzgewicht, Tauschen in alter Einheit rechnet es nicht weiter mit', async (p) => {
+  await openDemo(p);
+  const dips = p.locator('.ex', { hasText: 'Dips' });
+  await dips.locator('[data-act="toggle-entry"]').click(); await p.waitForTimeout(300);
+  const extra = await dips.locator('[data-field="weight"]').first().getAttribute('placeholder');
+  await dips.locator('[data-act="set-menu"]').first().click(); await p.waitForTimeout(300);
+  await top(p).locator('[data-value="copy"]').click(); await p.waitForTimeout(350);
+  assert.deepEqual(await dips.locator('[data-field="weight"]').evaluateAll((l) => l.map((i) => i.value)), ['', extra]);
+  await p.locator('.toast-action').click(); await p.waitForTimeout(300);
+  assert.deepEqual(await dips.locator('[data-field="weight"]').evaluateAll((l) => l.map((i) => i.value)), ['', ''], 'Rückgängig');
+  // letzte gespeicherte Einheit mit Dips: Übung tauschen, dann zählt nur die eingetragene Last
+  await p.click('[data-act="pick-day"][data-date="2026-12-14"]').catch(() => {});
+  const id = await p.evaluate(async () => { const { S } = await import('/js/state.js'); const { draftFromSession } = await import('/js/training-logic.js'); const { renderView } = await import('/js/ui.js'); const s = S.sessions.find((x) => x.entries.some((e) => e.exerciseId === 'ex_dips')); S.draft = draftFromSession(s); renderView('workout'); return s.id; });
+  await p.waitForTimeout(300);
+  await dips.locator('[data-act="toggle-entry"]').click(); await p.waitForTimeout(300);
+  await dips.locator('[data-act="entry-menu"]').click(); await p.waitForTimeout(300);
+  await top(p).locator('[data-value="swap"]').click(); await p.waitForTimeout(350);
+  await top(p).locator('[data-pick]', { hasText: 'Hammer Curls' }).first().click(); await p.waitForTimeout(400);
+  await top(p).locator('[data-confirm="yes"]').click(); await p.waitForTimeout(400);
+  const set = p.locator('.ex.is-open .set').first();
+  await set.locator('[data-field="weight"]').fill('14'); await set.locator('[data-field="reps"]').fill('10');
+  await set.locator('.set-check').click(); await p.waitForTimeout(300);
+  await p.locator('.save-bar [data-act="finish"]').click(); await p.waitForTimeout(400);
+  const all = top(p).locator('[data-choice="all"], [data-choice="checked"]');
+  if (await all.count()) { await all.first().click(); await p.waitForTimeout(400); }
+  assert.equal(await p.evaluate(async (sid) => { const { S } = await import('/js/state.js'); return S.sessions.find((x) => x.id === sid).entries.find((e) => /hammer/i.test(e.exerciseId)).sets[0].weight; }, id), 14);
+});
+
+check('Drop-Stufe nur halb ausgefüllt: Abschließen fragt nach, statt sie still wegzulassen', async (p) => {
+  await openDemo(p);
+  const set = p.locator('.ex.is-open .set:not(.set--warmup)').last();
+  await set.locator('[data-act="set-menu"]').click(); await p.waitForTimeout(300);
+  await top(p).locator('[data-value="type:dropset"]').click(); await p.waitForTimeout(350);
+  const drop = p.locator('.ex.is-open .set--dropset').last();
+  await drop.locator('.set-row [data-field="weight"]').fill('10'); await drop.locator('.set-row [data-field="reps"]').fill('8');
+  await drop.locator('.set-check').click(); await p.waitForTimeout(300);
+  if (!(await drop.count())) { await p.locator('.ex').first().locator('[data-act="toggle-entry"]').click(); await p.waitForTimeout(300); }
+  await drop.locator('.drop-row [data-field="weight"]').fill('7'); await p.waitForTimeout(200);
+  await p.click('[data-act="finish"]'); await p.waitForTimeout(400);
+  assert.match(await top(p).innerText(), /Drop-Stufe fehlt eine Zahl/);
+  await top(p).locator('[data-choice="back"]').click(); await p.waitForTimeout(500);
+  assert.equal(await p.evaluate(() => Boolean(document.activeElement.closest('.drop-row')) && document.activeElement.dataset.field), 'reps', 'springt zur leeren Stelle');
+});
+
+check('Update: Reißt das Netz ab, bleibt die bisherige Fassung vollständig; später übernimmt die neue auf einmal', async (_, ctx) => {
+  const build = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
+  let next = false; let broken = false; let dead = false;
+  const srv = createServer(async (req, res) => {
+    const path = new URL(req.url, 'http://x').pathname;
+    if (dead || (next && broken && path === '/js/utils.js')) { req.socket.destroy(); return; }
+    try {
+      let body = await readFile(join(root, path === '/' ? 'index.html' : path));
+      if (next && ['/', '/sw.js', '/js/constants.js'].includes(path)) body = body.toString().replaceAll(`${build}-pulse`, '99.0.0-pulse');
+      // die neue Fassung passt nur mit ihren eigenen Dateien zusammen
+      if (next && path === '/js/utils.js') body = `${body}\nexport const nurNeu = 1;\n`;
+      if (next && path === '/js/app.js') body = `import { nurNeu } from './utils.js';\n${body}`;
+      res.writeHead(200, { 'Content-Type': TYPES[extname(path === '/' ? 'index.html' : path)] || 'application/octet-stream' }).end(body);
+    } catch (_e) { res.writeHead(404).end(); }
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  try {
+    const p = await ctx.newPage();
+    const running = () => p.evaluate(() => (document.documentElement.classList.contains('is-ready') ? window.IRONLOG.build : 'nicht gestartet'));
+    await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForSelector('html.is-ready');
+    await p.waitForFunction(() => navigator.serviceWorker.controller); await p.waitForTimeout(300);
+    next = true; broken = true;
+    await p.reload(); await p.waitForTimeout(1500);
+    await p.reload(); await p.waitForTimeout(800);
+    assert.equal(await running(), `${build}-pulse`);
+    dead = true; await p.reload(); await p.waitForTimeout(800);
+    assert.equal(await running(), `${build}-pulse`, 'auch offline startet die bisherige Fassung');
+    dead = false; broken = false;
+    await p.reload(); await p.waitForSelector('html.is-ready');
+    await p.locator('.toast', { hasText: 'Neue Version' }).waitFor({ timeout: 20000 }); await p.waitForTimeout(500);
+    await p.reload(); await p.waitForTimeout(800);
+    assert.equal(await running(), '99.0.0-pulse');
+    dead = true; await p.reload(); await p.waitForTimeout(800);
+    assert.equal(await running(), '99.0.0-pulse', 'die neue Fassung liegt vollständig im Handy');
+  } finally { srv.closeAllConnections(); srv.close(); }
+}, { serviceWorkers: 'allow' });
+
 const logOf = (p) => p.evaluate(() => new Promise((res) => {
   const rq = indexedDB.open('IronlogTestDB', 1);
   rq.onsuccess = () => { const db = rq.result; const g = db.transaction('meta').objectStore('meta').getAll(); g.onsuccess = () => { db.close(); const m = Object.fromEntries(g.result.map((x) => [x.key, x.value])); res({ log: m.nutriLog || [], goals: m.nutriGoals || [] }); }; };

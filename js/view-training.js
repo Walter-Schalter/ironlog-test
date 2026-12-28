@@ -3,7 +3,7 @@
 import { DAY_MS, MAX_TIMER_SEC, WEEKDAYS_SHORT, SET_TYPE_NAMES, SKIP_META } from './constants.js';
 import {
   $, raw, html, cls, icon, todayIso, parseIso, isValidIso, addDays, mondayOf, isoWeek, fmtDate, relativeDay,
-  fmtWeekRange, fmtNum, numToInput, parseNum, clamp, plural, uid, clone, debounce, prefersReducedMotion, haptic,
+  fmtWeekRange, fmtNum, numToInput, parseNum, clamp, plural, uid, debounce, prefersReducedMotion, haptic,
   patch
 } from './utils.js';
 import { Storage } from './storage.js';
@@ -47,6 +47,7 @@ const dayMark = (d) => (S.sessions.find((x) => x.id === d.editingSessionId) || {
 /** Kurzer Tagesname: „Push“ statt „Montag – Push“. */
 const splitTitle = (d) => {
   const split = splitById(d.splitId);
+  if (!d.editingSessionId && d.entries.length && (d.isRest || (split && split.isRest))) return 'Freies Training';
   return shortSplitName(d.editingSessionId ? d.splitName : (split ? split.name : d.splitName));
 };
 
@@ -528,11 +529,11 @@ function setRow(entry, s, j, chipText, unit, bw = null, isNext = false) {
         <input class="set-input num" type="text" inputmode="decimal" enterkeyhint="next" ${inputAttrs}
                value="${s.weight}" placeholder="${placeholderW}"
                aria-label="${bwBase !== null ? `Zusatzgewicht in Kilogramm, Satz ${n}` : `${unit === 'pin' ? 'Pin-Stufe' : 'Gewicht in Kilogramm'}, Satz ${n}`}"
-               data-input="set-field" data-field="weight" data-enter="set-next">
+               data-input="set-field" data-change="set-field" data-field="weight" data-enter="set-next">
         <input class="set-input num" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" ${inputAttrs}
                value="${s.reps}" placeholder="${ghost ? numToInput(ghost.reps) : ''}"
                aria-label="Wiederholungen, Satz ${n}"
-               data-input="set-field" data-field="reps" data-enter="set-done">
+               data-input="set-field" data-change="set-field" data-field="reps" data-enter="set-done">
         <button type="button" class="${cls('set-partial num', pState)}" data-act="set-partials"
                 aria-label="Partials: ${shownP}${pState === 'is-ghost' ? ' (Vorwert, noch nicht übernommen)' : ''}. Tippen erhöht, nach 5 zurück auf 0">+${shownP}</button>
         <button type="button" class="set-check" data-act="set-toggle" aria-pressed="${s.completed ? 'true' : 'false'}"
@@ -1038,6 +1039,9 @@ async function swapEntryExercise(entry) {
   const fresh = newDraftEntry(newId, { targetSets: entry.targetSets || 2, date: d.date, excludeSessionId: d.editingSessionId || null });
   Object.assign(entry, { exerciseId: fresh.exerciseId, labelOverride: fresh.labelOverride, machineId: fresh.machineId, sets: fresh.sets });
   openEntry(entry);
+  delete entry.exerciseName;
+  delete entry.bwBaseSnapshot;                                     // Körpergewicht der alten Übung gilt für die neue nicht
+  delete entry.bwLegacyRaw;
   delete entry.machineName;
   delete entry.unit;
   touchDraft();
@@ -1047,12 +1051,21 @@ async function swapEntryExercise(entry) {
 
 /* ---------- Sätze --------------------------------------------------------------- */
 Inputs['set-field'] = (el) => {
-  const { entry, set } = entryCtx(el);
+  const { set } = entryCtx(el);
   if (!set) return;
   set[el.dataset.field] = el.value;
-  const bw = entry ? entryBwState(entry, S.draft && S.draft.date) : null;
-  const bwBase = bw && bw.hasBodyKg ? bw.baseKg : null;
-  if (set.completed && !cleanDraftSet(set, bwBase)) { set.completed = false; reconcileTimerAfterUncheck(); } // Haken ohne gültige Werte ergibt keinen Sinn
+  touchDraft();
+  renderWorkoutSoon();
+};
+// Haken ohne gültige Werte ergibt keinen Sinn. Geprüft wird erst beim Verlassen des Felds: Wer eine Zahl löscht und
+// neu tippt, behält Haken und Trainingszeit.
+Changes['set-field'] = (el) => {
+  const { entry, set } = entryCtx(el);
+  if (!entry || !set || !set.completed) return;
+  const bw = entryBwState(entry, S.draft && S.draft.date);
+  if (cleanDraftSet(set, bw.hasBodyKg ? bw.baseKg : null)) return;
+  uncompleteSet(set);
+  reconcileTimerAfterUncheck();
   touchDraft();
   renderWorkoutSoon();
 };
@@ -1104,7 +1117,7 @@ function toggleSet(el, quickJ = null) {
         : (res.missing === 'weight' ? 'Bitte zuerst die Last eintragen.' : 'Bitte zuerst die Wiederholungen eintragen.'), { type: 'warn' });
       return;
     }
-    if (!d.editingSessionId && !d.timerStartedAt && !(d.timerElapsed > 0) && !isRestView(d)) {
+    if (d.date === todayIso() && !d.editingSessionId && !d.timerStartedAt && !(d.timerElapsed > 0) && !isRestView(d)) {
       d.timerStartedAt = Date.now();
       syncTimerInterval();
     }
@@ -1205,22 +1218,31 @@ Actions['set-menu'] = async (el) => {
 function copySetDown(entry, j) {
   const cur = entry.sets[j];
   const ghost = ghostSet(entry, j);
-  // Ist im aktuellen Satz nichts getippt, wird der graue Vorwert kopiert
-  const weight = cur.weight !== '' ? cur.weight : (ghost ? numToInput(ghost.weight) : '');
+  const bodyweight = entryBwState(entry, S.draft.date).hasBodyKg;
+  // Ist im aktuellen Satz nichts getippt, wird der graue Vorwert kopiert (bei Körpergewicht nur das Zusatzgewicht)
+  const load = (g) => (!g ? '' : !bodyweight ? numToInput(g.weight) : Number.isFinite(Number(g.bwExtra)) ? numToInput(g.bwExtra) : '');
+  const weight = cur.weight !== '' ? cur.weight : load(ghost);
   const reps = cur.reps !== '' ? cur.reps : (ghost ? numToInput(ghost.reps) : '');
   const partials = cur.partials !== null && cur.partials !== undefined ? cur.partials : (ghost ? (Number(ghost.partials) || 0) : null);
-  const drops = cur.type === 'dropset' ? clone(cur.drops || []) : [];
+  const drops = cur.type === 'dropset' ? (cur.drops || []).map((x, k) => {
+    const g = ghost && ghost.drops && ghost.drops[k];
+    return { ...x, weight: x.weight !== '' ? x.weight : load(g), reps: x.reps !== '' ? x.reps : (g ? numToInput(g.reps) : '') };
+  }) : [];
+  const d = S.draft;
+  const before = entry.sets.slice();
   if (j + 1 < entry.sets.length) {
-    const next = entry.sets[j + 1];
-    Object.assign(next, { weight, reps, type: cur.type || 'normal', partials, completed: false });
-    if (cur.type === 'dropset') next.drops = drops;
+    // Der Satztyp darunter bleibt: Ein kopierter Aufwärmsatz macht aus dem Arbeitssatz keinen Aufwärmsatz
+    const next = { ...entry.sets[j + 1], weight, reps, partials, completed: false };
+    delete next.at;
+    if (cur.type === 'dropset') Object.assign(next, { type: 'dropset', drops });
+    entry.sets[j + 1] = next;
     reconcileTimerAfterUncheck();
   } else {
     entry.sets.push({ sid: uid('s'), weight, reps, type: cur.type || 'normal', partials, drops, completed: false });
   }
   touchDraft();
   renderView('workout');
-  toast('Satz nach unten kopiert', { type: 'success' });
+  toast('Satz nach unten kopiert', { type: 'success', action: { label: 'Rückgängig', run: () => { entry.sets = before; touchDraftOf(d); renderView('workout'); } } });
 }
 
 Actions['add-set'] = (el) => {
@@ -1275,7 +1297,7 @@ Actions['add-exercise'] = async () => {
  * nicht mehr stillschweigend mitgespeichert – die App fragt nach.
  */
 /** Zu einer Zeile springen und das betroffene Feld markieren (z. B. unvollständige Zeile beim Abschließen). */
-function focusSetField({ i, j, missing }) {
+function focusSetField({ i, j, missing, drop }) {
   const d = S.draft;
   const entry = d && d.entries[i];
   if (!entry) return;
@@ -1285,7 +1307,7 @@ function focusSetField({ i, j, missing }) {
     if (!row) return;
     row.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
     row.classList.remove('is-shaking'); void row.offsetWidth; row.classList.add('is-shaking');
-    const field = row.querySelector(`[data-field="${missing}"]`);
+    const field = row.querySelector(`${drop >= 0 ? `[data-drop="${drop}"] ` : ''}[data-field="${missing}"]`);
     if (field) field.focus({ preventScroll: true });
   }, 120);
 }
@@ -1299,7 +1321,7 @@ async function finishFlow({ silentScroll = false } = {}) {
   const pending = pendingRows(d);
   const blockers = pending.filter((p) => p.kind === 'incomplete');
   const ghostable = pending.filter((p) => p.kind === 'ghostable');
-  const totalUnchecked = counts.totalUnchecked + ghostable.length;
+  const totalUnchecked = counts.totalUnchecked + ghostable.filter((p) => !p.valid).length;
   const valid = counts.totalChecked + totalUnchecked;
   const hasAnySavable = valid > 0;
   const split = splitById(d.splitId);
@@ -1311,7 +1333,9 @@ async function finishFlow({ silentScroll = false } = {}) {
     const choice = await choiceDialog({
       title: `${plural(blockers.length, 'Zeile ist', 'Zeilen sind')} unvollständig`,
       iconName: 'alert',
-      message: one
+      message: blockers.every((p) => p.drop >= 0)
+        ? 'In einer Drop-Stufe fehlt eine Zahl, oder sie ist nicht lesbar. So kann sie nicht gespeichert werden.'
+        : one
         ? 'In einer Zeile fehlt eine Zahl, oder sie ist nicht lesbar. So kann sie nicht gespeichert werden.'
         : 'In diesen Zeilen fehlt eine Zahl, oder sie ist nicht lesbar. So können sie nicht gespeichert werden.',
       options: [

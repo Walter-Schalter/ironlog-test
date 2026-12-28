@@ -5,8 +5,8 @@
    ========================================================================== */
 
 import { CATEGORIES, DEFAULT_VOLUME_TARGETS, WEEKDAYS_SHORT } from './constants.js';
-import { addDays, fmtNum, fmtWeekRange, isoWeek, isValidIso, mondayOf, parseIso, weekdayOf } from './utils.js';
-import { calcE1RM, calcSetVolume, effectiveReps, isBwTotalSet, isWorkingSet, isWorkoutSession, shortSplitName, splitWeekdays } from './workout-math.js';
+import { addDays, fmtDate, fmtNum, fmtWeekRange, isoWeek, isValidIso, mondayOf, parseIso, weekdayOf } from './utils.js';
+import { calcE1RM, calcSetVolume, effectiveReps, isBwTotalSet, isWorkingSet, isWorkoutSession, planCalendar, shortSplitName, splitWeekdays } from './workout-math.js';
 
 /** ISO-Wochenjahr anhand des Donnerstags einer Woche (Mo + 3 Tage). */
 export function isoWeekYear(mondayIso) {
@@ -267,139 +267,73 @@ function averageSummaries(summaries, unit) {
   };
 }
 
-function buildPlanStatus({ splits, weekWorkouts, weekSkips, targetMonday, targetSunday, today }) {
-  const curMon = mondayOf(today);
-  const isCurrentWeek = targetMonday === curMon;
-  const isFutureWeek = targetMonday > curMon;
-  const todayWd = weekdayOf(today);
+/** Geplante Trainings der Woche, Tag für Tag nach derselben Rechnung wie Wochenleiste und Kalender (planCalendar). */
+function buildPlanStatus({ splits, sessions, weekWorkouts, weekSkips, targetMonday, targetSunday, today }) {
+  const cal = planCalendar({ splits, sessions, today });
+  const isCurrentWeek = targetMonday === mondayOf(today);
   const plannedSplits = (splits || []).filter((sp) => !sp.isRest && Array.isArray(sp.items) && sp.items.length > 0);
-  const normName = (s) => shortSplitName(s).toLowerCase().trim();
-
-  const claimedIds = new Set();
+  const wd = (iso) => WEEKDAYS_SHORT[weekdayOf(iso) - 1];
   const sessionMeta = new Map();
   const planItems = [];
-  const pendingCategories = new Set();
+  const pendingExerciseIds = new Set();
+  const push = (split, status, note, date = null, plannedWdLabel = '') => {
+    planItems.push({ splitId: split.id, name: shortSplitName(split.name), plannedWdLabel, status, note, date });
+    if (status === 'pending' || status === 'open_catchup') for (const it of split.items) pendingExerciseIds.add(it.exerciseId);
+  };
 
-  // Durchgang 1: exakter Treffer über splitId; Durchgang 2: Name als Rückfall
-  const matchMap = new Map();
-  for (const sp of plannedSplits) {
-    const exact = weekWorkouts.filter((w) => w.splitId === sp.id && !claimedIds.has(w.id));
-    if (exact.length) {
-      exact.forEach((w) => claimedIds.add(w.id));
-      matchMap.set(sp.id, exact);
-    }
-  }
-  for (const sp of plannedSplits) {
-    if (matchMap.has(sp.id)) continue;
-    const spName = normName(sp.name);
-    const byName = weekWorkouts.filter((w) => !claimedIds.has(w.id) && normName(w.splitName) === spName);
-    if (byName.length) {
-      byName.forEach((w) => claimedIds.add(w.id));
-      matchMap.set(sp.id, byName);
-    }
-  }
-
-  for (const sp of plannedSplits) {
-    const wds = Array.from(splitWeekdays(sp)).sort((a, b) => a - b);
-    const plannedWd = wds.length ? wds[0] : null;
-    const plannedWdLabel = plannedWd ? WEEKDAYS_SHORT[plannedWd - 1] : '';
-    const matched = matchMap.get(sp.id) || [];
-    const label = shortSplitName(sp.name);
-
-    if (matched.length) {
-      const first = matched[0];
-      const actualWd = weekdayOf(first.date);
-      const actualWdLabel = WEEKDAYS_SHORT[actualWd - 1];
-      const onPlannedDay = !wds.length || matched.some((w) => wds.includes(weekdayOf(w.date)));
-      if (onPlannedDay) {
-        planItems.push({
-          splitId: sp.id,
-          name: label,
-          plannedWdLabel,
-          actualWdLabel,
-          status: 'done',
-          note: actualWdLabel,
-          date: first.date
-        });
-        matched.forEach((w) => sessionMeta.set(w.id, { status: 'done', catchupLabel: '' }));
-      } else {
-        const direction = plannedWd && actualWd < plannedWd ? 'vorgezogen' : 'nachgeholt';
-        const note = `${actualWdLabel} ${direction}`;
-        const catchupLabel = plannedWdLabel ? `${actualWdLabel} ${direction} (Plan: ${plannedWdLabel})` : note;
-        planItems.push({
-          splitId: sp.id,
-          name: label,
-          plannedWdLabel,
-          actualWdLabel,
-          status: 'catchup',
-          note,
-          date: first.date
-        });
-        matched.forEach((w) => sessionMeta.set(w.id, { status: 'catchup', catchupLabel }));
-      }
-      continue;
-    }
-
-    // Nicht trainiert: Skip oder Krank prüfen
-    const skip = weekSkips.find((sk) => sk.splitId === sp.id || (wds.length && wds.includes(weekdayOf(sk.date))));
-    if (skip) {
-      planItems.push({
-        splitId: sp.id,
-        name: label,
-        plannedWdLabel,
-        actualWdLabel: WEEKDAYS_SHORT[weekdayOf(skip.date) - 1],
-        status: skip.skipKind === 'sick' ? 'sick' : 'skip',
-        note: skip.skipKind === 'sick' ? 'Krank' : 'Geskippt',
-        date: skip.date
-      });
-      continue;
-    }
-
-    // Noch offen / nachholbar / ausgefallen
-    let status = 'pending';
-    let note = plannedWdLabel || 'Offen';
-    if (isFutureWeek || (isCurrentWeek && (!plannedWd || plannedWd >= todayWd))) {
-      status = 'pending';
-      note = plannedWdLabel || 'Offen';
-    } else if (isCurrentWeek && plannedWd < todayWd) {
-      status = 'open_catchup';
-      note = 'Nachholbar';
-    } else {
-      status = 'missed';
-      note = plannedWdLabel ? `${plannedWdLabel} offen` : 'Offen';
-    }
-
-    planItems.push({
-      splitId: sp.id,
-      name: label,
-      plannedWdLabel,
-      actualWdLabel: '',
-      status,
-      note,
-      date: null
-    });
-    if (status === 'pending' || status === 'open_catchup') {
-      for (const it of sp.items || []) pendingCategories.add(it.exerciseId);
-    }
+  const active = (sessions || []).some((s) => isWorkoutSession(s) && s.date <= today);
+  for (let i = 0; i < 7; i++) {
+    const iso = addDays(targetMonday, i);
+    const slot = cal.slot(iso);
+    if (!slot || !plannedSplits.includes(slot.split) || slot.kind === 'checked') continue;
+    const day = wd(iso);
+    if (slot.kind === 'done') {
+      sessionMeta.set(slot.log.id, { status: 'done', catchupLabel: '' });
+      push(slot.split, 'done', day, iso, day);
+    } else if (slot.kind === 'madeup') {
+      const word = slot.by < iso ? 'vorgezogen' : 'nachgeholt';
+      const outside = slot.by < targetMonday || slot.by > targetSunday;
+      push(slot.split, 'catchup', outside ? `${day}, ${word} am ${fmtDate(slot.by, 'short')}` : `${wd(slot.by)} ${word}`, slot.by, day);
+    } else if (slot.kind === 'skip' || slot.kind === 'sick') push(slot.split, slot.kind, slot.kind === 'sick' ? 'Krank' : 'Geskippt', iso, day);
+    else if (slot.kind === 'planned') push(slot.split, 'pending', day, null, day);
+    else if (isCurrentWeek && (slot.kind === 'open' || active)) push(slot.split, 'open_catchup', `${day} nachholbar`, null, day);
+    else if (slot.kind === 'open') push(slot.split, 'missed', `${day} offen`, null, day);
   }
 
-  // Zusätzliche Einheiten außerhalb der geplanten Splits
+  // Trainingstage ohne festen Wochentag: einmal je Woche
+  for (const split of plannedSplits) {
+    if (splitWeekdays(split).size) continue;
+    const done = weekWorkouts.filter((w) => w.splitId === split.id);
+    const skip = weekSkips.find((s) => s.splitId === split.id);
+    done.forEach((w) => sessionMeta.set(w.id, { status: 'done', catchupLabel: '' }));
+    if (done.length) push(split, 'done', wd(done[0].date), done[0].date);
+    else if (skip) push(split, skip.skipKind, skip.skipKind === 'sick' ? 'Krank' : 'Geskippt', skip.date);
+    else push(split, targetSunday >= today ? 'pending' : 'missed', 'Offen');
+  }
+  const plannedCount = planItems.length;
+
+  // Alles andere: nachgeholt oder vorgezogen (auch für die Nachbarwoche) oder zusätzlich
   for (const w of weekWorkouts) {
-    if (claimedIds.has(w.id)) continue;
-    const wdLabel = WEEKDAYS_SHORT[weekdayOf(w.date) - 1];
-    planItems.push({
-      splitId: w.splitId || w.id,
-      name: shortSplitName(w.splitName),
-      plannedWdLabel: '',
-      actualWdLabel: wdLabel,
-      status: 'extra',
-      note: `${wdLabel} Extra`,
-      date: w.date
-    });
+    if (sessionMeta.has(w.id)) continue;
+    let from = null;
+    for (let i = -7; i <= 7 && !from; i++) {
+      const iso = addDays(w.date, i);
+      const slot = i ? cal.slot(iso) : null;
+      if (slot && slot.kind === 'madeup' && slot.by === w.date && slot.log.id === w.id) from = iso;
+    }
+    if (from) {
+      const label = `${wd(w.date)} ${from > w.date ? 'vorgezogen' : 'nachgeholt'}`;
+      const inWeek = from >= targetMonday && from <= targetSunday;
+      sessionMeta.set(w.id, { status: 'catchup', catchupLabel: `${label} (Plan: ${wd(from)}${inWeek ? '' : `, ${fmtDate(from, 'short')}`})` });
+      if (inWeek) continue;
+      planItems.push({ splitId: w.splitId || w.id, name: shortSplitName(w.splitName), plannedWdLabel: '', status: 'extra', note: `${label} für ${wd(from)}, ${fmtDate(from, 'short')}`, date: w.date });
+      continue;
+    }
+    planItems.push({ splitId: w.splitId || w.id, name: shortSplitName(w.splitName), plannedWdLabel: '', status: 'extra', note: `${wd(w.date)} Extra`, date: w.date });
     sessionMeta.set(w.id, { status: 'extra', catchupLabel: 'Zusatz-Einheit' });
   }
 
-  return { planItems, sessionMeta, pendingExerciseIds: pendingCategories, plannedCount: plannedSplits.length };
+  return { planItems, sessionMeta, pendingExerciseIds, plannedCount };
 }
 
 /**
@@ -457,7 +391,7 @@ export function computeWeekReview({
   const weekWorkouts = allWorkoutsAsc.filter((s) => s.date >= targetMonday && s.date <= targetSunday);
   const weekSkips = (sessions || []).filter((s) => s && s.isRestDay && s.skipKind && s.date >= targetMonday && s.date <= targetSunday);
 
-  const plan = buildPlanStatus({ splits, weekWorkouts, weekSkips, targetMonday, targetSunday, today });
+  const plan = buildPlanStatus({ splits, sessions, weekWorkouts, weekSkips, targetMonday, targetSunday, today });
   const pendingCategories = new Set();
   for (const exId of plan.pendingExerciseIds) pendingCategories.add(catOf(exId));
 

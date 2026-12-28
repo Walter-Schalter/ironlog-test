@@ -1,7 +1,7 @@
 /* Fachlogik Übungen, Geräte und Trainingsplan. */
 
 import { CATEGORY_IDS } from './constants.js';
-import { clamp, uid } from './utils.js';
+import { clamp, todayIso, uid } from './utils.js';
 import { Storage } from './storage.js';
 import {
   DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, readBwFields, splitWeekdays, splitParts, joinSplitName, isWorkingSet
@@ -251,7 +251,12 @@ export function setSplitDays(split, days, title) {
   const cur = splitParts(split);
   const same = cur.title === title && cur.days.join() === days.join();
   const changed = [];
+  const today = todayIso();
   const write = (sp, list, text) => {
+    // Neu dazugekommene Wochentage gelten ab heute: Vergangene Wochen werden dadurch nicht nachträglich „offen“
+    const had = splitParts(sp).days;
+    const since = Object.fromEntries(list.flatMap((d) => (had.includes(d) ? (sp.daySince && sp.daySince[d] ? [[d, sp.daySince[d]]] : []) : [[d, today]])));
+    if (Object.keys(since).length) sp.daySince = since; else delete sp.daySince;
     sp.name = joinSplitName(list, text);
     if (list.length) delete sp.weekdays; else sp.weekdays = [];
     changed.push(sp);
@@ -261,6 +266,13 @@ export function setSplitDays(split, days, title) {
     const o = splitParts(other);
     const left = o.days.filter((d) => !days.includes(d));
     if (left.length !== o.days.length) write(other, left, o.title);
+  }
+  // Ein Pausentag ohne Wochentag hat keinen Zweck mehr: Tage ohne Training sind von selbst Pause
+  const gone = changed.filter((sp) => sp.isRest && sp !== split && sp.weekdays);
+  if (gone.length) {
+    S.splits = S.splits.filter((sp) => !gone.includes(sp));
+    changed.splice(0, changed.length, ...changed.filter((sp) => !gone.includes(sp)));
+    Storage.bg(Promise.all(gone.map((sp) => Storage.deleteOne('splits', sp.id))));
   }
   // Tage ohne Wochentag stehen hinter der Woche
   const loose = changed.filter((sp) => sp.weekdays);

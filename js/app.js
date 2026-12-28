@@ -20,7 +20,7 @@ import { computeWeekReview, listAvailableWeeks } from './week-review.js';
 import {
   capForgottenTimer, entryBwState, effectiveDraftSet, fmtSetShort, sessionSummary, lastPerformance,
   draftFromSession, openDay, RESUME_WINDOW_MS, draftElapsedSec, hasUnsavedEdits, completeSet, cleanDraftSet,
-  upsertSession, finishDraft, weeklyVolume, calendarMonth, dayStatus, pauseSec, progressionGroups
+  upsertSession, finishDraft, weeklyVolume, calendarMonth, dayStatus, splitForDate, uncompleteSet, pendingRows, restoreView, pauseSec, progressionGroups
 } from './training-logic.js';
 import {
   S, Idx, normExercise, normMachine, normSplit, normSet, normEntry, normSession, normDraft, loadState, Persist
@@ -127,7 +127,8 @@ function setupLifecycle() {
     const d = S.draft;
     const longAway = hiddenAt > 0 && Date.now() - hiddenAt > RESUME_WINDOW_MS;
     const nothingOpen = !d || (!d.touched && !hasUnsavedEdits());
-    if (d && d.date !== today && (longAway || nothingOpen) && Sheets.stack.length === 0) {
+    // Ungespeicherte Änderungen an einer alten Einheit bleiben offen, bis sie gespeichert oder verworfen sind
+    if (d && d.date !== today && !hasUnsavedEdits() && (longAway || nothingOpen) && Sheets.stack.length === 0) {
       openDay(today);
       Persist.draftNow();
     }
@@ -214,6 +215,9 @@ function listenForUpdates() {
 
 function swHello(check = false) {
   try {
+    // Wird gerade eine neue Fassung eingewechselt, die alte in Ruhe lassen: Eine Nachricht würde sie noch einmal starten
+    // und den Wechsel bis zu 30 Sekunden aufhalten. Danach meldet sich „controllerchange“.
+    if (SwLink.reg && SwLink.reg.waiting) return;
     const target = navigator.serviceWorker.controller || (SwLink.reg && SwLink.reg.active);
     if (target) target.postMessage({ type: 'CLIENT_READY', build: APP_BUILD, url: location.href.split('#')[0], check });
   } catch (_) { /* Service Worker gerade nicht erreichbar */ }
@@ -223,9 +227,11 @@ function setupServiceWorker() {
   if (!swAvailable()) return;
   const sw = navigator.serviceWorker;
   sw.addEventListener('controllerchange', () => swHello());        // eine neue sw.js hat übernommen
+  const greeted = Boolean(sw.controller);                          // sofort melden, nicht erst nach einem laufenden Update
+  if (greeted) swHello();
   sw.register('./sw.js', { updateViaCache: 'none' })
     .then((reg) => { SwLink.reg = reg; return sw.ready; })
-    .then((reg) => { SwLink.reg = reg; SwLink.lastCheck = Date.now(); swHello(); })
+    .then((reg) => { SwLink.reg = reg; SwLink.lastCheck = Date.now(); if (!greeted && !sw.controller) swHello(); })
     .catch(() => { /* keine sw.js neben der Seite (Einzeldatei) → App läuft trotzdem */ });
 
   // Die App bleibt auf dem Handy oft tagelang im Hintergrund geöffnet: beim Zurückkehren gelegentlich nach Updates sehen
@@ -394,7 +400,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     trendCurve, sessionEnergy, eatByDate, ENERGY, parseKcal, splitParts, joinSplitName, setSplitDays, plannedMuscleSets, suggestSets, bigMeter, mealsOf, usualFoods, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady,
     parseCsv, importDateTime, parseNutritionImport, mergeNutritionImport, parseJsonLenient,
     CHANGELOG, THEMES, themeById, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit, weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint,
-    finishDraft, calendarMonth, dayStatus, pauseSec, upsertSession,
+    finishDraft, calendarMonth, dayStatus, openDay, splitForDate, uncompleteSet, pendingRows, restoreView, pauseSec, upsertSession,
     html, raw, esc, sessionSummary, searchFoods, splitAmount, amountFor, planGoals, numToInput, fmtNum, RECIPE_MAX_GRAMS, normPortion,
     normMealTemplate, normTemplateList, templateTotals, normCreatineList,
     DAILY_CREATINE_ID, defaultDailies, normDailyItem, normDailyList, normDailyLog, isDailyDue, nextDailyDue, upcomingDailyDates, dailyScheduleLabel, calcMealStreak, applyBackup,
