@@ -100,7 +100,7 @@ function strengthBox() {
         <h2 class="box-title" id="kraft-title">${rated.length ? `${up.length} von ${plural(rated.length, 'Übung', 'Übungen')} stärker` : 'Kraft'}</h2>
         <p class="box-sub">${rated.length ? 'Letzte vier Wochen gegen die vier davor' : 'Der Vergleich startet, sobald du eine Übung länger als vier Wochen trainierst.'}</p>
       </div>
-      ${stuck.length ? html`<p class="list-cap">Kommt nicht voran</p>${stuck.slice(0, 3).map(strengthRow)}` : ''}
+      ${stuck.length ? html`<p class="list-cap">Gleich geblieben oder schwächer</p>${stuck.slice(0, 3).map(strengthRow)}` : ''}
       ${best.length ? html`<p class="list-cap">Läuft am besten</p>${best.slice(0, 3).map(strengthRow)}` : ''}
       ${!rated.length ? list.slice(0, 4).map(strengthRow) : ''}
       ${linkRow('dumbbell', list.length === 1 ? 'Deine Übung' : `Alle ${list.length} Übungen`, '', 'stats-page', 'data-v="exercises"')}

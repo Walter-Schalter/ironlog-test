@@ -159,6 +159,8 @@ function nutriChartMarkup(days) {
   if (days.length > 31 && first > 0) days = days.slice(Math.min(first, days.length - 31));
   const weekly = days.length > 62;
   let buckets;
+  // Reicht der Zeitraum über mehr als ein Jahr, steht das Jahr dabei
+  const long = days.length > 366;
   if (weekly) {
     const map = new Map();
     for (const d of days) {
@@ -171,7 +173,7 @@ function nutriChartMarkup(days) {
       const val = tr.length ? tr.reduce((n, d) => n + d.totals[metric], 0) / tr.length : null;
       const gs = tr.map((d) => d.goal && d.goal[metric]).filter((v) => v > 0);
       const goal = gs.length ? gs.reduce((a, b) => a + b, 0) / gs.length : (list[0].goal && list[0].goal[metric]) || null;
-      return { key, label: `KW ${isoWeek(key)}`, sub: `${fmtDate(list[0].date, 'short')}–${fmtDate(list[list.length - 1].date, 'short')} · Ø aus ${plural(tr.length, 'Tag', 'Tagen')}`, val, goal };
+      return { key, label: long ? `${key.slice(5, 7)}/${key.slice(2, 4)}` : `KW ${isoWeek(key)}`, sub: `${fmtDate(list[0].date, 'short')}–${fmtDate(list[list.length - 1].date, long ? 'numeric' : 'short')} · Ø aus ${plural(tr.length, 'Tag', 'Tagen')}`, val, goal };
     });
   } else {
     buckets = days.map((d) => ({ key: d.date, label: days.length <= 8 ? WEEKDAYS_SHORT[weekdayOf(d.date) - 1] : `${Number(d.date.slice(8))}.${Number(d.date.slice(5, 7))}.`, sub: fmtDate(d.date, 'day'), val: d.tracked ? d.totals[metric] : null, goal: (d.goal && d.goal[metric]) || null }));
@@ -257,7 +259,7 @@ function nutriDayListMarkup(days) {
     <section class="box dvals" aria-label="Tageswerte">
       ${shown.map((d) => html`
         <button type="button" class="${cls('dval', d.goal && d.goal.kcal && d.totals.kcal > d.goal.kcal * 1.05 && 'is-over')}" data-act="nutri-day-open" data-date="${d.date}" data-key="${d.date}">
-          <span class="dval-day"><b>${relativeDay(d.date) || fmtDate(d.date, 'day')}</b></span>
+          <span class="dval-day"><b>${relativeDay(d.date) || fmtDate(d.date, d.date.slice(0, 4) === todayIso().slice(0, 4) ? 'day' : 'medium')}</b></span>
           ${barMarkup(d.totals.kcal, (d.goal && d.goal.kcal) || peak)}
           <span class="${cls('dval-num', d.goal && d.goal.kcal && d.totals.kcal > d.goal.kcal * 1.05 && 'is-over')}"><b>${fmtN('kcal', d.totals.kcal)}</b> kcal</span>
           <span class="dval-num"><b>${fmtNum(d.totals.protein, 0)}</b> g E</span>

@@ -15,11 +15,11 @@ export function weekReview(monday, { compareMode = 'prev', compareMonday = null 
     today: todayIso(), weekMonday: monday, compareMode, compareMonday
   });
 }
-/** „25 von 28 Vergleichen stärker“: Zweimal trainierte Übungen zählen zweimal, deshalb nicht „Übungen“. */
+/** „4 stärker, 2 gleich“: nennt nur, was vorkommt. */
 export function countsText(review) {
   const t = review.totals;
   if (!t.comparedCount) return 'Noch keine Vorwerte';
-  return `${t.upCount} von ${plural(t.comparedCount, 'Vergleich', 'Vergleichen')} stärker`;
+  return [[t.upCount, 'stärker'], [t.sameCount, 'gleich'], [t.downCount, 'schwächer']].filter(([n]) => n > 0).map(([n, w]) => `${n} ${w}`).join(', ');
 }
 
 const current = () => weekReview(shownMonday(), { compareMode: S.ui.prog.compareMode, compareMonday: S.ui.prog.compareMonday });

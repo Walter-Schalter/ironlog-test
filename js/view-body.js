@@ -207,7 +207,7 @@ Actions['body-info'] = () => {
         ${t.ok ? html`<p><b>Jetzt:</b> ${basisText(t)}.${a ? ` Dein Grundumsatz liegt bei etwa ${fmtNum(Math.round(a.bmr / 10) * 10, 0)} kcal (${a.method === 'katch' ? `aus fettfreier Masse bei etwa ${fmtNum(a.bodyFat, 0)} % Körperfett` : 'aus Größe, Gewicht und Geschlecht'}).` : ''}${t.balance !== null ? ` Zuletzt hast du im Schnitt ${fmtNum(Math.round(Math.abs(t.balance) / 10) * 10, 0)} kcal am Tag ${t.balance < 0 ? 'weniger' : 'mehr'} gegessen als verbraucht.` : ''}</p>` : ''}
         <p><b>Idee:</b> Isst du mehr, als du verbrauchst, steigt das Gewicht, sonst sinkt es. Aus deinen Einträgen und dem Gewichtstrend ergibt sich der Verbrauch, mit rund 7.700 kcal je Kilo.</p>
         ${t.ok ? html`<p><b>Genauigkeit:</b> Wahrscheinlich liegt der Wert zwischen ${tdeeSpan(t)} kcal, wenn du alles einträgst. ${t.source === 'prior' ? 'Mit mehr Einträgen wird er genauer.' : 'Was du vergisst, senkt den geschätzten Verbrauch.'}</p>` : ''}
-        <p><b>Schwankungen:</b> Wasser und verschiedene Wiegezeiten werden gedämpft. Tage ohne vollständige Einträge zählen nicht mit.</p>
+        <p><b>Schwankungen:</b> Wasser und verschiedene Wiegezeiten werden gedämpft. Tage unter 800 kcal zählen nicht mit.</p>
         <p>Deine Kalorienziele ändert die App nie von selbst.</p>
       </div>`;
   };

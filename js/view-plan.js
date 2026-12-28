@@ -146,7 +146,7 @@ function dayHeader() {
   const { days, title } = splitParts(sp);
   return {
     title,
-    subtitle: `${daysText(days)} · ${dayFacts(sp)}`,
+    subMarkup: html`<button type="button" class="bar-date" data-act="plan-day-edit" data-id="${sp.id}" aria-label="${daysText(days)}, ${dayFacts(sp)}. Name und Wochentage ändern"><span class="bar-day">${daysText(days)} · ${dayFacts(sp)}</span>${icon('pencil')}</button>`,
     actions: html`<button type="button" class="icon-btn" data-act="plan-day-menu" data-id="${sp.id}" aria-label="Aktionen für ${title}">${icon('more')}</button>`,
     foot: true
   };
@@ -256,6 +256,28 @@ Actions['plan-add-day'] = async () => {
   openPlanPage('day', { splitId: split.id });
 };
 
+/** Name, Wochentage und Pausentag ändern: über die Zeile unter dem Titel oder über ⋯. */
+async function editDay(split) {
+  const values = await editSplitForm(split);
+  if (!values) return;
+  // Tippt jemand den Wochentag wie früher in den Namen, gilt er – außer es sind Knöpfe gewählt
+  const typed = splitParts({ name: values.name });
+  const before = splitParts(split).days;
+  changePlan(() => {
+    setSplitDays(split, values.days.length ? values.days : typed.days, typed.title, values.isRest);
+  });
+  Persist.draftNow();
+  renderView('plan');
+  // Ist das Training diese Woche schon gemacht, zieht es erst nächste Woche um: dazusagen, sonst wirkt es widersprüchlich
+  const late = !split.isRest && splitParts(split).days.some((wd) => {
+    const iso = addDays(mondayOf(todayIso()), wd - 1);
+    const own = plannedSplitOn(iso);
+    return !before.includes(wd) && !(own && own.id === split.id);
+  });
+  toast(late ? 'Gespeichert, gilt ab nächster Woche' : 'Tag gespeichert', { type: 'success' });
+}
+Actions['plan-day-edit'] = (el) => { const split = splitById(el.dataset.id); if (split) editDay(split); };
+
 Actions['plan-day-menu'] = async (el) => {
   const split = splitById(el.dataset.id);
   if (!split) return;
@@ -271,25 +293,8 @@ Actions['plan-day-menu'] = async (el) => {
         hint: S.splits.length <= 1 ? 'Mindestens ein Tag muss bleiben' : '' }
     ]
   });
-  if (choice === 'edit') {
-    const values = await editSplitForm(split);
-    if (!values) return;
-    // Tippt jemand den Wochentag wie früher in den Namen, gilt er – außer es sind Knöpfe gewählt
-    const typed = splitParts({ name: values.name });
-    const before = splitParts(split).days;
-    changePlan(() => {
-      setSplitDays(split, values.days.length ? values.days : typed.days, typed.title, values.isRest);
-    });
-    Persist.draftNow();
-    renderView('plan');
-    // Ist das Training diese Woche schon gemacht, zieht es erst nächste Woche um: dazusagen, sonst wirkt es widersprüchlich
-    const late = !split.isRest && splitParts(split).days.some((wd) => {
-      const iso = addDays(mondayOf(todayIso()), wd - 1);
-      const own = plannedSplitOn(iso);
-      return !before.includes(wd) && !(own && own.id === split.id);
-    });
-    toast(late ? 'Gespeichert, gilt ab nächster Woche' : 'Tag gespeichert', { type: 'success' });
-  } else if (choice === 'up' || choice === 'down') {
+  if (choice === 'edit') await editDay(split);
+  else if (choice === 'up' || choice === 'down') {
     moveSplit(i, choice === 'up' ? -1 : 1);
     renderView('plan');
     toast(`Jetzt Platz ${S.splits.indexOf(split) + 1} von ${S.splits.length}`);
