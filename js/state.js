@@ -219,18 +219,21 @@ function normSplitItem(it) {
 
 export function normSplit(s, idx = 0) {
   if (!s || typeof s !== 'object' || !s.id) return null;
-  return {
+  const out = {
     ...s,
     id: str(s.id),
     order: Number.isFinite(Number(s.order)) ? Number(s.order) : idx + 1,
     name: str(s.name).trim() || 'Trainingstag',
     isRest: Boolean(s.isRest),
     items: (Array.isArray(s.items) ? s.items : []).map(normSplitItem).filter(Boolean),
-    planBase: undefined,                                                      // Hilfsfeld aus 4.21.0
-    planUndo: s.planUndo && Array.isArray(s.planUndo.days) && Array.isArray(s.planUndo.past) ? { ...s.planUndo, since: s.planUndo.since || {} } : undefined,
-    planLost: s.planLost && Array.isArray(s.planLost.days) ? s.planLost : undefined,
     ...(s.past === undefined ? {} : { past: (Array.isArray(s.past) ? s.past : []).filter((p) => p && p.d >= 0 && p.d <= 7 && typeof p.until === 'string') })
   };
+
+  // Hilfsfelder für Planänderungen nur, wenn sie brauchbar sind (planBase gab es nur in 4.21.0)
+  delete out.planBase;
+  if (s.planUndo && Array.isArray(s.planUndo.days) && Array.isArray(s.planUndo.past)) out.planUndo = { ...s.planUndo, since: s.planUndo.since || {} }; else delete out.planUndo;
+  if (!s.planLost || !Array.isArray(s.planLost.days)) delete out.planLost;
+  return out;
 }
 
 

@@ -78,7 +78,7 @@ export const MusclesPage = {
     const pair = (a, va, b, vb, status) => html`
       <div class="pair">
         <span class="pair-names"><b>${a} ${fmtNum(va, 1)}</b><b>${fmtNum(vb, 1)} ${b}</b></span>
-        <span class="pair-bar" aria-hidden="true"><i style="flex:${va || 0.01}"></i><i style="flex:${vb || 0.01}"></i></span>
+        <span class="pair-bar" aria-hidden="true">${va || vb ? html`<i style="flex:${va || 0.01}"></i><i style="flex:${vb || 0.01}"></i>` : html`<i class="is-empty"></i>`}</span>
         <small>${status === 'Ausgewogen' && a === 'Oberkörper' ? 'Ausgewogen, oben sind mehr Sätze üblich' : balanceText(status)}</small>
       </div>`;
     return html`

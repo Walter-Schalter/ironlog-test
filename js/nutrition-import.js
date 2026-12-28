@@ -62,8 +62,15 @@ const IMPORT_FIELDS = {
 const SAMSUNG_MEALS = { 100001: 'Frühstück', 100002: 'Mittagessen', 100003: 'Abendessen', 100004: 'Snack (vormittags)', 100005: 'Snack (nachmittags)', 100006: 'Snack (abends)' };
 
 /** Spaltenname → Feld. Samsung-Präfixe wie „com.samsung.health.nutrition.calorie“ werden abgeschnitten. */
+const headerKey = (header) => {
+  const h = String(header || '').trim().toLowerCase().replace(/^.*\./, '');
+  // „Eiweiß (g)“, „Kalorien [kcal]“: Einheit weg. „Gewicht (g)“ bleibt stehen, das ist die Portion und nicht das Körpergewicht.
+  const unit = /\s*[([]\s*(g|kcal|kg)\s*[)\]]$/.exec(h);
+  const name = unit ? h.slice(0, unit.index) : h;
+  return (unit && unit[1] === 'g' && IMPORT_FIELDS.kg.includes(name) ? h : name).replace(/\s+/g, '_').replace(/[()]/g, '');
+};
 function importFieldOf(header) {
-  const h = String(header || '').trim().toLowerCase().replace(/^.*\./, '').replace(/\s+/g, '_').replace(/[()]/g, '');
+  const h = headerKey(header);
   for (const [field, names] of Object.entries(IMPORT_FIELDS)) {
     if (names.includes(h)) return field;
   }
@@ -114,7 +121,7 @@ function importRecord(rec, opts = {}) {
   for (const [k, v] of Object.entries(rec || {})) {
     const field = importFieldOf(k);
     if (!field || v === undefined || v === null || String(v).trim() === '') continue;
-    const r = IMPORT_FIELDS[field].indexOf(String(k).trim().toLowerCase().replace(/^.*\./, '').replace(/\s+/g, '_').replace(/[()]/g, ''));
+    const r = IMPORT_FIELDS[field].indexOf(headerKey(k));
     if (rank[field] === undefined || r < rank[field]) { f[field] = v; rank[field] = r; }
   }
   // IRONLOG-eigene Felder direkt übernehmen

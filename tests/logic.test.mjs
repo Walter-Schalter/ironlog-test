@@ -702,6 +702,19 @@ describe('Teil-Import Ernährung & Körper', () => {
     assert.equal(r.entries.length, 0);
     same(r.checkins.map((c) => [c.date, c.kg]), [['2026-11-28', 81.9], [TODAY, 81.4]]);
   });
+  test('Spaltennamen mit Einheit werden erkannt, „Gewicht (g)“ ist die Portion', () => {
+    const r = app.parseNutritionImport('Datum;Name;Kalorien (kcal);Eiweiß (g);Fett (g);Kohlenhydrate (g);Gewicht (g)\n30.11.2026;Reis;260;5,5;1;56;80\n');
+    const v = app.entryValues(r.entries[0]);
+    same([v.kcal, v.protein, v.fat, v.carbs], [260, 5.5, 1, 56]);
+    assert.equal(r.checkins.length, 0);
+    assert.equal(app.parseNutritionImport('Datum;Gewicht (g)\n30.11.2026;80\n').checkins.length, 0);
+    assert.equal(app.parseNutritionImport('Datum;Gewicht (kg)\n30.11.2026;80,5\n').checkins[0].kg, 80.5);
+  });
+  test('Trainingstage ohne Planänderung bekommen keine leeren Hilfsfelder', () => {
+    const roh = { id: 'a', order: 1, name: 'Montag – Push', isRest: false, items: [] };
+    same(Object.keys(app.normSplit(roh)), Object.keys(roh));
+    assert.equal('planBase' in app.normSplit({ ...roh, planBase: {} }), false);
+  });
   test('JSON-Liste mit deutschen Feldnamen und Gewicht', () => {
     const r = app.parseNutritionImport(JSON.stringify([
       { Datum: '30.11.2026', Uhrzeit: '08:00', Name: 'Haferflocken', Kalorien: '372', Eiweiß: '13,5' },

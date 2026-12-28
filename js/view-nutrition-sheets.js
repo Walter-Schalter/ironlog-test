@@ -630,7 +630,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
   const multi = Boolean(entry && (entry.portion || count0 !== 1));   // Eintrag in Portionen: Werte je Portion und Anzahl zeigen
   const st = {
     name: entry ? entry.name : (food ? food.name : name),
-    vals: Object.fromEntries(NUTRI_KEYS.map((k) => [k, src ? numToInput(r1(src[k] || 0)) : ''])),
+    vals: Object.fromEntries(NUTRI_KEYS.map((k) => [k, src && !(prefill && src[k] === undefined) ? numToInput(r1(src[k] || 0)) : ''])),
     count: numToInput(count0),
     time: entry ? entry.time : nowHHMM(),
     remember: Boolean(food)
@@ -644,6 +644,10 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
   const total = () => { const v = quickVals(); for (const k of NUTRI_KEYS) v[k] *= countOf(); return v; };
   // Kalorien leer gelassen, Makros da: Vorschlag aus den Makros
   const guess = () => { const v = quickVals(); const k = Math.round(kcalFromMacros(v)); return !String(st.vals.kcal || '').trim() && k > 0 ? k : 0; };
+  // Import ohne Kalorien („35P 18F 50C“): aus den Makros gerechnet, sonst stünden still 0 kcal im Tagebuch
+  const macros = prefill ? ['carbs', 'protein', 'fat'].filter((k) => prefill[k] !== undefined).length : 0;
+  const filled = macros > 1 && prefill.kcal === undefined && guess() > 0;
+  if (filled) st.vals.kcal = String(guess());
   const body = () => html`
     <form class="form nquick" novalidate>
       <div class="field">
@@ -694,7 +698,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
 
   Sheets.open({
     title: food ? 'Gericht bearbeiten' : (entry ? 'Schnell-Eintrag' : (prefill ? 'Import prüfen' : 'Schnell eintragen')),
-    subtitle: food ? 'Frühere Einträge behalten ihre Werte' : (date !== todayIso() && !entry ? fmtDate(date, 'full') : ''),
+    subtitle: food ? 'Frühere Einträge behalten ihre Werte' : [date !== todayIso() && !entry ? fmtDate(date, 'full') : '', filled ? 'Kalorien aus den Makros gerechnet' : ''].filter(Boolean).join(' · '),
     body: body(),
     onMount(el, handle) {
       el.addEventListener('input', (e) => {

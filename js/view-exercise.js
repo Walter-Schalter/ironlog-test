@@ -62,7 +62,7 @@ export function strengthRow(x) {
 }
 
 export const ExercisesPage = {
-  header() { return { title: 'Übungen', subtitle: 'Kraft: letzte vier Wochen gegen die vier davor' }; },
+  header() { return { title: 'Übungen', subtitle: 'Letzte vier Wochen gegen die vier davor' }; },
   markup() {
     const list = strengthList();
     return html`${CATEGORIES.map((c) => {

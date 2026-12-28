@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.24.0 – 28.12.2026 (Umbau, Etappe 8, achte Prüfrunde nach 8b)
+- **Nährwerte aus Text:** Rezept-Erkennung neu gebaut. Jede Zeile wird eingeordnet (Zutat, Summe, Angabe ohne Namen, Satz daneben). „Insgesamt eine gute Mahlzeit“, „Gesamtgewicht: 450 g“, „mit extra Soße eher 950 kcal“ verfälschen nichts mehr, „200 g Reis: 260 kcal“ zählt als Zutat, „Nährwerte gesamt“ und „Alles zusammen“ gelten als Summe. „EW“ steht für Eiweiß. 73 Beispieltexte laufen als Test mit.
+- **Import ohne Kalorien:** werden aus den Makros gerechnet und so benannt, statt still 0 kcal einzutragen.
+- **Körper › Maße:** Werte für links und rechts ohne Änderung liefen aus der Karte. Bei der ersten Messung steht kein Hinweis auf eine Änderung, die es noch nicht gibt. Auf schmalen Handys hat „Unterschenkel“ Platz.
+- **Tabellen-Import:** Spaltennamen mit Einheit („Eiweiß (g)“). „Gewicht (g)“ gilt als Portion und nie als Körpergewicht.
+- **Kleinigkeiten:** leere Spur bei „0 / 0“ im Muskelverhältnis, kürzerer Untertitel bei Übungen, keine leeren Hilfsfelder in Trainingstagen.
+
 ## 4.23.0 – 28.12.2026 (Umbau, Etappe 8, siebte Prüfrunde nach 8b)
 - **Nährwerte aus Text:** Rezepte mit mehreren Zutaten: Es gilt „Gesamt …“, sonst die Summe der Zutaten (vorher zählte nur die erste Zutat). Tabellen mit einer Zeile je Zutat und Kurzformen mit P, F, K oder C.
 - **Plan:** Kachel zeigt ab vier Tagen die Anzahl, die Tage stehen darunter. „Gilt ab nächster Woche“ kommt auch, wenn der neue Wochentag diese Woche schon vorbei ist. Zweimal pro Woche, ein Tag an ein anderes Training verloren und dann verlegt: zählt nicht mehr doppelt.

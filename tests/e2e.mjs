@@ -1160,6 +1160,10 @@ check('Unterarm und Unterschenkel: im Check-in erfassen (L/R, entspannt/angespan
   const line = async (k) => (await p.locator(`.mline[data-k="${k}"]`).innerText()).replace(/\u00AD/g, '').replace(/\s+/g, ' ');
   assert.match(await line('forearm'), /Unterarm L ?31 R ?31,5/);
   assert.match(await line('calf'), /Unterschenkel L ?41 R ?40,5/);
+  // Erste Messung: beide Werte stehen ganz in der Karte, und von einer Änderung ist noch keine Rede
+  const over = await p.evaluate(() => [...document.querySelectorAll('.mline b')].filter((b) => b.getBoundingClientRect().right > b.closest('.mline').getBoundingClientRect().right).map((b) => b.textContent));
+  assert.deepEqual(over, [], 'L und R nicht abgeschnitten');
+  assert.match(await p.locator('.box', { has: p.locator('#m-title') }).locator('.box-sub').innerText(), /Ab der zweiten Messung/);
   // Verlauf eines Maßes nennt auch die angespannten Werte
   await p.locator('.mline[data-k="forearm"]').click(); await p.waitForTimeout(400);
   assert.match((await top(p).innerText()).replace(/\s+/g, ' '), /32,8/);
@@ -1540,6 +1544,14 @@ for (const width of [320, 390, 440]) {
     assert.match(await p.locator('#view-nutrition').innerText(), /Weihnachtsessen/);
     const summary = await p.locator('#view-nutrition').innerText();
     for (const re of [/2\.250/, /220/, /90/, /110/, /16/]) assert.match(summary, re);
+
+    // Kurzform ohne Kalorien: aus den Makros gerechnet und so benannt, nie still 0 kcal
+    await foodMenu(p, 'paste');
+    await top(p).locator('#np-text').fill('35P 18F 50C');
+    await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
+    assert.deepEqual(await vals(), ['502', '50', '35', '18', '']);
+    assert.match(await top(p).locator('.panel-sub').innerText(), /Kalorien aus den Makros gerechnet/);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
 
     // Anderer Tag: Eintrag landet dort
     await p.locator('.week--food .wday').nth(5).click(); await p.waitForTimeout(300);

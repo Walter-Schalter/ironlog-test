@@ -279,16 +279,18 @@ function measuresBox(values) {
     if (p && p.measured && p.delta !== null) return { ...p, k: base };
     return null;
   };
+  const lines = measureLines(values).map((r) => ({ ...r, sum: sum(change(r.base)) }));
+  const first = !lines.some((r) => r.sum);                                    // erste Messung: noch nichts zu vergleichen
   return html`
     <section class="box" aria-labelledby="m-title">
-      <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, entspannt. Rechts die Änderung seit der ersten Messung<span class="fig-only">, gestrichelt der Umriss von damals</span>.</p></div>
+      <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, entspannt. ${first ? 'Ab der zweiten Messung steht rechts die Änderung.' : html`Rechts die Änderung seit der ersten Messung<span class="fig-only">, gestrichelt der Umriss von damals</span>.`}</p></div>
       <div class="measure">
         ${figureSvg(model)}
-        <div class="measure-list">${measureLines(values).map((r) => html`
+        <div class="${cls('measure-list', first && 'measure-list--first')}">${lines.map((r) => html`
           <button type="button" class="${cls('mline', r.vals.length === 2 && 'mline--pair')}" data-act="body-part" data-k="${r.base}" data-key="ml-${r.base}">
             <span>${r.label}</span>
             <b>${r.vals.length === 2 ? html`<small>L</small> ${fmtNum(r.vals[0][1].value, 1)} <small>R</small> ${fmtNum(r.vals[1][1].value, 1)}` : fmtNum(r.vals[0][1].value, 1)}</b>
-            ${sum(change(r.base))}
+            ${r.sum}
           </button>`)}</div>
       </div>
       ${a && a.bodyFat !== null ? html`<p class="facts-in">Körperfett geschätzt <b>etwa ${fmtNum(a.bodyFat, 0)} %</b>, aus dem Maßband auf 3 bis 4 Punkte genau${a.lbm ? html`. Ohne Fett wiegst du rund <b>${fmtNum(a.lbm, 0)} kg</b>` : ''}.</p>` : ''}

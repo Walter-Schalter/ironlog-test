@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.23.0';
-export const APP_BUILD = '4.23.0-pulse';
+export const APP_VERSION = '4.24.0';
+export const APP_BUILD = '4.24.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,16 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.24.0',
+    date: '2026-12-28',
+    items: [
+      'Nährwerte aus Text: Zutaten werden nur addiert, wenn wirklich eine Zutatenliste dasteht. Sätze wie „mit extra Soße eher 950 kcal“ zählen nicht mit.',
+      'Fehlen im Text die Kalorien, rechnet die App sie aus den Makros und sagt es dir.',
+      'Körper: Links und rechts gemessene Werte stehen auch beim ersten Mal ganz in der Karte.',
+      'Eigene Tabellen: Spalten wie „Eiweiß (g)“ werden erkannt.'
+    ]
+  },
   {
     v: '4.23.0',
     date: '2026-12-28',
