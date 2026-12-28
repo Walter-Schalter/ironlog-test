@@ -2427,6 +2427,77 @@ check('Schnellstart: Symbol-Kurzwege und geteilter Text landen im richtigen Dial
   for (const s of m.shortcuts) { await readFile(join(root, s.icons[0].src)); assert.match(s.url, /\?go=(food|scan|weight)$/); }
 });
 
+check('Maße eintragen: Unterschied zum letzten Wert steht beim Tippen im Feld', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'body');
+  await p.locator('.foot button', { hasText: 'Maße' }).click(); await p.waitForTimeout(350);
+  const field = top(p).locator('[data-n-input="m"][data-k="neck"], [data-n-input="m"]').filter({ visible: true });
+  let i = 0;
+  while (!(await field.nth(i).getAttribute('placeholder'))) i++;                      // erstes Maß mit einem alten Wert
+  const f = field.nth(i);
+  const old = Number((await f.getAttribute('placeholder')).replace(',', '.'));
+  const box = await f.boundingBox();
+  await f.fill(String(Math.round((old + 1.3) * 10) / 10).replace('.', ','));
+  const cell = p.locator('.bm-cell', { has: p.locator(`[data-k="${await f.getAttribute('data-k')}"]`) });
+  assert.match(await cell.innerText(), /\+1,3 cm/);
+  assert.equal((await f.boundingBox()).height, box.height, 'das Feld springt nicht');
+  await f.fill('');
+  assert.equal((await cell.innerText()).trim(), '');
+});
+
+check('Einheiten: Erledigt, Offen und Quote des Monats', async (p) => {
+  await openDemo(p);
+  await openStats(p, 'sessions');
+  await p.click('[data-act="cal-shift"][data-dir="-1"]'); await p.waitForTimeout(250);
+  const [done, open_, rate] = (await p.locator('.month-sum dd').allInnerTexts()).map((x) => parseInt(x, 10));
+  const n = (kind) => p.locator(`#view-stats .cal-day.is-${kind}`).count();
+  assert.equal(done, await n('workout'));
+  assert.equal(open_, await n('open'));
+  assert.equal(rate, Math.round((done / (done + open_ + await n('skip'))) * 100), 'Krank zählt nicht dagegen');
+});
+
+check('Ernährung: Eintragen mit Rückgängig, Chip „Text“, Netto-Marke; Portionen enden bei 12', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'nutrition');
+  const n = await p.locator('.nrow').count();
+  await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(350);
+  await top(p).locator('input[data-k="kcal"]').fill('321');
+  await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.nrow').count(), n + 1);
+  await p.locator('.toast button', { hasText: 'Rückgängig' }).click(); await p.waitForTimeout(300);
+  assert.equal(await p.locator('.nrow').count(), n);
+  await p.click('[data-act="nutri-add"]'); await p.waitForTimeout(350);
+  await top(p).locator('[data-n="text"]').click(); await p.waitForTimeout(450);
+  assert.equal(await top(p).locator('#np-text').count(), 1);
+  await top(p).locator('[data-act="layer-close"]').click(); await p.waitForTimeout(350);
+  await p.click('[data-act="nutri-add"]'); await p.waitForTimeout(350);
+  await top(p).locator('[data-n="new"]').click(); await p.waitForTimeout(450);
+  const add = top(p).locator('[data-n="padd"]');
+  for (let i = await top(p).locator('.nfood-portion').count(); i < 12; i++) await add.click();
+  assert.equal(await top(p).locator('.nfood-portion').count(), 12);
+  assert.equal(await add.isDisabled(), true);
+  await top(p).locator('[data-act="layer-close"]').click(); await p.waitForTimeout(350);
+  await p.locator('#view-nutrition .wday').nth(5).click(); await p.waitForTimeout(300);
+  assert.match(await p.locator('.nrow', { hasText: 'Chili con Carne' }).first().innerText(), /Netto/);
+});
+
+check('Plan: Zeile unter dem Titel öffnet „Tag bearbeiten“; Kopfzeile und Woche bei 320 px groß genug zum Tippen', async (p) => {
+  await openDemo(p);
+  const hit = await p.evaluate(() => {
+    const d = document.querySelector('.bar-date').getBoundingClientRect();
+    const x = d.left + 20; let n = 0;
+    for (let y = d.top - 20; y < d.bottom + 40; y++) if (document.elementFromPoint(x, y)?.closest('.bar-date')) n++;
+    return n;
+  });
+  assert.ok(hit >= 40, `Datumszeile: ${hit} px hoch`);
+  const w = await p.locator('.week .wday').first().evaluate((el) => el.getBoundingClientRect().width);
+  assert.ok(w >= 43.5, `Wochentag: ${w} px breit`);
+  await toTab(p, 'plan');
+  await p.locator('.pday').first().click(); await p.waitForTimeout(300);
+  await p.click('#bar-sub button'); await p.waitForTimeout(350);
+  assert.match(await top(p).innerText(), /Tag bearbeiten/);
+}, { viewport: { width: 320, height: 640 } });
+
 await Promise.all(Array.from({ length: Number(process.env.E2E_PARALLEL) || 3 }, async () => { while (queue.length) await queue.shift()(); }));
 await browser.close();
 server.close();

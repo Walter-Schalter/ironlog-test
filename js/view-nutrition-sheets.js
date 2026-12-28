@@ -158,7 +158,8 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
         <button type="button" class="pick-tool" data-n="quick" aria-label="Schnell eintragen">${icon('bolt')}<span>Schnell</span></button>
         <button type="button" class="pick-tool" data-n="new" aria-label="Neues Produkt anlegen">${icon('plus')}<span>Anlegen</span></button>
         <button type="button" class="pick-tool" data-n="net" aria-label="Netto-Analyse">${icon('layers')}<span>Netto</span></button>
-        <button type="button" class="pick-tool" data-n="yesterday" aria-label="Einträge vom Vortag übernehmen" ${prevCount ? '' : raw('disabled')}>${icon('copy')}<span>Vortag</span></button>` : html`
+        <button type="button" class="pick-tool" data-n="yesterday" aria-label="Einträge vom Vortag übernehmen" ${prevCount ? '' : raw('disabled')}>${icon('copy')}<span>Vortag</span></button>
+        <button type="button" class="pick-tool" data-n="text" aria-label="Nährwerte aus Text einfügen">${icon('clipboard')}<span>Text</span></button>` : html`
         <button type="button" class="pick-tool" data-n="new" aria-label="Neues Produkt anlegen">${icon('plus')}<span>Anlegen</span></button>
         <button type="button" class="pick-tool" data-n="manual" aria-label="Werte eingeben">${icon('pencil')}<span>Werte</span></button>
         <button type="button" class="pick-tool" data-n="scan" aria-label="Barcode scannen">${icon('scan')}<span>Scan</span></button>`}
@@ -277,6 +278,9 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
         } else if (what === 'quick') {
           handle.close();
           openQuickAdd({ date, name: nameOnly() });
+        } else if (what === 'text') {
+          handle.close();
+          Actions['nutri-paste'](null, null, '', date);
         } else if (what === 'scan') {
           handle.close();
           openScanner({ mode, date, onPick });
@@ -338,6 +342,10 @@ function suggestedAmount(food) {
   return { grams: 100, portion: null, count: 1 };
 }
 
+const MAX_PORTIONS = 12;               // so viele speichert normFood
+/** „Rückgängig“ nach dem Eintragen: nimmt genau diesen Eintrag wieder heraus. */
+const undoEntry = (id) => ({ label: 'Rückgängig', run: () => { Nutri.deleteEntries([id]); renderView('nutrition'); } });
+
 /* ---------- Live-Bedarfsdeckung & Kalorien-Grammgrenze --------------------------------- */
 /** Summen eines Tages ohne den gerade bearbeiteten Eintrag (dessen Kalorien zählen nicht gegen das Restbudget). */
 export function nutriDayBase(date, excludeId = null) {
@@ -368,7 +376,7 @@ export function nutriMaxMarkup({ date, base, per100, perPortion = false, current
   if (!goal || !goal.kcal) return '';
   const r = maxAmountForKcal(goal.kcal, base.kcal, per100.kcal, perPortion);
   if (r.state === 'full') return html`<p class="nmax is-full">Das Kalorienziel ist schon erreicht.</p>`;
-  if (r.state === 'nokcal') return '';
+  if (r.state === 'nokcal') return chip ? html`<p class="nmax is-full">Enthält keine Kalorien, die Menge ändert am Ziel nichts.</p>` : '';
   const max = r.max;
   const over = current !== null && current > max + (perPortion ? 0.05 : 0.5);
   const amount = (n) => (perPortion ? `${fmtNum(n, 1)} ${n === 1 ? 'Portion' : 'Portionen'}` : `${fmtNum(n, 0)} g`);
@@ -574,6 +582,7 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
           ? { label: 'Portion', count: Math.round(rawAmount * 100) / 100 }
           : st.portion ? { label: st.portion.label, count: Math.round((grams / st.portion.grams) * 100) / 100 }
             : entry && entry.portion && r1(grams) === r1(entry.grams) ? entry.portion : null;                    // Portion inzwischen umbenannt: Angabe bleibt
+        let added = '';
         if (entry) {
           const next = { ...entry, grams: r1(grams), time };
           if (portion) next.portion = portion; else delete next.portion;
@@ -589,11 +598,12 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
           if (portion) next.portion = portion;
           Nutri.saveEntries([next]);
           Nutri.markUsed(food);
+          added = next.id;
           haptic('success');
         }
         handle.close();
         if (S.ui.tab === 'nutrition') renderView('nutrition');
-        if (!entry) toast(`${name} · ${perPortion ? `${fmtNum(rawAmount, 2)} Portion${rawAmount === 1 ? '' : 'en'}` : fmtG(grams)} eingetragen`, { type: 'success', duration: 2200 });
+        if (!entry) toast(`${name} · ${perPortion ? `${fmtNum(rawAmount, 2)} Portion${rawAmount === 1 ? '' : 'en'}` : fmtG(grams)} eingetragen`, { type: 'success', action: undoEntry(added) });
       });
     }
   });
@@ -803,7 +813,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
         haptic('success');
         handle.close();
         if (S.ui.tab === 'nutrition') renderView('nutrition');
-        toast(`${st.name.trim() ? `${label} · ` : ''}${fmtN('kcal', vals.kcal)} kcal ${auto ? 'aus den Makros ' : ''}eingetragen`, { type: 'success', duration: auto ? 4000 : 2200 });
+        toast(`${st.name.trim() ? `${label} · ` : ''}${fmtN('kcal', vals.kcal)} kcal ${auto ? 'aus den Makros ' : ''}eingetragen`, { type: 'success', action: undoEntry(next.id) });
       });
     }
   });
@@ -818,8 +828,8 @@ export function openSharedText(text) {
   if (hit) openQuickAdd({ date: todayIso(), name: hit.name, prefill: hit.vals, read: hit });
   else Actions['nutri-paste'](null, null, text);
 }
-Actions['nutri-paste'] = (el0, ev0, text = '') => {
-  const date = nutriDate();
+Actions['nutri-paste'] = (el0, ev0, text = '', forDate = '') => {
+  const date = isValidIso(forDate) ? forDate : nutriDate();
   Sheets.open({
     title: 'Nährwerte aus Text',
     subtitle: date !== todayIso() ? fmtDate(date, 'full') : '',
@@ -1015,7 +1025,8 @@ export function openFoodEditor({ food = null, prefill = {}, source = '', then = 
                 </span>
                 <button type="button" class="icon-btn" data-n="premove" data-id="${p.id}" aria-label="Portion entfernen">${icon('x')}</button>
               </div>`)}
-            <button type="button" class="add-set" data-n="padd">${icon('plus')}Portion hinzufügen</button>
+            <button type="button" class="add-set" data-n="padd" ${st.portions.length >= MAX_PORTIONS ? raw('disabled') : ''}>${icon('plus')}Portion hinzufügen</button>
+            ${st.portions.length >= MAX_PORTIONS ? html`<p class="field-hint">Mehr als ${MAX_PORTIONS} Portionen je Lebensmittel gehen nicht.</p>` : ''}
           </div>
         </fieldset>` : ''}
         <p class="form-error" role="alert" hidden></p>
@@ -1052,6 +1063,7 @@ export function openFoodEditor({ food = null, prefill = {}, source = '', then = 
         if (!b) return;
         e.preventDefault();          // Morphing kann den Knopf umbauen – kein versehentliches Absenden
         if (b.dataset.n === 'padd') {
+          if (st.portions.length >= MAX_PORTIONS) return;
           const p = { id: uid('por'), label: '', grams: '' };
           st.portions.push(p);
           rerender();

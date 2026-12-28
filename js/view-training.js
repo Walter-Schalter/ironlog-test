@@ -1216,7 +1216,7 @@ Actions['set-menu'] = async (el) => {
   const d = S.draft;
   const choice = await actionSheet({
     title: set.type === 'warmup' ? 'Aufwärmsatz' : `Satz ${entry.sets.slice(0, j + 1).filter(isWork).length}`,
-    subtitle: 'Satztyp',
+    subtitle: 'Part. sind Teilwiederholungen am Ende des Satzes, sie zählen halb.',
     actions: [
       { value: 'type:normal', label: 'Arbeitssatz', icon: 'dumbbell', selected: set.type === 'normal', hint: 'Zählt für Volumen, Wochenziel und Bestwerte' },
       { value: 'type:warmup', label: 'Aufwärmsatz', icon: 'bolt', selected: set.type === 'warmup', hint: 'Wird protokolliert, zählt aber nicht mit' },

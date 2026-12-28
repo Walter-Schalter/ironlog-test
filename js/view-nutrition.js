@@ -113,7 +113,7 @@ function entryRow(e) {
       </span>
       <button type="button" class="nrow-main" data-act="nutri-entry" data-id="${e.id}">
         <span class="nrow-text">
-          <span class="nrow-title">${e.name}</span>
+          <span class="nrow-title">${e.name}${e.kind === 'recipe' ? html` <span class="badge">Netto</span>` : ''}</span>
           <span class="nrow-sub">${amountText(e)}</span>
         </span>
         <span class="nrow-end"><b>${fmtN('kcal', v.kcal)}<i> kcal</i></b><small>${fmtN('protein', v.protein)} g Eiweiß</small></span>
@@ -170,7 +170,7 @@ function dayMarkup() {
       ${usual.length ? html`
         <div class="usual" role="group" aria-label="Isst du sonst um diese Zeit. Ein Tipp trägt es ein">
           ${usual.map((e) => html`<button type="button" class="usual-btn" data-act="nutri-usual" data-id="${e.id}" data-key="u-${e.id}" aria-label="${e.name}, ${amountText(e)} eintragen">
-            <span><b>${e.name}</b><small>${amountText(e)} · ${fmtN('kcal', entryValues(e).kcal)} kcal</small></span>${icon('plus')}</button>`)}
+            <span><b>${e.name}</b><small>${fmtN('kcal', entryValues(e).kcal)} kcal · ${amountText(e)}</small></span>${icon('plus')}</button>`)}
         </div>` : ''}
       <div class="foot-row">
         <button type="button" class="btn btn--primary btn--lg" data-act="nutri-add">${icon('plus')}Eintragen</button>

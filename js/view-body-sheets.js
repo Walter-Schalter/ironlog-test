@@ -238,8 +238,8 @@ export function openCheckinSheet({ checkin = null, measures = false, resume = nu
     return v === null || p === null ? '' : deltaChip(v - p, unit, deltaKind(key));
   };
   const mInput = (key, label, focus = false) => html`
-    <input class="input num bm-in" type="text" inputmode="decimal" autocomplete="off" value="${st.m[key] || ''}" placeholder="${prevOf(key) === null ? '' : numToInput(prevOf(key))}"
-           data-n-input="m" data-k="${key}" data-select-on-focus ${focus ? raw('data-autofocus') : ''} aria-label="${label} in cm">`;
+    <span class="bm-cell"><input class="input num bm-in" type="text" inputmode="decimal" autocomplete="off" value="${st.m[key] || ''}" placeholder="${prevOf(key) === null ? '' : numToInput(prevOf(key))}"
+           data-n-input="m" data-k="${key}" data-select-on-focus ${focus ? raw('data-autofocus') : ''} aria-label="${label} in cm"><span class="bm-delta" data-delta="${key}">${liveDelta(key, st.m[key] || '', 'cm')}</span></span>`;
   const kgFirst = !measures;
   const kgRow = () => html`
         <div class="namount-row">

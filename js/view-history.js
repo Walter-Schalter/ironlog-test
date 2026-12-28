@@ -54,16 +54,23 @@ export const SessionsPage = {
     const cal = calendarMonth(y, m);
     const key = `${y}-${pad2(m + 1)}`;
     const list = S.sessions.filter((s) => s.date.startsWith(key));
-    const facts = [plural(cal.workouts, 'Training', 'Trainings'), cal.open ? `${cal.open} offen` : '', cal.skipped ? `${cal.skipped} geskippt` : '', cal.sick ? `${cal.sick} krank` : ''].filter(Boolean).map((x) => x.replace(" ", "\u00a0")).join(' · ');
+    const facts = [cal.rate === null ? plural(cal.workouts, 'Training', 'Trainings') : '', cal.skipped ? `${cal.skipped} geskippt` : '', cal.sick ? `${cal.sick} krank` : ''].filter(Boolean).map((x) => x.replace(" ", "\u00a0")).join(' · ');
     return html`
       <section class="box pad" aria-label="Kalender">
         <div class="box-nav box-nav--in">
           <button type="button" class="icon-btn" data-act="cal-shift" data-dir="-1" aria-label="Ein Monat zurück">${icon('chevron-left')}</button>
-          <button type="button" class="box-title box-title--pick" data-act="cal-pick" aria-label="${MONTHS[m]} ${y}. Monat wählen">${MONTHS[m]} ${y}<small>${facts}</small></button>
+          <button type="button" class="box-title box-title--pick" data-act="cal-pick" aria-label="${MONTHS[m]} ${y}. Monat wählen">${MONTHS[m]} ${y}${facts ? html`<small>${facts}</small>` : ''}</button>
           <button type="button" class="icon-btn" data-act="cal-shift" data-dir="1" aria-label="Ein Monat weiter" ${isNowMonth() ? raw('disabled') : ''}>${icon('chevron-right')}</button>
         </div>
         ${calendarGrid(y, m, { act: 'cal-day' })}
         ${calendarKey(cal)}
+        ${cal.rate === null ? '' : html`
+          <dl class="month-sum">
+            <div><dt>Erledigt</dt><dd>${cal.workouts}</dd></div>
+            <div><dt>Offen</dt><dd class="${cls(cal.open && 'is-warn')}">${cal.open}</dd></div>
+            <div><dt>Quote</dt><dd class="is-acc">${cal.rate}<small> %</small></dd></div>
+          </dl>
+          ${cal.sick ? html`<p class="hint month-hint">Krank und Pausen zählen nicht gegen die Quote.</p>` : ''}`}
       </section>
       ${list.length ? html`
         <section class="box list" aria-label="Einträge im ${MONTHS[m]}">

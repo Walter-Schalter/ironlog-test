@@ -97,6 +97,7 @@ export function openGoalPlan() {
         <tbody>${NUTRI_KEYS.map((k) => html`<tr data-k="${k}"><th scope="row">${NUTRI_META[k].label}</th>${cell(k, p.base[k], false)}${p.train ? cell(k, p.train[k], true) : ''}</tr>`)}</tbody>
       </table>
       <p class="hint gp-note">${reach ? html`Bei diesem Tempo wiegst du ${reach} etwa ${fmtKg(target).replace(' ', '\u00a0')}. ` : ''}${rec && (rec.protein || rec.fat) ? 'Eiweiß und Fett bleiben wie bei dir, Kohlenhydrate füllen auf.' : `Eiweiß mit rund 2 g je Kilo Körpergewicht, Kohlenhydrate füllen auf.`}</p>
+      ${t.source === 'prior' || !t.confidence || t.confidence.days < 21 ? html`<p class="hint">Noch ein grober Startwert. Nach vier Wochen Essen und Wiegen wird er genau.</p>` : ''}
       ${p.low ? html`<p class="hint gp-low">Das ist sehr wenig, etwa so viel, wie dein Körper im Liegen braucht. Nimm lieber ein ruhigeres Tempo.</p>` : ''}
       ${t.train !== null ? html`
         <label class="switch-row"><span class="switch-text"><b>An Trainingstagen mehr essen</b><small>Im Schnitt der Woche bleibt es gleich viel.</small></span>
