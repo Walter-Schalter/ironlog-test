@@ -1,7 +1,8 @@
 /* Ernährung und Körper hinzufügen (Samsung Health, JSON, IRONLOG-Backup) und Ernährungsdaten löschen. */
 
 import { raw, html, icon, fmtDate, fmtNum, plural, debounce, haptic } from './utils.js';
-import { reportError, toast, Sheets, confirmDialog, renderView } from './ui.js';
+import { reportError, toast, Sheets, renderView } from './ui.js';
+import { choiceDialog } from './dialogs.js';
 import { Actions } from './registry.js';
 import { App } from './view-data.js';
 import { normWeightList } from './body-logic.js';
@@ -141,15 +142,20 @@ export function openNutritionImport({ presetText = '', presetName = '' } = {}) {
 }
 
 Actions['nutri-clear'] = async () => {
-  const ok = await confirmDialog({
-    title: 'Ernährungsdaten löschen?',
+  const choice = await choiceDialog({
+    title: 'Ernährung und Körper löschen?',
     iconName: 'trash',
     danger: true,
-    message: `${plural(Nutri.log.length, 'Eintrag', 'Einträge')}, ${plural(Nutri.foods.length, 'Lebensmittel', 'Lebensmittel')}, ${plural(Nutri.weights.length, 'Gewichtseintrag', 'Gewichtseinträge')} und deine Ernährungsziele werden gelöscht. Trainingsdaten bleiben unverändert.`,
-    confirmLabel: 'Ernährungsdaten löschen'
+    message: `${plural(Nutri.log.length, 'Eintrag', 'Einträge')}, ${plural(Nutri.foods.length, 'Lebensmittel', 'Lebensmittel')}, ${plural(Nutri.weights.length, 'Gewichtseintrag', 'Gewichtseinträge')}, dazu Ziele, Maße, Größe und Daily-Haken werden gelöscht. Das Training bleibt. Das lässt sich nicht rückgängig machen.`,
+    options: [
+      { value: 'backup', label: 'Zuerst Backup erstellen', kind: 'soft' },
+      { value: 'delete', label: 'Ernährung und Körper löschen', kind: 'danger' },
+      { value: 'cancel', label: 'Abbrechen', kind: 'ghost' }
+    ]
   });
-  if (!ok) return;
+  if (choice === 'backup') { Actions['backup-export'](); return; }
+  if (choice !== 'delete') return;
   try { await Nutri.clearAll(); } catch (e) { reportError(e, 'nutri-clear'); return; }
   renderView('data');
-  toast('Ernährungsdaten gelöscht');
+  toast('Ernährung und Körper gelöscht');
 };

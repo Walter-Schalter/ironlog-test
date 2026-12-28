@@ -28,6 +28,7 @@
 html {
   background: var(--bg); color: var(--ink);
   font-family: var(--font); font-variant-numeric: tabular-nums lining-nums;
+  font-size: min(100%, 5.2vw);                                                /* große Schrift nur so weit, wie alles ganz zu sehen bleibt */
   line-height: 1.4; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none; touch-action: manipulation; scroll-padding-top: calc(var(--bar-h, 84px) + 8px);
@@ -338,7 +339,7 @@ html.is-locked.toast-top .toast-root { bottom: auto; top: calc(var(--sat) + 10px
 [data-kind="light"] :is(.daily:not(.is-done, .daily--edit), .usual-btn, .foot .btn:not(.btn--primary), .week-pick :is(.btn, .icon-btn), .appbar .pill-btn, .view > .btn:not(.btn--primary, .btn--tonal, .btn--ghost), .workout-actions .btn:not(.btn--primary, .btn--tonal, .btn--ghost), .view > .btn-row > .btn:not(.btn--primary, .btn--tonal, .btn--ghost), .view > .switch-row, .result > .btn, .view > .search-field .input, .on-bg) { background: var(--s1); box-shadow: var(--card-sh); }
 
 @media (min-width: 900px) { :root { --page-max: 720px; } }
-@media (max-width: 350px) {
+@media (max-width: 21.875em) {
   .tab { font-size: 0.75rem; letter-spacing: -0.055em; }
   .tab-label { text-overflow: clip; }
   .appbar-row { padding-left: 12px; }

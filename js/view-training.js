@@ -57,6 +57,8 @@ const splitTitle = (d) => {
  */
 const longestWord = (t) => Math.max(...String(t).split(/[\s/-]+/).map((w) => w.length));
 const isWork = (s) => s.type !== 'warmup';
+/** Sätze einer früheren Einheit in einer Zeile; umbrochen wird nur zwischen den Sätzen. */
+const setList = (sets) => sets.map((s, i) => html`${i ? '  ·  ' : ''}<span class="one">${fmtSetShort(s)}</span>`);
 const entryDone = (e) => { const w = e.sets.filter(isWork); return w.length > 0 && w.every((s) => s.completed); };
 function openIndex(d) {
   if (typeof d.openId === 'string') return d.entries.findIndex((e) => e.entryId === d.openId);
@@ -435,7 +437,7 @@ function openExercise(entry, i, d, { name, unit, bw, bwBase, done }) {
       ${bwLine}
       ${recent.length ? html`
         <button type="button" class="ex-last" data-act="ex-history" aria-label="Frühere Einheiten von ${name}">
-          ${recent.map((p) => html`<span>${fmtDate(p.date, 'short')}</span><span>${p.sets.filter(isWork).map((s) => fmtSetShort(s)).join('  ·  ')}</span>`)}
+          ${recent.map((p) => html`<span>${fmtDate(p.date, 'short')}</span><span>${setList(p.sets.filter(isWork))}</span>`)}
         </button>` : ''}
       <div class="sets">
         <div class="set-cols set-head">
@@ -843,7 +845,7 @@ Actions['ex-history'] = (el) => {
     body: html`<div class="hist">${list.map((p) => {
       const work = p.sets.filter(isWork);
       const best = unit === 'pin' ? 0 : Math.max(...work.map((s) => calcE1RM(Number(s.weight) || 0, s.reps, s.partials)));
-      return html`<div class="hist-row"><span>${fmtDate(p.date, 'short')}</span><span>${work.map((s) => fmtSetShort(s)).join('  ·  ')}</span><span>${best > 0 ? `≈ ${fmtNum(best, 0)}` : ''}</span></div>`;
+      return html`<div class="hist-row"><span>${fmtDate(p.date, 'short')}</span><span>${setList(work)}</span><span>${best > 0 ? `≈ ${fmtNum(best, 0)}` : ''}</span></div>`;
     })}</div>${unit === 'pin' ? '' : html`<p class="hint" style="margin-top:10px">Rechts: geschätztes Maximum für eine Wiederholung in kg.</p>`}`
   });
 };
@@ -1410,7 +1412,7 @@ async function finishFlow({ silentScroll = false } = {}) {
       if (!ok) return false;
     }
   } else if (totalUnchecked > 0) {
-    const allLabel = valid === 1 ? 'Diesen Satz speichern' : `Alle ${valid} Sätze speichern`;
+    const allLabel = valid === 1 ? 'Diesen Satz speichern' : 'Alle Sätze speichern';
     const options = counts.totalChecked > 0
       ? [
         { value: 'all', label: allLabel, kind: 'primary' },
@@ -1457,7 +1459,7 @@ async function finishFlow({ silentScroll = false } = {}) {
     const setLabel = sum.sets > 0
       ? (!wasEdit && counts.total > sum.sets ? `${sum.sets} von ${counts.total} Sätzen` : plural(sum.sets, 'Satz', 'Sätze'))
       : (warmupCount > 0 ? plural(warmupCount, 'Aufwärmsatz', 'Aufwärmsätze') : 'ohne Werte abgehakt');
-    const durInfo = rec.duration > 0 ? ` · ${fmtDurationShort(rec.duration)}` : '';
+    const durInfo = rec.duration > 0 ? ` · ${fmtDurationShort(rec.duration).replace(/ /g, '\u00a0')}` : '';
     toast(`${wasEdit ? 'Geändert' : 'Abgeschlossen'} · ${setLabel}${durInfo}`, { type: 'success', duration: 7500, ...(before ? { action: { label: 'Rückgängig', run: () => undoFinish(rec, before) } } : {}) });
   }
   return true;

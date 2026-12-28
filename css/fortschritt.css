@@ -233,7 +233,7 @@
 .bteaser-col small { display: block; color: var(--ink2); font-size: 0.90625rem; line-height: 1.35; }
 .bteaser > .icon { width: 18px; height: 18px; color: var(--ink2); }
 
-@media (max-width: 350px) {
+@media (max-width: 21.875em) {
   .day-rec .btn { padding-inline: 10px; }
   .ana-key i { width: 13px; }
   .ana-key { font-size: 0.8125rem; }
@@ -277,7 +277,7 @@
 .panel .notice { background: var(--s2); }
 .binfo .hint + .hint { margin-top: 8px; }
 .bcheck .namount-row { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }     /* das ganze Datum muss passen */
-@media (max-width: 350px) {
+@media (max-width: 21.875em) {
   .namount-row:not(.has-factor) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
   .namount-time .input[type="date"] { padding-inline: 8px; }
 }

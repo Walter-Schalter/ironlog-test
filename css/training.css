@@ -30,12 +30,12 @@
 /* ---------- Ring der Einheit: erledigte von allen Arbeitssätzen ---------------- */
 .sess-dial { width: 56px; height: 56px; margin-left: 10px; }
 .sess-dial .dial-text { font-size: 1.1875rem; }
-@media (max-width: 389px) {
+@media (max-width: 24.3125em) {
   .clock:has([data-pause]:not(:empty)) { flex-direction: column-reverse; align-items: flex-end; justify-content: center; gap: 0; line-height: 1.12; }
   .clock [data-pause] { font-size: 0.8125rem; }
 }
-@media (max-width: 350px) { .appbar-row:has(.bar-pick.is-long) .sess-dial { display: none; } }
-@media (max-width: 370px) { .pill-btn ~ .sess-dial { display: none; } }   /* der Name geht vor */
+@media (max-width: 21.875em) { .appbar-row:has(.bar-pick.is-long) .sess-dial { display: none; } }
+@media (max-width: 23.125em) { .pill-btn ~ .sess-dial { display: none; } }   /* der Name geht vor */
 .sess-dial.is-long .dial-text { font-size: 1.0625rem; letter-spacing: -0.05em; }
 .sess-dial.is-long small { font-size: 0.75rem; }
 .sess-dial .dial-text small { color: var(--ink2); font-size: 0.8125rem; font-weight: 600; letter-spacing: -0.02em; }
@@ -51,7 +51,7 @@
 .wday-num .icon, .wday-draft { position: absolute; top: -4px; right: -7px; width: 16px; height: 16px; padding: 3px; border-radius: 50%; background: var(--s3); color: var(--acc-ink); stroke-width: 4; }
 .wday-draft { top: 0; right: 0; width: 9px; height: 9px; background: var(--acc-ink); box-shadow: 0 0 0 2.5px var(--s1); }
 .wday.is-skip .icon, .wday.is-sick .icon { color: var(--warn); }
-.wday-name { width: 100%; height: 1.0625rem; font-size: 0.75rem; letter-spacing: -0.03em; text-align: center; overflow: hidden; white-space: nowrap; }
+.wday-name { width: 100%; height: 1.0625rem; font-size: min(0.75rem, 13px); letter-spacing: -0.03em; text-align: center; overflow: hidden; white-space: nowrap; }
 .wday.is-selected .wday-draft { display: none; }
 .wday.is-workout .wday-name, .wday.is-madeup .wday-name { color: var(--acc-ink); }
 .wday.is-skip .wday-name, .wday.is-sick .wday-name { color: var(--ink3); text-decoration: line-through; }
@@ -118,6 +118,7 @@
 .ex-bw.is-missing, .ex-bw.is-missing b { color: var(--warn); }
 .ex-last { display: grid; grid-template-columns: auto 1fr; gap: 1px 12px; width: 100%; min-height: 44px; align-content: center; padding: 4px 4px 6px; color: var(--ink2); font-size: 0.9375rem; line-height: 1.4; }
 .ex-last > span { white-space: pre-wrap; }
+.one { white-space: nowrap; }
 .ex-last > span:nth-child(even) { color: var(--ink); }
 
 /* ---------- Satz-Tabelle ---------------------------------------------------- */
@@ -181,7 +182,7 @@
 .cal-wd { padding-bottom: 2px; color: var(--ink2); font-size: 0.8125rem; text-align: center; }
 .cal-day { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; height: 50px; border-radius: 15px; color: var(--ink2); line-height: 1.15; }
 .cal-day b { font-size: 1rem; font-weight: 540; }
-.cal-day small { width: 100%; height: 0.875rem; padding: 0 1px; font-size: 0.75rem; text-align: center; white-space: nowrap; overflow: hidden; }
+.cal-day small { width: 100%; height: 0.875rem; padding: 0 1px; font-size: min(0.75rem, 13px); text-align: center; white-space: nowrap; overflow: hidden; }
 :is(.cal-day, .cal-mark).is-workout { background: var(--acc-soft); color: var(--acc-ink); }
 .cal-day.is-workout b { font-weight: 660; }
 :is(.cal-day, .cal-mark).is-madeup { color: var(--acc-ink); box-shadow: inset 0 0 0 1.5px var(--acc-soft); }
@@ -208,11 +209,11 @@
 .hist-row > span:nth-child(2) { white-space: pre-wrap; }
 
 /* Schmal: das Gewicht bekommt mehr Platz als die Wiederholungen, „102,75“ muss ganz hineinpassen */
-@media (max-width: 389px) {
+@media (max-width: 24.3125em) {
   .set-cols, .drop-row { grid-template-columns: 34px minmax(0, 1.25fr) minmax(0, 1fr) 46px 58px; }
   .set-input { padding: 0; font-size: min(1.125rem, 5vw); letter-spacing: -0.02em; }
 }
-@media (max-width: 350px) {
+@media (max-width: 21.875em) {
   .bar-pick { font-size: 1.375rem; }
   .bar-pick.is-long { font-size: 1.25rem; }
   .set-cols, .drop-row { grid-template-columns: 26px minmax(0, 1.4fr) minmax(0, 1fr) 40px 48px; gap: 4px; }
@@ -220,8 +221,8 @@
   .bar-wd { display: none; }                                               /* der Wochentag steht in der Woche darunter */
   .cal-day small { font-size: 0.6875rem; }
 }
-@media (max-width: 389px) { .cal-day small { letter-spacing: -0.045em; } }
-@media (max-width: 350px) {
+@media (max-width: 24.3125em) { .cal-day small { letter-spacing: -0.045em; } }
+@media (max-width: 21.875em) {
   .wday-name { letter-spacing: -0.06em; }
   .pill-btn ~ .clock { padding: 0 11px; font-size: 1.0625rem; }
   .appbar .pill-btn { padding-inline: 11px; }

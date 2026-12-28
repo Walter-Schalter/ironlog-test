@@ -58,6 +58,7 @@ export function pickExercise({ title, intro = '', currentId = null, allowCreate 
         .sort((a, b) => a.name.localeCompare(b.name, 'de'))
     })).filter((g) => g.items.length);
     const showSearch = S.exercises.length > 12;
+    const current = S.exercises.find((e) => e.id === currentId);
 
     Sheets.open({
       title,
@@ -77,7 +78,7 @@ export function pickExercise({ title, intro = '', currentId = null, allowCreate 
                 const n = Idx.machinesOf(ex.id).length;
                 const current = ex.id === currentId;
                 return html`
-                  <button type="button" class="${cls('pick-item', current && 'is-current')}" data-pick="${ex.id}" data-name="${ex.name.toLowerCase()}">
+                  <button type="button" class="${cls('pick-item', current && 'is-current')}" data-pick="${ex.id}" data-name="${`${ex.name} ${g.cat.name}`.toLowerCase()}">
                     <span class="pick-main">${ex.name}</span>
                     <span class="pick-end">${current ? html`${icon('check')}` : (endLabel || plural(n, 'Gerät', 'Geräte'))}</span>
                   </button>`;
@@ -92,7 +93,7 @@ export function pickExercise({ title, intro = '', currentId = null, allowCreate 
           const item = e.target.closest('[data-pick]');
           if (item) { handle.close(item.dataset.pick); return; }
           if (e.target.closest('[data-pick-create]')) {
-            const ex = await openCreateExercise(newName);
+            const ex = await openCreateExercise(newName, current ? current.category || inferCategory(current.name) : '');
             if (ex) handle.close(ex.id);
           }
         });
@@ -281,15 +282,17 @@ function secondaryCatFormBlock(initialCats = [], initialPrimary = 'Brust') {
   };
 }
 
-export async function openCreateExercise(name = '') {
-  const sec = secondaryCatFormBlock([], 'Brust');
+/** cat: Muskelgruppe der getauschten Übung, sonst nach dem Namen geraten. */
+export async function openCreateExercise(name = '', cat = '') {
+  const category = cat || (name && inferCategory(name)) || 'Brust';
+  const sec = secondaryCatFormBlock([], category);
   const bw = bwFormBlock({ enabled: false, pct: DEFAULT_BW_PCT, clothingKg: DEFAULT_BW_CLOTHING_KG, belt: false }, { hasUnit: true });
   const values = await formSheet({
     title: 'Neue Übung',
     submitLabel: 'Übung anlegen',
     fields: [
       { name: 'name', label: 'Name', value: name, placeholder: 'z. B. Schrägbankdrücken', required: true, autofocus: true },
-      { name: 'category', label: 'Muskelgruppe', type: 'select', options: CATEGORY_OPTIONS, value: 'Brust' },
+      { name: 'category', label: 'Muskelgruppe', type: 'select', options: CATEGORY_OPTIONS, value: category },
       sec.field,
       { name: 'machineName', label: 'Erstes Gerät', value: 'Standard-Gerät', hint: 'Weitere kannst du später ergänzen.' },
       { name: 'unit', label: 'Einheit', type: 'choice', options: UNIT_OPTIONS, value: 'kg' },

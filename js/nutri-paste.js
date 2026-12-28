@@ -120,18 +120,24 @@ function cleanName(raw) {
   const name = raw.replace(/[*_#|>`\s]+/g, ' ')
     .replace(/^[\s\-–•:,;]*(?:name|gericht)\s*:/i, '')
     .replace(/^[\s\-–•:,;]+|[\s\-–:,;(=~<]+$/g, '')
-    .replace(/(?:^|[\s,;:]+)(?:ca|circa|etwa)\.?$/i, '');
+    .replace(/(?:^|[\s,;:]+)(?:ca|circa|etwa)\.?$/i, '').replace(/[\s–:-]+$/, '');
   return /\p{L}/u.test(name) && !labelOf(name) && !/^nährwerte?(?!\p{L})/iu.test(name) ? name.slice(0, 80).trim() : '';
 }
 
 /* ---------- Rezepte: mehrere Zutaten, dazu oft eine Summe ----------------------
    Vorsichtig: Nur wenn der Text klar Zutaten auflistet, wird gerechnet. Sonst bleibt es bei der einfachen Lesart unten. */
 // „total“ nur vorn oder vor dem Doppelpunkt: „Fage Total 0 %“ ist ein Joghurt
-const TOTAL = /(?:^|[^\p{L}])(?:gesamt|insgesamt|summe|gesamtsumme|tagessumme|zusammen|gesamt(?:nähr)?werte|gesamt(?:kalorien|aufnahme|energie|brennwert))(?!\p{L})|^[^\p{L}]*total(?!\p{L})|[^\p{L}]total[\s*]*:|^\s*=/iu;
-const PER = /^[^\p{L}]*(?:nährwerte?\s+)?(?:pro|je|per|portion)(?!\p{L})/iu;
+const TOTAL = /(?:^|[^\p{L}])(?:gesamt|gesamte[nrs]?|insgesamt|summe|gesamtsumme|tagessumme|tagesgesamt|zusammen|zusammenfassung|ergeben|gesamt(?:nähr)?werte|gesamt(?:kalorien|aufnahme|energie|brennwert))(?!\p{L})|^[^\p{L}]*total(?!\p{L})|[^\p{L}]total[\s*]*:|^\s*=/iu;
+const PER = /^[^\p{L}]*(?:nährwerte?\s+)?(?:(?:pro|je|per)(?!\p{L})|portion(?=\s*(?:[\d(:=]|$)))/iu;
+// Was eine Portion hat, ist das, was gegessen wird; „pro 100 g“ nicht
+const PORTION = /^[^\p{L}\d]*(?:nährwerte?\s+)?\(?(?:(?:pro|je|per)\s+(?:1\s+|eine\s+)?(?:portion|person)(?!\p{L})|(?:1|eine)\s+portion\s*(?:\([^)]*\)\s*)?[:=])/iu;
 // Sätze und Angaben neben dem Essen: „Mit Käse eher 950 kcal“, „Tagesziel: 2.600 kcal“
 const ASIDE = /bedarf|(?:^|[^\p{L}])(?:tages)?ziel|(?:^|[^\p{L}])rest(?!\p{L})|übrig|spar(?:st|t|en)|verbrauch|verbrenn|variante|version|option|alternativ/iu;
 const ASIDE_START = /^(?![^\p{L}]*(?:extra|dazu)(?!\p{L})[^:]*:\s*\d)[^\p{L}]*(?:mit|ohne|statt|das|dies\p{L}*|damit|die|der|tipp|hinweis|wenn|du|hier|bei|für|als|so|also|ergibt|macht|dazu|extra|optional)(?!\p{L})/iu;
+// „Das ergibt 855 kcal“, „Damit sind es insgesamt …“ ist die Summe, kein Beiwerk
+const RESULT = /^[^\p{L}]*(?:das|dies\p{L}*|damit|so|also|ergibt|macht)(?!\p{L})(?!.*(?:heute|tag|mehr|weniger|pro|je)(?!\p{L})).*?(?:ergibt|ergeben|macht|insgesamt|gesamt|zusammen)(?!\p{L})/iu;
+// Füllwörter in einer Überschrift wie „Gesamt für die ganze Mahlzeit“
+const FILLER = /^(?:für|die|das|den|der|dein\p{L}*|ganze[nrs]?|alle[ns]?|mahlzeit|gericht|rezept|essen|teller|tag|gesamte[nrs]?|zusammenfassung|tagesgesamt)$/iu;
 const NO_NAME = /^(?:g|gramm|kg|ml|l|el|tl|stk|x|in|ca|circa|etwa|ungefähr|davon|aus|und|kj|gesamt|insgesamt|summe|gesamtsumme|tagessumme|total|zusammen|gesamt(?:nähr)?werte|gesamtkalorien|nährwert\p{L}*|werte)$/iu;
 const SHORT = { P: 'Protein', E: 'Protein', F: 'Fett', K: 'Kohlenhydrate', C: 'Kohlenhydrate' };
 
@@ -193,9 +199,14 @@ const SECTION_NO = /(?:^|[^\p{L}])(?:pro|je|per|\p{L}*portion\p{L}*|\p{L}*packun
 
 /** Eine Zeile einordnen: Zutat, Summe, Angabe ohne Namen („Kalorien: 650“) oder nichts davon. */
 function readLine(l) {
-  if (PER.test(l)) return { kind: 'per' };
-  if (ASIDE.test(l) || ASIDE_START.test(l)) return { kind: 'aside' };
-  if (!/\d/.test(l.replace(/\([^)]*\)/g, ''))) return { kind: TOTAL.test(l) && named(l.replace(/\([^)]*\)/g, '')).length < 2 ? 'head' : 'text' };
+  if (PER.test(l) || PORTION.test(l)) return { kind: 'per' };
+  if (ASIDE.test(l)) return { kind: 'aside' };
+  if (ASIDE_START.test(l) && !RESULT.test(l)) {
+    // „Das Gericht hat etwa 480 kcal“ zählt nur, wenn es zur Summe der Zutaten passt
+    const said = /^[^\p{L}]*(?:das|dies\p{L}*|damit|die|der|so|also|du|hier)(?!\p{L})/iu.test(l) && parseLabels(l, tokenize(l));
+    return { kind: 'aside', said: said ? said.vals : null };
+  }
+  if (!/\d/.test(l.replace(/\([^)]*\)/g, ''))) return { kind: TOTAL.test(l) && named(l.replace(/\([^)]*\)/g, '')).filter((w) => !FILLER.test(w)).length < 2 ? 'head' : 'text' };
   const read = (t) => parseLabels(t, tokenize(t));
   // Vor dem Doppelpunkt steht der Name: „1 Scoop Protein: 116 kcal, 22 g Eiweiß“
   const colon = l.search(/:(?=[\s*]|$)/);
@@ -203,12 +214,37 @@ function readLine(l) {
   const hit = right && right.vals.kcal !== undefined ? { vals: right.vals, name: l.slice(0, colon), clear: true } : read(l);
   if (!hit) return { kind: 'text' };
   if (hit.vals.kcal === undefined) return { kind: 'macros', vals: hit.vals };
-  if (TOTAL.test(hit.name) || /^\s*=/.test(l) || (TOTAL.test(l) && !named(l).length)) return { kind: 'total', vals: hit.vals };
+  if (TOTAL.test(hit.name) || RESULT.test(l) || /^\s*=/.test(l) || (TOTAL.test(l) && !named(l).length)) return { kind: 'total', vals: hit.vals };
   const words = named(hit.name);
   if (!words.length) return { kind: 'bare', vals: hit.vals };
   const clear = hit.clear || /[:(|–—=-][\s*]*(?:(?:ca|circa|etwa)\b\.?|[~≈])?\s*$/i.test(hit.name) || /\d\s*(?:g|gramm|ml|el|tl|stück|scheiben?)(?!\p{L})/iu.test(hit.name) || /^\s*[-•*+]\s/.test(l);
-  return clear ? (words.length <= 8 ? { kind: 'item', vals: hit.vals, name: hit.name } : { kind: 'text' })
-    : words.length <= 3 ? { kind: 'item', vals: hit.vals, name: hit.name } : { kind: 'text' };
+  return clear ? (words.length <= 8 ? { kind: 'item', vals: hit.vals, name: hit.name } : { kind: 'text', said: hit.vals })
+    : words.length <= 3 ? { kind: 'item', vals: hit.vals, name: hit.name } : { kind: 'text', said: hit.vals };
+}
+
+/** Einrückung einer Zeile: ohne Zeichen, dann „1.“, dann „-“; Leerzeichen davor zählen dazu. */
+const depth = (l) => /^\s*/.exec(l)[0].length * 3 + (/^\s*[-–•*+]\s/.test(l) ? 2 : /^\s*\d+[.)]\s/.test(l) ? 1 : 0);
+const near = (all, parts, low = 0.9) => parts.length > 1 && all > 0 && sum(parts) && sum(parts).kcal >= all * low && sum(parts).kcal <= all * 1.1;
+
+/** „Overnight Oats: 480 kcal“ und darunter eingerückt oder abgesetzt die Zutaten: nur einmal zählen, die obere Zeile gilt. */
+function dropBreakdown(items, lines) {
+  const level = items.map((x) => depth(lines[x.at]));
+  if (items.length > 1 && items[0].at === 0 && depth(lines[0]) % 3 === level[1] % 3) level[0] = level[1];
+  const out = [];
+  for (let i = 0; i < items.length; i++) {
+    const x = items[i];
+    let end = i + 1;
+    while (end < items.length && level[end] > level[i]) end++;
+    let under = items.slice(i + 1, end);
+    let low = 0.8;
+    if (!i && !under.length && items.length > 2) {                             // alles gleich weit links: Leerzeile dahinter oder nur oben Makros
+      const gap = (k) => lines.slice(items[k].at + 1, items[k + 1].at).some((l) => !/\d/.test(l));
+      const macros = (v) => Object.keys(v).length > 1;
+      if ((gap(0) && !items.slice(1, -1).some((y, k) => gap(k + 1))) || (macros(x.vals) && !items.slice(1).some((y) => macros(y.vals)))) { under = items.slice(1); low = 0.9; }
+    }
+    if (near(x.vals.kcal, under.map((y) => y.vals), low)) { out.push({ ...x, vals: fill(x.vals, under.map((y) => y.vals)), whole: true }); i += under.length; } else out.push(x);
+  }
+  return out;
 }
 
 /** Zutatenliste: Es gilt „Gesamt …“, dann ein Block „Kalorien: …“, sonst die Summe der Zutaten. */
@@ -226,7 +262,7 @@ function parseRecipe(lines) {
     x.vals = Object.assign({}, ...under.map((u) => u.vals).reverse(), x.vals);
     if (names[i]) { x.kind = 'item'; x.section = true; under.forEach((u) => { u.kind = 'used'; }); }
   });
-  const items = info.map((x, at) => ({ ...x, at })).filter((x) => x.kind === 'item');
+  const items = dropBreakdown(info.map((x, at) => ({ ...x, at })).filter((x) => x.kind === 'item'), lines);
   const parts = items.map((x) => x.vals);
   /** Werte ab dieser Zeile, bis etwas anderes beginnt. */
   const block = (from) => {
@@ -238,8 +274,10 @@ function parseRecipe(lines) {
   };
   if (!items.length) return null;
   const start = (at) => Math.min(at, items[0].at);
+  const portion = info.findIndex((x, i) => x.kind === 'per' && PORTION.test(lines[i]) && block(i));
   const total = info.findIndex((x) => x.kind === 'total');
   const head = info.findIndex((x, i) => x.kind === 'head' && block(i));       // „Gesamt:“ als Überschrift, Werte darunter
+  if (portion >= 0 && (portion < items[0].at || (total < 0 && head < 0))) return { vals: block(portion), at: start(portion) };
   // „Chicken Bowl“ mit eigenen Werten, darunter höchstens noch die Aufschlüsselung: Es gelten die Werte des Gerichts
   if (items[0].section && !items.some((x, i) => i && x.section)) {
     const all = head >= 0 ? block(head).kcal : total >= 0 ? info[total].vals.kcal : items[0].vals.kcal;
@@ -247,6 +285,12 @@ function parseRecipe(lines) {
   }
   if (head >= 0) return { vals: fill(block(head), parts), at: start(head) };
   if (total >= 0) return { vals: fill({ ...block(total), ...info[total].vals }, parts), at: start(total) };
+  const said = info.findIndex((x) => x.said && near(x.said.kcal, parts));       // ein ganzer Satz nennt die Summe
+  if (said >= 0) return { vals: fill({ ...block(said), ...info[said].said }, parts), at: start(said) };
+  if (items.length === 1 && items[0].whole) {
+    const under = info.findIndex((x, i) => i > items[0].at && x.kind === 'macros');
+    return { vals: { ...(under >= 0 ? info[under].vals : {}), ...items[0].vals }, at: items[0].at, name: items[0].name.replace(/\s+(?:hat|haben|hatte|enthält|enthalten|liefert|ist|sind)[\s*:]*(?:(?:ca|circa|etwa|ungefähr|rund)\.?|[~≈])?[\s*]*$/i, '') };
+  }
   if (items.length < 2) return null;
   const bare = info.findIndex((x, i) => x.kind === 'bare' && !info.slice(0, i).some((y) => y.kind === 'per'));
   if (bare >= 0) {
@@ -256,7 +300,7 @@ function parseRecipe(lines) {
     if (vals) return { vals: fill(vals, parts), at: start(from) };
   }
   // Erste Zeile nennt das ganze Gericht: „Hähnchen mit Reis (ca. 425 kcal)“, darunter die Zutaten
-  if (items.length > 2 && items[0].at === 0) {
+  if (items.length > 2 && items[0].at === 0 && !depth(lines[0])) {
     const rest = sum(parts.slice(1));
     if (rest && Math.abs(rest.kcal - parts[0].kcal) <= Math.max(2, rest.kcal * 0.01)) return { vals: fill(parts[0], parts.slice(1)), at: 0, name: items[0].name };
   }
@@ -264,12 +308,30 @@ function parseRecipe(lines) {
   return vals && { vals, at: items[0].at };
 }
 
+/** „1.250–1.450 kcal“, „30 bis 40 g Eiweiß“: Es zählt die Mitte. */
+function midRange(text) {
+  const mid = (key, a, b) => {
+    const [x, y] = [toNum(key, a), toNum(key, b)];
+    if (x === null || y === null || !(y > x) || y > x * 2) return null;
+    return key === 'kcal' ? String(Math.round((x + y) / 2)) : String(Math.round((x + y) * 5) / 10).replace('.', ',');
+  };
+  return text.replace(/(^|[^\d.,–-])(\d[\d.,]*)\s*(?:kcal|g)?\s*(?:[–-]|bis)\s*(\d[\d.,]*)(?=\s*(kcal|g)(?!\p{L}))/giu, (all, pre, a, b, unit, at, whole) => {
+    const kcal = unit.toLowerCase() === 'kcal';
+    const label = (t) => /(\p{L}+)$/u.exec(t.replace(/[\s:=*~≈]+$|[\s:=*~≈]*(?:ca|circa|etwa)\.?\s*[~≈]?$/giu, ''));
+    const before = label(whole.slice(0, at + pre.length));
+    const after = /^\s*g\s+(\p{L}+)/iu.exec(whole.slice(at + all.length));
+    if (!kcal && !(before && labelOf(before[1])) && !(after && labelOf(after[1]))) return all;    // „Reis (150–200 g)“ ist eine Menge
+    const m = mid(kcal ? 'kcal' : 'fat', a, b);
+    return m === null ? all : pre + m;
+  });
+}
+
 /**
  * Liest einen Eintrag aus Text. Rückgabe: { name, vals: { kcal?, carbs?, protein?, fat?, fiber? } } oder null.
  * Nicht genannte Nährwerte fehlen in vals (gelten als 0).
  */
 export function parseNutriText(input) {
-  const text = expandShort(String(input || '').replace(/gesamt-?(?=(?:fett|eiweiß|eiweiss|protein|kohlenhydrate|ballaststoffe)(?!\p{L}))/giu, '').replace(/(?:\d[\d.,]*\s*(?:kcal|g)?\s*\+\s*)+\d[\d.,]*\s*(?:kcal|g)?\s*=\s*(?=\d)/gi, '').normalize('NFC').replace(/(^|[^\d.,])([1-9])[ \u00a0](?=\d{3}\s*kcal)/gi, '$1$2').replace(/\r\n?/g, '\n').replace(/(\d)[\u202f\u2009](?=\d{3}(?!\d))/g, '$1').trim());
+  const text = midRange(expandShort(String(input || '').replace(/gesamt-?(?=(?:fett|eiweiß|eiweiss|protein|kohlenhydrate|ballaststoffe)(?!\p{L}))/giu, '').replace(/(?:\d[\d.,]*\s*(?:kcal|g)?\s*\+\s*)+\d[\d.,]*\s*(?:kcal|g)?\s*=\s*(?=\d)/gi, '').normalize('NFC').replace(/(^|[^\d.,])([1-9])[ \u00a0](?=\d{3}\s*kcal)/gi, '$1$2').replace(/\r\n?/g, '\n').replace(/(\d)[\u202f\u2009](?=\d{3}(?!\d))/g, '$1').trim()));
   if (!text) return null;
   const lines = text.split('\n');
   const recipe = lines.length > 1 ? parseRecipe(lines) : null;

@@ -641,9 +641,9 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
     return out;
   };
   const countOf = () => (multi ? nonNeg(st.count, 50) || 0 : 1);
-  const total = () => { const v = quickVals(); for (const k of NUTRI_KEYS) v[k] *= countOf(); return v; };
-  // Kalorien leer gelassen, Makros da: Vorschlag aus den Makros
-  const guess = () => { const v = quickVals(); const k = Math.round(kcalFromMacros(v)); return !String(st.vals.kcal || '').trim() && k > 0 ? k : 0; };
+  const total = () => { const v = quickVals(); if (!entry) v.kcal = v.kcal || guess(); for (const k of NUTRI_KEYS) v[k] *= countOf(); return v; };
+  // Kalorien leer gelassen, Makros da: Neue Einträge rechnen damit, bei alten ist es ein Vorschlag
+  const guess = () => { const v = quickVals(); const k = Math.round(kcalFromMacros(v)); return (!String(st.vals.kcal || '').trim() || (entry && !v.kcal)) && k > 0 ? k : 0; };
   // Import ohne Kalorien („35P 18F 50C“): aus den Makros gerechnet, sonst stünden still 0 kcal im Tagebuch
   const macros = prefill ? ['carbs', 'protein', 'fat'].filter((k) => prefill[k] !== undefined).length : 0;
   let filled = macros > 1 && prefill.kcal === undefined && guess() > 0;
@@ -661,13 +661,14 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
             <label class="nfood-val">
               <span>${NUTRI_META[k].label}</span>
               <span class="input-unit">
-                <input class="input num" type="text" inputmode="decimal" autocomplete="off" value="${st.vals[k]}" placeholder="0" data-n-input="val" data-k="${k}"
+                <input class="input num" type="text" inputmode="decimal" autocomplete="off" value="${st.vals[k]}" placeholder="${k === 'kcal' && !entry && guess() ? guess() : 0}" data-n-input="val" data-k="${k}"
                        data-select-on-focus ${k === 'kcal' && !prefill ? raw('data-autofocus') : ''}>
                 <span>${NUTRI_META[k].unit}</span>
               </span>
             </label>`)}
         </div>
-        ${guess() ? html`<button type="button" class="text-btn" data-n="guess" data-g="${guess()}">Aus den Makros: ${fmtNum(guess(), 0)} kcal übernehmen</button>` : ''}
+        ${guess() && !entry ? html`<p class="hint">Kalorien leer: Es zählen ${fmtNum(guess(), 0)} kcal aus den Makros.</p>` : ''}
+        ${guess() && entry ? html`<button type="button" class="text-btn" data-n="guess" data-g="${guess()}">Aus den Makros: ${fmtNum(guess(), 0)} kcal übernehmen</button>` : ''}
         ${filled ? html`<p class="hint">Im Text standen keine Kalorien. Sie sind aus den Makros gerechnet.</p>` : ''}
       </fieldset>
       ${food ? '' : html`
@@ -714,7 +715,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
             const f = el.querySelector('[data-n-input="val"][data-k="kcal"]');
             if (f) f.value = st.vals.kcal;
           }
-          if (!food) handle.setBody(body());
+          handle.setBody(body());
         }
         else if (k === 'count') { st.count = t.value; handle.setBody(body()); }
         else if (k === 'time') st.time = t.value;
@@ -747,6 +748,8 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
           if (v === null || v > max) return fail(`${NUTRI_META[k].label}: bitte eine Zahl bis ${fmtNum(max, 0)} eintragen.`, `[data-k="${k}"]`);
           vals[k] = r1(v);
         }
+        const auto = !entry && !String(st.vals.kcal || '').trim() && guess();       // Kalorien leer gelassen: nicht still 0 speichern
+        if (auto) vals.kcal = auto;
         if (!vals.kcal && !vals.carbs && !vals.protein && !vals.fat) return fail('Bitte mindestens die Kalorien eintragen.', '[data-k="kcal"]');
         const label = st.name.trim() || 'Schnell eingetragen';
         const time = TIME_RE.test(st.time) ? st.time : nowHHMM();
@@ -780,7 +783,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
         haptic('success');
         handle.close();
         if (S.ui.tab === 'nutrition') renderView('nutrition');
-        toast(`${st.name.trim() ? `${label} · ` : ''}${fmtN('kcal', vals.kcal)} kcal eingetragen`, { type: 'success', duration: 2200 });
+        toast(`${st.name.trim() ? `${label} · ` : ''}${fmtN('kcal', vals.kcal)} kcal ${auto ? 'aus den Makros ' : ''}eingetragen`, { type: 'success', duration: auto ? 4000 : 2200 });
       });
     }
   });

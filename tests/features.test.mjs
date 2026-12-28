@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.25.0');
-    assert.equal(APP_BUILD, '4.25.0-pulse');
+    assert.equal(APP_VERSION, '4.26.0');
+    assert.equal(APP_BUILD, '4.26.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -340,6 +340,30 @@ describe('Nährwert-Import aus Text', () => {
 
   // Chat-Antworten, Rezepte und Tabellen: Summe, wenn klar Zutaten dastehen, sonst nur die Werte des Gerichts
   const recipes = [
+    ['Deine Mahlzeit hat ca. 480 kcal, 35 g Eiweiß, 55 g Kohlenhydrate und 12 g Fett.\n\n- Haferflocken: 222 kcal\n- Skyr: 126 kcal\n- Whey: 116 kcal', 'Deine Mahlzeit', { kcal: 480, protein: 35, carbs: 55, fat: 12 }],
+    ['**Overnight Oats** – ca. 480 kcal, 35 g Eiweiß, 55 g Kohlenhydrate, 12 g Fett\n\nAufschlüsselung:\n- Haferflocken: 222 kcal, 8 g Eiweiß\n- Skyr: 126 kcal, 22 g Eiweiß\n- Whey: 116 kcal, 23 g Eiweiß', 'Overnight Oats', { kcal: 480, protein: 35, carbs: 55, fat: 12 }],
+    ['Overnight Oats: ca. 480 kcal, 35 g Eiweiß\nHaferflocken: 222 kcal\nSkyr: 126 kcal\nWhey: 116 kcal', 'Overnight Oats', { kcal: 480, protein: 35 }],
+    ['Overnight Oats: ca. 480 kcal\n\nHaferflocken: 222 kcal\nSkyr: 126 kcal\nWhey: 116 kcal', 'Overnight Oats', { kcal: 480 }],
+    ['Deine Mahlzeit kommt auf ungefähr 480 kcal.\n- Haferflocken: 222 kcal\n- Skyr: 126 kcal\n- Whey: 116 kcal', '', { kcal: 480 }],
+    ['Das Gericht hat etwa 480 kcal, 35 g Eiweiß.\n- Haferflocken: 222 kcal\n- Skyr: 126 kcal\n- Whey: 116 kcal', '', { kcal: 480, protein: 35 }],
+    ['Frühstück: 450 kcal\n- Skyr: 126 kcal\n- Müsli: 324 kcal\nMittagessen: 700 kcal\n- Reis: 300 kcal\n- Huhn: 400 kcal', '', { kcal: 1150 }],
+    ['Lasagne\nPro Portion: 485 kcal, 30 g Eiweiß, 40 g KH, 20 g Fett\nZutaten für 4 Portionen:\n- Hack 500 g: 1.050 kcal\n- Nudeln 250 g: 760 kcal', 'Lasagne', { kcal: 485, protein: 30, carbs: 40, fat: 20 }],
+    ['Lasagne\nHack 500 g: 1.050 kcal\nNudeln 250 g: 760 kcal\nPro Portion: 485 kcal', 'Lasagne', { kcal: 485 }],
+    ['Reis (200 g)\n260 kcal, 5 g Eiweiß\nHähnchen (150 g)\n165 kcal, 31 g Eiweiß\nGesamt für die Mahlzeit:\n425 kcal, 36 g Eiweiß', '', { kcal: 425, protein: 36 }],
+    ['Reis (200 g)\n260 kcal, 5 g Eiweiß\nHähnchen (150 g)\n165 kcal, 31 g Eiweiß\nGesamte Mahlzeit\n425 kcal, 36 g Eiweiß', '', { kcal: 425, protein: 36 }],
+    ['Reis (200 g)\n260 kcal, 5 g Eiweiß\nHähnchen (150 g)\n165 kcal, 31 g Eiweiß\nDeine Mahlzeit gesamt\n425 kcal, 36 g Eiweiß', '', { kcal: 425, protein: 36 }],
+    ['Reis (200 g)\n260 kcal, 5 g Eiweiß\nHähnchen (150 g)\n165 kcal, 31 g Eiweiß\nZusammenfassung:\n425 kcal, 36 g Eiweiß', '', { kcal: 425, protein: 36 }],
+    ['Frühstück: 420 kcal\nMittag: 353 kcal\nTagesgesamt: 773 kcal', '', { kcal: 773 }],
+    ['1 Scheibe hat 285 kcal, 12 g Eiweiß\n3 Scheiben ergeben 855 kcal, 36 g Eiweiß', '', { kcal: 855, protein: 36 }],
+    ['1 Scheibe Pizza hat 285 kcal.\nDas ergibt bei 3 Scheiben 855 kcal.', '', { kcal: 855 }],
+    ['Döner: 850 kcal\n- extra Käse: 80 kcal\n- Cola: 140 kcal', '', { kcal: 1070 }],
+    ['- Käse: 160 kcal\n- Ei: 80 kcal\n- Toast: 80 kcal', '', { kcal: 320 }],
+    ['Ei: 80 kcal\nToast: 80 kcal\nKäse: 160 kcal', '', { kcal: 320 }],
+    ['Portion Pommes: 400 kcal\nBurger: 500 kcal', '', { kcal: 900 }],
+    ['Pizza: 1.250–1.450 kcal, 40–50 g Eiweiß, Fett: 50–60 g', 'Pizza', { kcal: 1350, protein: 45, fat: 55 }],
+    ['Reis: 260 kcal\nHuhn: 165 kcal\nMit Käse eher 480 kcal', '', { kcal: 425 }],
+    ['Reis: 260 kcal\nHuhn: 165 kcal\nDamit hast du heute insgesamt 1.900 kcal gegessen', '', { kcal: 425 }],
+    ['Salat mit Hähnchen (ca. 350 g) – 420 kcal\n  - Hähnchen: 200 kcal\n  - Salat: 30 kcal\n  - Dressing: 190 kcal\nEiweiß: 38 g', 'Salat mit Hähnchen (ca. 350 g)', { kcal: 420, protein: 38 }],
     ['Hähnchen mit Reis\n- Reis 200 g: 260 kcal, 5 g Eiweiß, 56 g KH, 1 g Fett\n- Hähnchen 150 g: 165 kcal, 31 g Eiweiß, 0 g KH, 4 g Fett\n\nGesamt: 425 kcal, 36 g Eiweiß, 56 g KH, 5 g Fett', 'Hähnchen mit Reis', { kcal: 425, protein: 36, carbs: 56, fat: 5 }],
     ['Deine Mahlzeit:\n3 Eier: ca. 230 kcal\nToast: 160 kcal\n\n**Gesamt:**\nKalorien: 390 kcal\nEiweiß: 25 g\nKohlenhydrate: 30 g\nFett: 18 g', 'Deine Mahlzeit', { kcal: 390, protein: 25, carbs: 30, fat: 18 }],
     ['| Zutat | kcal | Eiweiß | KH | Fett |\n|---|---|---|---|---|\n| Reis | 260 | 5 | 56 | 1 |\n| Huhn | 165 | 31 | 0 | 4 |\n| **Gesamt** | **425** | **36** | **56** | **5** |', '', { kcal: 425, protein: 36, carbs: 56, fat: 5 }],

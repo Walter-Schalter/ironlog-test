@@ -179,7 +179,7 @@ Actions['delete-menu'] = async () => {
     subtitle: 'Vor jedem Schritt wird noch einmal gefragt.',
     actions: [
       { value: 'clear-sessions', label: 'Alle Trainings', icon: 'dumbbell', hint: 'Plan, Übungen und Geräte bleiben', danger: true, disabled: !S.sessions.length },
-      { value: 'nutri-clear', label: 'Ernährung und Körper', icon: 'apple', hint: 'Einträge, Lebensmittel, Ziele, Gewicht. Training bleibt', danger: true, disabled: !nutri },
+      { value: 'nutri-clear', label: 'Ernährung und Körper', icon: 'apple', hint: 'Essen, Ziele, Gewicht, Maße, Dailys. Training bleibt', danger: true, disabled: !nutri },
       { value: 'factory-reset', label: 'Alles zurücksetzen', icon: 'undo', hint: 'Danach ist die App wie neu, mit dem Start-Plan', danger: true }
     ]
   });

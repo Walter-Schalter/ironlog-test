@@ -60,8 +60,8 @@ export const linkRow = (iconName, title, sub, act, attrs = '') => html`
 
 /** Sätze einer Übung als eine Zeile: „82,5 × 8 · 82,5 × 7 +1“; Aufwärmsätze blass, Dropstufen mit Pfeil. */
 export function setsText(sets, unit) {
-  return html`<span class="sets">${sets.map((s, i) => html`${i ? raw('<i class="sep"> · </i>') : ''}<span class="${cls(s.type === 'warmup' && 'is-warmup')}">${fmtSetShort(s)}${s.type === 'dropset' && s.drops && s.drops.length
-    ? s.drops.map((d) => ` ↓ ${fmtNum(d.weight)} × ${fmtNum(d.reps)}`).join('') : ''}</span>`)}\u00a0<small>${unit === 'pin' ? 'Pin' : unitLabel(unit)}</small></span>`;
+  return html`<span class="sets">${sets.map((s, i) => html`${i ? raw('<i class="sep"> · </i>') : ''}<span class="${cls(s.type === 'warmup' && 'is-warmup')}">${fmtSetShort(s)}</span>${s.type === 'dropset' && s.drops
+    ? s.drops.map((d) => html` <span>↓ ${fmtNum(d.weight)} × ${fmtNum(d.reps)}</span>`) : ''}`)}\u00a0<small>${unit === 'pin' ? 'Pin' : unitLabel(unit)}</small></span>`;
 }
 
 export function signed(n, digits = 0, suffix = '') {

@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.26.0 – 28.12.2026 (Umbau, Etappe 8, zehnte Prüfrunde nach 8b)
+- **Dropsätze im Verlauf:** Mehrere Stufen waren eine unteilbare Zeile und rechts abgeschnitten. Jetzt bricht die Zeile vor jeder Stufe um; Vorwerte und frühere Einheiten brechen nur noch zwischen den Sätzen um.
+- **Nährwerte aus Text:** Der Import vergleicht jetzt mit der Rechnung und dem Aufbau statt nur mit Wörtern: Eine Zeile mit der Summe über ihren Zutaten zählt einmal, auch gerundet und je Mahlzeit. „Pro Portion“ vor dem ganzen Rezept, „Gesamt für die Mahlzeit“, „Tagesgesamt“, „ergeben“, Bereiche als Mitte. 160 Beispieltexte als Test.
+- **Schnell eintragen:** Leere Kalorien werden aus den Makros gerechnet, sichtbar im Feld und in der Vorschau.
+- **Große Schrift:** Regeln für schmale Handys gelten auch, wenn die Schrift im Verhältnis zu groß ist (Breiten in em); alle Seiten und Dialoge mit 18, 21 und 24 px gemessen.
+- **Kleinigkeiten:** Suche nach Muskel, neue Übung beim Tauschen übernimmt die Muskelgruppe, „Zuerst Backup erstellen“ auch beim Löschen von Ernährung und Körper, „Drüber“ statt „Über dem Ziel“ in der Kachel, Dauer bricht nicht um.
+
 ## 4.25.0 – 28.12.2026 (Umbau, Etappe 8, neunte Prüfrunde nach 8b)
 - **Zahlenfelder:** Rohgewicht in der Netto-Analyse, Menge und Portionen beim Eintrag zeigten „1250“ und „102,5“ abgeschnitten. Alle Zahlenfelder der App sind jetzt mit langen Werten bei 360 und 412 px und zwei Schriftgrößen durchgemessen.
 - **Nährwerte aus Text:** Zutaten als Überschrift mit Werten darunter, „Gesamt“ als eigener Block, „Fage Total 0 %“ ist keine Summe, „260 + 165 = 425 kcal“, „1 050 kcal“, „~46g“. 136 Beispieltexte laufen als Test mit.

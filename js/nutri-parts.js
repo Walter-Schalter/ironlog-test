@@ -18,7 +18,7 @@ export function bigMeter(key, eaten, goal, { add = null } = {}) {
   const total = eaten + (add || 0);
   const gap = goalGap(key, total, goal);
   const good = key === 'protein';
-  const head = gap.state === 'nogoal' ? 'Gegessen' : gap.state === 'open' ? 'Noch' : gap.state === 'over' && !good ? 'Über dem Ziel' : 'Erreicht';
+  const head = gap.state === 'nogoal' ? 'Gegessen' : gap.state === 'open' ? 'Noch' : gap.state === 'over' && !good ? (add === null ? 'Drüber' : 'Über dem Ziel') : 'Erreicht';
   const val = gap.state === 'open' || (gap.state === 'over' && !good) ? gap.value : total;
   const dial = goal ? html`<span class="dial big-dial" aria-hidden="true">${raw(ringSvg(total / goal, 52, 5.5))}<span class="dial-text">${Math.round(total / goal * 100)}${total / goal < 0.995 ? html`<small>%</small>` : ''}</span></span>` : '';
   return html`

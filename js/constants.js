@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.25.0';
-export const APP_BUILD = '4.25.0-pulse';
+export const APP_VERSION = '4.26.0';
+export const APP_BUILD = '4.26.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,17 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.26.0',
+    date: '2026-12-28',
+    items: [
+      'Verlauf einer Übung: Dropsätze mit mehreren Stufen sind ganz zu sehen, Sätze brechen nie mitten in der Zahl um.',
+      'Nährwerte aus Text: Steht oben die Summe und darunter die Zutaten, wird nur einmal gezählt. „Pro Portion“ gilt vor dem ganzen Rezept, bei „650–750 kcal“ zählt die Mitte.',
+      'Schnell eintragen: Nur Makros eingetippt? Die Kalorien werden daraus gerechnet.',
+      'Übung suchen: Auch „Bizeps“ oder „Beine“ findet jetzt die passenden Übungen.',
+      'Große Schrift am Handy: Nichts wird mehr abgeschnitten.'
+    ]
+  },
   {
     v: '4.25.0',
     date: '2026-12-28',

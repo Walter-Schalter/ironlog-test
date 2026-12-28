@@ -2324,6 +2324,32 @@ check('Umfänge: einzeln gemessene Seite steht neben dem jüngeren gemeinsamen W
   assert.match((await p.locator('.mline[data-k="arm"] b').innerText()).replace(/\s+/g, ' '), /L 37,2 R 38/);
 });
 
+check('Dropsatz mit drei Stufen: im Verlauf der Übung bleibt jede Zahl ganz im Bild', async (p) => {
+  await openDemo(p);
+  await p.evaluate(async () => {
+    const { S } = await import('./js/state.js');
+    for (const s of S.sessions) for (const e of s.entries || []) if (e.exerciseId === 'ex_chest_press') { const l = e.sets[e.sets.length - 1]; Object.assign(l, { type: 'dropset', weight: 102.5, reps: 12, partials: 3, drops: [{ weight: 82.5, reps: 12 }, { weight: 62.5, reps: 12 }, { weight: 42.5, reps: 15 }] }); }
+  });
+  await toTab(p, 'stats');
+  await p.click('[data-act="stats-page"][data-v="exercises"]'); await p.waitForTimeout(300);
+  await p.locator('.srow', { hasText: 'Brustpresse' }).first().click(); await p.waitForTimeout(400);
+  for (const width of [320, 360, 412]) {
+    await p.setViewportSize({ width, height: 900 }); await p.waitForTimeout(100);
+    const r = await p.evaluate(() => { const all = [...document.querySelectorAll('.view:not([hidden]) .sets span')]; return [all.filter((e) => e.textContent.startsWith('↓')).length, all.filter((e) => { const c = e.closest('.sets').parentElement.getBoundingClientRect(); return e.getBoundingClientRect().right > c.right + 1; }).length]; });
+    assert.equal(r[0] >= 3, true, `${r[0]} Dropstufen zu sehen`);
+    assert.equal(r[1], 0, `bei ${width} px ragt ein Satz hinaus`);
+  }
+});
+
+check('Schnell eintragen nur mit Makros: Kalorien werden gerechnet statt still 0 gespeichert', async (p) => {
+  await openDemo(p); await toTab(p, 'nutrition');
+  await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(300);
+  await top(p).locator('[data-n-input="name"]').fill('Nur Makros');
+  for (const [k, v] of [['carbs', '20'], ['protein', '30'], ['fat', '10']]) await top(p).locator(`input[data-k="${k}"]`).fill(v);
+  await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('.nrow', { hasText: 'Nur Makros' }).innerText(), /290 kcal/);
+});
+
 check('Schnellstart: Symbol-Kurzwege und geteilter Text landen im richtigen Dialog, Adresse wird gesäubert', async (p) => {
   await openDemo(p);
   const go = async (query) => { await p.goto(`${BASE}index.html?${query}`); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(700); };
