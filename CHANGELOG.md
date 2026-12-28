@@ -2,6 +2,10 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.37.0 – 28.12.2026 (Umbau, Etappe 8c: Fund aus Prüfrunde 19)
+- **Ziel ausrechnen:** Greift die Untergrenze von 1.200 kcal, gelten Tempo und Datum für diese 1.200 kcal (vorher Wochen zu früh), mit Hinweis. Das Datum rechnet wie die Gewichtsziele mit nachlassendem Tempo.
+- **Bedienung:** Textknöpfe sind mindestens 44 breit.
+
 ## 4.36.1 – 28.12.2026 (Umbau, Etappe 8c: Kleinigkeiten aus Prüfrunde 18)
 - **Körper:** Stehen Größe und Geschlecht schon da, fragt der Hinweis nach dem Gewicht.
 - **Training:** „10 Sätze“ bricht in der Meldung nach dem Abschließen nicht mehr auseinander.

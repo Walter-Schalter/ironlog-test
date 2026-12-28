@@ -1,10 +1,10 @@
 /* Ernährung › Ziele: Kalorienziel aus dem gemessenen Verbrauch und dem gewünschten Tempo ausrechnen. */
 
-import { raw, html, cls, icon, todayIso, addDays, mondayOf, fmtNum, haptic } from './utils.js';
+import { raw, html, cls, icon, clamp, todayIso, addDays, mondayOf, fmtNum, haptic } from './utils.js';
 import { toast, Sheets, renderView } from './ui.js';
 import { Actions } from './registry.js';
 import { NUTRI_KEYS, NUTRI_META, fmtN, kcalFromMacros } from './nutrition-logic.js';
-import { fmtKg, fmtApproxDate } from './body-logic.js';
+import { fmtKg, fmtApproxDate, hallDays } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { weightGoalView, openCheckinSheet } from './view-body-sheets.js';
 import { tdeeNow } from './view-body.js';
@@ -18,6 +18,7 @@ const step = (v, s) => Math.round(v / s) * s;
  * tdee/rest/train aus estimateTdee, kg = Gewicht, rate = kg pro Woche mit Vorzeichen, own = bisherige Ziele.
  * Eiweiß, Fett und Ballaststoffe bleiben wie eingestellt, sonst 2 g bzw. 0,9 g je Kilo und 30 g. Kohlenhydrate füllen auf.
  * → { base, train (null ohne Trennung), low (unter dem Grundumsatz oder an der Untergrenze),
+ *     pace (kg pro Woche mit diesen Kalorien), floored (Untergrenze greift, langsamer als gewählt),
  *     over (so viele kcal liegen die Makros über dem Ziel, 0 bis zu einem Abstand von 50) }
  */
 export function planGoals({ tdee, rest, train = null, kg, rate = 0, own = null, split = false, bmr = null }) {
@@ -36,7 +37,12 @@ export function planGoals({ tdee, rest, train = null, kg, rate = 0, own = null, 
   const hard = two ? day(train, extra) : null;
   const above = (d) => (d ? Math.round(kcalFromMacros(d)) - d.kcal : 0);
   const over = Math.max(above(base), above(hard));
-  return { base, train: hard, over: over > 50 ? over : 0, low: base.kcal < (bmr ?? kg * 20) || base.kcal <= MIN_KCAL };
+  // Greift die Untergrenze, wird es langsamer als gewählt: Datum und Text rechnen mit dem Ziel, das wirklich dasteht
+  const share = two ? clamp((tdee - rest) / (train - rest), 0, 1) : 0;
+  const mean = base.kcal + (hard ? share * (hard.kcal - base.kcal) : 0);
+  const floored = shift < 0 && mean - (tdee + shift) > 30;                         // bis 25 kcal kommen vom Runden
+  const pace = floored ? Math.min(0, ((mean - tdee) * 7) / 7700) : rate;
+  return { base, train: hard, pace, floored, over: over > 50 ? over : 0, low: base.kcal < (bmr ?? kg * 20) || base.kcal <= MIN_KCAL };
 }
 
 export function openGoalPlan() {
@@ -91,9 +97,12 @@ export function openGoalPlan() {
 
   const body = () => {
     const p = plan();
-    const pace = st.dir === 'keep' ? 0 : PACES[st.dir][st.pace];
-    const reach = target !== null && pace && (st.dir === 'lose') === (target < kg)
-      ? fmtApproxDate(addDays(today, Math.round((Math.abs(target - kg) / pace) * 7)), today) : '';
+    const pace = Math.abs(p.pace);
+    // Wie bei den Gewichtszielen: Mit gleichem Kalorienziel lässt das Tempo nach und nach nach
+    const days = target !== null && pace > 0.05 && (st.dir === 'lose') === (target < kg) ? hallDays(Math.abs(target - kg), pace / 7) : null;
+    const goalKg = target === null ? '' : fmtKg(target).replace(' ', '\u00a0');
+    const when = days === null ? '' : Number.isFinite(days) ? `Damit wiegst du ${fmtApproxDate(addDays(today, Math.round(days)), today)} etwa ${goalKg}. `
+      : `Bis ${goalKg} reicht dieses Ziel allein nicht, das Tempo lässt mit der Zeit nach. Rechne unterwegs neu. `;
     return html`
       <p class="form-intro gp-intro">Du verbrauchst am Tag etwa <b>${fmtNum(t.tdee, 0)} kcal</b>. Was willst du mit deinem Gewicht machen?</p>
       ${seg('dir', st.dir, [['lose', 'Abnehmen'], ['keep', 'Halten'], ['gain', 'Zunehmen']], 'Richtung')}
@@ -104,8 +113,9 @@ export function openGoalPlan() {
         <thead><tr><th scope="col"><span class="sr-only">Nährwert</span></th><th scope="col">${p.train ? 'Ruhetag' : 'Jeden Tag'}</th>${p.train ? html`<th scope="col">Trainingstag</th>` : ''}</tr></thead>
         <tbody>${NUTRI_KEYS.map((k) => html`<tr data-k="${k}"><th scope="row">${NUTRI_META[k].label}</th>${cell(k, p.base[k], false)}${p.train ? cell(k, p.train[k], true) : ''}</tr>`)}</tbody>
       </table>
-      <p class="hint gp-note">${reach ? html`Bei diesem Tempo wiegst du ${reach} etwa ${fmtKg(target).replace(' ', '\u00a0')}. ` : ''}${macroNote(p)}</p>
+      <p class="hint gp-note">${when}${macroNote(p)}</p>
       ${t.source === 'prior' || !t.confidence || t.confidence.days < 21 ? html`<p class="hint">Noch ein grober Startwert. Nach vier Wochen Essen und Wiegen wird er genau.</p>` : ''}
+      ${p.floored ? html`<p class="hint gp-low">Weniger als ${fmtNum(MIN_KCAL, 0)} kcal schlägt IRONLOG nicht vor. Damit sind es ${pace > 0.05 ? `etwa ${fmtNum(pace, 1)} kg pro Woche` : 'keine Abnahme'}.</p>` : ''}
       ${p.over ? html`<p class="hint gp-low">Dein Eiweiß und Fett ergeben schon ${fmtNum(p.over, 0)} kcal mehr als das Ziel.</p>` : ''}
       ${p.low ? html`<p class="hint gp-low">Das ist sehr wenig, etwa so viel, wie dein Körper im Liegen braucht. Nimm lieber ein ruhigeres Tempo.</p>` : ''}
       ${t.train !== null ? html`

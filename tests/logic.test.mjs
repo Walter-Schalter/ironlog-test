@@ -2736,6 +2736,14 @@ test('Ziel ausrechnen: Kalorien aus Verbrauch und Tempo, Makros passen dazu, Eig
   assert.ok(tiny.base.carbs >= 0 && tiny.base.fat <= 40);
   const floor = app.planGoals({ tdee: 600, rest: 600, kg: 80, rate: -0.75 });
   assert.equal(floor.base.kcal, 1200); assert.equal(floor.low, true);
+  // Untergrenze greift: Tempo und Datum gelten für die 1.200 kcal, die dastehen (1.730 − 1.200 = 530 kcal am Tag)
+  const small = app.planGoals({ tdee: 1730, rest: 1730, kg: 61.8, rate: -0.75 });
+  assert.deepEqual([small.base.kcal, small.floored], [1200, true]);
+  near(small.pace, (-530 * 7) / 7700, 1e-9);
+  const both = app.planGoals({ tdee: 1700, rest: 1600, train: 1800, kg: 60, rate: -0.5, split: true });          // Ruhetag 1.200 statt 1.050, Trainingstag 1.250
+  near(both.pace, ((1225 - 1700) * 7) / 7700, 1e-9);
+  assert.deepEqual([cut.floored, cut.pace], [false, -0.5]);
+  assert.equal(floor.pace, 0);
   const above = app.planGoals({ tdee: 1500, rest: 1500, kg: 80, rate: -0.5, own: { protein: 250, fat: 55, fiber: 30 } });
   assert.deepEqual([above.base.kcal, above.base.carbs, above.over], [1200, 0, 355], 'viel eigenes Eiweiß: Makros über dem Ziel');
   assert.equal(cut.over, 0);

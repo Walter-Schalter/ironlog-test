@@ -2636,6 +2636,21 @@ check('Neuer Trainingstag für heute steht nach der ersten Übung sofort im Trai
   assert.match(await p.locator('#view-workout').innerText(), /Brustpresse/);
 });
 
+check('Ziel ausrechnen: an der Untergrenze gelten Tempo und Datum für die Kalorien, die dastehen', async (p) => {
+  await p.clock.setFixedTime(new Date('2026-12-28T09:00:00+01:00'));
+  await open(p);
+  await putMeta(p, [['seenChangelogV2', true], ['bodyWeights', [{ id: 'w1', date: '2026-12-27', kg: 61.8 }]], ['bodyProfile', { heightCm: 164, sex: 'w' }],
+    ['weightGoals', { target: { kg: 57, startKg: 61.8, startDate: '2026-12-27', setAt: '2026-12-27' }, milestones: [] }]]);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+  await toTab(p, 'body');
+  await p.locator('[data-act="goal-plan"]').first().click(); await p.waitForTimeout(350);
+  await top(p).locator('[data-gp="pace"][data-v="2"]').click(); await p.waitForTimeout(200);
+  const text = (await top(p).innerText()).replace(/\u00a0/g, " ");
+  assert.match(text, /1\.200/);
+  assert.match(text, /etwa 0,5 kg pro Woche/);
+  assert.match(text, /Damit wiegst du Mitte März 2027 etwa 57 kg/);      // 4,8 kg bei 530 kcal am Tag, das Tempo lässt nach: 77 Tage
+});
+
 check('Zugeklappte Übung mit verschiedenen Pins nennt „Pin“ einmal', async (p) => {
   await open(p);
   await closeChangelog(p);
