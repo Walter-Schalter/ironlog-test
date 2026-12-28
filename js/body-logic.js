@@ -108,10 +108,21 @@ export function latestBodyValues(list) {
  * (morgens Gewicht, abends Maße → ein Check-in).
  */
 export function mergeCheckins(older, newer) {
+  const m = { ...(older.m || {}), ...(newer.m || {}) };
+  // Gemeinsam oder je Seite: Es gilt, was zuletzt gemessen wurde, sonst stünden zwei Angaben für denselben Arm da
+  for (const base of FIGURE_LIMBS) for (const suf of ['r', 't']) {
+    const [both, ...sides] = ['', 'L', 'R'].map((sd) => `${base}${sd}_${suf}`);
+    const has = (k) => newer.m && newer.m[k] !== undefined;
+    if (has(both)) sides.forEach((k) => { if (!has(k)) delete m[k]; });
+    else if (sides.some(has) && m[both] !== undefined) {
+      sides.forEach((k) => { if (m[k] === undefined) m[k] = m[both]; });
+      delete m[both];
+    }
+  }
   return normWeight({
     id: older.id, date: older.date, createdAt: newer.createdAt,
     kg: newer.kg !== undefined ? newer.kg : older.kg,
-    m: { ...(older.m || {}), ...(newer.m || {}) },
+    m,
     note: newer.note || older.note
   });
 }
@@ -584,7 +595,10 @@ export function sidesFilled(all) {
     const m = { ...c.m };
     for (const base of FIGURE_LIMBS) for (const suf of ['r', 't']) {
       const [both, l, r] = [`${base}_${suf}`, `${base}L_${suf}`, `${base}R_${suf}`];
-      if (m[both] !== undefined) { last[l] = m[both]; last[r] = m[both]; }
+      if (m[both] !== undefined) {
+        last[l] = m[both]; last[r] = m[both];
+        if (m[l] !== undefined || m[r] !== undefined) delete m[both];          // beides am selben Tag: die einzelnen Seiten sind genauer
+      }
       if ((m[l] === undefined) !== (m[r] === undefined)) {
         const miss = m[l] === undefined ? l : r;
         if (last[miss] !== undefined) m[miss] = last[miss];
@@ -643,8 +657,9 @@ function sideValue(all, base, side, suf = 'r') {
 /**
  * Modell für die Figur: jüngster Wert je Körperteil (entspannt), Veränderung seit dem ersten Check-in mit
  * diesem Teil, Arme/Beine links und rechts getrennt. Fehlende Teile werden mit Referenzmaßen gezeichnet.
+ * still: Teile, deren entspannte Veränderung nicht gezeigt wird (die Karte vergleicht dort angespannt).
  */
-export function bodyFigureModel(all, profile) {
+export function bodyFigureModel(all, profile, still = []) {
   const p = normBodyProfile(profile);
   const sex = p.sex || 'm';
   const ref = FIGURE_REF[sex];
@@ -685,6 +700,10 @@ export function bodyFigureModel(all, profile) {
         start: v.first ? v.first.value : fallback('start')
       };
     }
+  }
+  for (const id of still) {
+    Object.assign(parts[id], { delta: null, start: parts[id].draw });
+    if (sides[id]) for (const sd of ['L', 'R']) Object.assign(sides[id][sd], { delta: null, start: sides[id][sd].draw });
   }
   const kgs = kgList(all);
   const kg = kgs.length ? {

@@ -670,6 +670,11 @@ describe('Körper-Check-ins: Umfänge und Veränderung zum letzten Mal', () => {
     assert.equal(merged.kg, 80.9);
     same(merged.m, { waist_r: 84 });
     assert.equal(merged.note, 'abends');
+    // Arm erst gemeinsam, dann je Seite gemessen (oder umgekehrt): Es bleibt die neuere Angabe, nie beide
+    const mix = (a, b) => app.mergeCheckins({ id: 'x', date: TODAY, createdAt: 1, m: a }, { id: 'y', date: TODAY, createdAt: 2, m: b }).m;
+    same(mix({ arm_r: 36.5, waist_r: 85 }, { armL_r: 37, armR_r: 37.4 }), { waist_r: 85, armL_r: 37, armR_r: 37.4 });
+    same(mix({ arm_r: 36.5 }, { armL_r: 37 }), { armL_r: 37, armR_r: 36.5 });
+    same(mix({ armL_r: 36, armR_r: 37, armL_t: 39 }, { arm_r: 38 }), { armL_t: 39, arm_r: 38 });
   });
 });
 
@@ -1252,6 +1257,12 @@ describe('Skip & Krank', () => {
     assert.equal(e.sets[0].weight, '62,5', 'selbst Getipptes bleibt');
     e.sets[0] = satz({ weight: '60', reps: '8', drops: [{ weight: '45', reps: '' }] });
     same(app.pendingRows(app.S.draft).map((p) => [p.kind, p.drop, p.missing]), [['ghostable', 0, 'reps']]);
+    // Wiederholungen grau, dazu eine Drop-Stufe ohne Vorwert: Der Satz lässt sich ergänzen, die halbe Stufe wird gemeldet
+    e.sets[0] = satz({ weight: '60', drops: [{ weight: '45', reps: '' }] });
+    same(app.pendingRows(app.S.draft).map((p) => [p.kind, p.drop ?? 'ganz']), [['ghostable', 'ganz']]);
+    e.sets[0] = satz({ weight: '60', drops: [{ weight: '45', reps: '6' }, { weight: '35', reps: '5' }, { weight: '20', reps: '' }] });
+    same(app.pendingRows(app.S.draft).map((p) => [p.kind, p.drop ?? 'ganz', p.missing]), [['ghostable', 'ganz', 'reps'], ['incomplete', 2, 'reps']]);
+    e.sets[0] = satz({ weight: '60', reps: '8', drops: [{ weight: '45', reps: '' }] });
     e.exerciseId = 'neu';
     same(app.pendingRows(app.S.draft).map((p) => [p.kind, p.drop]), [['incomplete', 0]]);
   });
@@ -2403,6 +2414,15 @@ describe('Körpergewicht-Übungen (Integration, Backup & Wochenstand)', () => {
       const bwState = app.entryBwState(app.S.draft.entries[0], TODAY);
       assert.equal(bwState.hasBodyKg, true);
       assert.equal(bwState.baseKg, 53);
+
+      // Noch nie gewogen: Ohne Angabe zählt „kein Zusatzgewicht“, der Satz lässt sich trotzdem abhaken
+      const wiegungen = app.Nutri.weights;
+      app.Nutri.weights = [];
+      const ohne = { entryId: 'o', exerciseId: push.id, machineId: pushMach.id, sets: [{ sid: 'o1', weight: '', reps: '12', type: 'normal', partials: null, drops: [], completed: false }] };
+      assert.equal(app.pendingRows({ date: TODAY, entries: [ohne] })[0].kind, 'ghostable');
+      assert.equal(app.completeSet(ohne, 0).ok, true);
+      assert.equal(ohne.sets[0].weight, '0');
+      app.Nutri.weights = wiegungen;
 
       assert.equal(app.completeSet(app.S.draft.entries[0], 0).ok, true);
       assert.equal(app.completeSet(app.S.draft.entries[0], 1).ok, true);

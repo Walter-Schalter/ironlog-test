@@ -377,7 +377,7 @@ async function maybeShowChangelogV2() {
         <li>${icon('dumbbell')}<span><b>Training</b>Satz antippen, fertig. Die Werte vom letzten Mal stehen schon da.</span></li>
         <li>${icon('apple')}<span><b>Ernährung</b>Suchen, scannen oder einfügen. Du siehst, was heute noch reinpasst.</span></li>
         <li>${icon('chart')}<span><b>Fortschritt</b>Wo du stärker wirst und wo es hakt.</span></li>
-        <li>${icon('plan')}<span><b>Plan</b>Ein Beispielplan ist schon drin. Passe ihn an oder ersetze ihn.</span></li>
+        <li>${icon('plan')}<span><b>Plan</b>Ein Beispielplan ist schon drin. Passe ihn an, wie du trainierst.</span></li>
       </ul>
       <p class="hint" style="margin-top:16px">Alles bleibt auf diesem Gerät, ohne Konto und ohne Internet. Ein Backup machst du unter Plan, Zahnrad.</p>
       <button type="button" class="btn btn--primary btn--lg btn--block" data-act="layer-close" style="margin-top:16px">Los geht’s</button>`

@@ -238,7 +238,7 @@ button.row:disabled { opacity: 0.45; }
 .view > .seg, .appbar .seg { background: var(--s1); box-shadow: var(--card-sh); }
 .seg::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--seg-n, 2)); border-radius: 12px; background: var(--seg-thumb); box-shadow: var(--seg-shadow); transform: translate3d(calc(var(--seg-i, 0) * 100%), 0, 0); transition: transform 340ms var(--ease-spring); }
 :is(.box, .card, .panel) .seg::before { background: var(--seg-thumb2); }
-.seg-btn { position: relative; min-height: 44px; padding: 0 5px; color: var(--ink2); font-size: 0.9375rem; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--t1) ease; }
+.seg-btn { position: relative; min-height: 44px; padding: 0 5px; color: var(--ink2); font-size: min(0.9375rem, 4.6vw); font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--t1) ease; }
 .seg-btn.is-active { color: var(--ink); font-weight: 700; }
 
 /* ---------- Felder ---------------------------------------------------------- */
@@ -443,7 +443,7 @@ html.is-locked.toast-top .toast-root { bottom: auto; top: calc(var(--sat) + 10px
 .ios-hint .notice-text { flex: 1 1 200px; }
 .stepper--compact { flex: none; grid-template-columns: 48px 60px 48px; }
 .stepper--compact .stepper-input { font-size: 1.125rem; }
-@media (max-width: 25em) { .seg-btn { padding: 0 3px; font-size: 0.875rem; letter-spacing: -0.01em; } }
+@media (max-width: 25em) { .seg-btn { padding: 0 3px; font-size: min(0.875rem, 4.6vw); letter-spacing: -0.01em; } }
 @media (hover: hover) and (pointer: fine) {
   .btn:hover:not(:disabled), .chip:hover, .pick-tool:hover { filter: brightness(1.08); }
   button.row:hover, .pick-food:hover, .pick-item:hover, .menu-item:hover:not(:disabled), .icon-btn:hover:not(:disabled) { background: var(--s2); }

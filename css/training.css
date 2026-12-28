@@ -14,6 +14,9 @@
 .bar-date::after { content: ""; position: absolute; inset: -5px -10px -20px; }
 .appbar-sub:has(.bar-date) { overflow: visible; }                            /* sonst schneidet die Zeile die Tippfläche ab */
 .bar-day { display: flex; flex-wrap: wrap; gap: 0 5px; height: 1.35em; overflow: hidden; line-height: 1.35; }   /* „morgen“ oder „gespeichert“ nur, wenn es ganz hinpasst */
+/* Plan: lieber zwei Zeilen als abgeschnitten. Der Punkt dazwischen verschwindet am Zeilenanfang */
+.bar-day--all { gap: 0; height: auto; margin-left: -13px; clip-path: inset(0 0 0 13px); text-align: left; }
+.bar-day--all span { padding-left: 13px; background: radial-gradient(circle, currentColor 1.2px, transparent 1.7px) 4px 0.68em / 5px 5px no-repeat; background-position-y: calc(0.675em - 2px); }
 .bar-date .icon { width: 15px; height: 15px; color: var(--ink3); }
 .bar-date :is(em, i) { font-style: normal; }
 .bar-date em.is-warn { color: var(--warn); }

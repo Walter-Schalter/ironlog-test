@@ -260,7 +260,7 @@ const FIGURE_ZONES = {
 /** Veränderung in die gewünschte Richtung (Muskelmaße mehr, Bauch und Hüfte weniger), ab einem halben Zentimeter. */
 const goodChange = (key, part) => Boolean(part) && part.measured && part.delta !== null && Math.abs(part.delta) >= 0.5 && (deltaKind(key) === 'muscle') === (part.delta > 0);
 
-function figureSvg(model) {
+function figureSvg(model, better) {
   const box = { cx: 60, top: 6, size: 330 };
   const g = bodyFigureGeometry(model, box);
   const g0 = model.changed ? bodyFigureGeometry(model, { ...box, use: 'start' }) : null;
@@ -269,7 +269,7 @@ function figureSvg(model) {
   // Umriss der ganzen Figur: Linien zeichnen und alles Innere ausblenden, so bleiben an Schultern und Hals keine Nähte
   const mask = (id, q) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="342"><rect width="120" height="342" fill="#fff"/><g fill="#000">${shape(q)}</g></mask>`;
   // Ein Farbverlauf je Rumpf und Arm, damit benachbarte Zonen ohne Streifen ineinander übergehen
-  const isGreen = ([id]) => goodChange(id, model.parts[id]);
+  const isGreen = ([id]) => better.has(id);
   const fade = (where) => `<linearGradient id="fig-${where}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${box.top}" y2="${box.top + box.size}">${FIGURE_ZONES[where].map((z) => [z[1], z[2]].map((y) => `<stop offset="${y}" stop-opacity="${isGreen(z) ? 1 : 0}"/>`).join('')).join('')}</linearGradient>`;
   const zones = Object.values(FIGURE_ZONES).flat().some(isGreen);
   return raw(`<svg class="fig" viewBox="0 0 120 342" role="img" aria-label="Figur nach deinen Maßen${zones ? ', farbig, was sich gut verändert hat' : ''}${g0 ? ', gestrichelt der Stand vom ersten Check-in' : ''}"><defs>`
@@ -307,19 +307,25 @@ const mostlyTensed = (base) => {
   const [calm, flex] = [partSeries(base), partSeries(base, true)];
   return calm.length < 2 ? flex.length > calm.length : flex.length > 1 && flex[flex.length - 2].date > calm[calm.length - 1].date;
 };
+/** Auf 0,1 cm gerundet, in beide Richtungen gleich. */
+const roundCm = (v) => Math.sign(v) * Math.round(Math.abs(v) * 10 + 1e-6) / 10;
 /** Änderung seit der ersten Messung (null, solange nichts zweimal gemessen wurde). */
 function partChange(base, tensed) {
   const pts = partSeries(base, tensed);
-  return pts.length > 1 && measuredTwice(Nutri.weights, base, tensed ? 't' : 'r') ? Math.round((pts[pts.length - 1].y - pts[0].y) * 10) / 10 : null;
+  return pts.length > 1 && measuredTwice(Nutri.weights, base, tensed ? 't' : 'r') ? roundCm(pts[pts.length - 1].y - pts[0].y) : null;
 }
 function measuresBox(values) {
-  const model = bodyFigureModel(Nutri.weights, Nutri.profile);
   const t = tdeeNow();
   const a = t.anchor;
   const sum = (part) => (part && part.delta !== null ? html`<i class="${cls('md', goodChange(part.k, part) && 'is-good')}">${fmtDelta(part.delta, '').trim()}</i>` : '');
   // Angespannt steht dabei, verglichen wird angespannt mit angespannt
   const tensed = (r) => r.vals[0][2].endsWith('_t');
-  const lines = measureLines(values).map((r) => ({ ...r, tensed: tensed(r), sum: sum({ k: r.base, measured: true, delta: partChange(r.base, tensed(r)) }) }));
+  const lines = measureLines(values).map((r) => {
+    const part = { k: r.base, measured: true, delta: partChange(r.base, tensed(r)) };
+    return { ...r, tensed: tensed(r), sum: sum(part), good: goodChange(r.base, part) };
+  });
+  // Die Figur leuchtet genau dort, wo die Liste eine gute Änderung zeigt
+  const model = bodyFigureModel(Nutri.weights, Nutri.profile, lines.filter((r) => r.tensed).map((r) => r.base));
   const sideOf = (r) => (r.vals.length === 1 ? { L: ' links', R: ' rechts' }[r.vals[0][0]] || '' : '');
   const allTensed = lines.every((r) => r.tensed);
   const first = !lines.some((r) => r.sum);                                    // erste Messung: noch nichts zu vergleichen
@@ -327,7 +333,7 @@ function measuresBox(values) {
     <section class="box" aria-labelledby="m-title">
       <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, ${allTensed ? 'angespannt' : lines.some((r) => r.tensed) ? 'entspannt, wenn nichts dabeisteht' : 'entspannt'}. ${first ? 'Ab der zweiten Messung steht rechts die Änderung.' : html`Rechts die Änderung seit der ersten Messung${model.changed ? html`<span class="fig-only">, gestrichelt der Umriss von damals</span>` : ''}.`}</p></div>
       <div class="measure">
-        ${figureSvg(model)}
+        ${figureSvg(model, new Set(lines.filter((r) => r.good).map((r) => r.base)))}
         <div class="${cls('measure-list', first && 'measure-list--first')}">${lines.map((r) => html`
           <button type="button" class="${cls('mline', r.vals.length === 2 && 'mline--pair')}" data-act="body-part" data-k="${r.base}" data-key="ml-${r.base}">
             <span>${r.label}${sideOf(r)}${r.tensed && !allTensed ? html`<small class="mline-t">angespannt</small>` : ''}</span>

@@ -95,8 +95,8 @@ export function openGoalPlan() {
     if (!p.base.carbs) return 'Dein Eiweiß und Fett füllen das Ziel schon aus, für Kohlenhydrate bleibt nichts übrig.';
     const was = (train) => (train && rec.trainOn && rec.train && rec.train.fat) || rec.fat;
     const less = rec.fat && (p.base.fat < was(false) || (p.train && p.train.fat < was(true)));
-    if (!rec.fat || !rec.protein) return rec.protein ? 'Eiweiß bleibt wie bei dir, Kohlenhydrate füllen auf.' : 'Fett bleibt wie bei dir, Kohlenhydrate füllen auf.';
-    return less ? 'Eiweiß bleibt wie bei dir, Fett ist niedriger, damit noch Kohlenhydrate übrig bleiben.' : 'Eiweiß und Fett bleiben wie bei dir, Kohlenhydrate füllen auf.';
+    if (less) return `${rec.protein ? 'Eiweiß bleibt wie bei dir, ' : ''}Fett ist niedriger, damit noch Kohlenhydrate übrig bleiben.`;
+    return `${[rec.protein && 'Eiweiß', rec.fat && 'Fett'].filter(Boolean).join(' und ')} ${rec.protein && rec.fat ? 'bleiben' : 'bleibt'} wie bei dir, Kohlenhydrate füllen auf.`;
   };
 
   const body = () => {

@@ -2,6 +2,14 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.49.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 31)
+- **Fortschritt, Wochenvergleich:** 80 × 5 (dreimal) → 72,5 × 10 galt als „gleich“, obwohl derselbe Satz als Bestwert gefeiert wurde. Jetzt entscheidet auch bei weniger Gewicht das geschätzte Maximum des besten Satzes („+5 Wdh., bester Satz“).
+- **Körper, Maße:** Am selben Tag erst gemeinsam, dann je Seite gemessen: Karte, Fenster, Diagramm und Figur zeigten vier verschiedene Werte. Die neuere Angabe ersetzt jetzt die ältere. Ältere Check-ins mit beidem zählen mit den einzelnen Seiten. Die Figur leuchtet genau dort, wo die Liste eine gute Änderung zeigt.
+- **Training:** Körpergewicht-Übung ohne je eingetragenes Gewicht: leer abhaken heißt „ohne Zusatzgewicht“, vorher kam „Bitte zuerst die Last eintragen“. Eine halb ausgefüllte Drop-Stufe wird beim Abschließen auch dann gemeldet, wenn dem Satz selbst noch ein grauer Wert fehlt.
+- **Plan:** Kopfzeile bei Tagen ohne Wochentag nicht mehr abgeschnitten (320 und 360 px). Wechselt ein Wochentag zu einem anderen Training, steht dabei, wenn das alte dann keinen festen Tag mehr hat.
+- **„Ziel ausrechnen“:** Der Satz zum Fett stimmt jetzt auch, wenn nur Fett als eigenes Ziel gesetzt ist.
+- **Große Schrift (bis 150 % bei 360 px):** Tageswerte, Umschalter, Muskel-Legende, Verhältnis und Tabellen passen in die Breite.
+
 ## 4.48.0 – 28.12.2026 (Umbau, Etappe 8c: Fund aus Prüfrunde 30)
 - **Körper, Maße:** Erst nur links gemessen, später beide Seiten: Karte und Fenster zeigten „+0,5 cm“, obwohl sich nichts geändert hatte. Eine neue Seite verändert das Mittel jetzt nicht mehr, und ohne zweite Messung steht keine Änderung da. Einseitig Gemessenes heißt „Oberarm links“. Wird nur noch angespannt gemessen, zeigt die Karte das.
 - **Texte:** „Trend aus 8 Check-ins der letzten vier Wochen“; der Umriss wird nur erwähnt, wenn er zu sehen ist; „Ziel ausrechnen“ sagt nur, was wirklich gleich bleibt.

@@ -741,6 +741,8 @@ export function completeSet(entry, setIdx) {
       w = ghost && Number.isFinite(Number(ghost.bwExtra)) ? Number(ghost.bwExtra) : 0;
     } else if (ghost) {
       w = Number(ghost.weight);
+    } else if (bw.enabled) {
+      w = 0;                                       // Körpergewicht-Übung, Gewicht noch nicht eingetragen: ohne Angabe kein Zusatzgewicht
     }
   }
   if (!typedR && ghost) r = Number(ghost.reps);
@@ -909,12 +911,16 @@ export function pendingRows(draft) {
       const ghost = draft === S.draft ? ghostSet(entry, j) : null;
       const weightOk = bwBase !== null
         ? (rawW !== '' ? (w !== null && bwBase + w >= 0) : true)
-        : (rawW !== '' ? w !== null : Boolean(ghost) && Number.isFinite(Number(ghost.weight)));
+        : (rawW !== '' ? w !== null : bw.enabled || (Boolean(ghost) && Number.isFinite(Number(ghost.weight))));
       const repsOk = rawR !== '' ? r > 0 : Boolean(ghost) && Number(ghost.reps) > 0;
       const missing = badW
         ? 'weight'
         : (rawR !== '' && !(r > 0 && r <= MAX_REPS) ? 'reps' : (rawW === '' && bwBase === null ? 'weight' : 'reps'));
-      out.push({ i, j, entry, missing, kind: !unreadable && weightOk && repsOk ? 'ghostable' : 'incomplete' });
+      const kind = !unreadable && weightOk && repsOk ? 'ghostable' : 'incomplete';
+      out.push({ i, j, entry, missing, kind });
+      // Der Satz lässt sich mit dem grauen Wert ergänzen, seine halbe Drop-Stufe aber nicht
+      const k = kind === 'ghostable' ? halfDrop(s, bwBase) : -1;
+      if (k >= 0 && !(ghost.drops || [])[k]) out.push({ i, j, entry, drop: k, missing: parseNum(s.drops[k].weight) === null ? 'weight' : 'reps', kind: 'incomplete', valid: true });
     });
   });
   return out;

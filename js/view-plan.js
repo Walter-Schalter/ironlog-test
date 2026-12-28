@@ -146,7 +146,7 @@ function dayHeader() {
   const { days, title } = splitParts(sp);
   return {
     title,
-    subMarkup: html`<button type="button" class="bar-date" data-act="plan-day-edit" data-id="${sp.id}" aria-label="${daysText(days)}, ${dayFacts(sp)}. Name und Wochentage ändern"><span class="bar-day">${daysText(days)} · ${dayFacts(sp)}</span>${icon('pencil')}</button>`,
+    subMarkup: html`<button type="button" class="bar-date" data-act="plan-day-edit" data-id="${sp.id}" aria-label="${daysText(days)}, ${dayFacts(sp)}. Name und Wochentage ändern"><span class="bar-day bar-day--all"><span>${daysText(days)}</span> <span>${dayFacts(sp)}</span></span>${icon('pencil')}</button>`,
     actions: html`<button type="button" class="icon-btn" data-act="plan-day-menu" data-id="${sp.id}" aria-label="Aktionen für ${title}">${icon('more')}</button>`,
     foot: true
   };
@@ -223,7 +223,8 @@ async function editSplitForm(split = null) {
           ? [...new Set(moved.map((d) => owner.get(d)))].map((name) => {
             const wd = moved.filter((d) => owner.get(d) === name).map((d) => WEEKDAYS_SHORT[d - 1]);
             return wd.length > 1 ? `${wd.slice(0, -1).join(', ')} und ${wd[wd.length - 1]} gehören zu „${name}“ und wechseln hierher.` : `${wd[0]} gehört zu „${name}“ und wechselt hierher.`;
-          }).join(' ')
+          }).concat([...new Set(owner.values())].filter((name) => [...owner].every(([d, n]) => n !== name || days.includes(d)))
+            .map((name) => `„${name}“ hat dann keinen festen Tag mehr.`)).join(' ')
           : days.length ? 'An diesen Tagen steht das Training von selbst bereit.' : 'Ohne festen Tag wählst du das Training selbst aus.';
       };
       form.addEventListener('change', update);

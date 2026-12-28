@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.48.0';
-export const APP_BUILD = '4.48.0-pulse';
+export const APP_VERSION = '4.49.0';
+export const APP_BUILD = '4.49.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,16 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.49.0',
+    date: '2026-12-28',
+    items: [
+      'Wochenvergleich: Leichteres Gewicht mit klar besserem Satz gilt jetzt als „stärker“, passend zum Bestwert.',
+      'Maße: Misst du am selben Tag erst gemeinsam und dann je Seite, zählt das Neuere. Die Figur zeigt immer dasselbe wie die Liste.',
+      'Körpergewicht-Übungen lassen sich auch abhaken, bevor du dich das erste Mal gewogen hast.',
+      'Große Schrift: Tabellen und Umschalter passen auch auf schmale Handys.'
+    ]
+  },
   {
     v: '4.48.0',
     date: '2026-12-28',

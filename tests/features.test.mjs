@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.48.0');
-    assert.equal(APP_BUILD, '4.48.0-pulse');
+    assert.equal(APP_VERSION, '4.49.0');
+    assert.equal(APP_BUILD, '4.49.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -977,6 +977,17 @@ describe('Wochenstand (week-review)', () => {
     assert.equal(more(0, [10], [10, 9]).status, 'down', 'auch ohne Zusatzgewicht');
     const avg = { ...summarizeExerciseSets([mkSet(80, 15)]), sets: [], totalEffReps: 14.5, topEffReps: 14.5, totalVolume: 1160, avgSetVolume: 1160 };
     assert.equal(compareExercisePerf(summarizeExerciseSets([mkSet(80, 15)]), avg, 'kg').badge, '+0,5 Wdh.', 'halbe Wiederholung aus einem Schnitt ist kein Partial');
+    // Weniger Gewicht, aber der beste Satz ist klar stärker (90 → 96,7 kg Maximum): wie beim Bestwert ein Fortschritt
+    const sets = (l) => summarizeExerciseSets(l.map((x) => mkSet(...x)));
+    const lighter = compareExercisePerf(sets([[72.5, 10], [72.5, 5]]), sets([[80, 5], [80, 5], [80, 5]]), 'kg');
+    assert.deepEqual([lighter.status, lighter.badge, lighter.scope], ['up', '+5 Wdh.', 'top']);
+    // In jedem Fall gilt: 2,5 % mehr geschätztes Maximum ist nie „gleich“ oder „schwächer“
+    let seed = 7; const rnd = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+    const zufall = () => sets(Array.from({ length: 1 + rnd(4) }, () => [40 + rnd(24) * 2.5, 3 + rnd(13)]));
+    for (let n = 0; n < 4000; n++) {
+      const [a, b] = [zufall(), zufall()];
+      if (a.bestE1rm >= b.bestE1rm * 1.0251) assert.equal(compareExercisePerf(a, b, 'kg').status, 'up', `${a.bestE1rm} gegen ${b.bestE1rm}`);
+    }
     for (const base of [[10, 9, 7], [10, 10], [8, 8, 8, 8], [12]]) for (const cur of [[10, 9], [10], [9, 9, 9], [7, 7, 6], [10, 5, 5], [12, 12], [13]]) {
       const c = more(80, cur, base);
       if (/Vol/.test(c.badge)) assert.equal(c.badge[0] === '+', c.volPct > 0, `${base} → ${cur}: ${c.badge}, Volumen ${c.volPct} %`);

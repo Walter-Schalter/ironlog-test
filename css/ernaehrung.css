@@ -136,19 +136,20 @@ html.kb-open .foot { visibility: hidden; }
 /* ---------- Tageswerte-Dialog --------------------------------------------------- */
 .vals { width: 100%; border-collapse: collapse; font-size: min(1rem, 4.7vw); }
 .vals th, .vals td { padding: 9px 0 9px min(8px, 1.9vw); text-align: right; white-space: nowrap; }
-.vals thead th { padding-top: 0; color: var(--ink2); font-size: 0.75rem; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; }
+.vals thead th { padding-top: 0; color: var(--ink2); font-size: min(0.75rem, 3.4vw); font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; }
 .vals tbody th { padding-left: 0; text-align: left; font-weight: 600; }
 .vals tr[data-k] th::before, .avg-name::before, .goal-name::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--c, var(--acc)); vertical-align: 1px; }
 .vals tbody tr { border-top: 1px solid var(--line); }
 .vals td { color: var(--ink2); }
 .vals td b { color: var(--ink); }
-.gp-vals td small { display: block; color: var(--ink2); font-size: 0.875rem; }
-.vals td small { display: block; font-size: 0.8125rem; line-height: 1.1; }
+.gp-vals { font-size: min(1rem, 4.45vw); }
+.after .big-foot { white-space: normal; }
+.vals td small { display: block; font-size: min(0.8125rem, 3.7vw); line-height: 1.1; }
 .vals td.is-over { color: var(--warn); }
 .vals td.is-good { color: var(--acc-ink); }
 .vals-kg { margin-top: 10px; }
 .vals-kg b { color: var(--ink); }
-@media (max-width: 24em) { .vals thead th { letter-spacing: 0; text-transform: none; } .vals th, .vals td { padding-left: 5px; } .vals td small { font-size: 0.75rem; letter-spacing: -0.01em; } }
+@media (max-width: 24em) { .vals thead th { letter-spacing: 0; text-transform: none; } .vals th, .vals td { padding-left: 5px; } .vals td small { font-size: min(0.75rem, 3.6vw); letter-spacing: -0.01em; } }
 /* Wird es eng (schmales Handy oder große Schrift), steht der Name über seinen Werten statt daneben */
 @media (max-width: 22em) {
   .vals:not(.mtable), .vals:not(.mtable) :is(thead, tbody) { display: block; }
@@ -222,8 +223,8 @@ html.kb-open .foot { visibility: hidden; }
 .input-unit--lead > .input { padding: 0 6px 0 25px; }
 .five { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 6px; }
 .five span { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.five b { font-family: var(--font-num); font-size: 1.25rem; font-weight: 750; letter-spacing: -0.02em; }
-.five small { color: var(--ink2); font-size: 0.84375rem; white-space: nowrap; }
+.five b { font-family: var(--font-num); font-size: min(1.25rem, 6vw); font-weight: 750; letter-spacing: -0.02em; }
+.five small { color: var(--ink2); font-size: min(0.84375rem, 3.75vw); white-space: nowrap; }
 .nlive { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .after-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 1rem; font-weight: 620; }
 .after-head span { color: var(--ink2); font-size: 0.90625rem; font-weight: 450; }
@@ -335,15 +336,15 @@ fieldset.field > legend { margin-bottom: 5px; }
 .avg + .avg { border-top: 1px solid var(--line); }
 .avg:active { background: var(--s2); }
 .avg .bar { grid-column: 1 / -1; height: 7px; }
-.avg-name { font-weight: 600; }
+.avg-name { font-size: min(1rem, 4.9vw); font-weight: 600; white-space: nowrap; }
 .avg.is-on { background: linear-gradient(90deg, var(--acc-soft), transparent 80%); }
 .avg.is-on .avg-name { font-weight: 720; }
-.avg-val { color: var(--ink2); font-size: 0.9375rem; }
-.avg-val b { color: var(--ink); font-family: var(--font-num); font-size: 1.1875rem; font-weight: 750; letter-spacing: -0.02em; }
+.avg-val { color: var(--ink2); font-size: min(0.9375rem, 4.5vw); }
+.avg-val b { color: var(--ink); font-family: var(--font-num); font-size: min(1.1875rem, 5.6vw); font-weight: 750; letter-spacing: -0.02em; }
 .facts { display: flex; flex-direction: column; gap: 4px; padding: 0 4px; color: var(--ink2); font-size: 0.96875rem; line-height: 1.45; }
 .facts b { color: var(--ink); }
 .dvals { overflow: hidden; }
-.dval { display: grid; grid-template-columns: 7em minmax(20px, 1fr) 5.4em 3.6em; gap: 8px; align-items: center; width: 100%; min-height: 48px; padding: 0 14px; color: var(--ink2); font-size: 0.9375rem; }
+.dval { display: grid; grid-template-columns: 7em minmax(0, 1fr) 5.4em 3.6em; gap: 6px; align-items: center; width: 100%; min-height: 48px; padding: 0 12px; color: var(--ink2); font-size: min(0.9375rem, 4.9vw); }
 .dval + .dval { border-top: 1px solid var(--line); }
 .dval:active { background: var(--s2); }
 .dval b { color: var(--ink); font-weight: 580; }

@@ -209,11 +209,14 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
       }
     }
   } else {
-    // Weniger Gewicht: besser nur, wenn mehr Wiederholungen das mehr als ausgleichen
-    if (e1Pct >= E1_TOL && totRepDiff > 0) {
+    // Weniger Gewicht: besser nur, wenn der beste Satz das mit Wiederholungen mehr als ausgleicht (wie beim Bestwert)
+    if (e1Pct >= E1_TOL) {
       status = 'up';
       kind = 'reps_up';
-      badge = fmtRepDelta('+', totRepDiff, partials);
+      scope = totRepDiff >= 0.49 ? 'sum' : 'top';
+      const best = cur.bestSet && base.bestSet ? effectiveReps(cur.bestSet.reps, cur.bestSet.partials) - effectiveReps(base.bestSet.reps, base.bestSet.partials) : topRepDiff;
+      const diff = scope === 'sum' ? totRepDiff : best;
+      badge = diff >= 0.25 ? fmtRepDelta('+', diff, partials) : 'stärker';
     } else if (e1Pct >= -E1_TOL && volPct >= 8 && avgVolPct >= 5) {
       status = 'up';
       kind = 'volume_up';

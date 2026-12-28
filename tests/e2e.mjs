@@ -545,7 +545,7 @@ check('Plan: Woche, Tag bearbeiten, Wochentag wechselt den Besitzer, Übungen hi
   await p.click('[data-act="plan-day-menu"]'); await p.waitForTimeout(350);
   await top(p).locator('[data-value="edit"]').click(); await p.waitForTimeout(400);
   await top(p).locator('.wdays-opt', { hasText: 'Di' }).click(); await p.waitForTimeout(100);
-  assert.match(await top(p).locator('[data-wd-hint]').innerText(), /Di gehört zu „Pull“ und wechselt hierher/);
+  assert.match(await top(p).locator('[data-wd-hint]').innerText(), /Di gehört zu „Pull“ und wechselt hierher\. „Pull“ hat dann keinen festen Tag mehr\./);
   await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(450);
   assert.match(await p.locator('#bar-sub').innerText(), /^Mo, Di/);
 
@@ -897,6 +897,20 @@ check('Nur angespannt gemessen: steht dabei, mit Änderung und Verlauf', async (
   assert.equal(await line('calf'), 'Unterschenkel links 38,5 +0,5');
   await p.locator('.mline[data-k="thigh"]').click(); await p.waitForTimeout(400);
   assert.match(await top(p).innerText(), /Je Seite ein Messwert/);
+  // Gemeinsamer Wert und einzelne Seiten am selben Tag (alte Daten): die Seiten zählen, in Karte, Fenster und Figur
+  // Bein: zuletzt nur noch angespannt und dort kleiner. Dann leuchtet an der Figur nichts, was die Liste nicht zeigt
+  await putMeta(p, [['bodyWeights', [
+    { id: 'a', date: '2026-10-05', kg: 82, m: { arm_r: 36, thigh_r: 60 } },
+    { id: 'b', date: '2026-10-20', kg: 82, m: { thigh_r: 61 } },
+    { id: 'c', date: '2026-11-16', kg: 82, m: { thigh_t: 64 } },
+    { id: 'd', date: '2026-12-14', kg: 82, m: { arm_r: 36.5, armL_r: 37, armR_r: 37.4, thigh_t: 63 } }]]]);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await toTab(p, 'body'); await p.waitForTimeout(300);
+  assert.equal(await line('arm'), 'Oberarm L 37 R 37,4 +1,2');
+  assert.equal(await line('thigh'), 'Oberschenkel angespannt 63 −1,0');
+  const glow = (id) => p.locator(`#fig-${id} stop[stop-opacity="1"]`).count();
+  assert.deepEqual([await glow('arms') > 0, await glow('body')], [true, 0]);
+  await p.locator('.mline[data-k="arm"]').click(); await p.waitForTimeout(400);
+  assert.match(await top(p).innerText(), /Mittel aus links und rechts, \+1,2 cm/);
 }, { viewport: { width: 360, height: 760 } });
 
 check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansicht, bleibt nach Neuladen und Backup', async (p) => {
