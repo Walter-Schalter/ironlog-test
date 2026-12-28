@@ -108,6 +108,12 @@ describe('Trainings-Timer', () => {
     const b = d({ timerElapsed: 1800 }, [start - 60000]);
     app.capForgottenTimer(b);
     assert.equal(b.timerElapsed, 1800, 'nach dem letzten Haken nur fortgesetzt');
+    const abend = NOW - 200 * 60000;
+    const c = { timerStartedAt: abend, entries: [{ sets: [{ completed: true, at: abend }, { completed: true, at: abend + 60 * 60000 }] }] };
+    app.capForgottenTimer(c);
+    assert.equal(c.timerElapsed, 3600, 'auch am selben Abend, wenn 90 Minuten nichts mehr kam');
+    const e = { timerStartedAt: abend, entries: [{ sets: [{ completed: true, at: NOW - 80 * 60000 }] }] };
+    assert.equal(app.capForgottenTimer(e), false, 'nach 80 Minuten läuft die Zeit weiter');
   });
   test('Anzeigeformat', () => {
     assert.equal(app.fmtTimer(65), '01:05');
@@ -892,9 +898,9 @@ describe('Skip & Krank', () => {
     const e = { entryId: 'e', exerciseId: 'neu', machineId: 'neu', sets: [{ sid: 'a', type: 'normal', weight: '-20', reps: '8', partials: null, drops: [], completed: false }] };
     app.S.draft = { date: TODAY, entries: [e], splitId: 'x', splitName: 'x' };
     const tip = (w, r) => { Object.assign(e.sets[0], { weight: w, reps: r }); return app.completeSet(e, 0); };
-    same([tip('-20', '8').missing, tip('99999', '8').missing, tip('80', '9999').missing], ['weight', 'weight', 'reps']);
+    same([tip('99999', '8').missing, tip('80', '9999').missing], ['weight', 'reps']);
     same(app.pendingRows(app.S.draft).map((x) => [x.kind, x.missing]), [['incomplete', 'reps']]);
-    assert.equal(tip('80', '8').ok, true);
+    assert.equal(tip('-20', '8').ok, true, 'Unterstützung am Gerät, z. B. Klimmzüge mit −20 kg');
   });
   test('Körpergewicht erst später eingetragen: das Zusatzgewicht von vorher bleibt der Vorwert', () => {
     const oldEx = app.S.exercises; const oldW = app.Nutri.weights;
@@ -1737,7 +1743,7 @@ describe('Daily-Menü & Mahlzeiten-Serie', () => {
     assert.equal(clean[0].schedule, 'interval');
     assert.equal(clean[0].interval, 2);
     same(clean[1].weekdays, [1, 5]);
-    assert.equal(clean[1].interval, 30);
+    assert.equal(clean[1].interval, 90);
     assert.equal(clean[1].startDate, TODAY);
 
     same(app.normDailyLog({ d1: ['2026-12-02', 'bad', '2026-11-30', '2026-11-30'], empty: [] }), {

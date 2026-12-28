@@ -75,7 +75,7 @@ Views.workout = {
     const state = d.editingSessionId ? (d.editDirty ? 'nicht gespeichert' : (rest ? '' : 'gespeichert')) : (d.date === today ? '' : (relativeDay(d.date) || '').toLowerCase());
     return {
       title: 'Training',
-      titleMarkup: html`<button type="button" class="${cls('bar-pick', name.length > 9 && 'is-long', longestWord(name) > 10 && 'is-wordy')}" data-act="choose-split" aria-label="Trainingstag: ${name}. Tippen zum Wechseln"><span>${name}</span>${icon('chevron-down')}</button>`,
+      titleMarkup: html`<button type="button" class="${cls('bar-pick', name.length > 9 && 'is-long', longestWord(name) > 10 && 'is-wordy')}" data-act="choose-split" aria-label="Trainingstag: ${name}. Tippen zum Wechseln">${name.length > 9 ? html`<span>${name}${icon('chevron-down')}</span>` : html`<span>${name}</span>${icon('chevron-down')}`}</button>`,
       subMarkup: html`<button type="button" class="bar-date" data-act="open-calendar" aria-label="${fmtDate(d.date, 'full')}. Kalender öffnen">${icon('calendar')}<span class="bar-day"><span>${fmtDate(d.date, 'day')}</span>${state ? html`<em class="${cls(d.editDirty && 'is-warn')}">· ${state}</em>` : ''}</span></button>`,
       actions: html`
         ${d.date !== today ? html`<button type="button" class="pill-btn" data-act="go-today">Heute</button>` : ''}
@@ -318,7 +318,8 @@ function restMarkup(d, saved) {
     const st = dayStatus(addDays(d.date, i));
     if (st.split && st.kind !== 'madeup') next = { iso: addDays(d.date, i), split: st.split };
   }
-  const missed = missedLately(d.date);
+  const left = d.date === todayIso() ? forgottenDraft() : null;                       // steht schon oben als „Noch nicht abgeschlossen“
+  const missed = missedLately(d.date).filter((m) => !(left && left.date === m.iso && left.splitId === m.split.id));
   const missedIds = new Set(missed.map((m) => m.split.id));
   const others = S.splits.filter((s) => !s.isRest && !missedIds.has(s.id));
   const rowOf = (split, sub) => html`
@@ -373,7 +374,7 @@ function exerciseItem(entry, i, d, open) {
   const nDone = work.filter((s) => s.completed).length;
   const nextJ = entry.sets.findIndex((s) => !s.completed);
   let sub;
-  if (done || d.editingSessionId) sub = setsLine(work.filter((s) => s.completed), unit, bwBase) || `${plural(work.length, 'Satz', 'Sätze')} ohne Werte`;
+  if (done || d.editingSessionId) sub = setsLine(work.filter((s) => s.completed), unit, bwBase) || (work.length ? `${plural(work.length, 'Satz', 'Sätze')} ohne Werte` : 'nur aufgewärmt');
   else {
     const v = nextValues(entry, nextJ, unit, bwBase);
     const warm = entry.sets[nextJ].type === 'warmup';
@@ -610,7 +611,7 @@ async function goToDay(date, splitId = null, open = openDay) {
 /* ---------- Navigation --------------------------------------------------------- */
 Actions['pick-day'] = (el) => { haptic(); return goToDay(el.dataset.date); };
 Actions['week-shift'] = (el) => goToDay(addDays(S.draft.date, 7 * Number(el.dataset.dir)));
-Actions['open-left'] = (el) => { haptic(); return goToDay(el.dataset.date, el.dataset.id || null); };
+Actions['open-left'] = (el) => { haptic(); return goToDay(el.dataset.date, el.dataset.id, (date, id) => { S.draft = startedDraftFor(date, id) || S.draft; }); };
 Actions['go-today'] = () => goToDay(todayIso());
 
 async function editSavedDuration(d) {
@@ -1533,7 +1534,9 @@ Actions['saved-menu'] = async () => {
     const split = splitById(d.splitId) || splitForDate(d.date);
     const splitId = split ? split.id : '';
     const started = startedDraftFor(d.date, splitId);   // schon angefangen? Dann dort weitermachen statt überschreiben
-    S.draft = started || buildDraftForSplit(splitId, d.date);
+    if (started) S.draft = started;
+    else if (!split || split.isRest) openFreeDay(d.date, true);
+    else S.draft = buildDraftForSplit(splitId, d.date);
     Persist.draftNow();
     renderView('workout');
     window.scrollTo({ top: 0 });

@@ -119,8 +119,8 @@ export function openNetAnalysis({ food: source = null, date = nutriDate(), thenT
       </form>`;
   };
 
-  const addIngredient = (f) => {
-    st.items.push({ key: uid('it'), name: f.name, foodId: saveableId(f), per100: { ...f.per100 }, grams: '' });
+  const addIngredient = (f, amount = null) => {
+    st.items.push({ key: uid('it'), name: f.name, foodId: saveableId(f), per100: { ...f.per100 }, grams: amount ? numToInput(amount.grams) : '' });
     if (handleRef && !handleRef.closed) {
       handleRef.setBody(body());
       const last = st.items[st.items.length - 1];
@@ -208,7 +208,7 @@ export function openNetAnalysis({ food: source = null, date = nutriDate(), thenT
         if (!(c.net > 0)) return fail('Bitte das Nettogewicht des fertigen Gerichts eintragen.', '#nn-net');
         // Unmögliche Werte je 100 g (z. B. Nettogewicht 100 statt 1000 g) nicht still kappen, sondern melden
         const over = NUTRI_KEYS.find((k) => c.per100[k] > NUTRI_META[k].max + 0.05);
-        if (over) return fail(`Das Nettogewicht passt nicht zu den Zutaten: ${fmtN(over, c.per100[over])} ${NUTRI_META[over].unit} ${NUTRI_META[over].label} je 100 g sind nicht möglich. Bitte das Nettogewicht prüfen.`, '#nn-net');
+        if (over) return fail(`Das Nettogewicht passt nicht zu den Zutaten: ${fmtN(over, c.per100[over])} ${over === 'kcal' ? 'kcal' : `${NUTRI_META[over].unit} ${NUTRI_META[over].label}`} je 100 g sind nicht möglich. Bitte das Nettogewicht prüfen.`, '#nn-net');
         const per100 = {};
         for (const k of NUTRI_KEYS) per100[k] = Math.min(NUTRI_META[k].max, c.per100[k]);
         const net = r1(c.net);

@@ -58,8 +58,8 @@ function foodRow(f, last, quickAdd, typed = null) {
   const p = f.per100;
   if (typed) last = typed;                                                   // mitgetippte Menge schlägt die letzte
   const v = last ? valuesFor(p, last.grams) : null;
-  const per = `${fmtN('kcal', p.kcal)} kcal · ${fmtN('protein', p.protein)} g Eiweiß je ${f.quick ? 'Portion' : '100 g'}`;
-  const sub = quickAdd && last ? `${amountText({ ...last, quick: f.quick })} · ${fmtN('kcal', v.kcal)} kcal · ${fmtN('protein', v.protein)} g Eiweiß` : per;
+  const per = `${fmtN('kcal', p.kcal)} kcal · ${fmtN('protein', p.protein)}\u00a0g\u00a0Eiweiß je ${f.quick ? 'Portion' : '100 g'}`;
+  const sub = quickAdd && last ? `${amountText({ ...last, quick: f.quick })} · ${fmtN('kcal', v.kcal)}\u00a0kcal · ${fmtN('protein', v.protein)}\u00a0g\u00a0Eiweiß` : per;
   return html`
     <div class="pick-row" data-key="${f.id}">
       <button type="button" class="pick-food" data-n="pick" data-id="${f.id}">
@@ -88,13 +88,13 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
   const lookup = () => {
     const f = filterOf();
     const fits = (x) => (f === 'all' || (f === 'recipe' ? x.kind === 'recipe' : x.kind !== 'recipe')) && !(mode === 'pick' && x.quick);
-    const amount = mode === 'track' ? splitAmount(query) : null;
+    const amount = splitAmount(query);
     const plain = amount && amount.sure ? [] : searchFoods(query).filter(fits);
     if (!amount || plain.length) return { found: plain, amount: null };
     return { found: searchFoods(amount.text, true).filter(fits), amount };
   };
   /** Suchwort ohne Mengenangabe, für die Online-Suche und neue Einträge. */
-  const nameOnly = () => { const a = mode === 'track' ? splitAmount(query) : null; return a && (a.sure || a.grams) ? a.text : qTrim(); };
+  const nameOnly = () => { const a = splitAmount(query); return a && (a.sure || a.grams) ? a.text : qTrim(); };
 
   const onlineMarkup = () => {
     const q = nameOnly();
@@ -227,7 +227,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
       const choose = (food) => {
         const amount = amountFor(food, lookup().amount);
         handle.close();
-        if (mode === 'pick') { if (onPick) onPick(food); return; }
+        if (mode === 'pick') { if (onPick) onPick(food, amount); return; }
         openAmountSheet({ food, date, amount });
       };
       el.addEventListener('click', async (e) => {

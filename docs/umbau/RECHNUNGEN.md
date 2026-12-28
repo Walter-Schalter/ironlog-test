@@ -76,4 +76,4 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 | Netto-Analyse | Summe der Zutaten ÷ Gewicht des fertigen Gerichts | berücksichtigt verdampftes Wasser |
 
 ### Vergessene Trainingszeit (seit 4.18.0)
-- **Alt:** Lief die Uhr länger als 3,5 Stunden, wurden 3,5 Stunden gespeichert, auch bei 40 Minuten Training. Das erhöhte den geschätzten Verbrauch. **Neu:** Das Training endet mit dem letzten Haken. Nur ganz ohne Haken gilt weiter die Obergrenze.
+- **Alt:** Lief die Uhr länger als 3,5 Stunden, wurden 3,5 Stunden gespeichert, auch bei 40 Minuten Training. Das erhöhte den geschätzten Verbrauch. **Neu:** Das Training endet mit dem letzten Haken. Seit 4.19.0 auch am selben Abend, wenn 90 Minuten kein Haken mehr kam. Nur ganz ohne Haken gilt weiter die Obergrenze.

@@ -28,7 +28,7 @@ Views.stats = {
     const page = PAGES[S.ui.statsTab];
     if (!page) return { title: 'Fortschritt' };
     const h = page.header();
-    return { ...h, titleMarkup: html`<button type="button" class="bar-back" data-act="sub-back" aria-label="Zurück">${icon('chevron-left')}<span>${h.title}</span></button>` };
+    return { ...h, titleMarkup: html`<button type="button" class="bar-back" data-act="sub-back" aria-label="Zurück">${icon('chevron-left')}<span class="${cls(h.title.length > 13 && 'is-long')}">${h.title}</span></button>` };
   },
   render() {
     const page = PAGES[S.ui.statsTab];
@@ -103,7 +103,7 @@ function strengthBox() {
       ${stuck.length ? html`<p class="list-cap">Kommt nicht voran</p>${stuck.slice(0, 3).map(strengthRow)}` : ''}
       ${best.length ? html`<p class="list-cap">Läuft am besten</p>${best.slice(0, 3).map(strengthRow)}` : ''}
       ${!rated.length ? list.slice(0, 4).map(strengthRow) : ''}
-      ${linkRow('dumbbell', `Alle ${plural(list.length, 'Übung', 'Übungen')}`, '', 'stats-page', 'data-v="exercises"')}
+      ${linkRow('dumbbell', list.length === 1 ? 'Deine Übung' : `Alle ${list.length} Übungen`, '', 'stats-page', 'data-v="exercises"')}
     </section>`;
 }
 

@@ -1515,7 +1515,7 @@ check('Kalorien mit Tausenderpunkt: Tagesziel „2.500“ und Schnell-Eintrag �
   await p.click('.tab[data-tab="nutrition"]'); await foodMenu(p, 'goals');
   const kcal = p.locator('[data-change="nutri-goal"][data-set="base"][data-k="kcal"]');
   await kcal.fill('2.500'); await kcal.press('Tab'); await p.waitForTimeout(300);
-  assert.equal(await kcal.inputValue(), '2500', 'Ziel 2500 kcal, nicht 3');
+  assert.equal(await kcal.inputValue(), '2.500', 'Ziel 2.500 kcal, nicht 3, geschrieben wie überall');
   await p.goBack(); await p.waitForTimeout(250);           // Zurück-Taste führt von den Zielen zum Tag
   await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(300);
   await top(p).locator('input[data-k="kcal"]').fill('1.200'); await p.waitForTimeout(200);
@@ -2036,7 +2036,7 @@ check('Kopf an anderen Tagen: Name bricht nur zwischen Wörtern, Datum steht gan
     await p.setViewportSize({ width, height: 780 });
     await p.locator('.wday').nth(4).click(); await p.waitForTimeout(250);                // Freitag: Schultern & Arme
     const m = await p.evaluate(() => {
-      const el = document.querySelector('.bar-pick > span'); const node = el.firstChild; const day = document.querySelector('.bar-day > span'); const box = document.querySelector('.bar-day');
+      const el = document.querySelector('.bar-pick > span'); const node = [...el.childNodes].find((n) => n.nodeType === 3 && n.data.trim()); const day = document.querySelector('.bar-day > span'); const box = document.querySelector('.bar-day');
       const top = (i) => { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); return Math.round(r.getBoundingClientRect().top); };
       return { text: node.data, first: top(0), last: top(8), cut: el.scrollHeight > el.clientHeight + 4, day: day.scrollWidth <= box.clientWidth + 1 };
     });
@@ -2045,8 +2045,55 @@ check('Kopf an anderen Tagen: Name bricht nur zwischen Wörtern, Datum steht gan
     assert.equal(m.cut, false, `${width}: Name ganz lesbar`);
     assert.equal(m.day, true, `${width}: Datum ganz lesbar`);
   }
+  // Mitten im Training, über eine Stunde: Pause steht unter der Zeit, der Name bleibt lesbar
+  await p.click('[data-act="go-today"]'); await p.waitForTimeout(300);
+  await p.click('[data-act="choose-split"]'); await p.waitForTimeout(350);
+  await top(p).locator('.menu-item', { hasText: 'Schultern' }).first().click(); await p.waitForTimeout(400);
+  const t0 = new Date(DEMO_NOW).getTime();
+  for (const min of [0, 72]) { await p.clock.setFixedTime(new Date(t0 + min * 60000)); await p.locator('.ex.is-open .set:not(.is-done) .set-check').first().click(); await p.waitForTimeout(250); }
+  await p.clock.setFixedTime(new Date(t0 + 73.5 * 60000));
+  await p.click('.tab[data-tab="plan"]'); await p.click('.tab[data-tab="workout"]'); await p.waitForTimeout(300);
+  assert.equal(await p.locator('[data-pause]').innerText(), '01:30');
+  for (const width of [412, 375, 360, 320]) {
+    await p.setViewportSize({ width, height: 780 }); await p.waitForTimeout(150);
+    const m = await p.evaluate(() => {
+      const el = document.querySelector('.bar-pick > span'); const node = [...el.childNodes].find((n) => n.nodeType === 3 && n.data.trim());
+      const top = (i) => { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); return Math.round(r.getBoundingClientRect().top); };
+      return [top(0) === top(8), el.scrollHeight <= el.clientHeight + 4, document.documentElement.scrollWidth <= innerWidth];
+    });
+    assert.deepEqual(m, [true, true, true], `${width}: laufendes Training`);
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.locator('.wday').nth(4).click(); await p.waitForTimeout(250);
   await p.click('.clock.is-off'); await p.waitForTimeout(250);
   assert.match(await p.locator('.clock').innerText(), /00:0\d/, 'die Uhr läuft und ist wieder zu sehen');
+});
+
+check('Fortschritt: lange Übungsnamen stehen als Titel ganz da', async (p) => {
+  await openDemo(p);
+  for (const name of ['Overhead Trizeps Extensions', 'Seitheben Kabel (oder Maschine)']) {
+    await openStats(p, 'exercises');
+    await p.locator('#view-stats .row', { hasText: name }).first().click(); await p.waitForTimeout(350);
+    for (const width of [412, 320]) {
+      await p.setViewportSize({ width, height: 780 }); await p.waitForTimeout(100);
+      const m = await p.locator('.bar-back span').evaluate((e) => [e.textContent, e.scrollHeight <= e.clientHeight + 4 && e.scrollWidth <= e.clientWidth + 1]);
+      assert.deepEqual(m, [name, true], `${width}`);
+    }
+    await p.setViewportSize({ width: 390, height: 844 });
+  }
+});
+
+check('Netto: Zutat mit Menge suchen trägt das Gewicht gleich ein; Muskelverteilung mit Komma', async (p) => {
+  await openDemo(p); await toTab(p, 'nutrition');
+  await p.locator('.foot [data-act="nutri-add"], .foot .btn--primary').first().click(); await p.waitForTimeout(350);
+  await top(p).locator('[data-n="net"]').click(); await p.waitForTimeout(350);
+  await top(p).locator('[data-n="add"]').click(); await p.waitForTimeout(350);
+  await top(p).locator('[data-n-input="q"]').fill('magerquark 500'); await p.waitForTimeout(250);
+  await top(p).locator('[data-n="pick"]').first().click(); await p.waitForTimeout(350);
+  assert.equal(await top(p).locator('[data-n-input="grams"]').inputValue(), '500');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  await openStats(p, 'muscles');
+  assert.doesNotMatch(await p.locator('.pair-names').allInnerTexts().then((t) => t.join(' ')), /\d\.\d/);
 });
 
 check('Kalender: Skip und krank haben eigene Zeichen, im Monat wie in der Legende', async (p) => {
@@ -2104,6 +2151,8 @@ check('Freies Training: leer anfangen statt „Heute ist Pause“, ein entfernte
   assert.equal(await p.locator('.rest').count(), 0);
   assert.equal(await p.locator('[data-act="add-exercise"]').count(), 1);
   assert.equal(await p.locator('.no-train').count(), 0);
+  await p.waitForTimeout(500); await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(400);
+  assert.match(await p.locator('.appbar').innerText(), /Freies Training/, 'auch nach einem Neustart');
   await p.click('[data-act="choose-split"]'); await p.waitForTimeout(350);
   await top(p).locator('.menu-item', { hasText: 'Push' }).first().click(); await p.waitForTimeout(400);
   await p.locator('.ex.is-open .set-check').first().click(); await p.waitForTimeout(300);

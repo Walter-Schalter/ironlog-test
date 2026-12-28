@@ -318,7 +318,7 @@ Actions['body-part'] = (el) => {
   const pts = sidesFilled(list).map((c) => ({ t: isoTs(c.date), date: c.date, y: relaxed(c) })).filter((p) => p.y !== null);
   Sheets.open({
     title: (single || pair)[1],
-    subtitle: pts.length > 1 ? `${fmtDelta(pts[pts.length - 1].y - pts[0].y, 'cm')} seit ${fmtDate(pts[0].date, 'dayMonth')}` : 'Ein Messwert',
+    subtitle: pts.length > 1 ? `${pair && list.some((c) => c.m[`${base}L_r`] !== undefined || c.m[`${base}R_r`] !== undefined) ? 'Mittel aus links und rechts, ' : ''}${fmtDelta(pts[pts.length - 1].y - pts[0].y, 'cm')} seit ${fmtDate(pts[0].date, 'dayMonth')}` : 'Ein Messwert',
     body: html`
       ${pts.length > 1 ? html`<div class="chart" data-part-chart></div>` : ''}
       ${measureTable(keys, list)}`,

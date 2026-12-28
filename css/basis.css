@@ -41,7 +41,7 @@ button, input, select, textarea { font: inherit; font-variant-numeric: inherit; 
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
 button:disabled { cursor: default; }
 input, textarea, select { border-radius: 0; }
-input::placeholder, textarea::placeholder { color: var(--ink3); opacity: 1; }
+input::placeholder, textarea::placeholder { color: var(--ink3); opacity: 1; overflow: visible; }
 svg { display: block; }
 b, strong { font-weight: 680; }
 [hidden] { display: none !important; }
@@ -210,7 +210,7 @@ button.row:disabled { opacity: 0.45; }
 .input:focus, .stepper-input:focus { outline: none; border-color: var(--acc); background: var(--s1); box-shadow: 0 0 0 4px var(--acc-soft); }
 .input--area { min-height: 140px; padding: 12px 14px; resize: vertical; font-size: 1rem; line-height: 1.5; }
 .select-wrap { position: relative; display: flex; align-items: center; }
-.select-wrap select, select.input { height: auto; min-height: 48px; padding: 11px 40px 11px 14px; text-overflow: ellipsis; cursor: pointer; }
+.select-wrap select, select.input { height: auto; min-height: 48px; padding: 10px 40px 10px 14px; line-height: 1.4; text-overflow: ellipsis; cursor: pointer; }
 .select-wrap select::picker-icon { display: none; }
 .select-chevron { position: absolute; right: 12px; width: 18px; height: 18px; color: var(--ink2); pointer-events: none; }
 select option { background: var(--s2); color: var(--ink); }

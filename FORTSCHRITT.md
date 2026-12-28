@@ -20,6 +20,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 - [x] **8b. Alte Optik, neuer Aufbau** (4.16.0): von Leon gewählt. Farben, Formen, Ringe und schwebende Leiste aus 4.7.2, Regeln in `docs/umbau/RICHTUNG.md`. Danach zwei neue Prüfrunden.
   - Prüfrunde 1 nach 8b (4.17.0): Bildprüfer und Funktionsprüfer. Nennenswert: Plan geändert, „Training“ zeigte den alten Tag; Kalorienschnitt mit altem Ziel; Maße, Wochenseite und lange Namen schlecht lesbar. Alles behoben, mit Tests. **Zählt nicht** als Runde ohne Funde.
   - Prüfrunde 2 nach 8b (4.18.0): Nennenswert: Viertel-Portionen änderten beim Speichern die Kalorien; vergessenes Abschließen fast unsichtbar und mit 3,5 Stunden gespeichert; Kalorienziel bei vorgezogenem Training; „Freies Training“ zeigte „Heute ist Pause“; dazu Figur, Kopfzeile, Kalenderzeichen und helle Knöpfe. Alles behoben, mit Tests. **Zählt nicht.**
+  - Prüfrunde 3 nach 8b (4.19.0): Nennenswert: lange Übungsnamen als Titel abgeschnitten; Kopfzeile im laufenden Training auf schmalen Handys; „Freies Training“ nach Neustart wieder „Pause“. Alles behoben, mit Tests. **Zählt nicht.**
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

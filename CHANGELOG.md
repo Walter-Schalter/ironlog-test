@@ -2,6 +2,12 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.19.0 – 28.12.2026 (Umbau, Etappe 8, dritte Prüfrunde nach 8b)
+- **Training:** Pause bis 380 px unter der Trainingszeit, Pfeil direkt hinter dem Namen. Die Uhr endet beim letzten Haken, wenn 90 Minuten nichts mehr kam. „Freies Training“ übersteht einen Neustart und eine weitere Einheit am selben Tag. Negative Last ist wieder erlaubt (Unterstützung am Gerät).
+- **Fortschritt:** lange Übungsnamen als Titel in zwei bis drei Zeilen, Muskelverteilung mit Komma.
+- **Ernährung:** Zutatensuche mit Menge, Dailys bis alle 90 Tage, Kalorienziele mit Tausenderpunkt.
+- **Körper:** Maß-Verlauf nennt das Mittel aus links und rechts.
+
 ## 4.18.0 – 28.12.2026 (Umbau, Etappe 8, zweite Prüfrunde nach 8b)
 - **Training:** Hinweis auf ein früheres, nicht abgeschlossenes Training (`forgottenDraft`). Eine vergessene Uhr endet beim letzten Haken statt pauschal bei 3,5 Stunden (`capForgottenTimer`). „Freies Training“ beginnt leer (`openFreeDay`, neues optionales Entwurfsfeld `free`) und geht auch ohne Pausentag im Plan. Unmögliche Werte (negativ, über 2.000 kg, über 999 Wiederholungen) lassen sich nicht abhaken.
 - **Kalorienziel:** Der Plan-Tag eines vorgezogenen Trainings ist ein Ruhetag (`isTrainingDay` nutzt `planCalendar`).

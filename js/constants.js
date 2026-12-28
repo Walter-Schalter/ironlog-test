@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.18.0';
-export const APP_BUILD = '4.18.0-pulse';
+export const APP_VERSION = '4.19.0';
+export const APP_BUILD = '4.19.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,17 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.19.0',
+    date: '2026-12-28',
+    items: [
+      'Lange Übungsnamen stehen im Fortschritt ganz da.',
+      'Auf schmalen Handys steht die Pause im Training unter der Zeit, der Name bricht nicht mehr mitten im Wort.',
+      'Kommt nach dem letzten Haken 90 Minuten nichts mehr, endet die Trainingszeit dort.',
+      '„Freies Training“ bleibt auch nach einem Neustart offen.',
+      'Bei der Netto-Analyse kannst du Zutaten mit Menge suchen, z. B. „magerquark 500“.'
+    ]
+  },
   {
     v: '4.18.0',
     date: '2026-12-28',

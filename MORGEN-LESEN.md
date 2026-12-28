@@ -1,6 +1,6 @@
 # Guten Morgen, Leon
 
-**Stand: 4.18.0 ist online, 5.0.0 folgt.** Deine alte Optik ist zurück, auf dem neuen Aufbau.
+**Stand: 4.19.0 ist online, 5.0.0 folgt.** Deine alte Optik ist zurück, auf dem neuen Aufbau.
 https://walter-schalter.github.io/ironlog-test/
 App öffnen, bei „Neue Version“ auf **Neu starten** tippen. Deine Daten bleiben, wie sie sind.
 

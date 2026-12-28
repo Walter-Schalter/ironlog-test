@@ -77,7 +77,7 @@ export const MusclesPage = {
     const sym = calcMuscleSymmetry(S.sessions, S.exercises, today, 28);
     const pair = (a, va, b, vb, status) => html`
       <div class="pair">
-        <span class="pair-names"><b>${a} ${va}</b><b>${vb} ${b}</b></span>
+        <span class="pair-names"><b>${a} ${fmtNum(va, 1)}</b><b>${fmtNum(vb, 1)} ${b}</b></span>
         <span class="pair-bar" aria-hidden="true"><i style="flex:${va || 0.01}"></i><i style="flex:${vb || 0.01}"></i></span>
         <small>${status === 'Ausgewogen' && a === 'Oberkörper' ? 'Ausgewogen, oben sind mehr Sätze üblich' : balanceText(status)}</small>
       </div>`;

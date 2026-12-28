@@ -25,6 +25,7 @@
 .bar-back { display: flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -10px; max-width: 100%; font: inherit; letter-spacing: inherit; }
 .bar-back .icon { width: 26px; height: 26px; color: var(--ink2); }
 .bar-back span { overflow: hidden; text-overflow: ellipsis; padding: 0.16em 0; margin: -0.16em 0; }
+.bar-back .is-long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; padding-right: 4px; line-height: 1.12; text-align: left; white-space: normal; overflow-wrap: break-word; hyphens: auto; }
 .btn--icon { flex: 0 0 50px !important; padding: 0; }
 .btn.is-danger { color: var(--danger); }
 

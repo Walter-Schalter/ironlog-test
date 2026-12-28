@@ -420,10 +420,10 @@ export function openDay(date, splitId = null) {
 }
 
 /** „Freies Training“: leer anfangen und Übungen selbst hinzufügen (läuft im Plan unter dem Pausentag, falls es einen gibt). */
-export function openFreeDay(date) {
+export function openFreeDay(date, another = false) {
   const free = S.splits.find((s) => s.isRest);
   const id = free ? free.id : '';
-  const logged = Idx.sessionsOn(date).find((s) => s.splitId === id && isWorkoutSession(s));
+  const logged = another ? null : Idx.sessionsOn(date).find((s) => s.splitId === id && isWorkoutSession(s));
   const draft = S.drafts[draftKey(date, id)];
   S.draft = logged ? draftFromSession(logged)
     : draft || { splitId: id, splitName: free ? free.name : 'Freies Training', isRest: true, date, entries: [], touched: false };
@@ -560,6 +560,8 @@ export function restoreView(saved) {
     S.drafts[draftKey(saved.date, saved.splitId)] = saved;
     return;
   }
+  // Gewähltes freies Training bleibt auch ohne Übung offen, aber nur bis zum Ende dieses Besuchs: danach gilt wieder der Plan
+  if (saved.free) { if (recent) openFreeDay(saved.date); else openDay(saved.date); return; }
   openDay(saved.date, splitById(saved.splitId) ? saved.splitId : null);
 }
 
@@ -721,7 +723,7 @@ export function completeSet(entry, setIdx) {
     }
   }
   if (!typedR && ghost) r = Number(ghost.reps);
-  if (w !== null && (w > MAX_LOAD || (bwBase !== null ? bwBase + w < 0 : w < 0 && !bw.enabled))) return { ok: false, missing: 'weight', invalid: true };
+  if (w !== null && (w > MAX_LOAD || (bwBase !== null && bwBase + w < 0))) return { ok: false, missing: 'weight', invalid: true };
   if (r !== null && r > MAX_REPS) return { ok: false, missing: 'reps', invalid: true };
   if (w === null || !Number.isFinite(w)) return { ok: false, missing: 'weight' };
   if (r === null || !Number.isFinite(r) || r <= 0) return { ok: false, missing: 'reps' };

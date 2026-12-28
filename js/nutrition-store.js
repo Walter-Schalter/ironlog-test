@@ -46,7 +46,7 @@ export function normDailyItem(raw) {
   if (!name) return null;
   const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : uid('dl');
   const schedule = raw.schedule === 'interval' || raw.schedule === 'weekdays' ? raw.schedule : 'daily';
-  const interval = clamp(Math.round(Number(raw.interval) || 2), 2, 30);
+  const interval = clamp(Math.round(Number(raw.interval) || 2), 2, 90);
   const wdSet = new Set(
     (Array.isArray(raw.weekdays) ? raw.weekdays : []).map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 1 && n <= 7)
   );

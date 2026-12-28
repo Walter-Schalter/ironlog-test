@@ -55,7 +55,7 @@ function openDailyEditor(existing, date, onChanged) {
           <label class="field-label" for="${fid}-interval">Abstand in Tagen</label>
           <div class="stepper">
             <button type="button" class="stepper-btn" data-daily-step="-1" aria-label="Abstand verringern">${icon('minus')}</button>
-            <input class="stepper-input" id="${fid}-interval" name="interval" type="number" inputmode="numeric" min="2" max="30" value="${interval}">
+            <input class="stepper-input" id="${fid}-interval" name="interval" type="number" inputmode="numeric" min="2" max="90" value="${interval}">
             <button type="button" class="stepper-btn" data-daily-step="1" aria-label="Abstand erhöhen">${icon('plus')}</button>
           </div>
           <div class="chips" role="group" aria-label="Häufige Abstände">
@@ -137,14 +137,14 @@ function openDailyEditor(existing, date, onChanged) {
         }
         const stepBtn = e.target.closest('[data-daily-step]');
         if (stepBtn) {
-          interval = clamp(interval + Number(stepBtn.dataset.dailyStep || 0), 2, 30);
+          interval = clamp(interval + Number(stepBtn.dataset.dailyStep || 0), 2, 90);
           haptic();
           syncUi();
           return;
         }
         const everyBtn = e.target.closest('[data-daily-every]');
         if (everyBtn) {
-          interval = clamp(Number(everyBtn.dataset.dailyEvery || 2), 2, 30);
+          interval = clamp(Number(everyBtn.dataset.dailyEvery || 2), 2, 90);
           haptic();
           syncUi();
           return;
@@ -187,7 +187,7 @@ function openDailyEditor(existing, date, onChanged) {
       if (intervalInput) {
         intervalInput.addEventListener('input', () => {
           const v = Math.round(Number(intervalInput.value));
-          if (Number.isFinite(v) && v >= 2 && v <= 30) {
+          if (Number.isFinite(v) && v >= 2 && v <= 90) {
             interval = v;
             if (previewEl) patch(previewEl, previewText());
           }
@@ -212,7 +212,7 @@ function openDailyEditor(existing, date, onChanged) {
         }
         const pickedStart = startInput && isValidIso(startInput.value) ? startInput.value : startDate;
         const rawInterval = intervalInput ? Math.round(Number(intervalInput.value)) : interval;
-        const cleanInterval = clamp(Number.isFinite(rawInterval) ? rawInterval : interval, 2, 30);
+        const cleanInterval = clamp(Number.isFinite(rawInterval) ? rawInterval : interval, 2, 90);
         Nutri.saveDaily({
           id: existing ? existing.id : uid('dl'),
           name,

@@ -31,8 +31,9 @@ export function nutriGoalsMarkup() {
   const eff = Object.fromEntries(NUTRI_KEYS.map((k) => [k, train[k] || base[k]]));
   const field = (set, k) => {
     const val = (set === 'train' ? train : base)[k];
+    const show = (v) => (k === 'kcal' ? fmtNum(v, 0) : numToInput(v));
     return html`<input class="input num" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-select-on-focus
-      placeholder="${set === 'train' && base[k] ? numToInput(base[k]) : '–'}" value="${val ? numToInput(val) : ''}"
+      placeholder="${set === 'train' && base[k] ? show(base[k]) : '–'}" value="${val ? show(val) : ''}"
       data-change="nutri-goal" data-set="${set}" data-k="${k}"
       aria-label="${set === 'train' ? 'Trainingstag-Ziel' : 'Tagesziel'} ${NUTRI_META[k].label} in ${NUTRI_META[k].unit}">`;
   };

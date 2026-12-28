@@ -512,7 +512,7 @@ async function startImport(text) {
     const way = await choiceDialog({
       title: 'Wie soll das Backup geladen werden?',
       iconName: 'upload',
-      message: 'Alles laden bringt den kompletten Stand aus dem Backup zurück, auch das Training, und ersetzt, was jetzt in der App ist. Oder du nimmst nur Ernährung und Körper dazu und behältst alles.',
+      message: 'Alles laden bringt den kompletten Stand aus dem Backup zurück, auch das Training, und ersetzt, was jetzt in der App ist. Oder du nimmst nur Ernährung und Körper dazu und behältst alles, auch deine Dailys, wie sie jetzt sind.',
       options: [
         { value: 'replace', label: 'Alles laden', kind: 'soft' },
         { value: 'merge', label: 'Nur Ernährung und Körper dazunehmen', kind: 'soft' },
