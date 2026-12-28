@@ -65,6 +65,7 @@
 .big-val b { font-family: var(--font-num); font-size: 2rem; font-weight: 780; line-height: 1.05; letter-spacing: -0.045em; }
 .big .bar { margin: 11px 0 8px; }
 .big-foot { display: block; color: var(--ink2); font-size: 0.90625rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.big[data-state="nogoal"] .big-foot { white-space: normal; }
 .mac { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; color: var(--ink2); font-size: 0.875rem; line-height: 1.3; }
 .mac-name { display: block; overflow-wrap: anywhere; font-size: 0.8125rem; letter-spacing: -0.025em; }
 .mac-name::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--c); vertical-align: 1px; }
@@ -102,7 +103,7 @@
 .nrow-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 0; }
 .nrow-main:active { background: var(--s2); }
 .nrow-text { flex: 1; min-width: 0; }
-.nrow-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 1.0625rem; font-weight: 620; line-height: 1.25; }
+.nrow-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; font-size: 1.0625rem; font-weight: 620; line-height: 1.25; }
 .nrow-sub { display: block; color: var(--ink2); font-size: 0.90625rem; line-height: 1.35; overflow-wrap: anywhere; }
 .nrow-end { flex: none; text-align: right; line-height: 1.25; }
 .nrow-end b { display: block; font-size: 1.125rem; font-weight: 700; }
@@ -117,7 +118,7 @@ html.kb-open .foot { visibility: hidden; }
 #view-nutrition:has(.foot) { padding-bottom: calc(var(--foot-h, 70px) - 12px); }
 .usual { display: flex; gap: 6px; margin: 0 calc(-1 * var(--gutter)) 8px; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
 .usual::-webkit-scrollbar { display: none; }
-.usual-btn { flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; max-width: 74vw; padding: 6px 14px 6px 18px; border-radius: var(--r-full); background: var(--s1) var(--card-sheen); box-shadow: var(--card-sh), inset 0 0 0 1px var(--line); transition: transform var(--t1) var(--ease); }
+.usual-btn { flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; max-width: min(88vw, 21rem); padding: 6px 14px 6px 18px; border-radius: var(--r-full); background: var(--s1) var(--card-sheen); box-shadow: var(--card-sh), inset 0 0 0 1px var(--line); transition: transform var(--t1) var(--ease); }
 .usual-btn:active { transform: scale(0.97); }
 .usual-btn span { min-width: 0; }
 .usual-btn b { display: block; font-size: 0.96875rem; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -147,6 +148,15 @@ html.kb-open .foot { visibility: hidden; }
 .vals td.is-good { color: var(--acc-ink); }
 .vals-kg { margin-top: 10px; }
 .vals-kg b { color: var(--ink); }
+/* Wird es eng (schmales Handy oder große Schrift), steht der Name über seinen Werten statt daneben */
+@media (max-width: 21.5em) {
+  .vals:not(.mtable), .vals:not(.mtable) :is(thead, tbody) { display: block; }
+  .vals:not(.mtable) tr { display: flex; flex-wrap: wrap; column-gap: 10px; padding: 8px 0; }
+  .vals:not(.mtable) thead tr { padding-top: 0; }
+  .vals:not(.mtable) :is(th, td) { flex: 1 1 0; min-width: 0; padding: 0; text-align: left; white-space: normal; }
+  .vals:not(.mtable) thead th:first-child { display: none; }
+  .vals:not(.mtable) tbody th { flex: 0 0 100%; margin-bottom: 2px; }
+}
 .layer--day .btn--block { margin-top: 16px; }
 .day-list { margin-top: 14px; list-style: none; border-top: 1px solid var(--line); }
 .day-list li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 0; font-size: 0.96875rem; }
@@ -256,6 +266,7 @@ fieldset.field > legend { margin-bottom: 5px; }
 .ndaily-wd-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .ndaily-sched-btn, .ndaily-wd { min-height: 46px; border-radius: var(--r-ctl); background: var(--s2); color: var(--ink2); font-size: 0.9375rem; font-weight: 650; transition: transform var(--t1) var(--ease), background-color var(--t1) ease; text-align: center; }
 .ndaily-sched-btn.is-active, .ndaily-wd.is-active { background: var(--acc); color: var(--on-acc); }
+@media (max-width: 24.3125em) { .ndaily-sched-btn { font-size: 0.875rem; letter-spacing: -0.03em; } }
 .ndaily-preview { color: var(--ink2); font-size: 0.9375rem; line-height: 1.45; }
 .ndaily-preview b { color: var(--ink); }
 .ndaily-foot { display: flex; flex-direction: column; gap: 8px; }
@@ -338,7 +349,8 @@ fieldset.field > legend { margin-bottom: 5px; }
 .goals { padding: 12px 14px 14px; }
 .goal-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 128px); gap: 8px 10px; align-items: center; }
 .goal-grid.has-train { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, clamp(76px, 22.5vw, 92px))); gap: 8px; }
-@media (max-width: 21.875em) { .goal-grid.has-train { gap: 8px 6px; } .has-train .goal-name { font-size: 0.875rem; letter-spacing: -0.02em; } .has-train .goal-name::before { display: none; } .has-train .goal-name small { padding-left: 0; } }
+@media (max-width: 24.3125em) { .has-train .goal-name { font-size: 0.875rem; letter-spacing: -0.02em; } }
+@media (max-width: 21.875em) { .goal-grid.has-train { gap: 8px 6px; } .has-train .goal-name::before { display: none; } .has-train .goal-name small { padding-left: 0; } }
 .goal-cap { color: var(--ink2); font-size: min(0.84375rem, 15px); font-weight: 600; letter-spacing: -0.02em; text-align: center; }
 .goal-name { min-width: 0; font-weight: 620; line-height: 1.25; }
 .goal-name small { display: block; padding-left: 15px; color: var(--ink2); font-size: 0.875rem; font-weight: 450; }
@@ -383,7 +395,6 @@ fieldset.field > legend { margin-bottom: 5px; }
 @media (max-width: 21.875em) {
   .stand .big-val b { font-size: 1.4375rem; }
   .stand .big-foot { font-size: 0.8125rem; letter-spacing: -0.03em; }
-  .big[data-state="nogoal"] .big-foot { white-space: normal; }
   .mac-val { font-size: 0.78125rem; }
   .mac-val b { font-size: 1rem; }
   .avg { gap: 5px 6px; }

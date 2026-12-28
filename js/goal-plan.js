@@ -81,6 +81,14 @@ export function openGoalPlan() {
     return html`<td><b>${fmtN(k, v)}${unit(k)}</b>${old && old !== v ? html`<small>bisher ${fmtN(k, old)}</small>` : ''}</td>`;
   };
 
+  /** Was mit Eiweiß und Fett wirklich passiert: Bei sehr niedrigem Ziel wird zuerst am Fett gespart. */
+  const macroNote = (p) => {
+    if (!rec || !(rec.protein || rec.fat)) return 'Eiweiß mit rund 2 g je Kilo Körpergewicht, Kohlenhydrate füllen auf.';
+    const was = (train) => (train && rec.trainOn && rec.train && rec.train.fat) || rec.fat;
+    const less = rec.fat && (p.base.fat < was(false) || (p.train && p.train.fat < was(true)));
+    return less ? 'Eiweiß bleibt wie bei dir, Fett ist niedriger, damit noch Kohlenhydrate übrig bleiben.' : 'Eiweiß und Fett bleiben wie bei dir, Kohlenhydrate füllen auf.';
+  };
+
   const body = () => {
     const p = plan();
     const pace = st.dir === 'keep' ? 0 : PACES[st.dir][st.pace];
@@ -96,7 +104,7 @@ export function openGoalPlan() {
         <thead><tr><th scope="col"><span class="sr-only">Nährwert</span></th><th scope="col">${p.train ? 'Ruhetag' : 'Jeden Tag'}</th>${p.train ? html`<th scope="col">Trainingstag</th>` : ''}</tr></thead>
         <tbody>${NUTRI_KEYS.map((k) => html`<tr data-k="${k}"><th scope="row">${NUTRI_META[k].label}</th>${cell(k, p.base[k], false)}${p.train ? cell(k, p.train[k], true) : ''}</tr>`)}</tbody>
       </table>
-      <p class="hint gp-note">${reach ? html`Bei diesem Tempo wiegst du ${reach} etwa ${fmtKg(target).replace(' ', '\u00a0')}. ` : ''}${rec && (rec.protein || rec.fat) ? 'Eiweiß und Fett bleiben wie bei dir, Kohlenhydrate füllen auf.' : `Eiweiß mit rund 2 g je Kilo Körpergewicht, Kohlenhydrate füllen auf.`}</p>
+      <p class="hint gp-note">${reach ? html`Bei diesem Tempo wiegst du ${reach} etwa ${fmtKg(target).replace(' ', '\u00a0')}. ` : ''}${macroNote(p)}</p>
       ${t.source === 'prior' || !t.confidence || t.confidence.days < 21 ? html`<p class="hint">Noch ein grober Startwert. Nach vier Wochen Essen und Wiegen wird er genau.</p>` : ''}
       ${p.over ? html`<p class="hint gp-low">Dein Eiweiß und Fett ergeben schon ${fmtNum(p.over, 0)} kcal mehr als das Ziel.</p>` : ''}
       ${p.low ? html`<p class="hint gp-low">Das ist sehr wenig, etwa so viel, wie dein Körper im Liegen braucht. Nimm lieber ein ruhigeres Tempo.</p>` : ''}

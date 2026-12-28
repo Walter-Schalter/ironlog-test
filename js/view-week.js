@@ -89,7 +89,7 @@ export const WeekPage = {
           <div class="list-head"><h2>Sätze je Muskel</h2><span>gegen ${baseName(r)}</span></div>
           ${r.muscleRows.map((m) => html`<div class="mcmp"><span>${m.name}</span><b>${fmtNum(m.curSets, 1)}</b><span class="${cls(m.delta > 0 && 'is-up')}">${m.delta ? signed(m.delta, 1) : '±0'}</span></div>`)}
         </section>` : ''}
-      <p class="hint" style="padding:0 4px">Verglichen wird jede Übung am selben Gerät: erst die Last, dann die Wiederholungen, dann das Volumen. Fehlt sie in der Vergleichswoche, zählt der letzte Wert davor. Zweimal trainierte Übungen zählen zweimal.</p>`;
+      <p class="hint" style="padding:0 4px">Verglichen wird jede Übung am selben Gerät: Zuerst zählt dein bester Satz (geschätztes Maximum), dann alle Wiederholungen zusammen, dann das Volumen. Bei Körpergewicht zählt nur das Zusatzgewicht, nicht die Waage. Fehlt sie in der Vergleichswoche, zählt der letzte Wert davor. Zweimal trainierte Übungen zählen zweimal.</p>`;
   }
 };
 
