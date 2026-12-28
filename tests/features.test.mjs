@@ -713,6 +713,72 @@ describe('Nährwert-Import aus Text', () => {
     assert.deepEqual(read('Skyr 3 x 150 g, 280 kcal'), ['Skyr 3 x 150 g', { kcal: 280 }]);
   });
 
+  test('Summen werden erkannt, egal wo sie stehen: Mahlzeit über oder unter ihren Teilen, Gruppen, Tag', () => {
+    const groups = 'Frühstück 450 kcal\nMüsli 300 kcal\nBanane 150 kcal\nMittag 850 kcal\nReis 400 kcal\nHähnchen 450 kcal';
+    for (const [t, kcal, name] of [
+      ['Mittagessen: 612 kcal\nReis 260 kcal\nHähnchen 280 kcal\nSoße 72 kcal', 612, 'Mittagessen'],
+      ['Reis 260 kcal\nHähnchen 280 kcal\nSoße 72 kcal\nTeller 612 kcal', 612, 'Teller'],
+      ['Curry-Pfanne 612 kcal\nReis 260 kcal\nHähnchen 280 kcal\nSoße 72 kcal', 612, 'Curry-Pfanne'],
+      ['Mittagessen 612 kcal: Reis 260 kcal, Hähnchen 280 kcal, Soße 72 kcal', 612, 'Mittagessen'],
+      ['Mittagessen: 540 kcal\nReis: 260 kcal\nHähnchen: 280 kcal', 540, 'Mittagessen'],
+      [groups, 1300, ''], [`Tag 1300 kcal\n${groups}`, 1300, 'Tag'], [`${groups}\nGesamt 1300 kcal`, 1300, ''],
+      ['Frühstück 450 = 300 + 150\nMittag 850 = 400 + 450', 1300, ''],
+      ['Müsli 300 kcal\nBanane 150 kcal\nGesamt 450 kcal\n\nReis 400 kcal\nHähnchen 450 kcal\nGesamt 850 kcal', 1300, ''],
+      ['Pizza Salami 1.300 kcal (ganze Pizza)\nhalbe Pizza: 650 kcal', 1300, 'Pizza Salami']
+    ]) { const r = readNutriText(t); assert.deepEqual([r.vals.kcal, r.name], [kcal, name], t); assert.ok(r.note || /Gesamt/.test(t), t); }
+  });
+
+  test('Sport zählt nicht als Essen, Stückwerte werden malgenommen, Tabellen gehen in jeder Spaltenfolge', () => {
+    for (const [t, kcal, note] of [
+      ['Lasagne 700 kcal\nSport -300 kcal', 700, /Nicht verrechnet: Sport\s300/], ['Lasagne 700 kcal\nJoggen 30 min: 300 kcal', 700, /Joggen/],
+      ['Lasagne - 700 kcal\nSalat - 80 kcal', 780, /Lasagne\s700, Salat\s80/], ['Lasagne 700 kcal\nSportgetränk 300 kcal', 1000, /Sportgetränk/],
+      ['1,5 Portionen à 400 kcal', 600, /1,5 × 400/], ['Kekse: 5 Stück, je 50 kcal', 250, /5 × 50/], ['Chili, Rezept für 4 Personen, je 720 kcal', 720, /^$/],
+      ['Menge | Lebensmittel | Kalorien\n200 g | Reis | 260\n250 g | Curry | 375', 635, /Reis\s260, Curry\s375/],
+      ['Kalorien | Lebensmittel\n260 | Reis\n375 | Curry', 635, /Reis\s260/], ['Lebensmittel, Menge, Kalorien\nReis, 200 g, 260\nCurry, 250 g, 375', 635, /Curry\s375/],
+      ['Porridge: 350 kcal\nmit Banane: 100 kcal', 350, /Banane\s100/]
+    ]) { const r = readNutriText(t); assert.equal(r.vals.kcal, kcal, t); assert.match(r.note, note, t); }
+  });
+
+  test('Zufallstexte: nie eine falsche Summe ohne Hinweis, keine Kalorienzahl verschwindet still', () => {
+    let seed = 20261228;
+    const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const int = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+    const pick = (list) => list[int(0, list.length - 1)];
+    const FOOD = ['Reis', 'Hähnchen', 'Soße', 'Döner', 'Cola', '2 Eier', 'Brot mit Käse', 'Haferflocken (60 g)', 'Protein-Riegel', 'Milch 200 ml', 'Butter'];
+    const food = (n) => { const f = [...FOOD]; return Array.from({ length: n }, () => ({ name: f.splice(int(0, f.length - 1), 1)[0], v: pick([int(41, 980), int(5, 95) * 10]) })); };
+    const add = (l) => l.reduce((n, x) => n + x.v, 0);
+    const MEALS = ['Frühstück', 'Mittagessen', 'Abendessen'];
+    const list = (l) => { const [b, s, u] = [pick(['', '- ', '• ']), pick([' ', ': ', ' - ', ' = ']), pick([' kcal', 'kcal', ' Kalorien'])]; return l.map((x) => b + x.name + s + x.v + u); };
+    const kinds = {
+      Liste: () => { const l = food(int(1, 6)); return [list(l), add(l)]; },
+      Summe: () => { const l = food(int(2, 6)); const t = `${pick(['Gesamt', 'Summe', 'Insgesamt'])}: ${add(l)} kcal`; return [rnd() < 0.5 ? [t, ...list(l)] : [...list(l), t], add(l)]; },
+      Mahlzeit: () => { const l = food(int(3, 5)); const t = `${pick(['Mittagessen', 'Teller'])}: ${add(l)} kcal`; return [rnd() < 0.5 ? [t, ...list(l)] : [...list(l), t], add(l)]; },
+      Gruppen: () => { const g = MEALS.slice(0, int(2, 3)).map((m) => [m, food(int(2, 3))]); const all = g.reduce((n, [, l]) => n + add(l), 0); return [[...(rnd() < 0.4 ? [`Heute: ${all} kcal`] : []), ...g.flatMap(([m, l]) => [`${m}: ${add(l)} kcal`, ...list(l)])], all]; },
+      Zwischensummen: () => { const g = MEALS.slice(0, int(2, 3)).map((m) => [m, food(int(2, 3))]); const all = g.reduce((n, [, l]) => n + add(l), 0); return [[...g.flatMap(([m, l]) => [m, ...list(l), `Gesamt: ${add(l)} kcal`, '']), ...(rnd() < 0.5 ? [`Tagessumme: ${all} kcal`] : [])], all]; },
+      Tabelle: () => { const l = food(int(2, 5)); const cols = pick([['Zutat', 'kcal'], ['Menge', 'Zutat', 'Kalorien'], ['Kalorien', 'Zutat'], ['Zutat', 'kcal', 'Menge']]); const sep = pick([' | ', '\t', ';']); return [[cols, ...l.map((x) => cols.map((c) => (c === 'Zutat' ? x.name : c === 'Menge' ? `${int(2, 40) * 10} g` : x.v)))].map((r) => r.join(sep)), add(l)]; },
+      Mengen: () => { const l = food(int(1, 3)).map((x) => ({ name: x.name.replace(/^\d+ | \(?\d.*/g, ''), one: int(41, 300), n: int(2, 6) })); return [l.map((x) => pick([`${x.name} ${x.n} x ${x.one} kcal`, `${x.name}: ${x.n} Stück, je ${x.one} kcal`, `${x.name}: ${x.n} Portionen à ${x.one} kcal`])), l.reduce((n, x) => n + x.n * x.one, 0)]; },
+      Fließtext: () => { const l = food(int(2, 3)); const w = l.map((x) => `${x.name} (${x.v} kcal)`); return [[`Ich hatte ${w.slice(0, -1).join(', ')} und ${w[w.length - 1]}.`], add(l)]; }
+    };
+    const extras = ['', '', 'Tagesziel: 2601 kcal', 'Sport: -311 kcal', 'Pro 100 g: 151 kcal', 'Noch 651 kcal übrig', 'mit Sahne: 81 kcal', 'Tipp: Ohne Nachtisch sparst du 73 kcal.'];
+    let right = 0; let listed = 0;
+    for (let i = 0; i < 4000; i++) {
+      const kind = pick(Object.keys(kinds));
+      const [lines, kcal] = kinds[kind]();
+      const extra = pick(extras);
+      const text = [...lines, extra].join('\n').trim();
+      const r = readNutriText(text);
+      assert.ok(r, text);
+      const plain = r.note.replace(/\./g, '');
+      const ok = Math.abs(r.vals.kcal - kcal) <= 1;
+      if (kind !== 'Fließtext') { listed++; right += ok ? 1 : 0; }
+      assert.ok(ok || plain, `falsch ohne Hinweis: ${text} → ${r.vals.kcal} statt ${kcal}`);
+      const more = /(\d+) kcal/.exec(extra);
+      if (more && Number(more[1]) !== r.vals.kcal) assert.ok(plain.includes(more[1]), `${more[1]} fehlt im Hinweis: ${text}\n${r.note}`);
+      if (!ok) for (const m of text.matchAll(/(\d+)\s*(?:kcal|Kalorien)/g)) if (Number(m[1]) !== r.vals.kcal && !/weitere/.test(plain)) assert.ok(plain.includes(m[1]), `${m[1]} fehlt im Hinweis: ${text}\n${r.note}`);
+    }
+    assert.ok(right >= listed * 0.998, `${right} von ${listed} richtig`);
+  });
+
   test('Ohne verwertbare Zahlen kommt null statt eines leeren Eintrags', () => {
     for (const t of ['', '  \n', null, 'Hallo Welt', 'Kalorien: viele', '0, 0, 0', '24.12.2026', 'Treffen um 19:30', '0391 1234567', '1, 2, 3, 4, 5, 6', 'https://example.com/a?b=12', 'constructor 5 toString']) {
       assert.equal(parseNutriText(t), null, String(t));
