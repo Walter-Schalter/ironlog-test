@@ -89,7 +89,8 @@ html:not(.is-ready) .app { visibility: hidden; }
 .appbar.is-scrolled::before { opacity: 1; }
 .appbar-row { display: flex; align-items: center; gap: 8px; min-height: 64px; max-width: var(--page-max); margin: 0 auto; padding: 10px max(12px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left)); }
 .appbar-titles { flex: 1; min-width: 0; }
-.appbar-title { font-size: 2.125rem; font-weight: 800; line-height: 1.12; letter-spacing: -0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appbar-title { font-size: 2.125rem; font-weight: 800; line-height: 1.12; letter-spacing: -0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 0.14em; margin-top: -0.14em; }   /* Platz für die Punkte auf dem Ü */
+.appbar-title .is-long { font-size: min(1.75rem, 7vw); }
 .appbar-title:has(.bar-back) + .appbar-sub { padding-left: 18px; }
 .appbar-sub { color: var(--ink2); font-size: 0.90625rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .appbar-actions { display: flex; align-items: center; flex: none; }

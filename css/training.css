@@ -1,8 +1,10 @@
 /* Training: Kopf mit Zeit und Ring, Woche, je Übung eine Karte, höchstens eine offen */
 
-.bar-pick { display: flex; align-items: center; gap: 2px; max-width: 100%; min-height: 32px; font: inherit; letter-spacing: inherit; position: relative; }
+.bar-pick { display: flex; align-items: center; gap: 2px; max-width: 100%; min-height: 32px; font: inherit; font-size: min(1em, 8.8vw); letter-spacing: inherit; position: relative; }
 .bar-pick::after { content: ""; position: absolute; inset: -8px -6px -2px; }
 .bar-pick > span { overflow: hidden; text-overflow: ellipsis; }
+.bar-pick.is-long { font-size: min(1.4375rem, 6.4vw); line-height: 1.08; text-align: left; }
+.bar-pick.is-long > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 .bar-pick .icon { width: 22px; height: 22px; color: var(--ink3); }
 .bar-date { position: relative; display: flex; align-items: center; gap: 5px; max-width: 100%; }
 .bar-date::after { content: ""; position: absolute; inset: 0 -10px -12px; }
@@ -11,7 +13,9 @@
 .bar-date em { font-style: normal; }
 .bar-date em.is-warn { color: var(--warn); }
 .clock { display: flex; align-items: center; justify-content: flex-end; gap: 9px; min-width: 44px; height: 44px; padding: 0 15px; border-radius: var(--r-full); background: var(--s1) var(--card-sheen); box-shadow: var(--card-sh), inset 0 0 0 1px var(--line); font-family: var(--font-num); font-size: 1.1875rem; }
+.pill-btn + .clock { margin-left: 6px; }
 .clock b { font-weight: 680; }
+.clock i:empty { display: none; }
 .clock i { color: var(--ink3); font-size: 0.875rem; font-style: normal; }
 .clock .icon { width: 15px; height: 15px; margin-right: -4px; color: var(--ink3); }
 .clock.is-idle b, .clock.is-paused b { color: var(--ink3); font-weight: 500; }
@@ -32,7 +36,7 @@
 .is-today .wday-wd { color: var(--acc-ink); }
 .is-today:not(.is-selected) .wday-num { box-shadow: inset 0 0 0 2px var(--acc); color: var(--acc-ink); }
 .wday-num { position: relative; }
-.wday-num .icon, .wday-draft { position: absolute; top: -2px; right: -3px; width: 16px; height: 16px; padding: 3px; border-radius: 50%; background: var(--s3); color: var(--acc-ink); stroke-width: 4; }
+.wday-num .icon, .wday-draft { position: absolute; top: -4px; right: -7px; width: 16px; height: 16px; padding: 3px; border-radius: 50%; background: var(--s3); color: var(--acc-ink); stroke-width: 4; }
 .wday-draft { top: 0; right: 0; width: 9px; height: 9px; background: var(--acc-ink); box-shadow: 0 0 0 2.5px var(--s1); }
 .wday.is-skip .icon, .wday.is-sick .icon { color: var(--warn); }
 .wday-name { width: 100%; height: 1.0625rem; font-size: 0.75rem; letter-spacing: -0.03em; text-align: center; overflow: hidden; white-space: nowrap; }
@@ -130,7 +134,7 @@
 .set-check::after { content: ""; position: absolute; inset: -5px -6px; }
 .set-check .icon { width: 21px; height: 21px; stroke-width: 2.6; }
 .set-check:active { background: var(--acc-soft); }
-.is-next .set-check { background: var(--acc-soft); color: var(--acc-ink); box-shadow: inset 0 0 0 1.5px var(--acc-line); }
+.is-next .set-check { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--acc-line); }
 .set.is-done { background: var(--done-wash); }
 .set.is-done .set-input:not(:focus) { background: transparent; box-shadow: none; }
 .set.is-done .set-partial.is-zero { color: var(--ink2); }
@@ -149,7 +153,9 @@
 .drop-row .icon-btn { grid-column: 4; }
 .drop-add { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: 40px; color: var(--ink2); font-size: 0.9375rem; }
 .drop-add .icon { width: 17px; height: 17px; }
-.add-set { display: flex; align-items: center; justify-content: center; gap: 6px; width: calc(100% - 10px); min-height: 44px; margin: 6px 5px 4px; border-radius: var(--r-full); background: var(--s2); color: var(--ink2); font-size: 0.96875rem; font-weight: 620; }
+.add-set { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 6px 0 4px; border-radius: var(--r-full); background: var(--s2); color: var(--ink2); font-size: 0.96875rem; font-weight: 620; }
+.ex .add-set { width: calc(100% - 10px); margin: 6px 5px 4px; }
+.madeup-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 12px 16px; }
 .add-set .icon { width: 19px; height: 19px; }
 .add-set:active, .drop-add:active { color: var(--ink); }
 
@@ -176,7 +182,9 @@
 .cal-day:active { background: var(--s3); }
 .cal-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 12px; color: var(--ink2); font-size: 0.875rem; }
 .cal-key span { display: inline-flex; align-items: center; gap: 6px; }
-.cal-key i { width: 16px; height: 16px; border-radius: 4px; }
+.cal-key i { width: 16px; height: 16px; border-radius: 5px; }
+.cal-key .is-workout { background: color-mix(in srgb, var(--acc) 45%, var(--s1)); }
+.cal-key .is-madeup { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--acc) 55%, var(--s1)); }
 .hist-row { display: grid; grid-template-columns: 3.4em 1fr auto; gap: 10px; padding: 9px 0; font-size: 0.96875rem; }
 .hist-row + .hist-row { border-top: 1px solid var(--line); }
 .hist-row > span:not(:nth-child(2)) { color: var(--ink2); }
@@ -184,6 +192,7 @@
 
 @media (max-width: 350px) {
   .bar-pick { font-size: 1.375rem; }
+  .bar-pick.is-long { font-size: 1.25rem; }
   .set-cols, .drop-row { grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr) 40px 50px; gap: 4px; }
   .cal-day small { font-size: 0.6875rem; }
 }

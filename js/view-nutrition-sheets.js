@@ -149,7 +149,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
   const bodyMarkup = () => html`
     <div class="pick-search">
       ${icon('search', 'pick-search-icon')}
-      <input class="input" type="search" placeholder="${mode === 'track' ? 'Suchen, auch mit Menge: Skyr 250 g' : 'Lebensmittel suchen'}" value="${query}" data-autofocus
+      <input class="input" type="search" placeholder="${mode === 'track' ? 'Suchen, z. B. Skyr 250 g' : 'Lebensmittel suchen'}" value="${query}" data-autofocus
              autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" data-n-input="q" aria-label="Suche">
       <button type="button" class="pick-clear" data-n="clear" aria-label="Suche leeren" ${query ? '' : raw('hidden')}>${icon('x')}</button>
     </div>
@@ -783,7 +783,7 @@ export function openSharedText(text) {
 Actions['nutri-paste'] = (el0, ev0, text = '') => {
   const date = nutriDate();
   Sheets.open({
-    title: 'Nährwerte importieren',
+    title: 'Nährwerte aus Text',
     subtitle: date !== todayIso() ? fmtDate(date, 'full') : '',
     body: html`
       <form class="form" novalidate>

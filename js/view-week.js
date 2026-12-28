@@ -29,7 +29,7 @@ const PLAN_ICON = { done: 'check', catchup: 'check', extra: 'plus', skip: 'skip'
 export const WeekPage = {
   header() {
     const mon = shownMonday();
-    return { title: weekName(mon), subtitle: fmtWeekRange(mon) };
+    return { title: weekName(mon) };
   },
   markup() {
     const mon = shownMonday();
@@ -44,8 +44,9 @@ export const WeekPage = {
     return html`
       <div class="week-pick">
         <button type="button" class="icon-btn icon-btn--soft" data-act="stats-week" data-dir="-1" aria-label="Eine Woche zurück">${icon('chevron-left')}</button>
-        <button type="button" class="btn btn--soft" data-act="week-base">gegen ${baseName(r)}${icon('chevron-down')}</button>
+        <b>${fmtWeekRange(mon)}</b>
         <button type="button" class="icon-btn icon-btn--soft" data-act="stats-week" data-dir="1" aria-label="Eine Woche weiter" ${isNow ? raw('disabled') : ''}>${icon('chevron-right')}</button>
+        <button type="button" class="btn btn--soft" data-act="week-base">Vergleich: ${baseName(r)}${icon('chevron-down')}</button>
       </div>
       ${!t.workouts ? html`
         <section class="box pad"><h2 class="box-title">Kein Training in dieser Woche</h2><p class="box-text">${isNow ? 'Nach dem ersten Training steht hier der Vergleich.' : 'Blättere mit den Pfeilen weiter.'}</p></section>` : html`

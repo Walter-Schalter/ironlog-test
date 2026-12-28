@@ -156,8 +156,10 @@ function drawLineChart(host) {
     return n;
   };
   const ly = sy(last.y);
-  const below = ly + 24 < H - mB && hits(ly + 8, ly + 25) < hits(ly - 24, ly - 7);
-  svg += `<text class="chart-endlabel" x="${r1(nearEnd ? end : lx)}" y="${r1(below ? ly + 22 : Math.max(13, ly - 11))}" text-anchor="${nearEnd ? 'end' : 'middle'}">${esc(cfg.formatValue(last.y, last))}</text>`;
+  // Platz für die Zahl: über, unter, weiter über oder weiter unter dem letzten Punkt, wo am wenigsten im Weg ist
+  const spot = [ly - 11, ly + 22, ly - 26, ly + 37].filter((b) => b >= 13 && b < H - mB - 2)
+    .map((b, i) => ({ b, n: hits(b - 14, b + 3) + i * 0.5 })).sort((a, b) => a.n - b.n)[0];
+  svg += `<text class="chart-endlabel" x="${r1(nearEnd ? end : lx)}" y="${r1(spot ? spot.b : 13)}" text-anchor="${nearEnd ? 'end' : 'middle'}">${esc(cfg.formatValue(last.y, last))}</text>`;
 
   svg += `<g class="chart-active" visibility="hidden"><line class="chart-cross" y1="${mT - 6}" y2="${H - mB}"/>`;
   series.forEach((s) => { svg += `<circle class="chart-dot${s.kind === 'dots' ? ' is-raw' : ''}" r="5.5" data-series="${esc(s.id)}"/>`; });

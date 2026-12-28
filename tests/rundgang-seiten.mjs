@@ -16,6 +16,7 @@ export default ({ tab, act, seq, day }) => {
     ['training-fertig', seq(wk, check(13), later(48))],
     ['teilen', seq(st, page('sessions'), tap('.srec', 450), tap('[data-act="log-recap"]', 900))], ['teilen-hell', seq(st, page('sessions'), tap('.srec', 450), tap('[data-act="log-recap"]', 900), tap('[data-recap-style="light"]', 400))], ['teilen-foto', seq(st, page('sessions'), tap('.srec', 450), tap('[data-act="log-recap"]', 900), tap('[data-recap-style="clear"]', 400))],
     ['training-gespeichert', seq(wk, async (p) => { await p.locator('[data-act="open-calendar"]').click(); await p.waitForTimeout(350); await p.locator('.cal-day.is-workout').last().click(); await p.waitForTimeout(350); })],
+    ['training-nachgeholt', seq(wk, async (p) => { await p.locator('.bar-date').click(); await p.waitForTimeout(400); const c = p.locator('.cal-day.is-madeup').first(); if (await c.count()) { await c.click(); await p.waitForTimeout(500); } })],
     ['training-pause', seq(wk, async (p) => { await p.locator('.week .wday').nth(2).click(); await p.waitForTimeout(300); })],
     ['essen', nu],
     ['essen-gestern', seq(nu, async (p) => { await p.evaluate(() => document.querySelector('.week--food').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 50, clientY: 100 }))); await p.evaluate(() => document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 250, clientY: 100 }))); await p.waitForTimeout(300); })],

@@ -115,7 +115,8 @@ html.kb-open .foot { visibility: hidden; }
 .foot-row:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
 .foot-row .btn:not(.btn--primary) { gap: 6px; padding: 0 14px; font-size: 1rem; }
 .foot-row .btn:not(.btn--primary) .icon { color: var(--acc-ink); }
-@media (max-width: 350px) { .foot-row .btn:not(.btn--primary) span { display: none; } }
+.foot { container-type: inline-size; }
+@container (max-width: 20.2rem) { .foot-row .btn:not(.btn--primary) span { display: none; } }   /* schmal oder große Schrift: nur die Symbole */
 
 /* ---------- Tageswerte-Dialog --------------------------------------------------- */
 .vals { width: 100%; border-collapse: collapse; font-size: 1rem; }
@@ -174,6 +175,7 @@ html.kb-open .foot { visibility: hidden; }
 .chip small { color: var(--ink2); font-weight: 450; font-size: 0.875rem; }
 .chip.is-selected small { color: inherit; }
 .chip--recent .icon { width: 15px; height: 15px; color: var(--ink3); }
+.chip--recent.is-selected .icon { color: inherit; }
 .namount-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; }
 .namount-row.has-factor { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 1fr); }
 .namount-row .input { min-height: 54px; font-size: 1.25rem; font-weight: 620; }
@@ -280,7 +282,7 @@ fieldset.field > legend { margin-bottom: 5px; }
 .nbar-hit { fill: transparent; cursor: pointer; }
 .ngoal-line { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .avgs { padding: 12px 0 4px; }
-.avgs-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 0 14px 6px; }
+.avgs-head { display: flex; flex-direction: column; gap: 1px; padding: 0 14px 6px; }
 .avgs-head b { font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.012em; }
 .avgs-head span { color: var(--ink2); font-size: 0.875rem; }
 .avg { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; width: 100%; min-height: 50px; padding: 8px 14px 9px; align-content: center; }
@@ -306,7 +308,7 @@ fieldset.field > legend { margin-bottom: 5px; }
 /* ---------- Ziele ---------------------------------------------------------------------------------- */
 .goals { padding: 12px 14px 14px; }
 .goal-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 128px); gap: 8px 10px; align-items: center; }
-.goal-grid.has-train { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 92px)); gap: 8px; }
+.goal-grid.has-train { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, clamp(76px, 22.5vw, 92px))); gap: 8px; }
 .goal-cap { color: var(--ink2); font-size: 0.875rem; text-align: center; }
 .goal-name { min-width: 0; font-weight: 560; line-height: 1.25; }
 .goal-name small { display: block; color: var(--ink2); font-size: 0.875rem; font-weight: 450; }
@@ -348,8 +350,6 @@ fieldset.field > legend { margin-bottom: 5px; }
   .mac-val { font-size: 0.8125rem; letter-spacing: -0.03em; }
   .mac-val b { font-size: 1rem; }
   .stand-mac { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr) minmax(0, 1.1fr); gap: 10px; }
-  .mac-name { }
-  .goal-grid.has-train { grid-template-columns: minmax(0, 1fr) repeat(2, 76px); }
   .pick-tool { padding: 0 5px; gap: 4px; }
   .dval { grid-template-columns: 6.3em minmax(12px, 1fr) 5em 3.4em; gap: 6px; }
 }

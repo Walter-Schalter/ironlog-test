@@ -63,7 +63,7 @@ Views.plan = {
       return { title: 'Plan', actions: html`<button type="button" class="icon-btn" data-act="open-data" aria-label="Einstellungen, Backup und Farbschema">${icon('gear')}</button>` };
     }
     const h = page.header();
-    return { ...h, titleMarkup: html`<button type="button" class="bar-back" data-act="sub-back" aria-label="Zurück">${icon('chevron-left')}<span>${h.title}</span></button>` };
+    return { ...h, titleMarkup: html`<button type="button" class="bar-back" data-act="sub-back" aria-label="Zurück">${icon('chevron-left')}<span class="${cls(h.title.length > 13 && 'is-long')}">${h.title}</span></button>` };
   },
   render() {
     const page = currentPage();

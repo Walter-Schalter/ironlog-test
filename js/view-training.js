@@ -74,7 +74,7 @@ Views.workout = {
     const state = d.editingSessionId ? (d.editDirty ? 'nicht gespeichert' : (rest ? '' : 'gespeichert')) : (d.date === today ? '' : (relativeDay(d.date) || '').toLowerCase());
     return {
       title: 'Training',
-      titleMarkup: html`<button type="button" class="bar-pick" data-act="choose-split" aria-label="Trainingstag: ${name}. Tippen zum Wechseln"><span>${name}</span>${icon('chevron-down')}</button>`,
+      titleMarkup: html`<button type="button" class="${cls('bar-pick', name.length > 9 && 'is-long')}" data-act="choose-split" aria-label="Trainingstag: ${name}. Tippen zum Wechseln"><span>${name}</span>${icon('chevron-down')}</button>`,
       subMarkup: html`<button type="button" class="bar-date" data-act="open-calendar" aria-label="${fmtDate(d.date, 'full')}. Kalender öffnen">${icon('calendar')}<span>${fmtDate(d.date, 'day')}${state ? html` · <em class="${cls(d.editDirty && 'is-warn')}">${state}</em>` : ''}</span></button>`,
       actions: html`
         ${d.date !== today ? html`<button type="button" class="pill-btn" data-act="go-today">Heute</button>` : ''}
@@ -110,7 +110,7 @@ function clockMarkup(d) {
 /** Ring: erledigte von allen Arbeitssätzen dieser Einheit. */
 function dialMarkup(d) {
   const { checked, total } = draftSetCounts(d);
-  if (!total) return '';
+  if (!total || (d.editingSessionId && checked === total)) return '';   // gespeichert und vollständig: der Platz gehört dem Namen
   return html`<span class="${cls('dial sess-dial', checked > 9 && 'is-long')}" role="img" aria-label="${checked} von ${total} Sätzen erledigt">${raw(ringSvg(checked / total, 56, 5))}<span class="dial-text" aria-hidden="true">${checked}<small>/${total}</small></span></span>`;
 }
 
@@ -169,15 +169,23 @@ function workoutMarkup() {
       <button type="button" class="icon-btn" data-act="ios-hint-dismiss" aria-label="Hinweis schließen">${icon('x')}</button>
     </div>` : '';
 
+  const madeUpBy = !saved && !rest ? madeUp(d) : null;
   return html`
     ${storageNotice}
     ${iosTabNotice}
     ${weekMarkup(d.date)}
+    ${madeUpBy ? html`<div class="box madeup-note" data-key="madeup"><div><h2 class="box-title">Schon erledigt</h2><p class="box-text">Gemacht am ${fmtDate(madeUpBy, 'day')}</p></div><button type="button" class="btn btn--sm" data-act="cal-go" data-date="${madeUpBy}">Ansehen</button></div>` : ''}
     ${saved && !rest ? resultMarkup(d) : ''}
     ${rest ? restMarkup(d, saved) : (d.entries.length === 0
       ? html`<div class="box">${emptyState({ title: 'Noch keine Übungen', text: 'Füge unten Übungen für heute hinzu. Dauerhaft geht das im Reiter Plan.' })}</div>`
       : html`<div class="ex-list" data-key="ex-list">${d.entries.map((e, i) => exerciseItem(e, i, d, i === open))}</div>`)}
     <div class="workout-actions" data-key="workout-actions">${actionsMarkup(d, counts, rest)}</div>`;
+}
+
+/** Wurde dieses geplante Training an einem anderen Tag gemacht? Dann dessen Datum. */
+function madeUp(d) {
+  const st = dayStatus(d.date);
+  return st.kind === 'madeup' && st.split && st.split.id === d.splitId ? st.by : null;
 }
 
 /** Ergebnis der gespeicherten Einheit: das Wichtigste in zwei Zeilen, dazu das Bild zum Teilen. */
@@ -214,7 +222,7 @@ function actionsMarkup(d, counts, rest) {
   if (none) {
     return html`
       ${add}
-      ${d.date <= todayIso() ? html`
+      ${d.date <= todayIso() && !madeUp(d) ? html`
         <div class="no-train" data-key="no-train">
           <span>${d.date === todayIso() ? 'Heute kein Training?' : 'Nicht trainiert?'}</span>
           <button type="button" class="btn btn--ghost btn--sm" data-act="mark-day" data-kind="skip">Skip</button>
@@ -1177,7 +1185,7 @@ Actions['set-menu'] = async (el) => {
   if (!entry || !set) return;
   const d = S.draft;
   const choice = await actionSheet({
-    title: `Satz ${j + 1}`,
+    title: set.type === 'warmup' ? 'Aufwärmsatz' : `Satz ${entry.sets.slice(0, j + 1).filter(isWork).length}`,
     subtitle: 'Satztyp',
     actions: [
       { value: 'type:normal', label: 'Arbeitssatz', icon: 'dumbbell', selected: set.type === 'normal', hint: 'Zählt für Volumen, Wochenziel und 1RM' },
@@ -1424,7 +1432,7 @@ async function finishFlow({ silentScroll = false } = {}) {
     const setLabel = sum.sets > 0
       ? (!wasEdit && counts.total > sum.sets ? `${sum.sets} von ${counts.total} Arbeitssätzen` : plural(sum.sets, 'Arbeitssatz', 'Arbeitssätze'))
       : (warmupCount > 0 ? plural(warmupCount, 'Aufwärmsatz', 'Aufwärmsätze') : 'ohne Werte abgehakt');
-    const durInfo = rec.duration > 0 ? ` · Trainingszeit: ${fmtDurationText(rec.duration)}` : '';
+    const durInfo = rec.duration > 0 ? ` · Trainingszeit: ${fmtDurationShort(rec.duration)}` : '';
     toast(`${wasEdit ? 'Änderungen gespeichert' : 'Training abgeschlossen'} · ${setLabel}${durInfo}`, { type: 'success', duration: 7500, ...(before ? { action: { label: 'Rückgängig', run: () => undoFinish(rec, before) } } : {}) });
   }
   return true;

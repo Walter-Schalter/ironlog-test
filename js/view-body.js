@@ -261,12 +261,12 @@ function measuresBox(values) {
   };
   return html`
     <section class="box" aria-labelledby="m-title">
-      <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, entspannt. Rechts: seit dem ersten Mal, an der Figur gestrichelt.</p></div>
+      <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, entspannt. Rechts die Änderung seit der ersten Messung, gestrichelt deine Figur damals.</p></div>
       <div class="measure">
         ${figureSvg(model)}
         <div class="measure-list">${measureLines(values).map((r) => html`
-          <button type="button" class="mline" data-act="body-part" data-k="${r.base}" data-key="ml-${r.base}">
-            <span>${r.label.replace(/schenkel$/, '\u00ADschenkel')}</span>
+          <button type="button" class="${cls('mline', r.vals.length === 2 && 'mline--pair')}" data-act="body-part" data-k="${r.base}" data-key="ml-${r.base}">
+            <span>${r.label}</span>
             <b>${r.vals.length === 2 ? html`<small>L</small> ${fmtNum(r.vals[0][1].value, 1)} <small>R</small> ${fmtNum(r.vals[1][1].value, 1)}` : fmtNum(r.vals[0][1].value, 1)}</b>
             ${sum(change(r.base))}
           </button>`)}</div>

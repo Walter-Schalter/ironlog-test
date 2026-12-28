@@ -92,7 +92,7 @@ export function openNutritionImport({ presetText = '', presetName = '' } = {}) {
   };
 
   Sheets.open({
-    title: 'Ernährung & Körper hinzufügen',
+    title: 'Ernährung und Gewicht übernehmen',
     subtitle: 'Zusammenführen statt ersetzen',
     className: 'layer--tall',
     body: body(),

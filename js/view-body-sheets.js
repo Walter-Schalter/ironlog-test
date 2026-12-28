@@ -261,7 +261,7 @@ export function openCheckinSheet({ checkin = null, measures = false } = {}) {
         ${kgFirst ? kgRow() : ''}
         ${existing ? html`<p class="hint">${checkin
           ? 'An diesem Tag gibt es schon einen Check-in. Beim Speichern werden beide zusammengeführt, gleiche Felder ersetzt.'
-          : `Für diesen Tag steht schon ${existing.kg !== undefined ? fmtKg(existing.kg, 2) : 'ein Check-in'} da. Neue Werte ergänzen oder ersetzen ihn.`}</p>` : ''}
+          : `Für diesen Tag steht schon ${existing.kg !== undefined ? fmtKg(existing.kg, 2) : 'ein Check-in'} da. Was du hier einträgst, ersetzt den alten Wert.`}</p>` : ''}
 
         ${st.showMeasures ? html`
           <fieldset class="field bm-fields">

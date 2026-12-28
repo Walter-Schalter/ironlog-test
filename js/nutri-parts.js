@@ -20,13 +20,13 @@ export function bigMeter(key, eaten, goal, { add = null } = {}) {
   const good = key === 'protein';
   const head = gap.state === 'nogoal' ? 'Gegessen' : gap.state === 'open' ? 'Noch' : gap.state === 'over' && !good ? 'Über dem Ziel' : 'Ziel erreicht';
   const val = gap.state === 'open' || (gap.state === 'over' && !good) ? gap.value : total;
-  const dial = goal ? html`<span class="dial big-dial" aria-hidden="true">${raw(ringSvg(total / goal, 52, 5.5))}<span class="dial-text">${Math.round(total / goal * 100)}<small>%</small></span></span>` : '';
+  const dial = goal ? html`<span class="dial big-dial" aria-hidden="true">${raw(ringSvg(total / goal, 52, 5.5))}<span class="dial-text">${Math.round(total / goal * 100)}${total / goal < 0.995 ? html`<small>%</small>` : ''}</span></span>` : '';
   return html`
     <span class="${cls('big', `big--${key}`, gap.state === 'over' && !good && 'is-over')}" data-state="${gap.state}">
       <span class="big-head">${head}</span>
       <span class="big-val"><b>${fmtN(key, val)}</b> ${unit}</span>
       ${goal ? (add === null ? dial : barMarkup(eaten, goal, { add })) : ''}
-      <span class="big-foot">${goal ? html`${fmtN(key, total)} von ${fmtN(key, goal)}` : 'kein Ziel festgelegt'}</span>
+      <span class="big-foot">${!goal ? 'kein Ziel festgelegt' : val === total && gap.state !== 'open' ? `Ziel ${fmtN(key, goal)}` : `${fmtN(key, total)} von ${fmtN(key, goal)}`}</span>
     </span>`;
 }
 

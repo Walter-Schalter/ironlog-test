@@ -28,7 +28,7 @@ function openDailyEditor(existing, date, onChanged) {
 
   Sheets.open({
     title: existing ? 'Haken bearbeiten' : 'Neuer Daily-Haken',
-    subtitle: 'Wird an fälligen Tagen freigegeben',
+    subtitle: 'Erscheint an den Tagen, die du festlegst',
     body: html`
       <form class="form" id="${fid}" novalidate>
         <div class="field">
@@ -77,7 +77,7 @@ function openDailyEditor(existing, date, onChanged) {
         <div class="field">
           <label class="field-label" for="${fid}-start">Ab Datum</label>
           <input class="input" id="${fid}-start" name="startDate" type="date" value="${startDate}">
-          <p class="field-hint">Ab diesem Tag läuft der Rhythmus automatisch weiter. Zwischentage bleiben bis zur Fälligkeit gesperrt.</p>
+          <p class="field-hint">Ab diesem Tag zählt der Rhythmus. Der Haken erscheint nur an den passenden Tagen.</p>
         </div>
 
         <div class="ndaily-preview" data-daily-preview>${previewText()}</div>
