@@ -228,8 +228,15 @@ export const Storage = {
     const names = Object.keys(map);
     const metaEntries = meta ? Object.entries(meta) : [];
     if (this.mode !== 'idb') {
-      for (const n of names) this._lsSet(`ironlogtest_${n}`, map[n]);
-      for (const [key, value] of metaEntries) this._lsSet(`ironlogtest_meta_${key}`, value);
+      const next = [...names.map((n) => [`ironlogtest_${n}`, map[n]]), ...metaEntries.map(([key, value]) => [`ironlogtest_meta_${key}`, value])];
+      if (this.mode === 'memory') { for (const [k, v] of next) this._lsSet(k, v); return; }
+      // Alles oder nichts, wie in der Datenbank: Ist der Speicher mittendrin voll, kommt der alte Stand zurück
+      const before = next.map(([k]) => [k, localStorage.getItem(k)]);
+      try { for (const [k, v] of next) this._lsSet(k, v); } catch (err) {
+        for (const [k] of before) localStorage.removeItem(k);                  // erst Platz schaffen, dann passt der alte Stand wieder
+        for (const [k, v] of before) if (v !== null) localStorage.setItem(k, v);
+        throw err;
+      }
       return;
     }
     await this._tx(metaEntries.length ? [...names, 'meta'] : names, 'readwrite', (tx) => {

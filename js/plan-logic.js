@@ -81,10 +81,25 @@ export function createExercise({ name, category, machineName: mName, unit, bodyw
   return ex;
 }
 
+/** Rechnet diese Zeile mit Körpergewicht? Die Antwort am Eintrag festhalten, damit spätere Änderungen sie nicht umdeuten. */
+function pinBodyweight(e, date) {
+  if (e.bwLegacyRaw || e.bwBaseSnapshot) return;
+  const bw = entryBwState(e, date);
+  if (bw.hasBodyKg) e.bwBaseSnapshot = bw.baseKg; else e.bwLegacyRaw = true;
+}
+/** Vor dem Ändern von Körpergewicht: Gespeicherte Sätze der gerade geöffneten alten Einheit behalten ihre Bedeutung. */
+function pinOpenSession(match) {
+  const d = S.draft;
+  const sess = d && d.editingSessionId ? S.sessions.find((x) => x.id === d.editingSessionId) : null;
+  if (!sess) return;
+  for (const e of d.entries) if (match(e) && sess.entries.some((x) => x.exerciseId === e.exerciseId && x.machineId === e.machineId)) pinBodyweight(e, d.date);
+}
+
 export function updateExercise(exerciseId, { name, category, bodyweight, bwPct, bwClothingKg, bwBelt, secondaryCategories }) {
   const ex = Idx.ex(exerciseId);
   if (!ex) return;
   const cat = CATEGORY_IDS.includes(category) ? category : 'Sonstiges';
+  if (typeof bodyweight === 'boolean') pinOpenSession((e) => e.exerciseId === exerciseId);
   ex.name = name.trim();
   ex.category = cat;
   const sec = normSecondaryCategories(Array.isArray(secondaryCategories) ? secondaryCategories : ex.secondaryCategories, cat);
@@ -127,8 +142,7 @@ export function deleteExercise(exerciseId) {
   // stehen (mit Name und Einheit als Momentaufnahme) und werden beim Abschließen ganz normal gespeichert.
   const machById = new Map(S.machines.map((m) => [m.id, m]));
   const stampSnapshot = (e, date) => {
-    const bw = entryBwState(e, date);
-    if (bw.hasBodyKg) e.bwBaseSnapshot = bw.baseKg;                           // Körpergewicht zählt weiter mit
+    pinBodyweight(e, date);                                                   // Körpergewicht zählt weiter mit
     const m = machById.get(e.machineId);
     e.labelOverride = ex.name;
     e.exerciseName = ex.name;
@@ -177,6 +191,7 @@ export function createMachine(exerciseId, { name, unit, setupNote, bodyweight, b
 export function updateMachine(machineId, { name, unit, setupNote, bodyweight, bwPct, bwClothingKg, bwBelt }) {
   const m = Idx.mach(machineId);
   if (!m) return;
+  pinOpenSession((e) => e.machineId === machineId);
   if (typeof name === 'string' && name.trim()) m.name = name.trim();
   if (unit === 'kg' || unit === 'pin') m.unit = unit;
   if (typeof setupNote === 'string') m.setupNote = setupNote.trim();
@@ -194,13 +209,17 @@ export function deleteMachine(machineId) {
   if (!machine) return;
   const exId = machine.exerciseId;
   const changedSessions = snapshotHistoryRefs((e) => e.machineId === machineId);
+  // Eingetragene Sätze gehören zu diesem Gerät: Einheit und Körpergewicht festhalten, solange es das Gerät noch gibt
+  const drafts = [...new Set([S.draft, ...Object.values(S.drafts)])].filter(Boolean);
+  const withInput = drafts.flatMap((d) => d.entries.filter((e) => e.machineId === machineId && (d.editingSessionId || entryHasInput(e))).map((e) => ({ e, d, base: entryBwState(e, d.date).baseKg })));
   S.machines = S.machines.filter((m) => m.id !== machineId);
   Idx.touch();
   const writes = [Storage.deleteOne('machines', machineId), Storage.putMany('sessions', changedSessions)];
 
   let remaining = Idx.machinesOf(exId);
+  let fallback = null;
   if (!remaining.length) {
-    const fallback = { id: uid('m'), exerciseId: exId, name: 'Standard-Gerät', setupNote: '', unit: 'kg' };
+    fallback = { id: uid('m'), exerciseId: exId, name: 'Standard-Gerät', setupNote: '', unit: 'kg' };
     S.machines.push(fallback);
     Idx.touch();
     writes.push(Storage.putOne('machines', fallback));
@@ -216,18 +235,24 @@ export function deleteMachine(machineId) {
   }
   writes.push(Storage.putMany('splits', touchedSplits));
 
-  for (const d of new Set([S.draft, ...Object.values(S.drafts)])) {
-    if (!d) continue;
+  for (const d of drafts) {
     for (const entry of d.entries) {
       if (entry.machineId !== machineId) continue;
-      if (d.editingSessionId) {
-        // Bearbeitung einer gespeicherten Einheit: Eintrag bleibt am gelöschten Gerät, mit Name und Einheit als Momentaufnahme
-        entry.machineName = machine.name;
-        entry.unit = machine.unit === 'pin' ? 'pin' : 'kg';
+      const had = withInput.find((x) => x.e === entry);
+      if (!had) {
+        entry.machineId = replacementId;
+        entry.sets = buildSetRows(entry.exerciseId, replacementId, entry.targetSets, d.date);
         continue;
       }
-      entry.machineId = replacementId;
-      if (!entryHasInput(entry)) entry.sets = buildSetRows(entry.exerciseId, replacementId, entry.targetSets, d.date);
+      // Nur auf das neu angelegte Ersatzgerät ziehen Eingaben um, und nur wenn sie dort dasselbe bedeuten. Sonst würde
+      // aus „Pin 7“ „7 kg“ oder der Satz zählte für ein Gerät, an dem er nie gemacht wurde.
+      if (!d.editingSessionId && fallback && machine.unit !== 'pin' && entryBwState({ ...entry, machineId: replacementId }, d.date).baseKg === had.base) {
+        entry.machineId = replacementId;
+        continue;
+      }
+      entry.machineName = machine.name;
+      entry.unit = machine.unit === 'pin' ? 'pin' : 'kg';
+      if (!entry.bwBaseSnapshot && !entry.bwLegacyRaw) { if (had.base) entry.bwBaseSnapshot = had.base; else entry.bwLegacyRaw = true; }
     }
   }
   writes.push(Persist.draftNow());

@@ -25,7 +25,7 @@ import {
 import {
   S, Idx, normExercise, normMachine, normSplit, normSet, normEntry, normSession, normDraft, loadState, Persist
 } from './state.js';
-import { createExercise, updateExercise, deleteExercise, createMachine, updateMachine, setSplitDays, createSplit, deleteSplit, plannedMuscleSets, suggestSets } from './plan-logic.js';
+import { createExercise, updateExercise, deleteExercise, createMachine, updateMachine, deleteMachine, setSplitDays, createSplit, deleteSplit, plannedMuscleSets, suggestSets } from './plan-logic.js';
 import { buildBackupPayload, parseJsonLenient, parseBackup, applyBackup, factoryReset } from './backup.js';
 import {
   resyncIfStale, initDelegation, Back, initViewportTracking, toast, Sheets, switchTab, renderView
@@ -123,10 +123,12 @@ function setupLifecycle() {
     if (resyncIfStale()) return;
     // Zurück im Vordergrund: Hat inzwischen ein neuer Tag begonnen?
     const today = todayIso();
-    if (today === lastActiveDay) return;
+    // Nach langer Pause auch dann prüfen, wenn der Tageswechsel schon bemerkt war: Ein Training über Mitternacht bleibt
+    // nachts offen, am Morgen gilt der neue Tag (wie nach einem Neustart, siehe restoreView)
+    const longAway = hiddenAt > 0 && Date.now() - hiddenAt > RESUME_WINDOW_MS;
+    if (today === lastActiveDay && !longAway) return;
     lastActiveDay = today;
     const d = S.draft;
-    const longAway = hiddenAt > 0 && Date.now() - hiddenAt > RESUME_WINDOW_MS;
     const nothingOpen = !d || (!d.touched && !hasUnsavedEdits());
     // Ungespeicherte Änderungen an einer alten Einheit bleiben offen, bis sie gespeichert oder verworfen sind
     if (d && d.date !== today && !hasUnsavedEdits() && (longAway || nothingOpen) && Sheets.stack.length === 0) {
@@ -409,7 +411,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     fmtSetShort, offToPrefill, computeWeekReview, listAvailableWeeks,
     normExercise, normMachine, DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, BW_BELT_KG,
     readBwFields, resolveBwConfig, calcBodyweightBase, calcBodyweightTotal, entryBwState,
-    createExercise, updateExercise, deleteExercise, createMachine, updateMachine, completeSet, draftFromSession, cleanDraftSet,
+    createExercise, updateExercise, deleteExercise, createMachine, updateMachine, deleteMachine, completeSet, draftFromSession, cleanDraftSet,
     weeklyVolume, sessionPRs, effectiveDraftSet, progressionGroups, strengthTrend, mainGroup, plannedPerWeek, goalEffect, fmtSignedKg
   });
 } else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

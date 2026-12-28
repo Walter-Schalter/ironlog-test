@@ -33,6 +33,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 13 nach 8b (an 4.28.0): Gestaltung und Funktionen **ohne nennenswerten Fund**, zählt als erste von zwei. Kleinigkeiten in 4.29.0 behoben.
   - Prüfrunde 14 nach 8b (4.30.0): Gestaltung ohne Fund, ein nennenswerter Fund im Text-Import (Rückschritt aus 4.29.0). Zählt nicht, die Zählung beginnt neu.
 - [ ] **8c Stil von 4.7.2 zurückholen** (Rückmeldung Leon): Meine Prüfrunden hatten das Fehlen von Schein, Verläufen und Tönungen zu Unrecht durchgewunken. Aufgeteilt auf die Chats 03 bis 06, siehe `docs/aufgaben/README.md`. Danach zwei neue Prüfrunden.
+  - 4.31.0: Stil in allen Bereichen zurück. Offen: Funde aus `05-ergebnis.md` (Rechnungen) und `06-ergebnis.md` (Maß-Unterschied, Quote, Netto-Marke und Kleinigkeiten).
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

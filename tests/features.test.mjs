@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.30.0');
-    assert.equal(APP_BUILD, '4.30.0-pulse');
+    assert.equal(APP_VERSION, '4.31.0');
+    assert.equal(APP_BUILD, '4.31.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -647,6 +647,42 @@ describe('Nährwert-Import aus Text', () => {
       const { vals } = parseNutriText(text) || { vals: {} };
       ['kcal', 'protein', 'carbs', 'fat'].forEach((k, i) => { if (want[i] !== null) assert.equal(vals[k], want[i], `${k}: ${text}`); });
     }
+  });
+
+  test('Weitere echte Schreibweisen: Apps, Etiketten, Notizen in einer Zeile', () => {
+    const neu = [
+      ["Pizza – 1'250 kcal, 50 g Eiweiß, 140 g KH, 48 g Fett", 1250, 50, 140, 48],
+      ['Calories: 1,450\nProtein: 80 g\nCarbohydrates: 150 g\nFat: 55 g', 1450, 80, 150, 55],
+      ['540 cal, 35g protein, 48g carbs, 21g fat', 540, 35, 48, 21],
+      ['540\nkcal\n48 g\nKohlenhydrate\n35 g\nEiweiß\n21 g\nFett', 540, 35, 48, 21],
+      ['Haferbrei 350 kcal + Salat 410 kcal + Nüsse 200 kcal', 960, null, null, null],
+      ['Haferbrei 350 kcal + Salat 410 kcal + Nüsse 200 kcal = 960 kcal', 960, null, null, null],
+      ['Kaffee 45 kcal, 3 g Eiweiß, Croissant 230 kcal, 5 g Eiweiß', 275, 8, null, null],
+      ['Döner 850 kcal und Ayran 450 kcal', 1300, null, null, null],
+      ['Kartoffeln 300g = 210 kcal, Quark 200g = 134 kcal, Leinöl 30g = 276 kcal', 620, null, null, null],
+      ['Bisher gegessen: 960 kcal (60 g Eiweiß)\nVerbleibend: 1.540 kcal', 960, 60, null, null],
+      ['Calories 700 kcal\nTotal Fat 30 g\nTotal Carbohydrate 60 g\nProtein 45 g', 700, 45, 60, 30],
+      ['Kantine\nBurger 650\nPommes 230\nCola 210', 1090, null, null, null],
+      ['Mein Tag\nFrühstück 500\nMittag 900\nGesamt 1400', 1400, null, null, null],
+      ['Quark 152kcal/25gE/8gKH/2gF', 152, 25, 8, 2],
+      ['2x Döner\nje 850 kcal\nGesamt 1.700 kcal, 90 g Eiweiß, 190 g KH, 60 g Fett', 1700, 90, 190, 60],
+      ['Protein: 38g (152 kcal)\nCarbs: 50g (200 kcal)\nFat: 18g (162 kcal)\nTotal: 530 kcal', 530, 38, 50, 18],
+      ['530 kcal\nMakros: 50/38/18 (KH/EW/F)', 530, 38, 50, 18],
+      ['Suppe\n480 kcal\nKH/EW/F: 45/30/18', 480, 30, 45, 18],
+      ['Kalorien 415 · Protein 32 g · Kohlenhydrate 35 g (davon Zucker 4 g) · Fett 15 g', 415, 32, 35, 15],
+      ['Protein-Riegel (60 g)\nKalorien: 250\nProtein: 20\nKohlenhydrate: 10\nFett: 12', 250, 20, 10, 12]
+    ];
+    for (const [text, ...want] of neu) {
+      const { vals } = parseNutriText(text) || { vals: {} };
+      ['kcal', 'protein', 'carbs', 'fat'].forEach((k, i) => { if (want[i] !== null) assert.equal(vals[k], want[i], `${k}: ${text}`); });
+    }
+  });
+  test('Übergangene Kalorien stehen alle da, auch mehrere in einer Zeile; Gericht und Portion sind wählbar', () => {
+    assert.match(readNutriText('Kalorien: 650 kcal\nMit Pommes kommen 400 kcal dazu, mit Cola nochmal 140 kcal.').note, /400.*Cola.*140/);
+    const g = readNutriText('Gesamt: 960 kcal, 60 g Eiweiß\nPro Portion: 480 kcal, 30 g Eiweiß');
+    assert.deepEqual([g.vals.kcal, g.alt.vals.kcal, g.alt.vals.protein], [960, 480, 30]);
+    const p = readNutriText('Pro Portion:\nKalorien: 480 kcal\nGesamt:\nKalorien: 960 kcal');
+    assert.deepEqual([p.vals.kcal, p.alt.vals.kcal], [480, 960]);
   });
 
   test('Der Import sagt, was gezählt wurde, und bietet bei Zweifel die andere Lesart an', () => {
