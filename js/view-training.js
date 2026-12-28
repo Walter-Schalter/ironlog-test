@@ -346,7 +346,7 @@ function restMarkup(d, saved) {
 }
 
 /* ---------- Übungen ------------------------------------------------------------ */
-/** Kurz und ohne Wiederholung der Last: „62,5 kg × 8 · 8 · 7“, sonst „60 × 8 · 62,5 × 6“ bzw. „Pin 11 × 9 · 10 × 8“. */
+/** Kurz und ohne Wiederholung der Last: „62,5 kg × 8 · 8 · 7“, sonst „60 × 8 · 62,5 × 6“. */
 function setsLine(sets, unit, bwBase = null) {
   const rows = sets.map((s) => ({ w: bwBase !== null && s.bwExtra === undefined ? (parseNum(s.weight) || 0) : (s.bwExtra !== undefined && s.bwExtra !== null ? Number(s.bwExtra) : parseNum(s.weight)), r: parseNum(s.reps), p: Number(s.partials) || 0, bw: bwBase !== null || Number(s.bwBase) > 0 }))
     .filter((x) => x.w !== null && x.r !== null);
@@ -354,7 +354,7 @@ function setsLine(sets, unit, bwBase = null) {
   const load = (x) => (x.bw ? (x.w === 0 ? 'Körper' : `${x.w > 0 ? '+' : '−'}${fmtNum(Math.abs(x.w))} kg`) : fmtLoad(x.w, unit));
   const reps = (x) => `${fmtNum(x.r)}${x.p ? `+${x.p}` : ''}`;
   if (rows.every((x) => x.w === rows[0].w)) return `${load(rows[0])} × ${rows.map(reps).join(' · ')}`;
-  return rows.map((x, i) => `${unit === 'pin' && !x.bw && !i ? load(x) : x.bw ? load(x).replace(' kg', '') : fmtNum(x.w)} × ${reps(x)}`).join(' · ');
+  return rows.map((x, i) => `${x.bw ? load(x).replace(' kg', '') : unit === 'pin' && !i ? fmtLoad(x.w, unit) : fmtNum(x.w)} × ${reps(x)}`).join(' · ');
 }
 
 /** Werte, die ein Tipp auf den Haken eintragen würde (getippt, sonst Vorwert). null = es fehlt etwas. */

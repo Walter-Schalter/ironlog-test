@@ -22,15 +22,6 @@ export function countsText(review) {
   return [[t.upCount, 'stärker'], [t.sameCount, 'gleich'], [t.downCount, 'schwächer']].filter(([n]) => n > 0).map(([n, w]) => `${n} ${w}`).join(', ');
 }
 
-/** Bester Satz in der Zeile. Bei Körpergewicht nur das Zusatzgewicht („+5 kg × 8“): Die Waage zählt im Vergleich nicht mit, die Gesamtlast steht im Fenster dahinter. */
-function topText(sum) {
-  const parts = sum.parts || [sum];
-  if (sum.bwKind !== 'total' || !parts.every((x) => x.topSet && Number.isFinite(Number(x.topSet.bwExtra)))) return sum.topLabel;
-  const extra = Math.round((parts.reduce((a, x) => a + Number(x.topSet.bwExtra), 0) / parts.length) * 100) / 100;
-  const load = extra ? `${extra > 0 ? '+' : '−'}${fmtNum(Math.abs(extra), 2)} kg` : 'Körper';
-  return `${sum.parts ? 'Ø ' : ''}${load} × ${fmtNum(sum.topReps, 1)}${sum.topPartials > 0 ? ` +${sum.topPartials}` : ''}`;
-}
-
 const current = () => weekReview(shownMonday(), { compareMode: S.ui.prog.compareMode, compareMonday: S.ui.prog.compareMonday });
 const baseName = (r) => (r.compareMode === 'avg4' ? 'Schnitt der 4 Wochen' : r.compareMode === 'week' ? `Woche ${r.compareWeekNum}` : 'Vorwoche');
 const PLAN_ICON = { done: 'check', catchup: 'check', extra: 'plus', skip: 'skip', sick: 'sick', missed: 'x' };
@@ -82,7 +73,7 @@ export const WeekPage = {
               <button type="button" class="row cmp" data-act="week-item" data-item="${it.key}">
                 <span class="row-text">
                   <span class="row-title">${it.exerciseName}${it.isWeightPR ? html` ${icon('trophy', 'cmp-pr')}` : ''}</span>
-                  <span class="row-sub">${it.base ? html`<span class="one">${topText(it.base)} →</span> <span class="one">${topText(it.cur)}</span>` : topText(it.cur)}</span>
+                  <span class="row-sub">${it.base ? html`<span class="one">${it.base.topLabel} →</span> <span class="one">${it.cur.topLabel}</span>` : it.cur.topLabel}</span>
                 </span>
                 <span class="${cls('cmp-val', `is-${it.status}`)}"><b>${it.badge}</b>${it.base && it.cur.setCount > 1 && /Wdh\.$/.test(it.badge) ? html`<small>${it.cmp && it.cmp.scope === 'top' ? 'bester Satz' : 'zusammen'}</small>` : ''}</span>
               </button>`)}

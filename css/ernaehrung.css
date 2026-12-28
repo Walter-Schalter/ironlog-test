@@ -148,8 +148,9 @@ html.kb-open .foot { visibility: hidden; }
 .vals td.is-good { color: var(--acc-ink); }
 .vals-kg { margin-top: 10px; }
 .vals-kg b { color: var(--ink); }
+@media (max-width: 24em) { .vals thead th { letter-spacing: 0; text-transform: none; } .vals th, .vals td { padding-left: 5px; } .vals td small { font-size: 0.75rem; letter-spacing: -0.01em; } }
 /* Wird es eng (schmales Handy oder große Schrift), steht der Name über seinen Werten statt daneben */
-@media (max-width: 21.5em) {
+@media (max-width: 22em) {
   .vals:not(.mtable), .vals:not(.mtable) :is(thead, tbody) { display: block; }
   .vals:not(.mtable) tr { display: flex; flex-wrap: wrap; column-gap: 10px; padding: 8px 0; }
   .vals:not(.mtable) thead tr { padding-top: 0; }
@@ -366,7 +367,7 @@ fieldset.field > legend { margin-bottom: 5px; }
 .gp-note { margin-bottom: 12px; }
 .gp-label { margin: 14px 0 6px; }
 .gp-vals { margin: 14px 0 10px; }
-.gp-low { color: var(--warn);; margin-bottom: 10px; }
+.gp-low { color: var(--warn); margin-bottom: 10px; }
 .fold-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 0 14px; }
 .fold-head span { flex: 1; color: var(--ink2); font-size: 0.9375rem; text-align: right; }
 .fold-head b { font-weight: 600; }

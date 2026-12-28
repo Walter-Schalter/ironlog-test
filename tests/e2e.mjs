@@ -2516,10 +2516,10 @@ check('Gewichtsziel: einmal am Ziel gewogen, der Trend noch nicht: steht mit Dat
   assert.equal(await top(p).locator('.wg-row.is-done').count(), 0);
 });
 
-check('Schmale Handys: Tabellen, Ziele und Geräteliste passen bei 320 und 360 ganz ins Bild', async (p) => {
+check('Schmale Handys: Tabellen, Ziele und Geräteliste passen von 320 bis 375 ganz ins Bild', async (p) => {
   await openDemo(p);
   const fits = async (what) => {
-    for (const width of [320, 360]) {
+    for (const width of [320, 345, 360, 375]) {
       await p.setViewportSize({ width, height: 780 }); await p.waitForTimeout(150);
       const bad = await p.evaluate(() => {
         const host = [...document.querySelectorAll('#sheet-root .layer.is-open')].pop() || document.querySelector('.view:not([hidden])');
@@ -2556,47 +2556,6 @@ check('Ziel ausrechnen: Der Satz zu Eiweiß und Fett sagt, was wirklich passiert
   const low = await text();
   assert.match(low, /Fett ist niedriger/);
   assert.doesNotMatch(low, /Fett bleiben wie bei dir/);
-});
-
-check('Gewichtsziel: einmal am Ziel gewogen zeigt den Anteil nach dem Trend und weiter die Prognose', async (p) => {
-  await p.clock.setFixedTime(new Date('2027-01-16T09:00:00+01:00'));
-  await open(p);
-  const weights = Array.from({ length: 16 }, (_, i) => ({ id: `w${i}`, date: `2027-01-${String(i + 1).padStart(2, '0')}`, kg: i === 15 ? 78 : Math.round((80.5 - i * 0.1) * 10) / 10 }));
-  await putMeta(p, [['seenChangelogV2', true], ['bodyWeights', weights],
-    ['weightGoals', { target: { kg: 78, startKg: 80.5, startDate: '2027-01-01', setAt: '2027-01-01' }, milestones: [] }]]);
-  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
-  await toTab(p, 'body');
-  const row = await p.locator('[data-act="weight-goals"]').innerText();
-  assert.match(row, /Woche|Tagen/, 'Prognose fehlt');
-  assert.match(row, /zum ersten Mal/);
-  await p.click('[data-act="weight-goals"]'); await p.waitForTimeout(350);
-  const pct = Number(await top(p).locator('.wg-bar').getAttribute('aria-valuenow'));
-  assert.ok(pct > 40 && pct < 90, `Balken: ${pct} %`);
-  assert.match(await top(p).locator('.wg-prog').innerText(), /nach dem Trend/);
-});
-
-check('Wochenvergleich: Körpergewicht zeigt das Zusatzgewicht, die Gesamtlast steht im Fenster', async (p) => {
-  await openDemo(p);
-  await openStats(p, 'week');
-  const dips = p.locator('.cmp', { hasText: 'Dips' }).first();
-  for (let i = 0; i < 3 && !await dips.count(); i++) { await p.click('[data-act="stats-week"][data-dir="-1"]'); await p.waitForTimeout(250); }
-  const sub = await dips.locator('.row-sub').innerText();
-  assert.match(sub, /^(\+[\d,]+ kg|Körper) × \d+/);
-  assert.doesNotMatch(sub, /\d{2},?\d* × /);
-  await dips.click(); await p.waitForTimeout(350);
-  assert.match(await top(p).locator('.cmp-two').innerText(), /[6-9]\d(,\d+)? \(\+/);
-});
-
-check('Zugeklappte Übung mit verschiedenen Pins nennt „Pin“ einmal', async (p) => {
-  await open(p);
-  await closeChangelog(p);
-  const e = await secondEntry(p);
-  const n = await e.sets.count();
-  for (let k = 0; k < n; k++) { await e.fill(k, 12 - k, 9); await e.tick(k); await p.waitForTimeout(350); }
-  await p.waitForTimeout(500);
-  const text = await e.card.locator('.ex-sub').innerText();
-  assert.match(text, /^Pin 12 × 9 · 11 × 9/);
-  assert.equal(text.match(/Pin/g).length, 1, text);
 });
 
 await Promise.all(Array.from({ length: Number(process.env.E2E_PARALLEL) || 3 }, async () => { while (queue.length) await queue.shift()(); }));

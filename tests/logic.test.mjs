@@ -1530,6 +1530,17 @@ describe('Gewichtsziele und Prognose (3.4)', () => {
       assert.equal(s.next, null);
       assert.equal(s.progress, 1);
     });
+    test('Einmal am Ziel gewogen, noch nicht erreicht: nie „100 %“', () => {
+      const day = (i) => app.addDays('2027-01-04', i);
+      const g = { target: { kg: 80, setAt: day(0), startKg: 84, startDate: day(0) }, milestones: [] };
+      const w = [84, 83.8, 83.5, 83.2, 83, 79.9].map((kg, i) => ({ date: day(i * 3), kg }));
+      const s = app.weightGoalStatus(g, w, day(15));
+      assert.equal(s.reached, false);
+      assert.ok(s.steps[0].touchedAt);
+      assert.ok(s.progress > 0.1 && s.progress <= 0.99, String(s.progress));
+      const two = app.weightGoalStatus(g, w.slice(-1), day(15));
+      assert.deepEqual([two.reached, two.progress], [false, 0.99]);
+    });
     test('Erreicht ist ein Ziel mit dem Trend, nicht mit einer einzelnen Wiegung', () => {
       const day = (i) => app.addDays('2027-01-04', i);
       const goal = (kg, startKg, milestones = []) => ({ target: { kg, setAt: day(0), startKg, startDate: day(0) }, milestones });
