@@ -203,7 +203,7 @@ function nutriChartMarkup(days) {
 
   const bars = buckets.map((b, i) => {
     const x = padL + slot * i + (slot - barW) / 2;
-    const over = b.goal && b.val !== null && b.val > b.goal * 1.0001;
+    const over = b.goal && b.val !== null && b.val > b.goal * 1.05;
     return b.val === null ? '' : raw(`<rect class="${cls('nbar', over && 'is-over', sel === b.key && 'is-sel')}" x="${x.toFixed(1)}" y="${y(b.val).toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, padT + innerH - y(b.val)).toFixed(1)}" rx="${Math.min(4, barW / 2).toFixed(1)}"/>`);
   });
   const hits = buckets.map((b, i) => raw(`<rect class="nbar-hit" data-act="nutri-bar" data-k="${esc(b.key)}" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${innerH + padB}"><title>${esc(b.sub)}</title></rect>`));

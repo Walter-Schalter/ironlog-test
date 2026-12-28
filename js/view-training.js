@@ -18,7 +18,7 @@ import {
   syncTimerInterval, pauseSec, reconcileTimerAfterUncheck, touchDraft, hasUnsavedEdits, ghostSet, completeSet, uncompleteSet,
   cleanDraftSet, draftSetCounts, pendingRows, upsertSession, removeSession, finishDraft
 } from './training-logic.js';
-import { S, Idx, setHasInput, entryHasInput, Persist } from './state.js';
+import { S, Idx, setHasInput, entryHasInput, inferCategory, Persist } from './state.js';
 import { updateMachine } from './plan-logic.js';
 import { toast, confirmDialog, actionSheet, formSheet, renderView, emptyState, Sheets } from './ui.js';
 import { Actions, Changes, Inputs, Views } from './registry.js';
@@ -110,7 +110,7 @@ function clockMarkup(d) {
   // An anderen Tagen läuft selten eine Uhr: Solange sie auf null steht, reicht das Symbol und der Name hat Platz
   if (!running && sec === 0 && d.date !== todayIso()) return html`<button type="button" class="clock is-off" data-act="timer-menu" aria-label="Trainingszeit starten">${icon('clock')}</button>`;
   return html`
-    <button type="button" class="${cls('clock', !running && sec === 0 && 'is-idle', !running && sec > 0 && 'is-paused')}" data-act="timer-menu" aria-label="Trainingszeit ${fmtTimer(sec)}${!running && sec > 0 ? ', angehalten' : ''}. Tippen zum Steuern">
+    <button type="button" class="${cls('clock', running && 'is-running', !running && sec === 0 && 'is-idle', !running && sec > 0 && 'is-paused')}" data-act="timer-menu" aria-label="Trainingszeit ${fmtTimer(sec)}${!running && sec > 0 ? ', angehalten' : ''}. Tippen zum Steuern">
       <i data-pause aria-hidden="true">${pause === null ? '' : fmtTimer(pause)}</i>${!running && sec > 0 ? icon('pause') : ''}<b data-workout-timer>${fmtTimer(sec)}</b>
     </button>`;
 }
@@ -187,7 +187,7 @@ function workoutMarkup() {
     ${madeUpBy ? html`<div class="box madeup-note" data-key="madeup"><div><h2 class="box-title">Schon erledigt</h2><p class="box-text">Gemacht am ${fmtDate(madeUpBy, 'day')}</p></div><button type="button" class="btn btn--sm" data-act="cal-go" data-date="${madeUpBy}">Ansehen</button></div>` : ''}
     ${saved && !rest ? resultMarkup(d) : ''}
     ${rest ? restMarkup(d, saved) : (d.entries.length === 0
-      ? html`<div class="box">${emptyState({ title: 'Noch keine Übungen', text: d.free ? 'Füge unten hinzu, was du machst. Dein Plan bleibt, wie er ist.' : 'Füge unten Übungen für heute hinzu. Dauerhaft geht das im Reiter Plan.' })}</div>`
+      ? html`<div class="box">${emptyState({ iconName: 'dumbbell', title: 'Noch keine Übungen', text: d.free ? 'Füge unten hinzu, was du machst. Dein Plan bleibt, wie er ist.' : 'Füge unten Übungen für heute hinzu. Dauerhaft geht das im Reiter Plan.' })}</div>`
       : html`<div class="ex-list" data-key="ex-list">${d.entries.map((e, i) => exerciseItem(e, i, d, i === open))}</div>`)}
     <div class="workout-actions" data-key="workout-actions">${actionsMarkup(d, counts, rest)}</div>`;
 }
@@ -406,6 +406,7 @@ function openExercise(entry, i, d, { name, unit, bw, bwBase, done }) {
   const machine = Idx.mach(entry.machineId);
   const mName = machineName(entry.machineId, entry);
   const recent = recentPerformances(entry.exerciseId, entry.machineId, d.date, d.editingSessionId || null, 2);
+  const work = entry.sets.filter(isWork);
   let workIdx = 0;
   const chips = entry.sets.map((s) => (s.type === 'warmup' ? 'W' : (workIdx++, s.type === 'dropset' ? 'D' : String(workIdx))));
   const nextJ = d.editingSessionId ? -1 : entry.sets.findIndex((s) => !s.completed);
@@ -420,19 +421,22 @@ function openExercise(entry, i, d, { name, unit, bw, bwBase, done }) {
   return html`
     <article class="${cls('ex is-open', done && 'is-done')}" data-key="${entry.entryId}" data-entry="${i}" id="entry-${entry.entryId}">
       <header class="ex-head">
-        <button type="button" class="ex-toggle" data-act="toggle-entry" aria-expanded="true"><span class="ex-name">${name}</span></button>
+        <button type="button" class="ex-toggle" data-act="toggle-entry" aria-expanded="true">
+          <span class="ex-eyebrow"><span class="overline">${ex?.category || inferCategory(name)}</span>${work.length ? html`<span class="${cls('badge num', done && 'badge--accent')}">${work.filter((s) => s.completed).length}/${work.length}</span>` : ''}</span>
+          <span class="ex-name">${name}</span>
+        </button>
         <button type="button" class="icon-btn" data-act="entry-menu" aria-label="Aktionen für ${name}">${icon('more')}</button>
       </header>
       <div class="ex-mach">
         ${ex ? html`
           <span class="mach-pick">
-            <span class="mach-name">${mName}</span>${icon('chevron-down')}
+            ${icon('weight')}<span class="mach-name">${mName}</span>${icon('chevron-down')}
             <select aria-label="Gerät für ${name}" data-change="entry-machine">
               ${machine ? '' : html`<option value="${entry.machineId}" selected>${mName} (gelöscht)</option>`}
               ${machines.map((m) => html`<option value="${m.id}" ${m.id === entry.machineId ? raw('selected') : ''}>${m.name}</option>`)}
             </select>
           </span>` : html`<span class="mach-pick is-static"><span class="mach-name">${mName}</span></span>`}
-        ${machine && machine.setupNote ? html`<button type="button" class="mach-note" data-act="machine-note">${machine.setupNote}</button>` : ''}
+        ${machine && machine.setupNote ? html`<button type="button" class="mach-note" data-act="machine-note">${icon('sliders')}<span>${machine.setupNote}</span></button>` : ''}
       </div>
       ${bwLine}
       ${recent.length ? html`

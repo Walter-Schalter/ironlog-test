@@ -51,7 +51,7 @@ export function nutriGoalsMarkup() {
       <div class="${cls('goal-grid', trainOn && 'has-train')}">
         <span class="goal-cap"></span><span class="goal-cap">${trainOn ? 'Ruhetag' : 'Jeden Tag'}</span>${trainOn ? html`<span class="goal-cap">Trainingstag</span>` : ''}
         ${NUTRI_KEYS.map((k) => html`
-          <span class="goal-name" data-key="n-${k}">${NUTRI_META[k].label}<small>${NUTRI_META[k].unit}${k === 'protein' && kg && base.protein ? ` · ${fmtNum(base.protein / kg, 1)} je kg` : ''}</small></span>
+          <span class="goal-name" data-key="n-${k}" data-k="${k}">${NUTRI_META[k].label}<small>${NUTRI_META[k].unit}${k === 'protein' && kg && base.protein ? ` · ${fmtNum(base.protein / kg, 1)} je kg` : ''}</small></span>
           ${field('base', k)}${trainOn ? field('train', k) : ''}`)}
       </div>
       <div class="goal-notes">

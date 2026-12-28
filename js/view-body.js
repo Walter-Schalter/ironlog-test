@@ -2,7 +2,7 @@
 
 import { DAY_MS } from './constants.js';
 import {
-  $, raw, html, cls, icon, todayIso, isoTs, addDays, mondayOf, fmtDate, relativeDay, fmtNum, parseNum, plural, haptic, patch
+  $, raw, html, cls, icon, todayIso, parseIso, isoTs, addDays, mondayOf, fmtDate, relativeDay, fmtNum, parseNum, plural, haptic, patch
 } from './utils.js';
 import { renderLineChart } from './charts.js';
 import { S } from './state.js';
@@ -55,10 +55,7 @@ function bodyMarkup() {
   const hasM = Object.keys(values).some((k) => k !== 'kg');
   return html`
     ${hasKg ? weightBox(today) : html`
-      <section class="box pad">
-        <h2 class="box-title">Noch kein Gewicht</h2>
-        <p class="box-text">Wiege dich am besten morgens. Nach zehn Tagen mit fünf Wiegungen siehst du deinen Trend.</p>
-      </section>`}
+      <section class="box">${emptyState({ iconName: 'body', title: 'Noch kein Gewicht', text: 'Wiege dich am besten morgens. Nach zehn Tagen mit fünf Wiegungen siehst du deinen Trend.' })}</section>`}
     ${energyBox()}
     ${hasM ? measuresBox(values) : hasKg ? html`
       <section class="box pad">
@@ -174,7 +171,7 @@ function energyBox() {
   const eff = goal ? goalEffect(goal, t.tdee) : null;
   return html`
     <section class="box" aria-label="Tagesverbrauch">
-      <div class="pad">
+      <div class="energy">
         <span class="big"><span class="big-head">Du verbrauchst am Tag etwa</span><span class="big-val"><b>${fmtNum(t.tdee, 0)}</b> kcal</span></span>
         <p class="burn"><span>An Ruhetagen <b>${fmtNum(t.rest, 0)}</b></span>${t.train !== null ? html`<span>an Trainingstagen <b>${fmtNum(t.train, 0)}</b></span>` : ''}</p>
         ${eff ? html`<p class="box-text">Dein Kalorienziel liegt im Schnitt bei <b>${fmtNum(goal, 0)} kcal</b>. ${eff.kgPerWeek === 0
@@ -229,7 +226,7 @@ Changes['body-height'] = (el) => {
 Changes['body-sex'] = (el) => { Nutri.setProfile({ sex: el.value || null }); renderView(); };
 
 /* ---------- Maße -------------------------------------------------------------------------------------- */
-/** Höhe der Maße an der Figur (Anteil der Körpergröße, von – bis): Was sich gut verändert hat, leuchtet dort grün. */
+/** Höhe der Maße an der Figur (Anteil der Körpergröße, von – bis): Was sich gut verändert hat, leuchtet dort in der Akzentfarbe. */
 const FIGURE_ZONES = {
   body: [['neck', 0.13, 0.165], ['shoulders', 0.185, 0.225], ['chest', 0.25, 0.32], ['waist', 0.36, 0.43], ['hip', 0.46, 0.53], ['thigh', 0.57, 0.69], ['calf', 0.76, 0.88]],
   arms: [['arm', 0.21, 0.31], ['forearm', 0.36, 0.45]]
@@ -249,7 +246,7 @@ function figureSvg(model) {
   const isGreen = ([id]) => goodChange(id, model.parts[id]);
   const fade = (where) => `<linearGradient id="fig-${where}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${box.top}" y2="${box.top + box.size}">${FIGURE_ZONES[where].map((z) => [z[1], z[2]].map((y) => `<stop offset="${y}" stop-opacity="${isGreen(z) ? 1 : 0}"/>`).join('')).join('')}</linearGradient>`;
   const zones = Object.values(FIGURE_ZONES).flat().some(isGreen);
-  return raw(`<svg class="fig" viewBox="0 0 120 342" role="img" aria-label="Figur nach deinen Maßen${zones ? ', grün, was sich gut verändert hat' : ''}${g0 ? ', gestrichelt der Stand vom ersten Check-in' : ''}"><defs>`
+  return raw(`<svg class="fig" viewBox="0 0 120 342" role="img" aria-label="Figur nach deinen Maßen${zones ? ', farbig, was sich gut verändert hat' : ''}${g0 ? ', gestrichelt der Stand vom ersten Check-in' : ''}"><defs>`
     + `${fade('body')}${fade('arms')}${mask('fig-now', g)}${g0 ? mask('fig-then', g0) : ''}</defs>`
     + `<g class="fig-body">${shape(g)}</g>${zones ? `<g class="fig-zones"><path d="${g.armL}" fill="url(#fig-arms)"/><path d="${g.armR}" fill="url(#fig-arms)"/><path d="${g.body}" fill="url(#fig-body)"/></g>` : ''}<g mask="url(#fig-now)"><g class="fig-line">${shape(g)}</g></g>${g0 ? `<g mask="url(#fig-then)"><g class="fig-start">${shape(g0)}</g></g>` : ''}</svg>`);
 }
@@ -347,7 +344,8 @@ function checkinsMarkup() {
       const d = checkinDeltas(list, c);
       const n = c.m ? Object.keys(c.m).length : 0;
       return html`
-        <button type="button" class="row" data-act="body-edit" data-id="${c.id}" data-key="${c.id}">
+        <button type="button" class="row check-row" data-act="body-edit" data-id="${c.id}" data-key="${c.id}">
+          <span class="srec-day" aria-hidden="true"><b>${parseIso(c.date).getDate()}</b>${fmtDate(c.date, 'dayMonth').replace(/^\d+\.\s*/, '')}</span>
           <span class="row-text"><span class="row-title">${c.kg !== undefined ? fmtKg(c.kg, 2) : 'Nur Maße'} ${c.kg !== undefined ? deltaChip(d.kg, 'kg') : ''}</span>
             <span class="row-sub">${[relativeDay(c.date) || fmtDate(c.date, 'medium'), n ? plural(n, 'Maß', 'Maße') : '', c.note || ''].filter(Boolean).join(' · ')}</span></span>
           <span class="row-end">${icon('pencil')}</span>
