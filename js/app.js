@@ -47,7 +47,7 @@ import {
   normWeightList, weightOn, linSlope, weightStats, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit,
   weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint, ENERGY, trendCurve,
   sessionEnergy, eatByDate, bodyFigureModel, smoothPath, bodyFigureGeometry,
-  normBodyProfile, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady, estimateTdee, proteinPerKg
+  normBodyProfile, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, estimateTdee, proteinPerKg
 } from './body-logic.js';
 import { parseCsv, importDateTime, parseNutritionImport, mergeNutritionImport } from './nutrition-import.js';
 import {
@@ -400,7 +400,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     maxAmountForKcal, netAnalysisCalc,
     normWeight, normWeightList, weightOn, weightStats, estimateTdee, proteinPerKg, linSlope,
     prevBodyValue, checkinDeltas, latestBodyValues, mergeCheckins, BODY_KEYS,
-    trendCurve, sessionEnergy, eatByDate, ENERGY, parseKcal, splitParts, joinSplitName, setSplitDays, createSplit, deleteSplit, plannedMuscleSets, suggestSets, bigMeter, mealsOf, usualFoods, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor, waistSteady,
+    trendCurve, sessionEnergy, eatByDate, ENERGY, parseKcal, splitParts, joinSplitName, setSplitDays, createSplit, deleteSplit, plannedMuscleSets, suggestSets, bigMeter, mealsOf, usualFoods, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor,
     parseCsv, importDateTime, parseNutritionImport, mergeNutritionImport, parseJsonLenient,
     CHANGELOG, THEMES, themeById, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit, weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint,
     finishDraft, calendarMonth, dayStatus, openDay, splitForDate, uncompleteSet, pendingRows, restoreView, pauseSec, upsertSession,

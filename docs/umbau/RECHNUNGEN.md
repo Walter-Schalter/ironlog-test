@@ -27,6 +27,24 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 - **Beispiel:** 80 kg, 57 Minuten, 15 Sätze: alt 305 kcal, neu rund 230. In der App auf Zehner gerundet.
 - **Folge:** Der Tagesverbrauch insgesamt bleibt fast gleich, nur der Abstand zwischen Ruhetag und Trainingstag wird kleiner.
 
+### 2b. Tagesverbrauch in den ersten Wochen
+- **Alt:** Startwert Grundumsatz × 1,2, Trainings-kcal immer durch 28 Tage geteilt, auch wenn es erst zehn Tage Training gab. **Neu:** Grundumsatz × 1,3, geteilt durch die Tage seit der ersten Einheit (mindestens 7, höchstens 28).
+- **Grund:** 60 simulierte Verläufe je Fall (183 cm, 82 kg, viermal Training pro Woche, Wiegungen ± 0,5 kg), Fehler im Mittel:
+
+| Alltag ohne Training | nach 10 Tagen alt | neu | 21 Tage alt | neu | 28 Tage alt | neu | 70 Tage alt | neu |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| nur sitzen (× 1,2) | −66 | +128 | −8 | +67 | +4 | +22 | +4 | +9 |
+| wenig (× 1,3) | −164 | +35 | −68 | +9 | −23 | −2 | −5 | −1 |
+| mäßig (× 1,45) | −343 | −135 | −129 | −58 | −60 | −39 | −14 | −10 |
+| aktiv (× 1,6) | −541 | −331 | −192 | −115 | −97 | −76 | −15 | −10 |
+
+- **Kehrseite:** Wer den ganzen Tag sitzt, bekommt am Anfang etwas zu viel angezeigt, ab vier Wochen spielt das kaum noch eine Rolle. Mit × 1,4 wären es für diese Person nach zehn Tagen +223.
+- **Quelle:** FAO/WHO nennen für einen sitzenden oder leicht aktiven Alltag samt Freizeit 1,40 bis 1,69 (A). Weil das Training hier extra dazukommt, liegt der Startwert darunter.
+
+### 2c. Kein Zuschlag mehr bei gleicher Taille
+- **Alt:** Stieg das Gewicht bei gleicher Taille, zählte nur die halbe Zunahme als Energie. **Neu:** gestrichen, jedes Kilo zählt 7.700 kcal.
+- **Grund:** Bei 0,3 kg Zunahme pro Woche lag der Verbrauch nach 70 Tagen im Schnitt 121 kcal zu hoch und nur in 23 % der Fälle in der gezeigten Spanne, ohne Zuschlag 1 kcal und 98 % (selbst simuliert). Schwankungen dämpft die Rechnung schon über alle Wiegungen.
+
 ### 3. Wochenvergleich bei anderem Gewicht
 - **Alt:** Mehr Gewicht galt schon mit der Hälfte der Wiederholungen als „stärker“. 80 × 10 → 85 × 5 war ein Fortschritt.
 - **Neu:** Ändert sich das Gewicht, entscheidet das geschätzte Maximum des besten Satzes. Bis 2,5 % darunter bleibt es ein Fortschritt (80 × 10 → 85 × 8: 106,7 → 105,5), bis 7,5 % „gleich“, darunter „schwächer“ (85 × 5: 95,6). Bei gleichem Gewicht zählt zuerst ebenfalls der beste Satz: ab 2,5 % mehr Maximum oder einer ganzen Wiederholung mehr „stärker“, ab 2,5 % weniger „schwächer“ (außer das Volumen ist gestiegen). Dazwischen zählen die Wiederholungen aller Sätze zusammen und das Volumen. So kann eine Übung nicht zugleich Bestwert und „schwächer“ sein (80 × 10/9/7 → 80 × 12/7/5: Maximum 106,7 → 112, bis 4.30.0 „−2 Wdh.“, richtig ist „+2 Wdh., bester Satz“). Der Schnitt je Satz zählt nicht mehr allein: Er steigt schon, wenn der schwächste Satz wegfällt (80 × 10/9/7 → 80 × 10/9 galt bis 4.27.0 als „+10 % Vol.“, richtig sind −27 %). Angezeigt werden immer die echten Werte.
@@ -76,7 +94,7 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 | Tagesverbrauch | 26 Tage, Schnitt 2.430 kcal gegessen, 250 kcal am Tag aus dem Körper → rund 2.680 | Energiebilanz über alle Wiegungen, Ausreißer gedämpft, 7.700 kcal je Kilo |
 | Grundumsatz: Katch-McArdle, sonst Mifflin-St Jeor | 80,9 kg, 18,7 % Fett → 65,8 kg × 21,6 + 370 = 1.791 | übliche Formeln, nur Startwert und Untergrenze |
 | Körperfett: 40 % US-Navy, 60 % RFM | 183 cm, Hals 38,7, Taille 85,1: Navy 15,1 %, RFM 21,0 % → 18,7 % | Navy lag bei fitten Soldaten im Schnitt 2,6 Punkte zu niedrig (A). Das Mittel gleicht das etwa aus. Ein direkter Vergleich an Trainierten fand sich nicht. |
-| Prognose | Tempo lässt mit einer Zeitkonstante von einem Jahr nach | Hall u. a., The Lancet 2011 |
+| Prognose | Tempo lässt mit einer Zeitkonstante von einem Jahr nach (das entspricht 253 Tagen Halbwertszeit) | Hall u. a., The Lancet 2011, nennen eine Halbwertszeit von etwa einem Jahr (A), die App rechnet also etwas vorsichtiger. Bei 4 kg mit 0,5 kg pro Woche macht das nur wenige Tage aus. |
 | Energie aus Makros | 4 / 4 / 9, Ballaststoffe 2 kcal je g | EU-Lebensmittelverordnung 1169/2011 |
 | Menge bis zum Ziel | (Ziel − gegessen) ÷ kcal je Gramm, abgerundet | stimmt |
 | Netto-Analyse | Summe der Zutaten ÷ Gewicht des fertigen Gerichts | berücksichtigt verdampftes Wasser |

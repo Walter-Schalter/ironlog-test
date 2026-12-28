@@ -365,21 +365,21 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     const kcal = kcalDays(28, 2200);
     const r0 = app.estimateTdee(app.normWeightList(series(3, 80, 0)), kcal, TODAY);
     assert.equal(r0.ok, false);
-    assert.match(r0.reason, /3 Wiegungen/);
+    assert.match(r0.reason, /Größe und Geschlecht.*wiege dich dreimal/);
     const fewDays = new Map([[app.addDays(TODAY, -1), 2000], [app.addDays(TODAY, -2), 2000]]);
     const r1 = app.estimateTdee(app.normWeightList(series(21, 80, 0)), fewDays, TODAY);
     assert.equal(r1.ok, false);
-    assert.match(r1.reason, /Kalorien an mind\. 7/);
+    assert.equal(r1.reason, 'Noch 5 Tage Essen eintragen, dann klappt die Schätzung.');
   });
-  test('Körperprofil: Startwert BMR × 1,2 ohne genug Daten', () => {
+  test('Körperprofil: Startwert BMR × 1,3 ohne genug Daten', () => {
     const w = app.normWeightList([{ date: TODAY, kg: 80 }]);
     const r = app.estimateTdee(w, new Map(), TODAY, [], { heightCm: 180, sex: 'm' });
-    // Mifflin: 10·80 + 6,25·180 − 5·30 + 5 = 1780 → × 1,2 = 2136
+    // Mifflin: 10·80 + 6,25·180 − 5·30 + 5 = 1780 → × 1,3 = 2314
     assert.equal(r.ok, true);
     assert.equal(r.source, 'prior');
     assert.equal(r.anchor.method, 'mifflin');
     assert.equal(r.anchor.bmr, 1780);
-    assert.equal(r.rest, 2140);
+    assert.equal(r.rest, 2310);
     assert.equal(r.balance, null);
   });
   test('Körperprofil: Untergrenze BMR × 1,15', () => {
@@ -541,17 +541,24 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     assert.equal(d.savedAt, 5);
     assert.ok(app.normNetDraft({ name: '', items: [{ name: 'Reis', per100: { kcal: 350 } }] }));
   });
-  test('Taillen-Check dämpft Gewichtsanstieg', () => {
-    const mk = (waistNow) => app.normWeightList([
-      ...series(35, 80, 0.03).map((c) => ({ ...c })),
-    ].map((c) => c.date === app.addDays(TODAY, -14) ? { ...c, m: { waist: 85 } } : c.date === app.addDays(TODAY, -2) ? { ...c, m: { waist: waistNow } } : c));
-    assert.equal(app.waistSteady(mk(85), app.addDays(TODAY, -1)), true);
-    assert.equal(app.waistSteady(mk(86), app.addDays(TODAY, -1)), false);
-    assert.equal(app.waistSteady(app.normWeightList(series(5, 80, 0)), TODAY), null);
-    const kcal = kcalDays(35, 2800);
-    const steady = app.estimateTdee(mk(85), kcal, TODAY);
-    const grown = app.estimateTdee(mk(86), kcal, TODAY);
-    assert.ok(steady.tdee > grown.tdee, `${steady.tdee} > ${grown.tdee}`);   // weniger als Masse gezählt → höherer Verbrauch
+  test('Verbrauch: Eine gleich gebliebene Taille ändert nichts an der Rechnung', () => {
+    const mk = (waistNow) => app.normWeightList(series(35, 80, 0.03).map((c) => (c.date === app.addDays(TODAY, -14) ? { ...c, m: { waist: 85 } } : c.date === app.addDays(TODAY, -2) ? { ...c, m: { waist: waistNow } } : c)));
+    const steady = app.estimateTdee(mk(85), kcalDays(35, 2800), TODAY);
+    assert.equal(steady.tdee, app.estimateTdee(mk(86), kcalDays(35, 2800), TODAY).tdee);
+    near(steady.tdee, 2800 - 0.03 * 7700, 20);                        // bis 4.30.0 rund 115 kcal zu hoch
+  });
+  test('Verbrauch am Anfang: Training zählt seit der ersten Einheit, nicht über vier leere Wochen', () => {
+    const w = app.normWeightList(series(10, 80, 0));
+    const prof = { heightCm: 180, sex: 'm' };
+    const mk = (days) => days.map((d) => app.normSession({ id: `a${d}`, date: app.addDays(TODAY, -d), splitId: 'sp1', splitName: 'Push', duration: 3600,
+      entries: [{ exerciseId: 'ex1', machineId: 'm1', sets: Array.from({ length: 16 }, () => ({ weight: 60, reps: 10, completed: true })) }] }));
+    const perDay = (days) => { const r = app.estimateTdee(w, new Map(), TODAY, mk(days), prof); return [r.tdee - r.rest, r.eatAvg]; };
+    let [extra, one] = perDay([10, 8, 5, 3]);
+    near(extra, one * 4 / 10, 10, 'zehn Tage');
+    [extra, one] = perDay([2]);
+    near(extra, one / 7, 10, 'höchstens so, als wäre jede Woche eine Einheit');
+    [extra, one] = perDay([90, 10, 8, 5, 3]);
+    near(extra, one * 4 / 28, 10, 'trainiert schon länger: das ganze Fenster');
   });
   test('Trainingsverbrauch: Dauer, sonst Sätze × 3,5 min + Aufwärmen, MET 3,5–5,5', () => {
     const sets = Array.from({ length: 20 }, () => ({ weight: 80, reps: 8, completed: true }));
@@ -1414,7 +1421,7 @@ describe('Unabhängige Prüfung 3.2 – behobene Funde', () => {
     const old = app.normWeightList(Array.from({ length: 10 }, (_, i) => ({ id: `o${i}`, date: app.addDays(TODAY, -(70 + i)), kg: 80, createdAt: i })));
     const r = app.estimateTdee(old, kcalDays(30, 2300), TODAY);
     assert.equal(r.ok, false);
-    assert.match(r.reason, /Wiegungen/);
+    assert.match(r.reason, /wiege dich/);
   });
   test('Verbrauch: greift die Untergrenze, heißt die Stufe auch so', () => {
     const weights = app.normWeightList(Array.from({ length: 35 }, (_, i) => ({ id: `w${i}`, date: app.addDays(TODAY, -i), kg: 80, createdAt: i })));
