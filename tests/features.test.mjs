@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.22.0');
-    assert.equal(APP_BUILD, '4.22.0-pulse');
+    assert.equal(APP_VERSION, '4.23.0');
+    assert.equal(APP_BUILD, '4.23.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -297,6 +297,16 @@ describe('Nährwert-Import aus Text', () => {
     ['1250 kcal, 110g Carbs, 45g Protein, 55g Fat, 8g Fiber', '', full],
     ['1250 kcal 110 g KH 45 g Eiweiß 55 g Fett 8 g Ballaststoffe', '', full],
     ['1250 kcal,110 g KH,45 g Eiweiß,55 g Fett,8 g Ballaststoffe', '', full],
+    ['Hähnchen mit Reis\n- Reis 200 g: 260 kcal, 5 g Eiweiß, 56 g KH, 1 g Fett\n- Hähnchen 150 g: 165 kcal, 31 g Eiweiß, 0 g KH, 4 g Fett\nGesamt: 425 kcal, 36 g Eiweiß, 56 g KH, 5 g Fett', 'Hähnchen mit Reis', { kcal: 425, protein: 36, carbs: 56, fat: 5 }],
+    ['Bowl\nReis: 230 kcal\nLachs: 310 kcal\n**Gesamt (ca.):** 540 kcal, 48 g KH, 30 g Eiweiß, 22 g Fett\nPro Portion: 270 kcal', 'Bowl', { kcal: 540, carbs: 48, protein: 30, fat: 22 }],
+    ['Chili\nZutaten:\nHack 500 g: 1.050 kcal, 100 g Eiweiß\nBohnen: 300 kcal, 20,5 g Eiweiß\n\n**Gesamtnährwerte**\n- Kalorien: 1.350 kcal\n- Eiweiß: 120,5 g', 'Chili', { kcal: 1350, protein: 120.5 }],
+    ['Frühstück\n- Skyr 250 g: 158 kcal, 27,5 g Eiweiß\n- Banane: 107 kcal, 1,3 g Eiweiß', 'Frühstück', { kcal: 265, protein: 28.8 }],
+    ['Bowl\n| Zutat | Menge | kcal | Eiweiß | KH | Fett |\n|---|---|---|---|---|---|\n| Reis | 200 g | 260 | 5 | 56 | 1 |\n| Hähnchen | 150 g | 165 | 31 | 0 | 4 |\n| **Gesamt** | | **425** | **36** | **56** | **5** |', 'Bowl', { kcal: 425, protein: 36, carbs: 56, fat: 5 }],
+    ['Zutat | kcal | Fett\nReis | 260 | 1\nÖl | 90 | 10', '', { kcal: 350, fat: 11 }],
+    ['Pizza\nPro 100 g: 250 kcal, 10 g Fett\nPro Portion: 500 kcal, 20 g Fett', 'Pizza', { kcal: 250, fat: 10 }],
+    ['kcal 500 P 30 F 20 KH 50', '', { kcal: 500, protein: 30, fat: 20, carbs: 50 }],
+    ['KH 50 F 20 P 30 kcal 500', '', { kcal: 500, protein: 30, fat: 20, carbs: 50 }],
+    ['Wrap 520 kcal 35P 18F 50C', 'Wrap', { kcal: 520, protein: 35, fat: 18, carbs: 50 }],
     ['Döner 650 kcal | KH: 60,5 g | Protein: 35.2 g | Fett: 28', 'Döner', { kcal: 650, carbs: 60.5, protein: 35.2, fat: 28 }],
     ['**Lasagne**\r\n- **Kalorien:** 1.250 kcal\r\n- **KH:** 110 g', 'Lasagne', { kcal: 1250, carbs: 110 }],
     ['Kalorien\n1250\nKohlenhydrate\n110\nEiweiß\n45\nFett\n55\nBallaststoffe\n8', '', full],

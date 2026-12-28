@@ -124,13 +124,90 @@ function cleanName(raw) {
   return /\p{L}/u.test(name) && !labelOf(name) && !/^nährwerte?(?!\p{L})/iu.test(name) ? name.slice(0, 80).trim() : '';
 }
 
+/* ---------- Rezepte: mehrere Zutaten, dazu oft eine Summe ---------------------- */
+const TOTAL = /^[^\p{L}\d]*(?:in\s+)?(?:gesamt\p{L}*|insgesamt|summe|total|zusammen)(?!\p{L})(?:\s*\([^)]*\))?/iu;
+const PER = /^[^\p{L}\d]*(?:nährwerte?\s+)?(?:pro|je|per)(?!\p{L})/iu;
+const PLAIN = /^(g|gramm|in|ca|circa|etwa|davon)$/;
+const SHORT = { P: 'Protein', E: 'Protein', F: 'Fett', K: 'Kohlenhydrate', C: 'Kohlenhydrate' };
+
+/** „P 30 F 20 KH 50“ oder „30 P 20 F“: einzelne Großbuchstaben an Zahlen, wenn mindestens zwei verschiedene vorkommen. */
+function expandShort(text) {
+  const used = new Set();
+  const out = text.replace(/(^|[^\p{L}])([PEFKC])(?!\p{L})/gu, (all, before, c, at) => {
+    const pos = at + before.length;
+    if (!/^\s*[:=]?\s*\d/.test(text.slice(pos + 1)) && !/\d\s*g?\s*$/.test(text.slice(Math.max(0, pos - 8), pos))) return all;
+    used.add(c);
+    return before + SHORT[c];
+  });
+  return used.size > 1 ? out : text;
+}
+
+function sum(list) {
+  const vals = {};
+  for (const v of list) for (const k of Object.keys(v)) vals[k] = Math.round(((vals[k] || 0) + v[k]) * 100) / 100;
+  return ORDER.every((k) => !(vals[k] > MAX[k])) ? vals : null;
+}
+
+/** Tabelle mit Kopfzeile und einer Zeile je Zutat: Es gilt die Summenzeile, sonst alle Zeilen zusammen. */
+function parseTable(lines) {
+  const cells = (l) => l.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split(/[|\t;]/).map((c) => c.trim());
+  const at = lines.findIndex((l) => /[|\t;]/.test(l) && !/\d/.test(l) && new Set(tokenize(l).filter((x) => x.t === 'label').map((x) => x.key)).size > 1);
+  if (at < 0) return null;
+  const keys = cells(lines[at]).map((c) => (tokenize(c).find((x) => x.t === 'label') || {}).key || '');
+  if (keys[0]) return null;                                                   // erste Spalte ist kein Name: eine einfache Kopfzeile
+  const rows = [];
+  for (const l of lines.slice(at + 1)) {
+    const c = cells(l);
+    if (!/\d/.test(l) || !/\p{L}/u.test(c[0])) continue;
+    const vals = {};
+    keys.forEach((k, i) => { const m = k && !(k in vals) && /\d+(?:[.,]\d+)*/.exec(c[i] || ''); if (m) vals[k] = toNum(k, m[0]); });
+    if (Object.keys(vals).length) rows.push({ vals, total: TOTAL.test(c[0]), per: PER.test(c[0]) });
+  }
+  const total = rows.find((r) => r.total);
+  const parts = rows.filter((r) => !r.total && !r.per);
+  if (!total && parts.length < 2) return null;
+  const vals = total ? total.vals : sum(parts.map((r) => r.vals));
+  return vals && { vals, at };
+}
+
+/** Zutatenliste: Es gilt „Gesamt …“, sonst die Summe der Zeilen mit Name und Kalorien. */
+function parseRecipe(lines) {
+  const table = parseTable(lines);
+  if (table) return table;
+  const items = [];
+  lines.forEach((l, i) => {
+    const tokens = tokenize(l);
+    const first = tokens.find((x) => x.t !== 'sep' && x.t !== 'num');
+    if (PER.test(l) || TOTAL.test(l) || !first || first.t !== 'word' || PLAIN.test(first.s)) return;
+    const hit = parseLabels(l, tokens);
+    if (hit && hit.vals.kcal !== undefined) items.push({ vals: hit.vals, at: i });
+  });
+  const at = lines.findIndex((l) => TOTAL.test(l));
+  if (at >= 0) {
+    const rest = [lines[at].replace(TOTAL, '').replace(/^[\s:*_=~–-]+/, ''), ...lines.slice(at + 1)];
+    const stop = rest.findIndex((l, i) => i && PER.test(l));
+    const t = (stop < 0 ? rest : rest.slice(0, stop)).join('\n').trim();
+    const tokens = tokenize(t);
+    const hit = parseHeader(t, tokens) || parseLabels(t, tokens) || parseCompact(t, 3);
+    if (hit) return { vals: hit.vals, at: items.length ? Math.min(at, items[0].at) : at };
+  }
+  if (items.length < 2) return null;
+  const vals = sum(items.map((x) => x.vals));
+  return vals && { vals, at: items[0].at };
+}
+
 /**
  * Liest einen Eintrag aus Text. Rückgabe: { name, vals: { kcal?, carbs?, protein?, fat?, fiber? } } oder null.
  * Nicht genannte Nährwerte fehlen in vals (gelten als 0).
  */
 export function parseNutriText(input) {
-  const text = String(input || '').normalize('NFC').replace(/\r\n?/g, '\n').replace(/(\d)[\u202f\u2009](?=\d{3}(?!\d))/g, '$1').trim();
+  const text = expandShort(String(input || '').normalize('NFC').replace(/\r\n?/g, '\n').replace(/(\d)[\u202f\u2009](?=\d{3}(?!\d))/g, '$1').trim());
   if (!text) return null;
+  const lines = text.split('\n');
+  const recipe = lines.length > 1 ? parseRecipe(lines) : null;
+  if (recipe && Object.values(recipe.vals).some((v) => v > 0)) {
+    return { name: cleanName(lines.slice(0, recipe.at).find((l) => cleanName(l) && !PER.test(l) && !/^[^\p{L}]*zutaten(?!\p{L})/iu.test(l)) || ''), vals: recipe.vals };
+  }
   const read = (t, minWithName) => {
     const tokens = tokenize(t);
     return parseHeader(t, tokens) || parseCompact(t, minWithName) || parseLabels(t, tokens) || parseCompact(t, 1);

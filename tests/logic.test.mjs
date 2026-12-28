@@ -9,7 +9,7 @@ process.env.TZ = 'Europe/Berlin';
 
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { loadApp } from './harness.mjs';
 
 const NOW = Date.UTC(2026, 10, 30, 11, 0, 0);          // 30.11.2026 12:00 MEZ (Montag)
@@ -483,7 +483,7 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     assert.equal(text('kcal', 750, 2700, { add: 250 }), 'Noch 1.700 kcal 1.000 von 2.700');
     assert.equal(text('protein', 70, 160, { add: 25 }), 'Noch 65 g Eiweiß 95 von 160');
     assert.equal(text('kcal', 2600, 2700, { add: 300 }), 'Über dem Ziel 200 kcal 2.900 von 2.700');
-    assert.equal(text('protein', 150, 160, { add: 20 }), 'Ziel erreicht 170 g Eiweiß Ziel 160');
+    assert.equal(text('protein', 150, 160, { add: 20 }), 'Erreicht 170 g Eiweiß Ziel 160');
     assert.equal(text('kcal', 100, null, { add: 50 }), 'Gegessen 150 kcal kein Ziel festgelegt');
   });
   test('Mahlzeiten: Tageszeit, jüngste zuerst, Summen', () => {
@@ -946,7 +946,8 @@ describe('Skip & Krank', () => {
     const day = (n) => new Date(Date.UTC(2026, 10, 30 + n)).toISOString().slice(0, 10);
     const apps = Array.from({ length: 14 }, (_, i) => loadApp({ now: Date.UTC(2026, 10, 30 + i, 17, 0, 0) }));
     const fehler = []; const runden = process.env.ALLES ? Number(process.env.ALLES) * 1000 : 60; let schritte = 0;
-    for (let seed = 1; seed <= runden; seed++) {
+    const extraLaeufe = [8718, 9267, 9678, 12426, 15243, 15849];             // fielen in einem langen Lauf auf
+    for (const seed of [...(process.env.AB ? [] : extraLaeufe), ...Array.from({ length: runden }, (_, i) => i + 1 + Number(process.env.AB || 0))]) {
       let x = seed * 7919; const rnd = (n) => { x = (x * 48271) % 2147483647; return x % n; };
       const plan = [[1], [2], [4], [5]]; if (seed % 3 === 0) plan[0] = [1, 6]; if (seed % 7 === 0) plan[3] = [];
       let splits = ids.map((id, i) => ({ id, order: i, isRest: false, name: apps[0].joinSplitName(plan[i], id), items: [{ exerciseId: 'ex1', defaultMachineId: 'm1' }] }));
@@ -1007,6 +1008,18 @@ describe('Skip & Krank', () => {
       app.setSplitDays(app.S.splits[1], [2, 3], 'Pull');
       same(app.S.splits.map((s) => s.id), ['push', 'pull', 'beine', 'p2']);
     });
+  });
+  test('Übung mitten im Training gelöscht: Die eingetragenen Sätze zählen weiter für ihren Muskel', () => {
+    const a = loadApp({ now: NOW });
+    const ex = a.createExercise({ name: 'Kabelzug über Kreuz', category: 'Brust', machineName: 'Turm', unit: 'kg', secondaryCategories: ['Schultern'] });
+    a.S.sessions = []; a.S.drafts = {}; a.Idx.touch();
+    a.S.draft = { splitId: '', splitName: 'Training', isRest: false, date: TODAY, touched: true, entries: [{ entryId: 'e', exerciseId: ex.id, machineId: a.Idx.machinesOf(ex.id)[0].id, sets: [{ sid: 'a', type: 'normal', weight: '40', reps: '10', partials: 0, drops: [], completed: true }] }] };
+    a.deleteExercise(ex.id);
+    a.S.draft = a.normDraft(JSON.parse(JSON.stringify(a.S.draft)));                       // übersteht einen Neustart
+    const rec = a.finishDraft('all');
+    assert.equal(rec.entries[0].category, 'Brust');
+    const count = (id) => a.weeklyVolume().rows.find((r) => r.id === id).count;
+    assert.equal(count('Brust'), 1); assert.equal(count('Schultern'), 0.5);
   });
   test('Freies Training an einem Pausentag heißt „Training“, nicht „Pause“', () => {
     mitPlan(() => {
@@ -1172,6 +1185,10 @@ describe('Sicherheit & Robustheit', () => {
     const f = app.normFood({ id: 'f', name: 'X', per100: { kcal: 'abc', protein: -5 }, portions: [{ label: '', grams: 30 }, { label: 'Scoop', grams: 'x' }] });
     same(f.per100, { kcal: 0, carbs: 0, protein: 0, fat: 0, fiber: 0 });
     assert.equal(f.portions.length, 0);
+  });
+  test('Keine Ausdrücke, an denen ältere iPhones (vor iOS 16.4) schon beim Laden scheitern', () => {
+    const dir = new URL('../js/', import.meta.url);
+    for (const f of readdirSync(dir)) assert.doesNotMatch(readFileSync(new URL(f, dir), 'utf8'), /\(\?<[=!]/, `${f}: Lookbehind`);
   });
   test('Service Worker ist gültiges JavaScript', async () => {
     const { readFileSync } = await import('node:fs');

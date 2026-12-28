@@ -18,7 +18,7 @@ export function bigMeter(key, eaten, goal, { add = null } = {}) {
   const total = eaten + (add || 0);
   const gap = goalGap(key, total, goal);
   const good = key === 'protein';
-  const head = gap.state === 'nogoal' ? 'Gegessen' : gap.state === 'open' ? 'Noch' : gap.state === 'over' && !good ? 'Über dem Ziel' : 'Ziel erreicht';
+  const head = gap.state === 'nogoal' ? 'Gegessen' : gap.state === 'open' ? 'Noch' : gap.state === 'over' && !good ? 'Über dem Ziel' : 'Erreicht';
   const val = gap.state === 'open' || (gap.state === 'over' && !good) ? gap.value : total;
   const dial = goal ? html`<span class="dial big-dial" aria-hidden="true">${raw(ringSvg(total / goal, 52, 5.5))}<span class="dial-text">${Math.round(total / goal * 100)}${total / goal < 0.995 ? html`<small>%</small>` : ''}</span></span>` : '';
   return html`
@@ -60,5 +60,5 @@ export function valueTable(tot, goal, { kg = null } = {}) {
           <td class="${cls(gap.state === 'over' && (k === 'protein' || k === 'fiber' ? 'is-good' : 'is-over'))}">${gap.state === 'nogoal' ? '–' : gap.state === 'over' ? html`${fmtN(k, gap.value)}${u}<small>drüber</small>` : gap.state === 'exact' ? '0' : `${fmtN(k, gap.value)}${u}`}</td>` : ''}</tr>`;
       })}</tbody>
     </table>
-    ${kg ? html`<p class="hint vals-kg">Eiweiß je Kilo Körpergewicht: <b>${fmtNum(tot.protein / kg, 2)} g</b>${g.protein ? `, Ziel ${fmtNum(g.protein / kg, 2)} g` : ''} (bei ${fmtNum(kg, 1)} kg)</p>` : ''}`;
+    ${kg ? html`<p class="hint vals-kg">Eiweiß je Kilo Körpergewicht: <b>${fmtNum(tot.protein / kg, 2)} g</b>${g.protein ? `, Ziel ${fmtNum(g.protein / kg, 2)} g` : ''} (bei ${fmtNum(kg, 1)}${'\u00a0'}kg)</p>` : ''}`;
 }

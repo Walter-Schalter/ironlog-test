@@ -90,11 +90,13 @@ function weekMarkup() {
     <section class="box list" aria-label="Trainingstage">
       ${S.splits.map((sp) => {
         const { days, title } = splitParts(sp);
+        const full = days.length > 3;                                          // mehr als drei Tage passen nicht in die Kachel
+        const facts = [full && (days.length === 7 ? 'jeden Tag' : daysText(days)), title !== 'Pause' && dayFacts(sp).replace(/(\d) /g, '$1\u00a0')].filter(Boolean);
         const today = sp.isRest ? days.includes(wd) && !now : Boolean(now) && now.id === sp.id;
         return html`
           <button type="button" class="${cls('row pday', sp.isRest && 'is-rest', today && 'is-today')}" data-act="plan-day" data-id="${sp.id}" data-key="${sp.id}">
-            <span class="${cls('pday-wd', days.length > 1 && 'is-many')}">${days.length ? days.map((d) => html`<i>${WEEKDAYS_SHORT[d - 1]}</i>`) : html`<i>–</i>`}</span>
-            <span class="row-text"><span class="row-title">${title}</span>${today || title !== 'Pause' ? html`<span class="row-sub">${today ? html`<b>Heute</b>${title === 'Pause' ? '' : ', '}` : ''}${title === 'Pause' ? '' : dayFacts(sp)}</span>` : ''}</span>
+            <span class="${cls('pday-wd', days.length > 1 && !full && 'is-many')}">${full ? html`<i>${days.length}×</i>` : days.length ? days.map((d) => html`<i>${WEEKDAYS_SHORT[d - 1]}</i>`) : html`<i>–</i>`}</span>
+            <span class="row-text"><span class="row-title">${title}</span>${today || facts.length ? html`<span class="row-sub">${today ? html`<b>Heute</b>${facts.length ? (full ? ' · ' : ', ') : ''}` : ''}${facts.join(' · ')}</span>` : ''}</span>
             <span class="row-end">${icon('chevron-right')}</span>
           </button>`;
       })}
@@ -284,7 +286,7 @@ Actions['plan-day-menu'] = async (el) => {
     const late = !split.isRest && splitParts(split).days.some((wd) => {
       const iso = addDays(mondayOf(todayIso()), wd - 1);
       const own = plannedSplitOn(iso);
-      return !before.includes(wd) && iso >= todayIso() && !(own && own.id === split.id);
+      return !before.includes(wd) && !(own && own.id === split.id);
     });
     toast(late ? 'Gespeichert, gilt ab nächster Woche' : 'Tag gespeichert', { type: 'success' });
   } else if (choice === 'up' || choice === 'down') {

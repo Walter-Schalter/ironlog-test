@@ -316,7 +316,8 @@ html.kb-open .panel { padding-bottom: 0; }
 /* ---------- Kurzmeldung ----------------------------------------------------- */
 .toast-root { position: fixed; left: 0; right: 0; z-index: 90; display: flex; justify-content: center; pointer-events: none; bottom: calc(var(--tabbar-h) + var(--tab-bottom) + var(--foot-h, 0px) + 10px); padding: 0 12px; }
 html.kb-open .toast-root { bottom: calc(var(--kb) + 10px); }
-html.is-locked .toast-root { bottom: auto; top: calc(var(--sat) + 10px); }
+html.is-locked .toast-root { bottom: calc(max(var(--sab), var(--kb), var(--toast-lift, 0px)) + 10px); }
+html.is-locked.toast-top .toast-root { bottom: auto; top: calc(var(--sat) + 10px); }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; width: 100%; max-width: 520px; min-height: 50px; padding: 6px 14px; border-radius: 20px; background: var(--s3); box-shadow: var(--lift), 0 0 0 1px var(--line2); font-size: 0.96875rem; font-weight: 520; line-height: 1.35; animation: toast-in var(--t2) var(--ease) both; }
 .toast.is-leaving { opacity: 0; transition: opacity 180ms ease; }
 .toast-icon { width: 21px; height: 21px; color: var(--ink2); }
@@ -329,7 +330,7 @@ html.is-locked .toast-root { bottom: auto; top: calc(var(--sat) + 10px); }
 @keyframes toast-in { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
 
 /* Lange Namen umbrechen statt über den Rand laufen, sehr lange Wörter mit Trennstrich */
-.row-title, .pick-main, .ex-name, .bar-pick > span { hyphens: auto; hyphenate-limit-chars: 12 5 4; }
+.row-title, .pick-main, .ex-name, .bar-pick > span, .panel-title, .nrow-title, .ndaily-title, .nnet-item-name { hyphens: auto; hyphenate-limit-chars: 12 5 4; }
 .row-title, .row-sub, .panel-title, .panel-sub, .confirm-msg, .toast-msg, .menu-label, .pick-main, .notice-text, .empty-title, .empty-text, .hint, .field-label, .confirm-list { overflow-wrap: anywhere; }
 
 /* Helle Schemata: Knöpfe direkt auf dem Grund sind weiß wie die Karten */

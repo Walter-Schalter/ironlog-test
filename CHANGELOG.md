@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.23.0 – 28.12.2026 (Umbau, Etappe 8, siebte Prüfrunde nach 8b)
+- **Nährwerte aus Text:** Rezepte mit mehreren Zutaten: Es gilt „Gesamt …“, sonst die Summe der Zutaten (vorher zählte nur die erste Zutat). Tabellen mit einer Zeile je Zutat und Kurzformen mit P, F, K oder C.
+- **Plan:** Kachel zeigt ab vier Tagen die Anzahl, die Tage stehen darunter. „Gilt ab nächster Woche“ kommt auch, wenn der neue Wochentag diese Woche schon vorbei ist. Zweimal pro Woche, ein Tag an ein anderes Training verloren und dann verlegt: zählt nicht mehr doppelt.
+- **Training:** Übung mitten im Training gelöscht: Die Sätze behalten ihre Muskelgruppe.
+- **Meldungen:** kürzer („Abgeschlossen · 11 von 13 Sätzen · 48 Min.“), in hohen Fenstern über dem Hauptknopf statt über dem Titel.
+- **Lesbarkeit:** Nährwerte bei großer Schrift untereinander, lange Wörter mit Trennstrich, Einheiten bleiben an ihrer Zahl, ganzes Datum beim Gewicht auf schmalen Handys.
+
 ## 4.22.0 – 28.12.2026 (Umbau, Etappe 8, sechste Prüfrunde nach 8b)
 - **Plan:** Änderungen neu gebaut. Die laufende Woche steht als feste Liste fest, eine Änderung verschiebt darin nur Offenes, Umbenennen rührt sie nicht an (`planBase` entfällt, dafür optional `planUndo` und `planLost`). Behebt: Pause gemachter Tag kam als verpasst zurück, Tausch über zwei Tage verlor ein Training, die Vorwoche änderte sich nachträglich. Neuer Test mit zufälligen Doppelwochen: 60 im normalen Lauf, `ALLES=5` rechnet 5.000.
 - **Wochenseite:** Eine Einheit, die für die Vorwoche nachgeholt wurde, zählt bei Trainings ohne festen Tag nicht zusätzlich für diese Woche.

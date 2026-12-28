@@ -130,6 +130,8 @@ export function deleteExercise(exerciseId) {
     const m = machById.get(e.machineId);
     e.labelOverride = ex.name;
     e.exerciseName = ex.name;
+    e.category = ex.category;                                                 // Sätze zählen weiter für ihren Muskel
+    e.secondaryCategories = [...(ex.secondaryCategories || [])];
     if (m) { e.machineName = m.name; e.unit = m.unit === 'pin' ? 'pin' : 'kg'; }
   };
   for (const d of new Set([S.draft, ...Object.values(S.drafts)])) {
@@ -306,7 +308,8 @@ function moveDays(sp, list, wasRest, stolen = false) {
   const less = Math.max(0, oldN - newN);
   const goal = floating ? 0 : Math.max(mine.length - less, Math.min(mine.length + lost.length - less, newN));
   const extra = Math.max(0, newN - oldN - lost.length);
-  const replaced = Math.max(0, added.length - (open.length - kept.length) - lost.length - extra);
+  const back = Math.max(0, goal - Math.max(0, mine.length - less));           // davon verlorene, die wiederkommen
+  const replaced = Math.max(0, added.length - (open.length - kept.length) - back - extra);
   const missed = gone.slice(0, Math.max(0, gone.length - replaced));
   const days = [...done, ...kept, ...added, ...missed];
   if (want.length) {

@@ -110,7 +110,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
           <div class="pick-row" data-key="off-${it.barcode || i}">
             <button type="button" class="pick-food" data-n="online" data-i="${i}">
               <span class="row-title">${it.name}</span>
-              <span class="row-sub">${it.brand ? `${it.brand} · ` : ''}${fmtN('kcal', it.per100.kcal)} kcal${it.per100.protein !== undefined ? ` · ${fmtN('protein', it.per100.protein)} g Eiweiß` : ''} je 100 g</span>
+              <span class="row-sub">${it.brand ? `${it.brand} · ` : ''}${fmtN('kcal', it.per100.kcal)} kcal${it.per100.protein !== undefined ? ` · ${fmtN('protein', it.per100.protein)} g Eiweiß` : ''} je 100${'\u00a0'}g</span>
             </button>
           </div>`)}`;
     }
@@ -312,7 +312,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
           } else if (choice === 'delete') {
             Nutri.deleteFood(food.id);
             refresh();
-            toast(`„${food.name}“ gelöscht`, {
+            toast(`Gelöscht: ${food.name}`, {
               action: { label: 'Rückgängig', run: () => { Nutri.saveFood(food); if (!handle.closed) refresh(); } }
             });
           }
@@ -602,7 +602,7 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
 function deleteNutriEntryWithUndo(entry) {
   Nutri.deleteEntries([entry.id]);
   renderView('nutrition');
-  toast(`„${entry.name}“ gelöscht`, {
+  toast(`Gelöscht: ${entry.name}`, {
     action: { label: 'Rückgängig', run: () => { Nutri.saveEntries([entry]); renderView('nutrition'); } }
   });
 }

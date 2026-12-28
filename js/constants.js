@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.22.0';
-export const APP_BUILD = '4.22.0-pulse';
+export const APP_VERSION = '4.23.0';
+export const APP_BUILD = '4.23.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,16 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.23.0',
+    date: '2026-12-28',
+    items: [
+      'Nährwerte aus Text: Bei einem Rezept mit Zutaten zählt jetzt „Gesamt“, sonst die Summe aller Zutaten. Auch Tabellen und Kurzformen wie „35P 18F 50C“ gehen.',
+      'Plan: Ein Training an vier oder mehr Tagen steht lesbar in der Liste.',
+      'Meldungen verdecken in Fenstern nicht mehr den Titel und das Kreuz zum Schließen.',
+      'Löschst du eine Übung mitten im Training, zählen deine Sätze weiter für ihren Muskel.'
+    ]
+  },
   {
     v: '4.22.0',
     date: '2026-12-28',

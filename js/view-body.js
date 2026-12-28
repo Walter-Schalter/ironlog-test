@@ -99,7 +99,8 @@ function goalRow(v) {
   if (!s.hasTarget) return html`<button type="button" class="row" data-act="weight-goals"><span class="row-icon">${icon('flag')}</span><span class="row-text"><span class="row-title">Zielgewicht festlegen</span><span class="row-sub">Mit geschätztem Datum aus deinem Trend</span></span><span class="row-end">${icon('chevron-right')}</span></button>`;
   const n = s.next;
   const span = n ? (v.nextFc.status === 'ok' ? fmtForecastSpan(v.nextFc.days) : forecastHint(v.nextFc, v.trend).short) : '';
-  const title = s.reached ? `${fmtKg(s.targetKg)} erreicht` : n.kind === 'target' ? `Ziel ${fmtKg(n.kg)}` : `Zwischenziel ${fmtKg(n.kg)}`;
+  const kg = (v) => fmtKg(v).replace(' ', '\u00a0');
+  const title = s.reached ? `${kg(s.targetKg)} erreicht` : n.kind === 'target' ? `Ziel ${kg(n.kg)}` : `Zwischenziel ${kg(n.kg)}`;
   // Der Balken gehört zum genannten Ziel: Weg vom Start bis dorthin
   const way = n && s.startKg !== null ? Math.abs(n.kg - s.startKg) : 0;
   const done = s.reached ? 100 : way && s.doneKg !== null ? Math.min(100, (s.doneKg / way) * 100) : null;

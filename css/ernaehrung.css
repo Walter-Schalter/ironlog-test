@@ -30,6 +30,9 @@
 @container (max-width: 15.5rem) {                                          /* sehr große Schrift: untereinander statt übereinander */
   .stand .stand-two, .stand .stand-mac { grid-template-columns: minmax(0, 1fr); }
 }
+@media (min-width: 390px) {
+  @container (max-width: 17.7rem) { .stand .stand-mac { grid-template-columns: minmax(0, 1fr); } }
+}
 .stand:active { background-color: var(--s2); }
 .stand-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .stand .stand-two { gap: 10px; }

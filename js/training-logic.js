@@ -921,6 +921,7 @@ function sessionEntriesFromDraft(draft, includeUnchecked) {
     const stored = original
       ? original.entries.find((x) => x.exerciseId === entry.exerciseId && x.machineId === entry.machineId) || null
       : null;
+    const muscle = Idx.ex(entry.exerciseId) ? null : muscleSource(null, entry) || muscleSource(null, stored);      // Übung inzwischen gelöscht
     const snap = {
       exerciseName: entry.exerciseName || (stored && stored.exerciseName) || entry.labelOverride,
       machineName: entry.machineName || (stored && stored.machineName),
@@ -933,7 +934,7 @@ function sessionEntriesFromDraft(draft, includeUnchecked) {
       exerciseName: exerciseName(entry.exerciseId, snap),
       machineName: machineName(entry.machineId, snap),
       unit: unitOf(entry.machineId, snap),
-      ...(stored && stored.category && !Idx.ex(entry.exerciseId) ? { category: stored.category, secondaryCategories: stored.secondaryCategories || [] } : {}),
+      ...(muscle ? { category: muscle.category, secondaryCategories: muscle.secondaryCategories || [] } : {}),
       sets
     });
   }

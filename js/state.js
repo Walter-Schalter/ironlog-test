@@ -349,6 +349,7 @@ export function normDraft(d) {
       // Momentaufnahme für gelöschte Geräte (sonst würden z. B. Pin-Werte nach einem Neustart als kg gespeichert)
       ...(typeof e.machineName === 'string' && e.machineName ? { machineName: e.machineName } : {}),
       ...(e.unit === 'kg' || e.unit === 'pin' ? { unit: e.unit } : {}),
+      ...(CATEGORY_IDS.includes(e.category) ? { category: e.category, secondaryCategories: normSecondaryCategories(e.secondaryCategories, e.category) } : {}),
       ...(e.bwLegacyRaw ? { bwLegacyRaw: true } : {}),
       ...(Number.isFinite(Number(e.bwBaseSnapshot)) && Number(e.bwBaseSnapshot) > 0 ? { bwBaseSnapshot: Number(e.bwBaseSnapshot) } : {}),
       sets: (Array.isArray(e.sets) ? e.sets : []).map(normDraftSet)

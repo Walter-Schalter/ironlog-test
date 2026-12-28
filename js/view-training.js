@@ -1455,10 +1455,10 @@ async function finishFlow({ silentScroll = false } = {}) {
     const sum = sessionSummary(rec);
     const warmupCount = rec.entries.reduce((n, e) => n + e.sets.filter((s) => s.type === 'warmup' && Number(s.reps) > 0).length, 0);
     const setLabel = sum.sets > 0
-      ? (!wasEdit && counts.total > sum.sets ? `${sum.sets} von ${counts.total} Arbeitssätzen` : plural(sum.sets, 'Arbeitssatz', 'Arbeitssätze'))
+      ? (!wasEdit && counts.total > sum.sets ? `${sum.sets} von ${counts.total} Sätzen` : plural(sum.sets, 'Satz', 'Sätze'))
       : (warmupCount > 0 ? plural(warmupCount, 'Aufwärmsatz', 'Aufwärmsätze') : 'ohne Werte abgehakt');
-    const durInfo = rec.duration > 0 ? ` · Trainingszeit: ${fmtDurationShort(rec.duration)}` : '';
-    toast(`${wasEdit ? 'Änderungen gespeichert' : 'Training abgeschlossen'} · ${setLabel}${durInfo}`, { type: 'success', duration: 7500, ...(before ? { action: { label: 'Rückgängig', run: () => undoFinish(rec, before) } } : {}) });
+    const durInfo = rec.duration > 0 ? ` · ${fmtDurationShort(rec.duration)}` : '';
+    toast(`${wasEdit ? 'Geändert' : 'Abgeschlossen'} · ${setLabel}${durInfo}`, { type: 'success', duration: 7500, ...(before ? { action: { label: 'Rückgängig', run: () => undoFinish(rec, before) } } : {}) });
   }
   return true;
 }

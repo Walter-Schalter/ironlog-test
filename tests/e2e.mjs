@@ -267,7 +267,7 @@ check('Abschließen mit offenen Sätzen: Meldung nennt „1 von …“, Rückgä
   assert.ok(n > 0 && total > n);
   await p.click('#view-workout [data-act="finish"]'); await p.waitForTimeout(500);
   if (await p.locator('[data-choice="checked"]').count()) { await p.click('[data-choice="checked"]'); await p.waitForTimeout(500); }
-  assert.match(await p.locator('.toast').innerText(), new RegExp(`${n} von ${total} Arbeitssätzen`));
+  assert.match(await p.locator('.toast').innerText(), new RegExp(`Abgeschlossen · ${n} von ${total} Sätzen`));
   await p.locator('.toast-action').click(); await p.waitForTimeout(500);
   assert.equal(await p.locator('.sess-dial').getAttribute('aria-label'), tally, 'alle offenen Sätze sind wieder da');
   assert.equal(await p.locator('#view-workout [data-act="finish"]').count(), 1);
@@ -455,6 +455,33 @@ check('Körperprofil: Größe & Geschlecht bleiben gespeichert, Verbrauch ersche
   await p.locator('[data-act="body-info"]').click(); await p.waitForTimeout(350);
   assert.equal(await top(p).locator('[data-change="body-height"]').inputValue(), '180');
   assert.equal(await top(p).locator('[data-change="body-sex"]').inputValue(), 'm');
+});
+
+check('Plan: vier und sieben Tage passen in die Kachel, Meldung im Dialog verdeckt weder Kopf noch Knopf', async (p) => {
+  await openDemo(p); await toTab(p, 'plan');
+  const days = async (list) => {
+    await p.locator('.pday', { hasText: 'Push' }).click(); await p.waitForTimeout(300);
+    await p.click('[data-act="plan-day-menu"]'); await p.waitForTimeout(350);
+    await top(p).locator('[data-value="edit"]').click(); await p.waitForTimeout(400);
+    for (const d of list) await top(p).locator('.wdays-opt', { hasText: d }).click();
+    await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(450);
+    await toTab(p, 'plan'); await p.waitForTimeout(300);
+    const row = p.locator('.pday', { hasText: 'Push' });
+    const over = await row.locator('.pday-wd').evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); const a = r.getBoundingClientRect(); const b = el.getBoundingClientRect(); return a.top < b.top || a.bottom > b.bottom; });
+    assert.equal(over, false, 'Text bleibt in der Kachel');
+    return (await row.innerText()).replace(/\s+/g, ' ');
+  };
+  assert.match(await days(['Mi', 'Sa']), /Mo Mi Sa/);
+  assert.match(await days(['So']), /4× Push Heute · Mo, Mi, Sa, So · 6 Übungen/);
+  assert.match(await days(['Di', 'Do', 'Fr']), /7× Push Heute · jeden Tag · 6 Übungen/);
+  await p.locator('[data-act="plan-add-day"]').click(); await p.waitForTimeout(450);
+  const frei = await p.evaluate(async () => {
+    const { toast } = await import('/js/ui.js'); toast('Bitte zuerst die Last eintragen.', { type: 'warn' });
+    await new Promise((r) => setTimeout(r, 350));
+    const t = document.querySelector('.toast').getBoundingClientRect();
+    return [...document.querySelectorAll('.layer:last-child .panel-head, .layer:last-child .btn--primary')].map((x) => x.getBoundingClientRect()).every((r) => r.bottom <= t.top || r.top >= t.bottom);
+  });
+  assert.equal(frei, true);
 });
 
 check('Plan: schon gemachtes Training verlegt gilt ab nächster Woche, „Heute“ steht nur, wo heute wirklich trainiert wird', async (p) => {

@@ -204,6 +204,13 @@ export function toast(message, { type = 'info', action = null, duration = null }
       ${action ? html`<button type="button" class="toast-action" data-toast-action>${action.label}</button>` : ''}
     </div>`.s;
   const el = host.firstElementChild;
+  // Offener, hoher Dialog: Die Meldung steht über seinem Hauptknopf, Kopf und Kreuz bleiben frei
+  const layer = Sheets.top();
+  const tops = layer ? [...layer.el.querySelectorAll('.panel-foot, .btn--primary')].map((x) => x.getBoundingClientRect()).filter((r) => r.height && r.top < window.innerHeight) : [];
+  const lift = tops.length ? Math.max(0, window.innerHeight - Math.min(...tops.map((r) => r.top))) : 0;
+  document.documentElement.style.setProperty('--toast-lift', `${lift}px`);
+  // Kurzer Dialog: Darüber ist Platz, dort verdeckt sie gar nichts
+  document.documentElement.classList.toggle('toast-top', Boolean(layer) && layer.el.querySelector('.panel').getBoundingClientRect().top > 140);
   const hide = () => {
     if (!el.isConnected) return;
     el.classList.add('is-leaving');
