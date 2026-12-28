@@ -2633,6 +2633,21 @@ describe('Fortschritt (4.10)', () => {
     assert.equal(app.plannedPerWeek([{ name: 'Mo & Do – Push', items }, { name: 'Di – Pull', items }, { name: 'Pause', isRest: true, items: [] }, { name: 'Beine', items }]), 4);
     assert.equal(app.plannedPerWeek(null), 0);
   });
+  test('goalVsBurn: Ziel und Verbrauch zählen dieselben Trainingstage, auch nach einer Trainingspause', () => {
+    // Plan mit vier Trainingstagen (2.350 / 2.600), zuletzt kaum trainiert: Schnitt 2.590, nach Plan aber 2.681
+    const days = [1, 0, 1, 0, 1, 1, 0].map((x) => ({ kcal: x ? 2600 : 2350, restKcal: 2350, trainDay: Boolean(x) }));
+    const w = app.goalVsBurn(days, { tdee: 2590, rest: 2550, train: 2780 });
+    near(w.goal, (4 * 2600 + 3 * 2350) / 7, 1e-9);
+    near(w.burn, (4 * 2780 + 3 * 2550) / 7, 1e-9);
+    assert.equal(app.goalEffect(w.goal, w.burn).kgPerWeek, -0.2);
+    // vier Wochen gar kein Training: Verbrauch am Trainingstag unbekannt, das Mehr-Essen gilt als Ausgleich
+    const none = app.goalVsBurn(days, { tdee: 2550, rest: 2550, train: null });
+    near(none.goal - none.burn, -200, 1e-9);
+    // ohne eigenes Ziel an Trainingstagen bleibt es beim Schnitt der letzten Wochen
+    assert.equal(app.goalVsBurn([{ kcal: 2400, restKcal: 2400, trainDay: false }], { tdee: 2590, rest: 2550, train: 2780 }).burn, 2590);
+    assert.equal(app.goalVsBurn([{}], { tdee: 2590, rest: 2550, train: null }), null);
+    assert.equal(app.goalEffect(2250, 2160).kgPerWeek, 0.1);         // Tempo 0,1 bleibt nach dem Runden sichtbar
+  });
   test('goalEffect: was das Kalorienziel mit dem Gewicht macht', () => {
     assert.equal(app.goalEffect(2700, 2690).kgPerWeek, 0);           // praktisch gleich
     near(app.goalEffect(2140, 2690).kgPerWeek, -0.5, 1e-9);          // 550 kcal × 7 / 7.700
@@ -2744,6 +2759,9 @@ test('Ziel ausrechnen: Kalorien aus Verbrauch und Tempo, Makros passen dazu, Eig
   near(both.pace, ((1225 - 1700) * 7) / 7700, 1e-9);
   assert.deepEqual([cut.floored, cut.pace], [false, -0.5]);
   assert.equal(floor.pace, 0);
+  const heavy = app.planGoals({ tdee: 3600, rest: 3600, kg: 180, rate: -0.5, heightCm: 180 });                  // BMI 30 bei 180 cm sind 97,2 kg
+  assert.deepEqual([heavy.base.protein, heavy.base.fat], [195, 85]);
+  assert.equal(app.planGoals({ ...base, heightCm: 180 }).base.protein, 160);
   const above = app.planGoals({ tdee: 1500, rest: 1500, kg: 80, rate: -0.5, own: { protein: 250, fat: 55, fiber: 30 } });
   assert.deepEqual([above.base.kcal, above.base.carbs, above.over], [1200, 0, 355], 'viel eigenes Eiweiß: Makros über dem Ziel');
   assert.equal(cut.over, 0);

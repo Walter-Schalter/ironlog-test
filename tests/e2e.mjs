@@ -2651,6 +2651,22 @@ check('Ziel ausrechnen: an der Untergrenze gelten Tempo und Datum für die Kalor
   assert.match(text, /Damit wiegst du Mitte März 2027 etwa 57 kg/);      // 4,8 kg bei 530 kcal am Tag, das Tempo lässt nach: 77 Tage
 });
 
+check('Nach Trainingspause: Wirkung des Kalorienziels bleibt gleich, Fortschritt und Datum passen', async (p) => {
+  await p.clock.setFixedTime(DEMO_NOW);
+  await open(p);
+  await putDemo(p);
+  const at = async (days, tab) => {
+    await p.clock.setFixedTime(new Date(new Date(DEMO_NOW).getTime() + days * 864e5));
+    await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+    await toTab(p, tab); await p.waitForTimeout(300);
+    return (await p.locator(`#view-${tab}`).innerText()).replace(/\s+/g, ' ');
+  };
+  for (const days of [0, 9, 18, 24]) assert.match(await at(days, 'body'), /Trainierst du nach Plan, verlierst du etwa 0,2 kg pro Woche/, `${days} Tage`);
+  assert.match(await at(18, 'body'), /Am 14\. Dez\./i);
+  assert.match(await at(420, 'body'), /Am 14\.12\.2026/i);                   // über ein Jahr her: mit Jahr
+  assert.match(await at(40, 'stats'), /In den letzten vier Wochen hast du nicht trainiert/);
+});
+
 check('Zugeklappte Übung mit verschiedenen Pins nennt „Pin“ einmal', async (p) => {
   await open(p);
   await closeChangelog(p);

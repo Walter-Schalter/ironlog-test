@@ -28,7 +28,7 @@ function kcalByDate() {
   return m;
 }
 export const tdeeNow = () => estimateTdee(Nutri.weights, kcalByDate(), todayIso(), S.sessions, Nutri.profile);
-const when = (iso) => (relativeDay(iso) ? relativeDay(iso).toLowerCase() : `am ${fmtDate(iso, 'dayMonth')}`);
+const when = (iso) => (relativeDay(iso) ? relativeDay(iso).toLowerCase() : `am ${fmtDate(iso, iso < addDays(todayIso(), -300) ? 'numeric' : 'dayMonth')}`);
 
 /* ---------- Seite ------------------------------------------------------------------------------- */
 Views.body = {
@@ -81,7 +81,7 @@ function weightBox(today) {
   return html`
     <section class="box" aria-label="Gewicht">
       <div class="stand-two pad">
-        <span class="big"><span class="big-head">Gewogen ${when(last.date)}</span><span class="big-val"><b>${fmtNum(last.value, 2)}</b> kg</span><span class="big-foot">${last.delta === null ? 'erster Wert' : `${fmtSignedKg(last.delta)} seit zuletzt`}</span></span>
+        <span class="big"><span class="big-head">${relativeDay(last.date) ? `Gewogen ${when(last.date)}` : when(last.date).replace('am', 'Am')}</span><span class="big-val"><b>${fmtNum(last.value, 2)}</b> kg</span><span class="big-foot">${last.delta === null ? 'erster Wert' : `${fmtSignedKg(last.delta)} seit zuletzt`}</span></span>
         <span class="big"><span class="big-head">${tr.ok ? 'Trend' : 'Schnitt 7 Tage'}</span><span class="big-val"><b>${mean !== null ? fix1(mean) : '–'}</b> kg</span><span class="big-foot">${rate !== null ? `${fmtSignedKg(rate)} pro Woche` : tr.n < WG.minCheckins ? `Trend ab ${WG.minCheckins} Werten` : `Trend ab ${WG.minSpanDays} Tagen`}</span></span>
       </div>
       <div class="chart" id="weight-chart" data-morph-skip></div>
@@ -131,23 +131,38 @@ function drawWeightChart() {
     ],
     goal: goal.hasTarget ? { y: goal.targetKg, label: `Ziel ${fmtNum(goal.targetKg, 1)}` } : null,
     xMin: isoTs(from), xMax: Math.max(isoTs(today), isoTs(from) + 7 * DAY_MS),
-    label: 'Gewicht', formatValue: (v, p) => (!p.trend && Math.abs(Math.round(v * 10) / 10 - v) > 1e-6 ? fmtKg(v, 2) : `${fix1(v)} kg`), formatTick: (v) => fmtNum(v, v % 1 === 0 ? 0 : 1),
+    label: 'Gewicht', formatValue: (v, p) => (!p.trend && Math.abs(Math.round(v * 10) / 10 - v) > 1e-6 ? fmtKg(v, 2) : `${fix1(v)} kg`), formatTick: (v) => fmtNum(v, 2),
     emptyText: 'In diesem Zeitraum nicht gewogen.'
   });
 }
 Actions['body-range'] = (el) => { S.ui.body.range = el.dataset.v; haptic(); renderView('body'); };
 
 /* ---------- Tagesverbrauch -------------------------------------------------------------------------- */
-/** Kalorienziel im Schnitt von heute an sieben Tage (Trainingstag-Ziel eingerechnet), null ohne Ziel. Eine Änderung gilt so sofort ganz. */
-function weekGoalKcal() {
-  const today = todayIso();
-  const g = Array.from({ length: 7 }, (_, i) => (Nutri.goalFor(addDays(today, i)) || {}).kcal).filter((x) => x > 0);
-  return g.length ? g.reduce((a, b) => a + b, 0) / g.length : null;
+/**
+ * Kalorienziel im Schnitt der nächsten sieben Tage und der Verbrauch dazu, null ohne Ziel. Eine Änderung gilt so sofort ganz.
+ * Mit eigenem Ziel an Trainingstagen zählt der Verbrauch dieselben Tage: Der Schnitt der letzten Wochen passt nach einer Pause nicht zum Plan.
+ * days: Zielwerte je Tag { kcal, restKcal, trainDay }, t: Schätzung mit tdee, rest, train.
+ */
+export function goalVsBurn(days, t) {
+  const list = days.filter((d) => d.kcal > 0);
+  if (!list.length) return null;
+  const split = list.some((d) => d.trainDay);
+  const burnOf = (d) => {
+    if (!split) return t.tdee;
+    if (!d.trainDay) return t.rest;
+    return t.train !== null ? t.train : t.rest + Math.max(0, d.kcal - (d.restKcal || d.kcal));      // lange kein Training: Mehr-Essen deckt das Training
+  };
+  const mean = (f) => list.reduce((a, d) => a + f(d), 0) / list.length;
+  return { goal: mean((d) => d.kcal), burn: mean(burnOf), split };
 }
-/** Was das eigene Kalorienziel auf Dauer mit dem Gewicht macht. */
+const weekGoal = (t) => goalVsBurn(Array.from({ length: 7 }, (_, i) => {
+  const date = addDays(todayIso(), i);
+  return { ...Nutri.goalFor(date), restKcal: (Nutri.goalRecord(date) || {}).kcal };
+}), t);
+/** Was das eigene Kalorienziel auf Dauer mit dem Gewicht macht. Unter 80 kcal ist es Halten (0,1 kg pro Woche sind 110, gerundet wird auf 50). */
 export function goalEffect(goalKcal, tdee) {
   const diff = goalKcal - tdee;
-  if (Math.abs(diff) < 100) return { diff, kgPerWeek: 0 };
+  if (Math.abs(diff) < 80) return { diff, kgPerWeek: 0 };
   return { diff, kgPerWeek: Math.round((diff * 7 / 7700) * 10) / 10 };
 }
 function basisText(t) {
@@ -167,16 +182,17 @@ function energyBox() {
         ${calcRow()}
       </section>`;
   }
-  const goal = weekGoalKcal();
-  const eff = goal ? goalEffect(goal, t.tdee) : null;
+  const w = weekGoal(t);
+  const eff = w ? goalEffect(w.goal, w.burn) : null;
+  const how = w && w.split ? 'Trainierst du nach Plan,' : 'Damit';
   return html`
     <section class="box" aria-label="Tagesverbrauch">
       <div class="energy">
         <span class="big"><span class="big-head">Du verbrauchst am Tag etwa</span><span class="big-val"><b>${fmtNum(t.tdee, 0)}</b> kcal</span></span>
         <p class="burn"><span>An Ruhetagen <b>${fmtNum(t.rest, 0)}</b></span>${t.train !== null ? html`<span>an Trainingstagen <b>${fmtNum(t.train, 0)}</b></span>` : ''}</p>
-        ${eff ? html`<p class="box-text">Dein Kalorienziel liegt im Schnitt bei <b>${fmtNum(goal, 0)} kcal</b>. ${eff.kgPerWeek === 0
-          ? 'Damit hältst du dein Gewicht etwa.'
-          : html`Damit ${eff.kgPerWeek < 0 ? 'verlierst' : 'gewinnst'} du etwa <b>${fmtNum(Math.abs(eff.kgPerWeek), 1)} kg pro Woche</b>.`}</p>` : ''}
+        ${eff ? html`<p class="box-text">Dein Kalorienziel liegt im Schnitt bei <b>${fmtNum(w.goal, 0)} kcal</b>. ${how} ${eff.kgPerWeek === 0
+          ? 'hältst du dein Gewicht etwa.'
+          : html`${eff.kgPerWeek < 0 ? 'verlierst' : 'gewinnst'} du etwa <b>${fmtNum(Math.abs(eff.kgPerWeek), 1)} kg pro Woche</b>.`}</p>` : ''}
       </div>
       ${goalPlanRow('Kalorien zum Abnehmen, Halten oder Zunehmen')}
       ${calcRow(basisText(t))}
@@ -327,7 +343,7 @@ Actions['body-part'] = (el) => {
       if (host) {
         renderLineChart(host, {
           height: 170, series: [{ id: base, points: pts }], xMin: pts[0].t, xMax: Math.max(isoTs(todayIso()), pts[0].t + 7 * DAY_MS), label: (single || pair)[1],
-          formatValue: (v) => `${fmtNum(v, 1)} cm`, formatTick: (v) => fmtNum(v, v % 1 === 0 ? 0 : 1)
+          formatValue: (v) => `${fmtNum(v, 1)} cm`, formatTick: (v) => fmtNum(v, 2)
         });
       }
     }

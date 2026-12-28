@@ -21,14 +21,16 @@ const step = (v, s) => Math.round(v / s) * s;
  *     pace (kg pro Woche mit diesen Kalorien), floored (Untergrenze greift, langsamer als gewählt),
  *     over (so viele kcal liegen die Makros über dem Ziel, 0 bis zu einem Abstand von 50) }
  */
-export function planGoals({ tdee, rest, train = null, kg, rate = 0, own = null, split = false, bmr = null }) {
+export function planGoals({ tdee, rest, train = null, kg, rate = 0, own = null, split = false, bmr = null, heightCm = null }) {
+  // Eiweiß und Fett richten sich nicht nach viel Körperfett: höchstens das Gewicht bei BMI 30 zählt
+  const ref = heightCm ? Math.min(kg, 30 * (heightCm / 100) ** 2) : kg;
   const shift = (rate * 7700) / 7;
   const day = (burn, own) => {
     const kcal = Math.max(MIN_KCAL, step(burn + shift, 50));
-    const pick = (o) => ({ protein: (o && o.protein) || step(kg * 2, 5), fat: (o && o.fat) || step(kg * 0.9, 5), fiber: (o && o.fiber) || 30 });
+    const pick = (o) => ({ protein: (o && o.protein) || step(ref * 2, 5), fat: (o && o.fat) || step(ref * 0.9, 5), fiber: (o && o.fiber) || 30 });
     const fill = (m) => step((kcal - kcalFromMacros({ ...m, carbs: 0 })) / 4, 5);
     let m = pick(own);
-    if (fill(m) < 50) m = { ...m, fat: Math.min(m.fat, step(kg * 0.7, 5)) };      // sehr niedriges Ziel: erst am Fett sparen
+    if (fill(m) < 50) m = { ...m, fat: Math.min(m.fat, step(ref * 0.7, 5)) };      // sehr niedriges Ziel: erst am Fett sparen
     return { kcal, carbs: Math.max(0, fill(m)), ...m };
   };
   const two = split && train !== null && train > rest;
@@ -66,7 +68,7 @@ export function openGoalPlan() {
     split: rec ? rec.trainOn : t.train !== null
   };
   const plan = () => planGoals({
-    tdee: t.tdee, rest: t.rest, train: t.train, kg, own: rec, split: st.split, bmr: t.anchor ? t.anchor.bmr : null,
+    tdee: t.tdee, rest: t.rest, train: t.train, kg, own: rec, split: st.split, bmr: t.anchor ? t.anchor.bmr : null, heightCm: Nutri.profile ? Nutri.profile.heightCm : null,
     rate: st.dir === 'keep' ? 0 : PACES[st.dir][st.pace] * (st.dir === 'lose' ? -1 : 1)
   });
   const seg = (name, value, options, label) => html`
@@ -89,7 +91,7 @@ export function openGoalPlan() {
 
   /** Was mit Eiweiß und Fett wirklich passiert: Bei sehr niedrigem Ziel wird zuerst am Fett gespart. */
   const macroNote = (p) => {
-    if (!rec || !(rec.protein || rec.fat)) return 'Eiweiß mit rund 2 g je Kilo Körpergewicht, Kohlenhydrate füllen auf.';
+    if (!rec || !(rec.protein || rec.fat)) return p.base.protein < kg * 1.9 ? 'Eiweiß passend zu deiner Größe, Kohlenhydrate füllen auf.' : 'Eiweiß mit rund 2 g je Kilo Körpergewicht, Kohlenhydrate füllen auf.';
     const was = (train) => (train && rec.trainOn && rec.train && rec.train.fat) || rec.fat;
     const less = rec.fat && (p.base.fat < was(false) || (p.train && p.train.fat < was(true)));
     return less ? 'Eiweiß bleibt wie bei dir, Fett ist niedriger, damit noch Kohlenhydrate übrig bleiben.' : 'Eiweiß und Fett bleiben wie bei dir, Kohlenhydrate füllen auf.';
@@ -99,9 +101,10 @@ export function openGoalPlan() {
     const p = plan();
     const pace = Math.abs(p.pace);
     // Wie bei den Gewichtszielen: Mit gleichem Kalorienziel lässt das Tempo nach und nach nach
-    const days = target !== null && pace > 0.05 && (st.dir === 'lose') === (target < kg) ? hallDays(Math.abs(target - kg), pace / 7) : null;
+    const days = target !== null && pace >= 0.07 && (st.dir === 'lose') === (target < kg) ? hallDays(Math.abs(target - kg), pace / 7) : null;
     const goalKg = target === null ? '' : fmtKg(target).replace(' ', '\u00a0');
-    const when = days === null ? '' : Number.isFinite(days) ? `Damit wiegst du ${fmtApproxDate(addDays(today, Math.round(days)), today)} etwa ${goalKg}. `
+    const date = Number.isFinite(days) && days !== null ? fmtApproxDate(addDays(today, Math.round(days)), today) : '';
+    const when = days === null ? '' : Number.isFinite(days) ? `Damit wiegst du ${date || 'in den nächsten Tagen'} etwa ${goalKg}. `
       : `Bis ${goalKg} reicht dieses Ziel allein nicht, das Tempo lässt mit der Zeit nach. Rechne unterwegs neu. `;
     return html`
       <p class="form-intro gp-intro">Du verbrauchst am Tag etwa <b>${fmtNum(t.tdee, 0)} kcal</b>. Was willst du mit deinem Gewicht machen?</p>
@@ -115,7 +118,7 @@ export function openGoalPlan() {
       </table>
       <p class="hint gp-note">${when}${macroNote(p)}</p>
       ${t.source === 'prior' || !t.confidence || t.confidence.days < 21 ? html`<p class="hint">Noch ein grober Startwert. Nach vier Wochen Essen und Wiegen wird er genau.</p>` : ''}
-      ${p.floored ? html`<p class="hint gp-low">Weniger als ${fmtNum(MIN_KCAL, 0)} kcal schlägt IRONLOG nicht vor. Damit sind es ${pace > 0.05 ? `etwa ${fmtNum(pace, 1)} kg pro Woche` : 'keine Abnahme'}.</p>` : ''}
+      ${p.floored ? html`<p class="hint gp-low">Weniger als ${fmtNum(MIN_KCAL, 0)} kcal schlägt IRONLOG nicht vor. Damit ${pace >= 0.07 ? `verlierst du etwa ${fmtNum(pace, 1)} kg pro Woche` : 'hältst du dein Gewicht etwa'}.</p>` : ''}
       ${p.over ? html`<p class="hint gp-low">Dein Eiweiß und Fett ergeben schon ${fmtNum(p.over, 0)} kcal mehr als das Ziel.</p>` : ''}
       ${p.low ? html`<p class="hint gp-low">Das ist sehr wenig, etwa so viel, wie dein Körper im Liegen braucht. Nimm lieber ein ruhigeres Tempo.</p>` : ''}
       ${t.train !== null ? html`

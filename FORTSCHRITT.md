@@ -41,6 +41,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 17 (an 4.35.0): Aussehen und Rechnungen ohne nennenswerten Fund. Nennenswert: neuer Trainingstag für heute erst nach Neustart im Training; drei Schreibweisen im Text-Import. Behoben in 4.36.0, der Prüfdialog zeigt jetzt den eingefügten Text. Zählt nicht.
   - **Prüfrunde 18 (an 4.36.0): beide Prüfer ohne nennenswerten Fund. Erste saubere Runde.** Zwei Kleinigkeiten an Texten in 4.36.1 behoben, der Rest steht in den Berichten.
   - Prüfrunde 19 (an 4.36.1): Aussehen neben 4.7.2 ohne Fund. Nennenswert: „Ziel ausrechnen“ nannte an der Untergrenze ein zu frühes Datum. Behoben in 4.37.0. Zählt nicht, die Zählung beginnt neu.
+  - Prüfrunde 20 (an 4.37.0): 06 sauber. 05: Der Satz zur Wirkung des Kalorienziels kippte nach einer Trainingspause. Behoben in 4.38.0. Zählt nicht.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

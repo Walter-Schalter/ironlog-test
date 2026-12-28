@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.37.0';
-export const APP_BUILD = '4.37.0-pulse';
+export const APP_VERSION = '4.38.0';
+export const APP_BUILD = '4.38.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,14 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.38.0',
+    date: '2026-12-28',
+    items: [
+      'Körper: Was dein Kalorienziel bewirkt, stimmt jetzt auch nach einer Trainingspause.',
+      'Ziel ausrechnen: bei hohem Gewicht nicht mehr zu viel Eiweiß und Fett.'
+    ]
+  },
   {
     v: '4.37.0',
     date: '2026-12-28',
