@@ -100,7 +100,13 @@ Actions['cal-pick'] = async () => {
   const counts = new Map();
   const n = new Date();
   counts.set(`${n.getFullYear()}-${pad2(n.getMonth() + 1)}`, 0);
-  for (const s of S.sessions) { const k = s.date.slice(0, 7); counts.set(k, (counts.get(k) || 0) + (isWorkoutSession(s) ? 1 : 0)); }
+  const seen = new Set();                                       // zwei Einheiten an einem Tag zählen wie im Kalender als ein Tag
+  for (const s of S.sessions) {
+    const k = s.date.slice(0, 7);
+    const isNew = isWorkoutSession(s) && !seen.has(s.date);
+    if (isNew) seen.add(s.date);
+    counts.set(k, (counts.get(k) || 0) + (isNew ? 1 : 0));
+  }
   const cur = `${S.ui.calYear}-${pad2(S.ui.calMonth + 1)}`;
   const pick = await actionSheet({
     title: 'Monat wählen',

@@ -72,6 +72,9 @@ function bodyMarkup() {
 
 /* ---------- Gewicht ------------------------------------------------------------------------------ */
 const fix1 = (v) => v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** Warum noch kein Trend dasteht */
+const trendHint = (tr) => (tr.n < WG.minCheckins ? (tr.total < WG.minCheckins ? `Trend ab ${WG.minCheckins} Werten` : `Trend ab ${WG.minCheckins} Werten in sechs Wochen`)
+  : tr.spanDays < WG.minSpanDays ? `Trend ab ${WG.minSpanDays} Tagen` : 'Trend nach der nächsten Wiegung');
 function weightBox(today) {
   const st = weightStats(Nutri.weights, today);
   const tr = weightTrend(Nutri.weights, today);
@@ -83,7 +86,7 @@ function weightBox(today) {
     <section class="box" aria-label="Gewicht">
       <div class="stand-two pad">
         <span class="big"><span class="big-head">${relativeDay(last.date) ? `Gewogen ${when(last.date)}` : when(last.date).replace('am', 'Am')}</span><span class="big-val"><b>${fmtNum(last.value, 2)}</b> kg</span><span class="big-foot">${last.delta === null ? 'erster Wert' : `${fmtSignedKg(last.delta)} seit zuletzt`}</span></span>
-        <span class="big"><span class="big-head">${tr.ok ? 'Trend' : 'Schnitt 7 Tage'}</span><span class="big-val"><b>${mean !== null ? fix1(mean) : '–'}</b> kg</span><span class="big-foot">${rate !== null ? `${fmtSignedKg(rate)} pro Woche` : tr.n < WG.minCheckins ? `Trend ab ${WG.minCheckins} Werten` : `Trend ab ${WG.minSpanDays} Tagen`}</span></span>
+        <span class="big"><span class="big-head">${tr.ok ? 'Trend' : 'Schnitt 7 Tage'}</span><span class="big-val"><b>${mean !== null ? fix1(mean) : '–'}</b> kg</span><span class="big-foot">${rate !== null ? `${fmtSignedKg(rate)} pro Woche` : trendHint(tr)}</span></span>
       </div>
       <div class="chart" id="weight-chart" data-morph-skip></div>
       <div class="chart-ctl">${segmented({ act: 'body-range', value: S.ui.body.range, label: 'Zeitraum', options: Object.entries(RANGES).map(([value, [label]]) => ({ value, label })) })}</div>

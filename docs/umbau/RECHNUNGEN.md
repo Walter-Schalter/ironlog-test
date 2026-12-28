@@ -18,6 +18,7 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 
 - **Schwäche:** Kurz nach einem Wechsel von Diät zu Aufbau lag die alte Anzeige beim Gewicht näher (täglich 0,20 statt 0,29 kg), beim Tempo ist neu besser als die alte Prognose (0,32 statt 0,42 kg/Wo.). Bei täglichem Wiegen und ruhigem Verlauf ist das Tempo minimal ungenauer.
 - **Quelle:** Standardverfahren, Rauch, Tung und Striebel 1965. Die Zahlen oben sind selbst gemessen.
+- **Ab wann:** 5 Wiegungen über 10 Tage in vier Wochen, sonst in sechs Wochen. So bekommt auch einen Trend, wer sich einmal pro Woche wiegt (Tempo in 3.000 simulierten Verläufen so genau wie bei „alle 6 Tage“).
 - **Dazu:** Spannen, die nichts aussagen („3–59 Wochen“), stehen jetzt als „ca. 5 Wochen, noch unsicher“ da.
 
 ### 2. Trainingsverbrauch

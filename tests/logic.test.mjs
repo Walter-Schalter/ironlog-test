@@ -1640,6 +1640,16 @@ describe('Gewichtsziele und Prognose (3.4)', () => {
       near(t.ratePerWeek, -0.35, 0.12);
       near(t.trendKg, 88.7, 0.1);
     });
+    test('Einmal pro Woche gewogen: Trend da, auch wenn die letzte Wiegung ein paar Tage her ist; nach vier Wochen ohne Waage nicht mehr', () => {
+      for (const ago of [0, 3, 6]) {
+        const weekly = app.weightTrend(series(20, 7, 90, -0.06, { end: app.addDays(TODAY, -ago) }), TODAY);
+        assert.equal(weekly.ok, true, `letzte Wiegung vor ${ago} Tagen`);
+        near(weekly.ratePerWeek, -0.42, 0.12);
+      }
+      const long = app.weightTrend(series(20, 2, 90, -0.06, { end: app.addDays(TODAY, -29) }), TODAY);
+      assert.equal(long.ok, false);
+      assert.match(app.forecastHint({ status: 'few' }, app.weightTrend(series(20, 14, 90, -0.06), TODAY)).short, /in sechs Wochen/);
+    });
     test('Mindestens 5 Check-ins über mindestens 10 Tage – sonst kein Trend', () => {
       assert.equal(app.weightTrend(series(4, 5, 90, -0.07), TODAY).ok, false, '4 Check-ins über 15 Tage');
       assert.equal(app.weightTrend(series(10, 1, 90, -0.07), TODAY).ok, false, '10 Check-ins über 9 Tage');

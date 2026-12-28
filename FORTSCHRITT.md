@@ -47,6 +47,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 23 (an 4.40.0): 06 sauber. 05: Ab dem 1. Januar überlappten sich im Verlauf Datum und Balken. Behoben in 4.41.0, alle Seiten mit Uhr im Januar angesehen. Zählt nicht.
   - Prüfrunde 24 (an 4.41.0): 06 sauber. 05 mit zwei Jahren Daten: alte Wochen nicht wählbar (ging in 4.7.2) und Datumsangaben ohne Jahr. Behoben in 4.42.0. Zählt nicht.
   - Prüfrunde 25 (an 4.42.0): 06 sauber, keine Option fehlt. 05: längste Serie und bewegtes Gewicht aus 4.7.2 fehlten (S4). Behoben in 4.43.0. Zählt nicht.
+  - Prüfrunde 26 (an 4.43.0, zweite Sicht von einem frischen Prüfer): Wer sich einmal pro Woche wiegt, bekam nie einen Trend. Behoben in 4.44.0. Zählt nicht.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

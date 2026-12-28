@@ -773,6 +773,26 @@ check('Kleines iPhone (375 × 667): nichts abgeschnitten, Tippflächen ≥ 44 pt
   assert.ok(last.inputBottom <= last.btnTop, 'letztes Feld liegt über dem Knopf');
 }, { viewport: { width: 375, height: 667 }, hasTouch: true });
 
+check('Einmal pro Woche gewogen: Trend, Tempo und Prognose sind da', async (p) => {
+  await p.clock.setFixedTime('2026-12-17T09:00:00');
+  await open(p);
+  const run = async (step, last) => {
+    const weights = Array.from({ length: 20 }, (_, i) => ({ id: `w${i}`, date: new Date(Date.UTC(2026, 11, last - (19 - i) * step)).toISOString().slice(0, 10), kg: Math.round((89.6 - i * step * 0.06) * 10) / 10 }));
+    await putMeta(p, [['seenChangelogV2', true], ['bodyWeights', weights], ['weightGoals', { target: { kg: 72, setAt: '2026-08-04', startKg: 89.6, startDate: '2026-08-04' }, milestones: [] }]]);
+    await p.reload(); await p.waitForSelector('html.is-ready'); await toTab(p, 'body'); await p.waitForTimeout(300);
+    return (await p.locator('#view-body').innerText()).replace(/\s+/g, ' ');
+  };
+  const weekly = await run(7, 14);
+  assert.match(weekly, /Trend 81,\d kg −0,4 kg pro Woche/i);
+  assert.match(weekly, /ca\. \d+–\d+ (Wochen|Monate)/);
+  await p.click('[data-act="weight-goals"]'); await p.waitForTimeout(350);
+  assert.match(await top(p).innerText(), /Trend aus 6 Check-ins in sechs Wochen: −0,4\d kg/);
+  const rare = await run(14, 14);
+  assert.match(rare, /Trend ab 5 Werten in sechs Wochen/);
+  assert.match(rare, /Prognose ab 5 Check-ins in sechs Wochen/);
+  if (process.env.BILD) await p.screenshot({ path: process.env.BILD });
+}, { viewport: { width: 320, height: 760 } });
+
 check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansicht, bleibt nach Neuladen und Backup', async (p) => {
   await open(p);
   // 21 Check-ins über 40 Tage, gleichmäßig −0,07 kg/Tag (≈ −0,5 kg/Woche), Datum relativ zu heute
