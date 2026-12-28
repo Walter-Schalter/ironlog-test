@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Kennung der Fassung – bitte nicht entfernen: daran erkennt sw.js die App (Offline-Start, Updates) -->
-  <meta name="ironlog-build" content="4.15.0-pulse">
+  <meta name="ironlog-build" content="4.16.0-pulse">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#000000">
   <meta name="mobile-web-app-capable" content="yes">
@@ -30,7 +30,6 @@
       } catch (_) { /* ohne Speicherzugriff bleibt der Standard */ }
     })();
   </script>
-  <link rel="preload" href="./fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./css/farben.css">
   <link rel="stylesheet" href="./css/basis.css">
   <link rel="stylesheet" href="./css/training.css">
@@ -41,6 +40,14 @@
 <body>
   <!-- Icon-Set: ein einheitlicher Strichstil (24er-Raster, 2 px, runde Enden) -->
   <svg id="icon-sprite" xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- Verläufe für Ringe und Diagramme, Farben je Schema in css/basis.css (.g-…) -->
+      <linearGradient id="ring-acc" x1="0" y1="0" x2="1" y2="1"><stop class="g-acc" offset="0"/><stop class="g-acc2" offset="1"/></linearGradient>
+      <linearGradient id="ring-prot" x1="0" y1="0" x2="1" y2="1"><stop class="g-prot" offset="0"/><stop class="g-acc" offset="1"/></linearGradient>
+      <linearGradient id="ring-warn" x1="0" y1="0" x2="1" y2="1"><stop class="g-warn" offset="0"/><stop class="g-danger" offset="1"/></linearGradient>
+      <linearGradient id="g-bar" x1="0" y1="0" x2="0" y2="1"><stop class="g-acc" offset="0"/><stop class="g-acc" offset="1" stop-opacity="0.72"/></linearGradient>
+      <linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1"><stop class="g-acc" offset="0" stop-opacity="0.18"/><stop class="g-acc" offset="1" stop-opacity="0"/></linearGradient>
+    </defs>
     <symbol id="i-dumbbell" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="4.9" y="5.5" width="3.8" height="13" rx="1.4"/><rect x="15.3" y="5.5" width="3.8" height="13" rx="1.4"/><rect x="1.4" y="8.8" width="2.6" height="6.4" rx="1.1"/><rect x="20" y="8.8" width="2.6" height="6.4" rx="1.1"/></g><path d="M8.5 12h7"/></symbol>
     <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m7 15 4-4.5 3.5 3L20 7"/></symbol>
     <symbol id="i-body" viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="2.4"/><path d="M8.2 21.5 9 14.8 7.4 10.2c-.3-1 .4-2 1.5-2h6.2c1.1 0 1.8 1 1.5 2L15 14.8l.8 6.7M12 15.2v6.3"/><path d="m7.6 9.6-2.6 5.2M16.4 9.6l2.6 5.2"/></symbol>

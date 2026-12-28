@@ -4,7 +4,7 @@ import { DAY_MS, MAX_TIMER_SEC, WEEKDAYS_SHORT, SET_TYPE_NAMES, SKIP_META } from
 import {
   $, raw, html, cls, icon, todayIso, parseIso, isValidIso, addDays, mondayOf, isoWeek, fmtDate, relativeDay,
   fmtWeekRange, fmtNum, numToInput, parseNum, clamp, plural, uid, debounce, prefersReducedMotion, haptic,
-  patch
+  patch, ringSvg
 } from './utils.js';
 import { Storage } from './storage.js';
 import {
@@ -78,8 +78,7 @@ Views.workout = {
       subMarkup: html`<button type="button" class="bar-date" data-act="open-calendar" aria-label="${fmtDate(d.date, 'full')}. Kalender öffnen">${icon('calendar')}<span>${fmtDate(d.date, 'day')}${state ? html` · <em class="${cls(d.editDirty && 'is-warn')}">${state}</em>` : ''}</span></button>`,
       actions: html`
         ${d.date !== today ? html`<button type="button" class="pill-btn" data-act="go-today">Heute</button>` : ''}
-        ${rest ? '' : clockMarkup(d)}`,
-      extra: rest || !d.entries.length ? '' : tallyMarkup(d)
+        ${rest ? '' : clockMarkup(d)}${rest ? '' : dialMarkup(d)}`
     };
   },
 
@@ -91,7 +90,7 @@ Views.workout = {
 
 const renderWorkoutSoon = debounce(() => { if (S.ui.tab === 'workout') renderView('workout'); }, 140);
 
-/* ---------- Kopf: Zeit und Strichliste ---------------------------------------- */
+/* ---------- Kopf: Zeit und Ring ------------------------------------------------ */
 /** Trainingszeit; links daneben klein und blass die Zeit seit dem letzten Satz (reine Anzeige). */
 function clockMarkup(d) {
   syncTimerInterval();
@@ -108,24 +107,11 @@ function clockMarkup(d) {
     </button>`;
 }
 
-/** Strichliste: ein Strich je Arbeitssatz, nach Übung gruppiert. Voll = erledigt, Umriss = als Nächstes. */
-function tallyMarkup(d) {
-  const counts = draftSetCounts(d);
-  if (!counts.total) return '';
-  const open = openIndex(d);
-  let next = null;
-  if (!d.editingSessionId) {
-    const e = open >= 0 && !entryDone(d.entries[open]) ? d.entries[open] : d.entries.find((x) => !entryDone(x));
-    next = e ? e.sets.find((s) => isWork(s) && !s.completed) : null;
-  }
-  return html`
-    <div class="tally" role="img" aria-label="${counts.checked} von ${counts.total} Sätzen erledigt">
-      <div class="tally-bars">${d.entries.map((e) => {
-        const w = e.sets.filter(isWork);
-        return w.length ? html`<span style="flex-grow:${w.length}" data-key="t-${e.entryId}">${w.map((s) => html`<i data-key="t-${s.sid}" class="${cls(s.completed && 'is-done', s === next && 'is-next')}"></i>`)}</span>` : '';
-      })}</div>
-      <span class="tally-text"><b>${counts.checked}</b> von ${counts.total} Sätzen</span>
-    </div>`;
+/** Ring: erledigte von allen Arbeitssätzen dieser Einheit. */
+function dialMarkup(d) {
+  const { checked, total } = draftSetCounts(d);
+  if (!total) return '';
+  return html`<span class="dial sess-dial" role="img" aria-label="${checked} von ${total} Sätzen erledigt">${raw(ringSvg(checked / total, 56, 5))}<span class="dial-text" aria-hidden="true">${checked}<small>/${total}</small></span></span>`;
 }
 
 /* ---------- Markup ------------------------------------------------------------ */
@@ -437,7 +423,7 @@ function openExercise(entry, i, d, { name, unit, bw, bwBase, done }) {
       <div class="sets">
         <div class="set-cols set-head">
           <span>Satz</span>
-          ${machine && bwBase === null ? html`<button type="button" data-act="toggle-unit" aria-label="Einheit: ${unit === 'pin' ? 'Pin-Stufen' : 'Kilogramm'}. Tippen zum Ändern">${loadHead}</button>` : html`<span>${loadHead}</span>`}
+          ${machine && bwBase === null ? html`<button type="button" data-act="toggle-unit" aria-label="Einheit: ${unit === 'pin' ? 'Pin-Stufen' : 'Kilogramm'}. Tippen zum Ändern">${loadHead}${icon('swap')}</button>` : html`<span>${loadHead}</span>`}
           <span>Wdh.</span><span>Part.</span><span></span>
         </div>
         ${entry.sets.map((s, j) => setRow(entry, s, j, chips[j], unit, bw, j === nextJ))}

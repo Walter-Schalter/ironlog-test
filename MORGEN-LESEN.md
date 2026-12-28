@@ -1,11 +1,11 @@
 # Guten Morgen, Leon
 
-**Stand: 4.15.0 ist online, 5.0.0 folgt.** Die Optik wird nach deiner Rückmeldung gerade neu gemacht.
+**Stand: 4.16.0 ist online, 5.0.0 folgt.** Deine alte Optik ist zurück, auf dem neuen Aufbau.
 https://walter-schalter.github.io/ironlog-test/
 App öffnen, bei „Neue Version“ auf **Neu starten** tippen. Deine Daten bleiben, wie sie sind.
 
 ## Neu
-- **Aussehen „Strichliste“:** ein Strich je Satz, ruhige Flächen, eine Akzentfarbe. Alle 9 Farbschemata sind noch da.
+- **Aussehen wie früher:** echtes Schwarz, rund und ruhig, mit Ringen und schwebender Leiste. Alle 9 Farbschemata sind noch da.
 - **Training:** Nur die aktuelle Übung ist offen, die nächste klappt von selbst auf. Ein Tipp je Satz. Die Pause läuft blass neben der Zeit mit.
 - **Ernährung:** Gewohntes mit einem Tipp, Suche mit Menge („skyr 250“, „haferflocken 3 el“).
 - **Ziel ausrechnen:** Abnehmen, Halten oder Zunehmen aus deinem echten Verbrauch.
@@ -13,7 +13,7 @@ App öffnen, bei „Neue Version“ auf **Neu starten** tippen. Deine Daten blei
 - **App-Symbol lange drücken:** direkt zu Essen, Scan oder Gewicht.
 
 ## Weg
-Pausentage abhaken (zählen von selbst), bunte Rekord-Animation (verdeckte den nächsten Satz), Ringe, Farbzonen an der Figur (waren geraten). Alle Gründe stehen in `FORTSCHRITT.md`.
+Pausentage abhaken (zählen von selbst), bunte Rekord-Animation (verdeckte den nächsten Satz), Farbzonen an der Figur (waren geraten). Alle Gründe stehen in `FORTSCHRITT.md`.
 
 ## Behobene Fehler und Rechnungen
 - Pausentage hatten das Kalorienziel für Trainingstage.

@@ -6,7 +6,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 
 ## Etappen
 - [x] **0. Bestandsaufnahme:** alle Tests von 4.7.2 grün (214 + 44), Rundgang-Skript, `docs/umbau/FUNKTIONEN.md` (256 Funktionen)
-- [x] **1. Eigene Richtung finden:** „Strichliste“ gewählt, festgehalten in `docs/umbau/RICHTUNG.md` (Entwürfe auf Branch `entwuerfe`)
+- [x] **1. Eigene Richtung finden:** „Strichliste“ gewählt (mit 4.16.0 durch die Optik von 4.7.2 ersetzt), festgehalten in `docs/umbau/RICHTUNG.md` (Entwürfe auf Branch `entwuerfe`)
 - [x] **2. Training** (4.8.0): neue Grundgestaltung, `css/training.css`, Kalenderregeln `dayStatus`, Pause, Strichliste
 - [x] **3. Ernährung** (4.9.0): Tag, Eintragen, Verlauf, Ziele neu, `css/ernaehrung.css`, Gewohntes mit einem Tipp
 - [x] **4. Auswertung und Körper** (4.10.0): Reiter Körper und Fortschritt, Unterseiten Woche/Übungen/Muskeln/Einheiten, `css/fortschritt.css`
@@ -16,12 +16,13 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 - [ ] **8. Runden bis es sitzt**
   - Runde 1 (4.14.0): Bildprüfer, Codeprüfer, Trainingswoche als neuer Nutzer. Nennenswert: Kalorienziel an Pausentagen, falsche Portion bei „3 el“, Trend bei Tippfehler, Untergrenze beim Ziel, widersprüchliche Fortschrittszahlen, versteckte Einstellungen. Alles behoben.
   - Runde 2 (4.15.0): Bildprüfer, Codeprüfer, Vielnutzer. Nennenswert: abgebrochenes Update konnte den Start zerstören, Körpergewicht beim Kopieren und Tauschen, verlorene Drop-Stufen, Doppeltipp, Woche und Kalender widersprachen sich. Alles behoben, mit Tests.
-  - **Rückmeldung von Leon (28.12.): „wirkt wie eine billige Version von dem, was ich schon habe.“** Das geht vor. Aufbau bleibt, die Optik wird neu gemacht (Etappe 8b). Die Zählung der Prüfrunden beginnt danach von vorn.
-- [ ] **8b. Neue Optik:** Tiefe, Licht, Farbe. Muss neben 4.7.2 auf jedem Bildschirm klar hochwertiger wirken.
+  - **Rückmeldung von Leon (28.12.): „wirkt wie eine billige Version von dem, was ich schon habe.“** Das ging vor (Etappe 8b). Die Zählung der Prüfrunden beginnt danach von vorn.
+- [x] **8b. Alte Optik, neuer Aufbau** (4.16.0): von Leon gewählt. Farben, Formen, Ringe und schwebende Leiste aus 4.7.2, Regeln in `docs/umbau/RICHTUNG.md`. Danach zwei neue Prüfrunden.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon
 - 28.12.2026: Der flache, bräunliche Look der „Strichliste“ (4.8 bis 4.15) wirkt billiger als 4.7.2. Nichts darf billig oder lieblos aussehen.
+- 28.12.2026: Echtes OLED-Schwarz wie früher. Alles clean, ruhig und nicht kantig. Gewählt: alte Optik, neuer Aufbau.
 - 28.12.2026: Arbeit darf auf mehrere Chats aufgeteilt werden, wenn die Aufgaben klar gegliedert sind.
 
 ## Fehler aus 4.7.2, die mitbehoben werden
@@ -45,7 +46,7 @@ Nr. 7 geprüft, bleibt: Ohne Training gilt rückblickend das Ruhetag-Ziel, weil 
 - **Recap-Banner:** ersetzt durch die Ergebniszeile mit „Teilen“.
 - **Tagespfeile in der Ernährung:** ersetzt durch die 7-Tage-Leiste, Wischen und den Kalender.
 - **Schalter Tracking/Übersicht:** Der Tag ist die Hauptseite, der Verlauf eine Seite dahinter.
-- **Ringe und aufklappbare Kacheln:** Balken zeigen dasselbe auf weniger Platz. Alle Werte stehen nach einem Tipp in einer Tabelle.
+- **Aufklappbare Kacheln:** Ringe und Balken zeigen den Stand direkt (Ringe sind seit 4.16.0 zurück). Alle Werte stehen nach einem Tipp in einer Tabelle.
 - **Ernährungsziele unter Plan:** jetzt unter Ernährung › ⋯ › Tagesziele.
 - **Statistik mit vier Unterbereichen, Wochenring:** ersetzt durch eine Hauptseite mit drei Antworten und Unterseiten dahinter.
 - **Farbzonen der Figur samt Legende:** „viel Muskel / viel Fett“ aus dem Maßband war geraten.

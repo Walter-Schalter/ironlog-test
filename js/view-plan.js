@@ -11,7 +11,8 @@ import {
 import { toast, Sheets, confirmDialog, actionSheet, formSheet, renderView, switchTab, enterSub, leaveSub, emptyState } from './ui.js';
 import { Actions, Views } from './registry.js';
 import { pickExercise } from './dialogs.js';
-import { linkRow, ticks } from './stats-parts.js';
+import { linkRow } from './stats-parts.js';
+import { barMarkup } from './nutri-parts.js';
 import { LibraryPage, ExerciseCard } from './view-library.js';
 import { backupState } from './view-data.js';
 
@@ -91,7 +92,7 @@ function weekMarkup() {
         const today = days.includes(wd);
         return html`
           <button type="button" class="${cls('row pday', sp.isRest && 'is-rest', today && 'is-today')}" data-act="plan-day" data-id="${sp.id}" data-key="${sp.id}">
-            <span class="${cls('pday-wd', days.length > 2 && 'is-many')}">${days.length ? days.map((d) => html`<i>${WEEKDAYS_SHORT[d - 1]}</i>`) : html`<i>–</i>`}</span>
+            <span class="${cls('pday-wd', days.length > 1 && 'is-many')}">${days.length ? days.map((d) => html`<i>${WEEKDAYS_SHORT[d - 1]}</i>`) : html`<i>–</i>`}</span>
             <span class="row-text"><span class="row-title">${title}</span>${today || title !== 'Pause' ? html`<span class="row-sub">${today ? html`<b>Heute</b>${title === 'Pause' ? '' : ', '}` : ''}${title === 'Pause' ? '' : dayFacts(sp)}</span>` : ''}</span>
             <span class="row-end">${icon('chevron-right')}</span>
           </button>`;
@@ -127,7 +128,7 @@ function coverageBox() {
       </div>
       <div class="mrows mrows--still">
         ${rows.map((r) => html`<div class="${cls('mrow mrow--plan', r.target > 0 && r.count >= r.target && 'is-enough')}" data-key="m-${r.id}">
-          <span>${r.name}</span>${ticks(r.count, r.target)}<span class="mrow-val"><b>${fmtNum(r.count, 1)}</b>${r.target ? ` / ${r.target}` : ''}</span></div>`)}
+          <span>${r.name}</span>${barMarkup(r.count, r.target)}<span class="mrow-val"><b>${fmtNum(r.count, 1)}</b>${r.target ? ` / ${r.target}` : ''}</span></div>`)}
       </div>
       ${linkRow('target', 'Wochenziele ändern', '', 'volume-targets')}
     </section>`;

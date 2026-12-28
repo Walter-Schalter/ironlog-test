@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.15.0';
-export const APP_BUILD = '4.15.0-pulse';
+export const APP_VERSION = '4.16.0';
+export const APP_BUILD = '4.16.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,16 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.16.0',
+    date: '2026-12-28',
+    items: [
+      'Das Aussehen von früher ist zurück: echtes Schwarz, runde Knöpfe, weiche Karten und die schwebende Leiste.',
+      'Ringe zeigen auf einen Blick, wie weit du bei Kalorien, Eiweiß und Sätzen bist.',
+      'Alle 9 Farbschemata haben wieder ihre alten Farben.',
+      'Aufbau, neue Funktionen und Berechnungen bleiben, wie sie sind.'
+    ]
+  },
   {
     v: '4.15.0',
     date: '2026-12-28',

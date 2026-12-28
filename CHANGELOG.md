@@ -2,6 +2,12 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.16.0 – 28.12.2026 (Umbau, Etappe 8b)
+- **Optik von 4.7.2 auf dem neuen Aufbau**, von Leon gewählt: OLED-Schwarz, runde Knöpfe, weiche Karten, schwebende Reiterleiste, Schrift des Handys. Regeln in `docs/umbau/RICHTUNG.md`.
+- **Farben:** `css/farben.css` trägt die Originalwerte aus 4.7.2, `tools/farben.mjs` und die Schrift Instrument Sans entfallen.
+- **Ringe** für Kalorien, Eiweiß und Sätze, Balken statt Strichen für Muskelziele, runde Tage in der Woche, jede Übung als eigene Karte.
+- **Helle Schemata:** weiße Knöpfe auf grauem Grund.
+
 ## 4.15.0 – 28.12.2026 (Umbau, Etappe 8, Runde 2)
 - **Update-Sicherheit (`sw.js`):** eigener Cache je Fassung, alles oder nichts. Vorher konnten sich nach einem Verbindungsabbruch alte und neue Dateien mischen, dann startete die App nicht mehr. `index.html` hat dazu eine Starthilfe, die ein hängendes Update zu Ende lädt und neu startet.
 - **Doppeltipp-Schutz:** Rückt nach einem Tipp etwas anderes unter den Finger, trifft der zweite es nicht.

@@ -1,28 +1,21 @@
-# Richtung „Strichliste“
+# Gestaltung: die Optik von 4.7.2 auf dem neuen Aufbau
 
-Entstanden aus drei Entwürfen (Branch `entwuerfe`: `a.html`, `b.html`, `c.html`) und einer zweiten Runde (`a2.html`), von einem frischen Prüfer gegen 4.7.2 verglichen.
-Leitbild: das Trainingsbuch, in dem man Sätze mit Strichen abzählt. Ruhig, dicht, sofort lesbar, ein Akzent.
+Entscheidung von Leon (28.12.2026): Die flache „Strichliste“ (4.8 bis 4.15) wirkte wie eine billige Version der alten App.
+Aussehen kommt aus 4.7.2, Aufbau, Funktionen und Berechnungen kommen aus dem Umbau. Leitwort: **clean, ruhig, nicht kantig, echtes OLED-Schwarz.**
 
-**Was zählt, was misst**
-- Striche zählen Sätze (ein Strich = ein Satz). Balken messen Mengen (Kalorien, Eiweiß, Zeit). Nie vermischen, keine Ringe.
+**Farbe** (`css/farben.css`, von Hand, Originalwerte aus 4.7.2)
+- Dunkle Schemata: Grund `#000000`, Karten nur wenig heller (`s1` Karte → `s2` Einsatz → `s3` Bedienelement → `s4` gedrückt). Hell: grauer Grund, weiße Karten.
+- Verlauf im Akzent nur an der Hauptaktion, am heutigen Plantag und an kleinen „erledigt“-Haken; Balken und Ringe laufen sanft in die zweite Akzentfarbe.
+- Kohlenhydrate, Fett und Ballaststoffe haben eigene Farben, überall dieselben. Grün nur „besser als letztes Mal“, Gelb nur Aufwärmen/Skip/Hinweis, Rot nur Löschen/Fehler.
+- Kein Schein hinter dem Kopf, keine leuchtenden Kästchen, keine bräunlichen Flächen.
 
-**Farbe** (`tools/farben.mjs` erzeugt `css/farben.css`)
-- 9 Schemata mit denselben Helligkeitsstufen in OKLCH, Flächen leicht im Farbton des Schemas. Grund → Fläche → Fläche 2 → Bedienelement → gedrückt.
-- Genau eine Akzentfarbe, nur für: erledigt, nächste Hauptaktion, ausgewählt. Rot nur Löschen/Fehler, Gelb nur Aufwärmen/Skip/Hinweis, Grün nur „besser als letztes Mal“.
-- Keine Verläufe, kein Leuchten, kein Milchglas.
+**Schrift**: die des Handys (Samsung/Roboto, SF Pro), keine Webschrift. Titel 34 px/800, Übung 21, Zeile 17, Nebentext 14 bis 15, nie unter 13; einzige Ausnahme 12 px für Tagesnamen in Woche und Kalender.
 
-**Schrift**
-- Instrument Sans (SIL OFL, lokal, 56 KB), leicht schmal gestellt (93 %), Ziffern immer gleich breit.
-- Stufen: 26 Seitentitel · 21 aktive Übung/Dialogtitel · 17 Zeile · 15–16 Text · 13,5–14 Nebentext. Nie unter 13. Keine Großbuchstaben-Überschriften.
+**Form**: Karten 24, Felder und Kacheln 14 bis 17, Dialoge 28, Knöpfe, Auswahl und Haken rund. Keine eckigen Striche oder Kästchen.
 
-**Form**
-- Radien 14 Fläche · 11 Bedienelement · 3 Balken. Keine Pillen, keine Konturen um Flächen, keine Karten in Karten: innen trennen Linien.
-- Abstände im 4er-Raster, Seitenrand 12, Tippfläche ≥ 44.
+**Bausteine**
+- Ring = Stand eines Tages oder einer Einheit (Kalorien, Eiweiß, Sätze). Balken = Stand zum Ziel in Listen.
+- Woche mit runden Tagen, der gewählte voll, heute umrandet. Jede Übung ist eine eigene Karte, höchstens eine ist offen.
+- Schwebende Reiterleiste mit weicher Markierung; was man ständig braucht, liegt direkt darüber.
 
-**Aufbau**
-- Eine Liste statt vieler Karten: offen ist nur, woran man gerade arbeitet, alles andere ist eine Zeile mit Kurzfassung.
-- Was man ständig braucht, liegt unten in Daumenreichweite. Seltenes liegt hinter „⋯“.
-- Fünf Reiter: Training · Ernährung · Körper · Fortschritt · Plan. Daten, Backup und Farbschema hinter dem Zahnrad.
-
-**Bewegung**
-- 120–260 ms, nur wo sie etwas erklärt: Strich füllt sich, Haken setzt sich, Übung klappt auf, Dialog kommt von unten. Keine Dauerbewegung.
+**Bewegung**: 150 bis 280 ms, weich auslaufend, keine Dauerbewegung.

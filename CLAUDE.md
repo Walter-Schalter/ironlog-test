@@ -18,8 +18,8 @@ Fünf Reiter: Training · Ernährung · Körper · Fortschritt · Plan. Einstell
 | Pfad | Inhalt |
 | --- | --- |
 | `index.html` | Gerüst, SVG-Symbole, Tab-Leiste, Start-Skript fürs Farbschema (kein Aufblitzen) |
-| `css/farben.css` | die 9 Farbschemata, **erzeugt** von `node tools/farben.mjs`, nicht von Hand ändern |
-| `css/basis.css` | Schrift, Maße, alle gemeinsamen Bausteine; dazu je Bereich `training`, `ernaehrung`, `fortschritt` (auch Körper), `plan` |
+| `css/farben.css` | die 9 Farbschemata mit den Originalwerten aus 4.7.2 |
+| `css/basis.css` | Maße, alle gemeinsamen Bausteine; dazu je Bereich `training`, `ernaehrung`, `fortschritt` (auch Körper), `plan` |
 | `js/view-*.js` | Ansichten und Dialoge; `ui.js`, `dialogs.js`, `stats-parts.js`, `nutri-parts.js` gemeinsame Bausteine |
 | `js/*-logic.js`, `workout-math.js`, `trend.js`, `week-review.js`, `heatmap.js`, `goal-plan.js` | Rechnen ohne Oberfläche. Formeln mit Grund und Quelle: `docs/umbau/RECHNUNGEN.md` |
 | `js/state.js`, `storage.js`, `nutrition-store.js`, `backup.js` | Zustand `S`, Speicher, Ernährung `Nutri`, Backup |
@@ -30,8 +30,8 @@ Fünf Reiter: Training · Ernährung · Körper · Fortschritt · Plan. Einstell
 Rendering: `html`-Template maskiert alle Werte (`raw()` nur bewusst), `patch()` gleicht das DOM per `data-key` ab und erhält Fokus und Eingaben,
 Ereignisse laufen über `data-act` → `Actions`, `data-change` → `Changes`, `data-input` → `Inputs`.
 
-**Gestaltung** („Strichliste“, `docs/umbau/RICHTUNG.md`): Striche zählen Sätze, Balken messen Mengen, keine Ringe. Ein Akzent nur für erledigt, nächste Hauptaktion, ausgewählt.
-Keine Verläufe, kein Leuchten, keine Pillen, keine Karten in Karten, keine Großbuchstaben-Überschriften, Schrift nie unter 13 px.
+**Gestaltung** (`docs/umbau/RICHTUNG.md`): die Optik von 4.7.2, so will Leon es: echtes OLED-Schwarz, clean, ruhig, nicht kantig. Runde Knöpfe, weiche Karten, Ringe,
+schwebende Leiste, Schrift des Handys. Eine eigene neue Optik hat er abgelehnt („billige Version“): Aussehen nicht ohne seinen Wunsch neu erfinden.
 
 ## Feste Regeln
 1. **Datenbank:** IndexedDB `IronlogTestDB` Version 1 und localStorage-Schlüssel mit `ironlogtest_`. Die Hauptversion liegt unter derselben Adresse und nutzt

@@ -121,9 +121,9 @@ check('Fortschritt mit Demo-Daten: Unterseiten, Woche, Vergleich, Übung, Muskel
   const main = (await p.locator('#view-stats').innerText()).replace(/\s+/g, ' ');
   assert.match(main, /Letzte Woche.*4 von 4 Trainings/, 'montags ohne Training zählt die letzte Woche');
   assert.match(main, /\d+ von \d+ Übungen stärker/);
-  // Muskelzeilen: Striche und Zahl passen zusammen
-  const rows = await p.evaluate(() => [...document.querySelectorAll('#view-stats .mrows .mrow')].map((r) => [r.querySelectorAll('.ticks i.on').length, parseFloat(r.querySelector('b').textContent.replace(',', '.'))]));
-  assert.ok(rows.length >= 6 && rows.every(([a, b]) => a === Math.floor(b)), JSON.stringify(rows));
+  // Muskelzeilen: Balken und Zahl passen zusammen (voll ab dem Wochenziel)
+  const rows = await p.evaluate(() => [...document.querySelectorAll('#view-stats .mrows .mrow')].map((r) => [new DOMMatrix(getComputedStyle(r.querySelector('.bar i')).transform).a, ...r.querySelector('.mrow-val').textContent.split('/').map((x) => parseFloat(x.replace(',', '.')))]));
+  assert.ok(rows.length >= 6 && rows.every(([a, b, z]) => Math.abs(a - Math.min(1, b / z)) < 0.01), JSON.stringify(rows));
   // Woche: Filter, Vergleichsbasis, Dialog zu einer Übung und weiter in deren Verlauf
   await p.locator('[data-act="stats-page"][data-v="week"]').click(); await p.waitForTimeout(300);
   const n = Number(await p.locator('.score .is-up b').innerText());
@@ -262,17 +262,17 @@ check('Abschließen mit offenen Sätzen: Meldung nennt „1 von …“, Rückgä
   await openDemo(p);
   await toTab(p, 'workout');
   for (let i = 0; i < 2; i++) { await p.locator('.ex.is-open .set:not(.is-done) .set-check').first().click(); await p.waitForTimeout(400); }   // der erste kann ein Aufwärmsatz sein
-  const tally = await p.locator('.tally-text').innerText();
+  const tally = await p.locator('.sess-dial').getAttribute('aria-label');
   const [, n, total] = tally.match(/(\d+) von (\d+)/).map(Number);
   assert.ok(n > 0 && total > n);
   await p.click('#view-workout [data-act="finish"]'); await p.waitForTimeout(500);
   if (await p.locator('[data-choice="checked"]').count()) { await p.click('[data-choice="checked"]'); await p.waitForTimeout(500); }
   assert.match(await p.locator('.toast').innerText(), new RegExp(`${n} von ${total} Arbeitssätzen`));
   await p.locator('.toast-action').click(); await p.waitForTimeout(500);
-  assert.equal(await p.locator('.tally-text').innerText(), tally, 'alle offenen Sätze sind wieder da');
+  assert.equal(await p.locator('.sess-dial').getAttribute('aria-label'), tally, 'alle offenen Sätze sind wieder da');
   assert.equal(await p.locator('#view-workout [data-act="finish"]').count(), 1);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(400);
-  assert.equal(await p.locator('.tally-text').innerText(), tally, 'auch nach Neuladen');
+  assert.equal(await p.locator('.sess-dial').getAttribute('aria-label'), tally, 'auch nach Neuladen');
 });
 
 check('Leerer Trainingstag: Skip mit einem Tipp, Rückgängig, im Kalender markiert', async (p) => {
@@ -947,12 +947,12 @@ check('Farbschema: Auswahl unter Daten stellt die App um, bleibt nach Neuladen, 
   await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
   let m = await measure();
   assert.equal(m.theme, 'papier');
-  assert.equal(m.bodyBg, 'rgb(234, 238, 234)');   // heller Grund mit einem Hauch Grün, hellere Flächen
-  assert.equal(m.metaColor, '#eaeeea');
+  assert.equal(m.bodyBg, 'rgb(242, 243, 247)');   // heller Grund, weiße Karten
+  assert.equal(m.metaColor, '#f2f3f7');
   // die App selbst ist umgestellt: Karten hell, Schrift dunkel
   await toTab(p, 'stats');
   const card = await p.evaluate(() => { const c = document.querySelector('#view-stats .box'); const s = getComputedStyle(c); return [s.backgroundColor, s.color]; });
-  assert.deepEqual(card, ['rgb(250, 252, 251)', 'rgb(26, 30, 27)']);
+  assert.deepEqual(card, ['rgb(255, 255, 255)', 'rgb(20, 23, 28)']);
   // bewusst gewähltes Graphit bleibt nach dem Neuladen (kein Rückfall auf das Orange der Test-App)
   await p.evaluate(() => localStorage.setItem('ironlogtest_theme', 'graphit'));
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
@@ -962,7 +962,7 @@ check('Farbschema: Auswahl unter Daten stellt die App um, bleibt nach Neuladen, 
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
   m = await measure();
   assert.equal(m.theme, null);
-  assert.equal(m.bodyBg, 'rgb(10, 12, 15)');
+  assert.equal(m.bodyBg, 'rgb(0, 0, 0)');
 }, { viewport: { width: 375, height: 667 }, hasTouch: true });
 
 /** EAN-13 als schwarz-weißes Bild (Daten-URL) – für den Scanner-Test mit Datei-Kamera. */
@@ -1048,13 +1048,13 @@ function ean13Modules(code) {
         return Array.from(g.getImageData(0, 0, 1, 1).data.slice(0, 3));
       }, b64);
     };
-    for (const [theme, expBg] of [['papier', [234, 238, 234]], ['rot', [18, 10, 10]]]) {
+    for (const [theme, expBg] of [['papier', [242, 243, 247]], ['rot', [0, 0, 0]]]) {
       const ctx = await fd.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, colorScheme: 'dark', locale: 'de-DE', timezoneId: 'Europe/Berlin', serviceWorkers: 'block' });
       await ctx.addInitScript((t) => localStorage.setItem('ironlogtest_theme', t), theme);
       const p = await ctx.newPage();
       await open(p); await closeChangelog(p);
       assert.deepEqual(await pixel(p, 3, 400), expBg, `${theme}: Seitengrund unverändert`);
-      const tag = p.locator('.wday.is-selected');
+      const tag = p.locator('.wday.is-selected .wday-num');
       const r = await tag.boundingBox();
       const soll = await tag.evaluate((e) => getComputedStyle(e).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
       const got = await pixel(p, Math.round(r.x + 6), Math.round(r.y + r.height / 2));

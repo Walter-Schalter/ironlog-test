@@ -1,4 +1,4 @@
-/* Bild zum Teilen: eine Einheit als Karte (1080 × 1350 Pixel) im Stil der App, ein Strich je Arbeitssatz. */
+/* Bild zum Teilen: eine Einheit als Karte (1080 × 1350 Pixel) im Stil der App, ein Punkt je Arbeitssatz. */
 
 import { fmtDate, fmtNum } from './utils.js';
 import { calcE1RM, calcSetVolume, fmtDurationShort, isWorkingSet, sessionPRs, shortSplitName } from './workout-math.js';
@@ -97,7 +97,7 @@ const INK = {
   clear: { bg: null, ink: '#ffffff', ink2: '#ffffff', line: 'rgba(255,255,255,0.45)' }
 };
 
-/** Zeichnet die Karte auf ein Canvas. Oben Tag und Eckdaten, darunter jede Übung mit bestem Satz und Strichen. */
+/** Zeichnet die Karte auf ein Canvas. Oben Tag und Eckdaten, darunter jede Übung mit bestem Satz und einem Punkt je Satz. */
 export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3ddc97' } = {}) {
   if (!canvas || !data) return;
   const W = 1080;
@@ -109,7 +109,7 @@ export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3dd
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const c = INK[style] || INK.dark;
-  const font = (weight, size) => { ctx.font = `${weight} ${size}px "Instrument Sans", system-ui, -apple-system, sans-serif`; };
+  const font = (weight, size) => { ctx.font = `${weight} ${size}px -apple-system, system-ui, Roboto, "Segoe UI", sans-serif`; };
   const text = (t, x, y, { color = c.ink, align = 'left' } = {}) => { ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(t, x, y); };
   const fit = (t, w) => { let v = String(t); if (ctx.measureText(v).width <= w) return v; while (v.length > 1 && ctx.measureText(`${v}…`).width > w) v = v.slice(0, -1); return `${v.trimEnd()}…`; };
   ctx.clearRect(0, 0, W, H);
@@ -147,7 +147,7 @@ export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3dd
     for (let k = 0; k < Math.min(ex.sets, 24); k++) {
       ctx.fillStyle = accent;
       ctx.beginPath();
-      ctx.roundRect(L + k * 26 + Math.floor(k / 5) * 10, mid + 16, 18, 26, 5);
+      ctx.arc(L + 10 + k * 30 + Math.floor(k / 5) * 12, mid + 28, 9, 0, 2 * Math.PI);
       ctx.fill();
     }
     if (best.has(ex.id)) { font(620, 30); text('Neuer Bestwert', R, mid + 40, { color: accent, align: 'right' }); }

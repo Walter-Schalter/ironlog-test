@@ -10,7 +10,8 @@ import { getCategoryTarget, weeklyVolume } from './training-logic.js';
 import { plannedPerWeek } from './progress-logic.js';
 import { S } from './state.js';
 import { toast, Sheets, renderView } from './ui.js';
-import { resetStatsPages, shownMonday, weekName, linkRow, ticks } from './stats-parts.js';
+import { resetStatsPages, shownMonday, weekName, linkRow } from './stats-parts.js';
+import { barMarkup } from './nutri-parts.js';
 import { Actions, Views } from './registry.js';
 import { WeekPage, weekReview, countsText } from './view-week.js';
 import { ExercisePage, ExercisesPage, strengthList, strengthRow } from './view-exercise.js';
@@ -69,9 +70,9 @@ function weekBox() {
       <button type="button" class="mrows" data-act="stats-page" data-v="muscles" aria-label="Sätze je Muskel ansehen">
         ${vol.rows.filter((r) => r.count || r.target).map((r) => html`
           <span class="${cls('mrow', r.count >= r.target && r.target > 0 && 'is-done')}">
-            <span class="mrow-name">${r.name}</span>${ticks(r.count, r.target)}<span class="mrow-val"><b>${fmtNum(r.count, 1)}</b>/${r.target}</span>
+            <span class="mrow-name">${r.name}</span>${barMarkup(r.count, r.target)}<span class="mrow-val"><b>${fmtNum(r.count, 1)}</b>/${r.target}</span>
           </span>`)}
-        ${vol.other > 0 ? html`<span class="mrow"><span class="mrow-name">Sonstiges</span>${ticks(vol.other, 0)}<span class="mrow-val"><b>${fmtNum(vol.other, 1)}</b></span></span>` : ''}
+        ${vol.other > 0 ? html`<span class="mrow"><span class="mrow-name">Sonstiges</span><span></span><span class="mrow-val"><b>${fmtNum(vol.other, 1)}</b></span></span>` : ''}
       </button>
       ${review.totals.workouts ? linkRow('swap', 'Vergleich mit der Vorwoche', countsText(review), 'stats-page', `data-v="week" data-monday="${monday}"`) : ''}
     </section>`;

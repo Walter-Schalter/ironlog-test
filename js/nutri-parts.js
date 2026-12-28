@@ -1,6 +1,6 @@
 /* Ernährung: gemeinsame Bausteine (Tagesstand, Balken, Wertezeile) für Tag, Mengen-Dialog, Verlauf und Netto-Analyse. */
 
-import { raw, html, cls, clamp, fmtNum } from './utils.js';
+import { raw, html, cls, clamp, fmtNum, ringSvg } from './utils.js';
 import { NUTRI_KEYS, NUTRI_META, fmtN, goalGap } from './nutrition-logic.js';
 
 const share = (v, goal) => (goal ? clamp((Number(v) || 0) / goal, 0, 1) : 0);
@@ -11,19 +11,20 @@ export function barMarkup(value, goal, { add = 0, tone = '' } = {}) {
     ? html`<i class="is-add" style="transform:scaleX(${share(value + add, goal).toFixed(4)})"></i>` : ''}<i style="transform:scaleX(${share(value, goal).toFixed(4)})"></i></span>`;
 }
 
-/** Große Angabe für Kalorien oder Eiweiß: was noch fehlt, Balken, „x von y“. */
-export function bigMeter(key, eaten, goal, { add = 0 } = {}) {
+/** Große Angabe für Kalorien oder Eiweiß: was noch fehlt, Ring, „x von y“. Mit add (Dialoge) ein Balken, der zeigt, was dazukommt. */
+export function bigMeter(key, eaten, goal, { add = null } = {}) {
   const unit = key === 'kcal' ? 'kcal' : 'g Eiweiß';
-  const total = eaten + add;
+  const total = eaten + (add || 0);
   const gap = goalGap(key, total, goal);
   const good = key === 'protein';
   const head = gap.state === 'nogoal' ? 'Gegessen' : gap.state === 'open' ? 'Noch' : gap.state === 'over' && !good ? 'Über dem Ziel' : 'Ziel erreicht';
   const val = gap.state === 'open' || (gap.state === 'over' && !good) ? gap.value : total;
+  const dial = goal ? html`<span class="dial big-dial" aria-hidden="true">${raw(ringSvg(total / goal, 52, 5.5))}<span class="dial-text">${Math.round(total / goal * 100)}<small>%</small></span></span>` : '';
   return html`
     <span class="${cls('big', `big--${key}`, gap.state === 'over' && !good && 'is-over')}" data-state="${gap.state}">
       <span class="big-head">${head}</span>
       <span class="big-val"><b>${fmtN(key, val)}</b> ${unit}</span>
-      ${goal ? barMarkup(eaten, goal, { add }) : ''}
+      ${goal ? (add === null ? dial : barMarkup(eaten, goal, { add })) : ''}
       <span class="big-foot">${goal ? html`${fmtN(key, total)} von ${fmtN(key, goal)}` : 'kein Ziel festgelegt'}</span>
     </span>`;
 }

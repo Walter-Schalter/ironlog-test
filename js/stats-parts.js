@@ -58,14 +58,6 @@ export const linkRow = (iconName, title, sub, act, attrs = '') => html`
     <span class="row-end">${icon('chevron-right')}</span>
   </button>`;
 
-/** Striche: ein Strich je Satz, halbe Sätze (Nebenmuskel) als halber Strich, offene bis zum Ziel blass. */
-export function ticks(count, target) {
-  const full = Math.floor(count + 0.001);
-  const half = count - full >= 0.25;
-  const n = Math.max(full + (half ? 1 : 0), Math.ceil(target));
-  return html`<span class="ticks" aria-hidden="true">${Array.from({ length: Math.min(n, 40) }, (_, i) => html`<i class="${cls(i < full && 'on', i === full && half && 'half')}"></i>`)}</span>`;
-}
-
 /** Sätze einer Übung als eine Zeile: „82,5 × 8 · 82,5 × 7 +1“; Aufwärmsätze blass, Dropstufen mit Pfeil. */
 export function setsText(sets, unit) {
   return html`<span class="sets">${sets.map((s, i) => html`${i ? raw('<i class="sep"> · </i>') : ''}<span class="${cls(s.type === 'warmup' && 'is-warmup')}">${fmtSetShort(s)}${s.type === 'dropset' && s.drops && s.drops.length

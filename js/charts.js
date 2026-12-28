@@ -133,6 +133,7 @@ function drawLineChart(host) {
   series.forEach((s) => {
     const pts = s.points.map((p) => [r1(sx(p.t)), r1(sy(p.y))]);
     if (s.kind === 'dots') { pts.forEach((p) => { svg += `<circle class="chart-raw" cx="${p[0]}" cy="${p[1]}" r="2.2"/>`; }); return; }
+    if (pts.length > 1 && s === main) svg += `<path class="chart-area" d="${pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('')}V${H - mB}H${pts[0][0]}Z"/>`;
     if (pts.length > 1) svg += `<path class="chart-line" d="${pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('')}"/>`;
     const few = pts.length <= 26 && series.length === 1;
     pts.forEach((p, i) => { if (few || i === pts.length - 1) svg += `<circle class="chart-dot" cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 4.5 : 3}"/>`; });

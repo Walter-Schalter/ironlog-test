@@ -86,7 +86,6 @@ function openRecapStudio(session) {
         try { canvas.toBlob((b) => { blob = b; }, 'image/png'); } catch (_) { /* Export meldet den Fehler */ }
       };
       draw();
-      if (document.fonts && document.fonts.load) document.fonts.load('600 40px "Instrument Sans"').then(() => { if (el.isConnected && !busy) draw(); }).catch(() => {});
       el.addEventListener('click', async (e) => {
         const sb = e.target.closest('[data-recap-style]');
         if (sb) {
