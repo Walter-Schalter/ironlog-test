@@ -65,6 +65,10 @@ async function fetchJsonTimeout(url, outerSignal, ms = OFF_TIMEOUT_MS) {
   }
 }
 
+/** Prüfziffer von EAN-8, UPC und EAN-13; andere Längen lassen sich nicht prüfen. */
+const validEan = (code) => !/^(?:\d{8}|\d{12,13})$/.test(code)
+  || [...code].reverse().reduce((n, d, i) => n + Number(d) * (i % 2 ? 3 : 1), 0) % 10 === 0;
+
 /**
  * Fragt Open Food Facts nach den 100-g-Werten – zuerst die deutsche Instanz (deutsche Namen),
  * dann world als Rückfall. Rückgabe: { ok, prefill } | { ok:false, reason }
@@ -86,6 +90,7 @@ async function fetchOpenFoodFacts(code) {
       if (err && err.name === 'AbortError') timedOut = true;
     }
   }
+  if (reached && !validEan(code)) return { ok: false, reason: 'In diesem Barcode stimmt eine Ziffer nicht. Prüf ihn noch einmal oder trag die Werte von der Verpackung ein.' };
   if (reached) return { ok: false, reason: 'Open Food Facts kennt diesen Barcode nicht. Die Werte bitte von der Verpackung eintragen.' };
   return { ok: false, reason: timedOut ? 'Open Food Facts antwortet nicht. Die Werte bitte von der Verpackung eintragen.' : 'Open Food Facts ist gerade nicht erreichbar. Die Werte bitte von der Verpackung eintragen.' };
 }

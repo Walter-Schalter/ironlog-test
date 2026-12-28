@@ -58,7 +58,7 @@ const splitTitle = (d) => {
 const longestWord = (t) => Math.max(...String(t).split(/[\s/-]+/).map((w) => w.length));
 const isWork = (s) => s.type !== 'warmup';
 /** Sätze einer früheren Einheit in einer Zeile; umbrochen wird nur zwischen den Sätzen. */
-const setList = (sets) => sets.map((s, i) => html`${i ? '  ·  ' : ''}<span class="one">${fmtSetShort(s)}</span>`);
+const setList = (sets) => sets.map((s, i) => html`${i ? '  ' : ''}<span class="one">${fmtSetShort(s)}${i < sets.length - 1 ? '  ·' : ''}</span>`);
 const entryDone = (e) => { const w = e.sets.filter(isWork); return w.length > 0 && w.every((s) => s.completed); };
 function openIndex(d) {
   if (typeof d.openId === 'string') return d.entries.findIndex((e) => e.entryId === d.openId);

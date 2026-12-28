@@ -2350,6 +2350,20 @@ check('Schnell eintragen nur mit Makros: Kalorien werden gerechnet statt still 0
   assert.match(await p.locator('.nrow', { hasText: 'Nur Makros' }).innerText(), /290 kcal/);
 });
 
+check('Nährwerte aus Text: Der Prüfdialog sagt, was gezählt wurde, und schaltet mit einem Tipp auf die andere Lesart um', async (p) => {
+  await openDemo(p);
+  await p.goto(`${BASE}index.html?share_text=${encodeURIComponent('Burger 600 kcal, 30 g Eiweiß\nPommes 400 kcal\nCola 200 kcal')}`); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(700);
+  const kcal = () => top(p).locator('input[data-k="kcal"]').inputValue();
+  assert.equal(await kcal(), '1200');
+  assert.match(await top(p).locator('.nread').innerText(), /Zusammengezählt: Burger\s600, Pommes\s400, Cola\s200/);
+  assert.equal(await top(p).locator('.panel').evaluate((e) => getComputedStyle(e).outlineStyle), 'none', 'kein Rahmen um das Fenster');
+  await top(p).locator('[data-n="other"]').click(); await p.waitForTimeout(200);
+  assert.equal(await kcal(), '600');
+  await top(p).locator('[data-n="other"]').click(); await p.waitForTimeout(200);
+  assert.equal(await kcal(), '1200', 'und wieder zurück');
+  assert.equal(await top(p).locator('input[data-k="protein"]').inputValue(), '30');
+});
+
 check('Schnellstart: Symbol-Kurzwege und geteilter Text landen im richtigen Dialog, Adresse wird gesäubert', async (p) => {
   await openDemo(p);
   const go = async (query) => { await p.goto(`${BASE}index.html?${query}`); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(700); };

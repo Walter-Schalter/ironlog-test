@@ -29,16 +29,16 @@
 
 /* ---------- Ring der Einheit: erledigte von allen Arbeitssätzen ---------------- */
 .sess-dial { width: 56px; height: 56px; margin-left: 10px; }
-.sess-dial .dial-text { font-size: 1.1875rem; }
+.sess-dial .dial-text { font-size: min(1.1875rem, 20px); }                    /* der Ring wächst nicht mit */
 @media (max-width: 24.3125em) {
   .clock:has([data-pause]:not(:empty)) { flex-direction: column-reverse; align-items: flex-end; justify-content: center; gap: 0; line-height: 1.12; }
   .clock [data-pause] { font-size: 0.8125rem; }
 }
 @media (max-width: 21.875em) { .appbar-row:has(.bar-pick.is-long) .sess-dial { display: none; } }
 @media (max-width: 23.125em) { .pill-btn ~ .sess-dial { display: none; } }   /* der Name geht vor */
-.sess-dial.is-long .dial-text { font-size: 1.0625rem; letter-spacing: -0.05em; }
-.sess-dial.is-long small { font-size: 0.75rem; }
-.sess-dial .dial-text small { color: var(--ink2); font-size: 0.8125rem; font-weight: 600; letter-spacing: -0.02em; }
+.sess-dial.is-long .dial-text { font-size: min(1.0625rem, 17px); letter-spacing: -0.05em; }
+.sess-dial.is-long small { font-size: min(0.75rem, 12px); }
+.sess-dial .dial-text small { color: var(--ink2); font-size: min(0.8125rem, 13px); font-weight: 600; letter-spacing: -0.02em; }
 
 /* ---------- Woche ----------------------------------------------------------- */
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 6px 3px; border-radius: var(--r-box); background: var(--s1) var(--card-sheen); box-shadow: var(--card-sh); touch-action: pan-y; }

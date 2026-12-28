@@ -28,6 +28,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 8 nach 8b (4.24.0): Nennenswert: Der Text-Import aus 4.23.0 las einfache Texte falsch und trug Kurzformen mit 0 kcal ein; links/rechts gemessene Maße waren ohne Änderungswert abgeschnitten. Dazu sieben Kleinigkeiten behoben. Probelauf der Abnahme (Update und Backup aus 4.7.2, Offline-Start): alles unverändert. Zählt nicht.
   - Prüfrunde 9 nach 8b (4.25.0): Nennenswert: Rohgewicht in der Netto-Analyse abgeschnitten; Text-Import übersah Zutaten mit eigener Überschrift. Alle Zahlenfelder durchgemessen, dabei zwei weitere enge Felder gefunden. Dazu 13 Kleinigkeiten behoben. Planänderungen, Vergleich mit 4.7.2 und Maße ohne Fund. Zählt nicht.
   - Prüfrunde 10 nach 8b (4.26.0): Nennenswert: Dropsätze mit mehreren Stufen im Übungsverlauf abgeschnitten; Text-Import zählte Summe und Zutaten doppelt. Der Import rechnet jetzt nach, die Platzprüfung misst auch Dropsätze und große Schrift. Dazu 11 Kleinigkeiten behoben. Alltagswoche, Backup, Löschen und Update ohne Fund. Zählt nicht.
+  - Prüfrunde 11 nach 8b (4.27.0): Gestaltung ohne nennenswerten Fund. Funktionen: zwei nennenswerte Funde im Text-Import (100 g statt Portion, Werte in Klammern), beide schon länger drin. Der Prüfdialog zeigt jetzt, was gezählt wurde. Dazu 10 Kleinigkeiten behoben. Zählt nicht.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

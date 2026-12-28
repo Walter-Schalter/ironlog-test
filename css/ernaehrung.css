@@ -192,6 +192,7 @@ html.kb-open .foot { visibility: hidden; }
 .namount-row.has-factor { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 1fr); }
 .namount-row .input { min-height: 54px; font-size: 1.25rem; font-weight: 620; }
 .namount-row .field-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 26em) { :is(.namount-time, .nquick) input[type="time"]::-webkit-calendar-picker-indicator { display: none; } }   /* ein Tipp aufs Feld öffnet die Uhr auch so */
 .namount-time .input, .nquick input[type="time"] { padding: 0 8px; text-align: center; font-size: 1.0625rem; font-weight: 540; }
 .input-unit--lead > span { left: 11px; right: auto; }
 .input-unit--lead > .input { padding: 0 6px 0 25px; }

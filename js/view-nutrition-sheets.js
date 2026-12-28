@@ -4,7 +4,7 @@ import {
   raw, html, cls, icon, todayIso, isValidIso, addDays, fmtDate, relativeDay, fmtNum, numToInput, parseKcal,
   plural, uid, clone, haptic, patch
 } from './utils.js';
-import { parseNutriText } from './nutri-paste.js';
+import { readNutriText } from './nutri-paste.js';
 import { S } from './state.js';
 import { toast, Sheets, actionSheet, renderView } from './ui.js';
 import { Actions } from './registry.js';
@@ -484,7 +484,7 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
         </div>
         <div class="field namount-time" data-key="time">
           <label class="field-label" for="namount-t">Uhrzeit</label>
-          <input class="input num" id="namount-t" name="time" type="time" value="${st.time}" data-n-input="time">
+          <input class="input num" id="namount-t" name="time" type="time" data-act="open-picker" value="${st.time}" data-n-input="time">
         </div>
       </div>
       ${preview()}
@@ -624,7 +624,7 @@ Actions['nutri-entry'] = (el) => {
  * Suche und wird mit einem Tipp (Anzahl Portionen) erneut eingetragen.
  * Modi: neuer Eintrag (prefill = erkannte Werte aus dem Text-Import) | entry = Schnell-Eintrag bearbeiten | food = gemerktes Gericht bearbeiten.
  */
-function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null, prefill = null } = {}) {
+function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null, prefill = null, read = null } = {}) {
   const src = entry ? entry.per100 : (food ? food.per100 : prefill);
   const count0 = entry ? Math.round(Number(entry.grams) || 100) / 100 || 1 : 1;
   const multi = Boolean(entry && (entry.portion || count0 !== 1));   // Eintrag in Portionen: Werte je Portion und Anzahl zeigen
@@ -648,6 +648,9 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
   const macros = prefill ? ['carbs', 'protein', 'fat'].filter((k) => prefill[k] !== undefined).length : 0;
   let filled = macros > 1 && prefill.kcal === undefined && guess() > 0;
   if (filled) st.vals.kcal = String(guess());
+  // Text-Import: was gezählt wurde, und bei Zweifel die andere Lesart mit einem Tipp
+  let other = (read && read.alt) || null;
+  let note = (read && read.note) || '';
   const body = () => html`
     <form class="form nquick" novalidate>
       <div class="field">
@@ -669,6 +672,8 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
         </div>
         ${guess() && !entry ? html`<p class="hint">Kalorien leer: Es zählen ${fmtNum(guess(), 0)} kcal aus den Makros.</p>` : ''}
         ${guess() && entry ? html`<button type="button" class="text-btn" data-n="guess" data-g="${guess()}">Aus den Makros: ${fmtNum(guess(), 0)} kcal übernehmen</button>` : ''}
+        ${note ? html`<p class="hint nread">${note}</p>` : ''}
+        ${other ? html`<button type="button" class="text-btn" data-n="other">${other.label}</button>` : ''}
         ${filled ? html`<p class="hint">Im Text standen keine Kalorien. Sie sind aus den Makros gerechnet.</p>` : ''}
       </fieldset>
       ${food ? '' : html`
@@ -680,7 +685,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
           </div>` : ''}
           <div class="field namount-time">
             <label class="field-label" for="nq-time">Uhrzeit</label>
-            <input class="input num" id="nq-time" type="time" value="${st.time}" data-n-input="time">
+            <input class="input num" id="nq-time" type="time" data-act="open-picker" value="${st.time}" data-n-input="time">
           </div>
         </div>
         ${entry ? '' : html`
@@ -728,6 +733,21 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
           st.vals.kcal = g.dataset.g;
           const f = el.querySelector('[data-n-input="val"][data-k="kcal"]');
           if (f) f.value = g.dataset.g;
+          haptic();
+          handle.setBody(body());
+          return;
+        }
+        if (e.target.closest('[data-n="other"]') && other) {
+          e.preventDefault();
+          const back = { vals: Object.fromEntries(NUTRI_KEYS.filter((k) => st.vals[k] !== '').map((k) => [k, quickVals()[k]])), note, label: 'Zurück zur ersten Lesart' };
+          for (const k of NUTRI_KEYS) {
+            st.vals[k] = other.vals[k] === undefined ? '' : numToInput(r1(other.vals[k]));
+            const f = el.querySelector(`[data-n-input="val"][data-k="${k}"]`);
+            if (f) f.value = st.vals[k];
+          }
+          note = other.note || '';
+          other = back;
+          filled = false;
           haptic();
           handle.setBody(body());
           return;
@@ -794,8 +814,8 @@ Actions['nutri-quick'] = () => openQuickAdd({ date: nutriDate() });
 /* ---------- Nährwerte aus Text / Zwischenablage ------------------------------------------- */
 /** Text aus einer anderen App (Teilen): erkannte Werte gehen direkt zur Prüfung, sonst bleibt der Text zum Ändern stehen. */
 export function openSharedText(text) {
-  const hit = parseNutriText(text);
-  if (hit) openQuickAdd({ date: todayIso(), name: hit.name, prefill: hit.vals });
+  const hit = readNutriText(text);
+  if (hit) openQuickAdd({ date: todayIso(), name: hit.name, prefill: hit.vals, read: hit });
   else Actions['nutri-paste'](null, null, text);
 }
 Actions['nutri-paste'] = (el0, ev0, text = '') => {
@@ -820,10 +840,10 @@ Actions['nutri-paste'] = (el0, ev0, text = '') => {
       const fail = (msg) => { errEl.textContent = msg; errEl.hidden = false; haptic('warn'); area.focus(); };
       const review = () => {
         if (!area.value.trim()) return fail('Füge zuerst einen Text mit Nährwerten ein.');
-        const hit = parseNutriText(area.value);
+        const hit = readNutriText(area.value);
         if (!hit) return fail('Keine Nährwerte erkannt. Nutze z. B. „Kalorien: 1250“ oder „1250, 110, 45, 55, 8“.');
         handle.close();
-        openQuickAdd({ date, name: hit.name, prefill: hit.vals });
+        openQuickAdd({ date, name: hit.name, prefill: hit.vals, read: hit });
       };
       area.addEventListener('input', () => { errEl.hidden = true; });
       if (text) { errEl.textContent = 'In diesem Text habe ich keine Nährwerte erkannt. Du kannst ihn hier ändern.'; errEl.hidden = false; }
@@ -932,7 +952,7 @@ export function openFoodEditor({ food = null, prefill = {}, source = '', then = 
 
   const plausibility = () => {
     const v = {};
-    for (const k of NUTRI_KEYS) v[k] = nonNeg(st.per[k]) || 0;
+    for (const k of NUTRI_KEYS) v[k] = nonNeg(k === 'kcal' ? parseKcal(st.per[k]) : st.per[k]) || 0;
     const macroSum = v.carbs + v.protein + v.fat + v.fiber;
     if (macroSum > 100.5) return { kind: 'error', text: `KH, Eiweiß, Fett und Ballaststoffe ergeben zusammen ${fmtNum(r1(macroSum), 1)} g. Mehr als 100 g sind pro 100 g nicht möglich.` };
     const calc = 4 * v.carbs + 4 * v.protein + 9 * v.fat + 2 * v.fiber;
@@ -1054,7 +1074,7 @@ export function openFoodEditor({ food = null, prefill = {}, source = '', then = 
         const per100 = {};
         for (const k of NUTRI_KEYS) {
           const raw0 = String(st.per[k] || '').trim();
-          const v = raw0 === '' ? 0 : nonNeg(raw0);
+          const v = raw0 === '' ? 0 : nonNeg(k === 'kcal' ? parseKcal(raw0) : raw0);   // „1.850“ sind 1850 kcal, nicht 1,9
           if (v === null) return fail(`${NUTRI_META[k].label}: bitte eine Zahl eintragen.`, `[data-k="${k}"]`);
           if (v > NUTRI_META[k].max) return fail(`${NUTRI_META[k].label}: höchstens ${NUTRI_META[k].max} ${NUTRI_META[k].unit} pro 100 g.`, `[data-k="${k}"]`);
           per100[k] = r1(v);

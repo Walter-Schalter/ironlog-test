@@ -72,7 +72,7 @@ export const WeekPage = {
               <button type="button" class="row cmp" data-act="week-item" data-item="${it.key}">
                 <span class="row-text">
                   <span class="row-title">${it.exerciseName}${it.isWeightPR ? html` ${icon('trophy', 'cmp-pr')}` : ''}</span>
-                  <span class="row-sub">${it.base ? `${it.base.topLabel} → ${it.cur.topLabel}` : it.cur.topLabel}</span>
+                  <span class="row-sub">${it.base ? html`<span class="one">${it.base.topLabel} →</span> <span class="one">${it.cur.topLabel}</span>` : it.cur.topLabel}</span>
                 </span>
                 <span class="${cls('cmp-val', `is-${it.status}`)}">${it.badge}${it.base && it.cur.setCount > 1 && /Wdh\.$/.test(it.badge) ? html`<small>zusammen</small>` : ''}</span>
               </button>`)}

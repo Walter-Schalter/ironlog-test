@@ -50,6 +50,7 @@ b, strong { font-weight: 680; }
 input, textarea { -webkit-user-select: text; user-select: text; }
 :focus { outline: none; }
 :focus-visible { outline: 2px solid var(--acc-ink); outline-offset: 2px; border-radius: 6px; }
+.panel:focus { outline: none; }                                              /* bekommt den Fokus nur fürs Vorlesen */
 html.is-locked, html.is-locked body { overflow: hidden; }
 @supports (overflow: clip) { html.is-locked body { overflow: clip; } }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }

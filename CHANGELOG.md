@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.27.0 – 28.12.2026 (Umbau, Etappe 8, elfte Prüfrunde nach 8b)
+- **Nährwerte aus Text zeigt, was gezählt wurde:** „Zusammengezählt: …“, „Als Teile davon gelesen: …“, „Nicht mitgezählt: …“, „Werte für 100 g“. Bei Zweifel schaltet ein Knopf auf die andere Lesart um und zurück.
+- **Text-Import:** Portion vor 100 g (Zeilen, Blöcke, Tabellen, Etiketten mit zwei Spalten), Werte nur in Klammern, „je … = …“, „zwischen … und …“, Bereiche ohne Einheit und in Tabellen, „1 Wrap / 2 Wraps“, Zeilen nur mit Zahl. Die erste Zeile gilt nur noch als Summe, wenn mehr dafür spricht als die passende Zahl. 117 weitere Beispieltexte als Test.
+- **Neues Produkt:** „1.850“ kcal pro 100 g wird als 1850 erkannt und abgelehnt statt als 1,9 gespeichert.
+- **Barcode:** Prüfziffer wird nachgerechnet, wenn nichts gefunden wurde.
+- **Kleinigkeiten:** Satz-Ring bei großer Schrift, Uhrzeit im Eintrag ohne Uhr-Symbol auf schmalen Handys, Trennpunkt nie am Zeilenanfang, Wochenvergleich bricht nicht im Satz um, kein Rahmen um Fenster beim Teilen.
+
 ## 4.26.0 – 28.12.2026 (Umbau, Etappe 8, zehnte Prüfrunde nach 8b)
 - **Dropsätze im Verlauf:** Mehrere Stufen waren eine unteilbare Zeile und rechts abgeschnitten. Jetzt bricht die Zeile vor jeder Stufe um; Vorwerte und frühere Einheiten brechen nur noch zwischen den Sätzen um.
 - **Nährwerte aus Text:** Der Import vergleicht jetzt mit der Rechnung und dem Aufbau statt nur mit Wörtern: Eine Zeile mit der Summe über ihren Zutaten zählt einmal, auch gerundet und je Mahlzeit. „Pro Portion“ vor dem ganzen Rezept, „Gesamt für die Mahlzeit“, „Tagesgesamt“, „ergeben“, Bereiche als Mitte. 160 Beispieltexte als Test.
