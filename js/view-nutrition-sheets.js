@@ -280,7 +280,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
           openQuickAdd({ date, name: nameOnly() });
         } else if (what === 'text') {
           handle.close();
-          Actions['nutri-paste'](null, null, '', date);
+          openPaste({ date });
         } else if (what === 'scan') {
           handle.close();
           openScanner({ mode, date, onPick });
@@ -658,11 +658,18 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
   const macros = prefill ? ['carbs', 'protein', 'fat'].filter((k) => prefill[k] !== undefined).length : 0;
   let filled = macros > 1 && prefill.kcal === undefined && guess() > 0;
   if (filled) st.vals.kcal = String(guess());
+  // Der eingefügte Text steht über den Werten: Kein Leser versteht jede Schreibweise, so fällt ein Fehler sofort auf
+  const source = ((read && read.source) || '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n').slice(0, 4000);
   // Text-Import: was gezählt wurde, und bei Zweifel die andere Lesart mit einem Tipp
   let other = (read && read.alt) || null;
   let note = (read && read.note) || '';
   const body = () => html`
     <form class="form nquick" novalidate>
+      ${source ? html`
+        <div class="${cls('nsource', st.srcOpen && 'is-open')}">
+          <button type="button" class="nsource-text" data-n="src" aria-expanded="${st.srcOpen ? 'true' : 'false'}" aria-label="Dein Text, ${st.srcOpen ? 'kürzer' : 'ganz'} zeigen"><span>${source}</span></button>
+          <button type="button" class="text-btn" data-n="src-edit">Text ändern</button>
+        </div>` : ''}
       <div class="field">
         <label class="field-label" for="nq-name">Name <small>optional</small></label>
         <input class="input" id="nq-name" type="text" value="${st.name}" maxlength="80" placeholder="z. B. Döner, Kantinenessen" autocomplete="off" autocapitalize="sentences" data-n-input="name">
@@ -737,6 +744,8 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
       });
       el.addEventListener('change', (e) => { if (e.target.dataset.nInput === 'remember') st.remember = e.target.checked; });
       el.addEventListener('click', (e) => {
+        if (e.target.closest('[data-n="src"]')) { st.srcOpen = !st.srcOpen; handle.setBody(body()); return; }
+        if (e.target.closest('[data-n="src-edit"]')) { handle.close(); openPaste({ text: read.source, date }); return; }
         const g = e.target.closest('[data-n="guess"]');
         if (g) {
           e.preventDefault();
@@ -825,11 +834,10 @@ Actions['nutri-quick'] = () => openQuickAdd({ date: nutriDate() });
 /** Text aus einer anderen App (Teilen): erkannte Werte gehen direkt zur Prüfung, sonst bleibt der Text zum Ändern stehen. */
 export function openSharedText(text) {
   const hit = readNutriText(text);
-  if (hit) openQuickAdd({ date: todayIso(), name: hit.name, prefill: hit.vals, read: hit });
-  else Actions['nutri-paste'](null, null, text);
+  if (hit) openQuickAdd({ date: todayIso(), name: hit.name, prefill: hit.vals, read: { ...hit, source: text } });
+  else openPaste({ text, failed: true });
 }
-Actions['nutri-paste'] = (el0, ev0, text = '', forDate = '') => {
-  const date = isValidIso(forDate) ? forDate : nutriDate();
+function openPaste({ text = '', date = nutriDate(), failed = false } = {}) {
   Sheets.open({
     title: 'Nährwerte aus Text',
     subtitle: date !== todayIso() ? fmtDate(date, 'full') : '',
@@ -853,10 +861,10 @@ Actions['nutri-paste'] = (el0, ev0, text = '', forDate = '') => {
         const hit = readNutriText(area.value);
         if (!hit) return fail('Keine Nährwerte erkannt. Nutze z. B. „Kalorien: 1250“ oder „1250, 110, 45, 55, 8“.');
         handle.close();
-        openQuickAdd({ date, name: hit.name, prefill: hit.vals, read: hit });
+        openQuickAdd({ date, name: hit.name, prefill: hit.vals, read: { ...hit, source: area.value } });
       };
       area.addEventListener('input', () => { errEl.hidden = true; });
-      if (text) { errEl.textContent = 'In diesem Text habe ich keine Nährwerte erkannt. Du kannst ihn hier ändern.'; errEl.hidden = false; }
+      if (failed) { errEl.textContent = 'In diesem Text habe ich keine Nährwerte erkannt. Du kannst ihn hier ändern.'; errEl.hidden = false; }
       el.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); review(); });
       el.querySelector('[data-n="clip"]').addEventListener('click', async () => {
         let text;
@@ -869,7 +877,8 @@ Actions['nutri-paste'] = (el0, ev0, text = '', forDate = '') => {
       });
     }
   });
-};
+}
+Actions['nutri-paste'] = () => openPaste();
 
 /* ---------- Vortag übernehmen --------------------------------------------------------- */
 Actions['nutri-copy'] = (el, ev, forDate) => {

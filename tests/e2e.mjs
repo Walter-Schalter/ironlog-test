@@ -1741,7 +1741,7 @@ check('Ernährung › Verlauf: heute zählt im Durchschnitt noch nicht, Tag anse
   assert.equal(await p.locator('#nchart-title').innerText(), 'Eiweiß');
   const day = p.locator('.dval').nth(2);
   const date = await day.getAttribute('data-date');
-  await day.click(); await p.waitForTimeout(350);
+  await day.click(); await top(p).locator('.vals tbody tr').first().waitFor(); await p.waitForTimeout(350);
   assert.equal(await top(p).locator('.vals tbody tr').count(), 5);
   await top(p).locator('[data-day-go]').click(); await p.waitForTimeout(400);
   assert.equal(await p.locator('.stand').getAttribute('data-date'), date);
@@ -2587,6 +2587,33 @@ check('Wochenvergleich: Körpergewicht zeigt das Zusatzgewicht, die Gesamtlast s
   assert.match(await top(p).locator('.cmp-two').innerText(), /[6-9]\d(,\d+)? \(\+/);
   // Die Differenz gehört zu gleichem Körpergewicht, nicht zu den echten Volumen darüber: Das muss dabeistehen
   assert.match(await top(p).innerText(), /\+174 kg\), auf dasselbe Körpergewicht gerechnet/);
+});
+
+check('Text-Import: der eingefügte Text steht über den Werten, lässt sich aufklappen und ändern', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'nutrition');
+  const paste = async () => { await p.locator('[data-act="nutri-add"]').first().click(); await p.waitForTimeout(400); await top(p).getByText('Text', { exact: true }).first().click(); await p.waitForTimeout(400); };
+  await paste();
+  const text = 'Kantine\nBurger 650 kcal\nPommes 230 kcal\nCola 210 kcal\nEis 180 kcal\nKaffee 20 kcal';
+  await top(p).locator('textarea').fill(text);
+  await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
+  const src = top(p).locator('.nsource-text');
+  assert.match(await src.innerText(), /Kantine\s+Burger 650 kcal/);
+  const small = await src.evaluate((e) => e.offsetHeight);
+  await src.click(); await p.waitForTimeout(100);
+  assert.ok(await src.evaluate((e) => e.offsetHeight) > small + 20, 'ganzer Text sichtbar');
+  // Zurück zum Text, ohne ihn neu einfügen zu müssen, und ohne falsche Fehlermeldung
+  await top(p).locator('[data-n="src-edit"]').click(); await p.waitForTimeout(400);
+  assert.equal(await top(p).locator('textarea').inputValue(), text);
+  assert.equal(await top(p).locator('.form-error').isVisible(), false);
+  await top(p).locator('textarea').fill('Skyr 160 kcal');
+  await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
+  assert.equal(await top(p).locator('[data-k="kcal"]').inputValue(), '160');
+  await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('#view-nutrition').innerText(), /Skyr\s/);
+  // Von Hand eingetragen gibt es keinen Text
+  await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(350);
+  assert.equal(await top(p).locator('.nsource').count(), 0);
 });
 
 check('Zugeklappte Übung mit verschiedenen Pins nennt „Pin“ einmal', async (p) => {
