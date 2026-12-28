@@ -1530,6 +1530,30 @@ describe('Gewichtsziele und Prognose (3.4)', () => {
       assert.equal(s.next, null);
       assert.equal(s.progress, 1);
     });
+    test('Erreicht ist ein Ziel mit dem Trend, nicht mit einer einzelnen Wiegung', () => {
+      const day = (i) => app.addDays('2027-01-04', i);
+      const goal = (kg, startKg, milestones = []) => ({ target: { kg, setAt: day(0), startKg, startDate: day(0) }, milestones });
+      const at = (list, g) => app.weightGoalStatus(g, app.normWeightList(list.map(([i, kg]) => ({ id: `d${i}`, date: day(i), kg }))), day(60));
+      const calm = Array.from({ length: 21 }, (_, i) => [i, 81 + (i % 2 ? 0.2 : -0.2)]);
+      const slip = at([...calm, [21, 78]], goal(78, 82));
+      assert.deepEqual([slip.reached, slip.reachedAt, slip.next.kind, slip.next.touchedAt], [false, null, 'target', day(21)], 'Tippfehler oder Wasser');
+      // Langsam abnehmen: nicht schon mit der ersten tiefen Wiegung, und spätere höhere Wiegungen nehmen es nicht zurück
+      const down = Array.from({ length: 50 }, (_, i) => [i, Math.round((82 - 0.07 * i + (i % 2 ? 0.5 : -0.5)) * 10) / 10]);
+      const slow = at(down, goal(80, 82, [{ id: 'm', kg: 81 }]));
+      const real = (80 - 82) / -0.07;
+      assert.ok(slow.reachedAt > slow.steps[1].touchedAt && slow.reachedAt >= day(Math.round(real) - 5) && slow.reachedAt <= day(Math.round(real) + 7), `${slow.reachedAt}`);
+      assert.ok(slow.steps[0].reachedAt < slow.reachedAt);
+      const later = at([...down, ...Array.from({ length: 10 }, (_, i) => [50 + i, 80.6])], goal(80, 82));
+      assert.equal(later.reachedAt, slow.reachedAt);
+      // Ohne Trend: zwei Wiegungen hintereinander
+      assert.equal(at([[0, 82], [9, 78]], goal(78, 82)).reached, false);
+      assert.equal(at([[0, 82], [9, 78], [12, 77.8]], goal(78, 82)).reachedAt, day(12));
+      assert.equal(at([[0, 82], [9, 78], [12, 79], [15, 78]], goal(78, 82)).reached, false);
+      // Vor dieser Fassung erreichte Etappen bleiben erreicht
+      const old = app.weightGoalStatus({ target: { kg: 78, setAt: '2026-12-01', startKg: 82, startDate: '2026-12-01' }, milestones: [{ id: 'm', kg: 80 }] },
+        app.normWeightList([{ id: 'a', date: '2026-12-01', kg: 82 }, { id: 'b', date: '2026-12-20', kg: 80 }, { id: 'c', date: '2026-12-30', kg: 78 }]), '2026-12-30');
+      assert.deepEqual([old.steps[0].reachedAt, old.reached], ['2026-12-20', false]);
+    });
     test('Zwischenziel außerhalb von Start–Ziel wird nicht gewertet', () => {
       const w = series(3, 1, 90, 0);
       const g = { target: { kg: 85, setAt: TODAY, startKg: 90, startDate: TODAY }, milestones: [{ id: 'a', kg: 92 }, { id: 'b', kg: 84 }, { id: 'c', kg: 88 }] };
@@ -2540,14 +2564,23 @@ describe('Fortschritt (4.10)', () => {
     assert.equal(up.state, 'up');
     assert.equal(up.prev, 99); assert.equal(up.cur, 105);          // ein schlechter Tag zieht das Ergebnis nicht herunter
     near(up.pct, 6.1, 1e-9);
-    assert.equal(app.strengthTrend([pt(40, 100), pt(5, 101)], T).state, 'same');      // unter 1,5 % ist Rauschen
-    assert.equal(app.strengthTrend([pt(40, 100), pt(5, 97)], T).state, 'down');
+    assert.equal(app.strengthTrend([pt(41, 100), pt(40, 100), pt(6, 102), pt(5, 102)], T).state, 'same');      // unter 2,5 % ist Rauschen
+    assert.equal(app.strengthTrend([pt(41, 100), pt(40, 100), pt(6, 97), pt(5, 97)], T).state, 'down');
     assert.equal(app.strengthTrend([pt(5, 97)], T).state, 'new');
     assert.equal(app.strengthTrend([pt(60, 97)], T).state, 'idle');
     assert.equal(app.strengthTrend([], T).last, null);
     // lange Pause: verglichen wird mit den vier Wochen vor der Pause, nach vier Monaten gar nicht mehr
-    assert.equal(app.strengthTrend([pt(95, 100), pt(90, 102), pt(3, 90)], T).prev, 101);
-    assert.equal(app.strengthTrend([pt(200, 100), pt(3, 90)], T).state, 'new');
+    assert.equal(app.strengthTrend([pt(95, 100), pt(90, 102), pt(5, 90), pt(3, 90)], T).prev, 101);
+    assert.equal(app.strengthTrend([pt(201, 100), pt(200, 100), pt(5, 90), pt(3, 90)], T).state, 'new');
+  });
+  test('strengthTrend: gleich viele Einheiten auf beiden Seiten, nach einer einzigen kein Urteil', () => {
+    const before = [pt(50, 104), pt(45, 100), pt(40, 96), pt(35, 100)];
+    const one = app.strengthTrend([...before, pt(3, 95)], T);
+    assert.deepEqual([one.state, one.pct, one.cur], ['new', null, 95], 'einmal nach dem Urlaub');
+    const two = app.strengthTrend([...before, pt(8, 98), pt(3, 98)], T);
+    assert.deepEqual([two.state, two.prev], ['same', 98], 'vier gegen zwei: die zwei jüngsten davor');
+    const many = app.strengthTrend([pt(40, 100), pt(35, 100), pt(20, 105), pt(15, 104), pt(8, 100), pt(3, 100)], T);
+    assert.deepEqual([many.state, many.cur], ['same', 100], 'mehr Einheiten sind nicht stärker');
   });
   test('mainGroup: das zuletzt benutzte Gerät, bei Gleichstand das mit mehr Einheiten', () => {
     const a = { name: 'A', points: [pt(9, 1), pt(3, 1)] };
@@ -2665,6 +2698,9 @@ test('Ziel ausrechnen: Kalorien aus Verbrauch und Tempo, Makros passen dazu, Eig
   assert.ok(tiny.base.carbs >= 0 && tiny.base.fat <= 40);
   const floor = app.planGoals({ tdee: 600, rest: 600, kg: 80, rate: -0.75 });
   assert.equal(floor.base.kcal, 1200); assert.equal(floor.low, true);
+  const above = app.planGoals({ tdee: 1500, rest: 1500, kg: 80, rate: -0.5, own: { protein: 250, fat: 55, fiber: 30 } });
+  assert.deepEqual([above.base.kcal, above.base.carbs, above.over], [1200, 0, 355], 'viel eigenes Eiweiß: Makros über dem Ziel');
+  assert.equal(cut.over, 0);
   const own = app.planGoals({ ...base, split: true, own: { protein: 160, fat: 70, fiber: 30, trainOn: true, train: { protein: 200, fat: null } } });
   assert.equal(own.base.protein, 160); assert.equal(own.train.protein, 200); assert.equal(own.train.fat, 70);
 });

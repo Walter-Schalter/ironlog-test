@@ -178,7 +178,8 @@ export const WG = {
   stallPerWeek: 0.1,       // darunter (kg/Woche) gilt der Trend als Stillstand
   tauDays: 365,            // Zeitkonstante, mit der das Tempo nachlässt (Hall et al. 2011)
   reachLimit: 0.95,        // Ziele jenseits von 95 % der erreichbaren Änderung: mit aktuellem Tempo nicht erreichbar
-  kcalPerKg: 7700
+  kcalPerKg: 7700,
+  trendReachedFrom: '2026-12-29'   // bis dahin galt ein Ziel mit einer einzigen Wiegung als erreicht; das bleibt für ältere Wiegungen so
 };
 
 /** Zielgewicht + Zwischenziele in sauberer Form. Fehlendes/Ungültiges fällt weg. */
@@ -227,9 +228,20 @@ export function withWeightTarget(goals, kg, weights, today) {
   return normWeightGoals({ target: { kg: next, setAt: today, startKg: latest ? latest.kg : null, startDate: today }, milestones: g.milestones });
 }
 
+/** Trend, wie er an einem früheren Tag dastand (ein halbes Jahr davor genügt). Gemerkt, solange sich die Wiegungen nicht ändern. */
+let trendMemo = { sig: '', at: new Map() };
+function trendAt(list, date) {
+  const sig = list.map((w) => `${w.date}:${w.kg}`).join();
+  if (sig !== trendMemo.sig) trendMemo = { sig, at: new Map() };
+  if (!trendMemo.at.has(date)) { const from = addDays(date, -180); trendMemo.at.set(date, weightTrend(list.filter((w) => w.date >= from), date)); }
+  return trendMemo.at.get(date);
+}
+
 /**
  * Stand der Ziele: Richtung (aus Start und Ziel), Fortschritt, alle Etappen in Reihenfolge des Wegs,
- * erreichte Etappen mit Datum (erster Check-in ab Start, der die Marke erreicht) und die nächste offene Etappe.
+ * erreichte Etappen mit Datum und die nächste offene Etappe. Erreicht ist eine Marke, sobald der Trend dort ankommt, ohne
+ * Trend nach zwei Wiegungen hintereinander. Eine einzelne Wiegung (Wasser, Tippfehler) steht nur als touchedAt da.
+ * Gerechnet wird mit dem Stand des jeweiligen Tages: Spätere Wiegungen nehmen Erreichtes nicht zurück.
  */
 export function weightGoalStatus(goals, weights, today) {
   const g = normWeightGoals(goals);
@@ -249,7 +261,7 @@ export function weightGoalStatus(goals, weights, today) {
     const first = list.find((w) => w.date >= startDate);
     if (first) { startKg = first.kg; startDate = first.date; }
   }
-  const targetStep = { id: 'target', kind: 'target', kg: t.kg, off: false, reachedAt: null, restKg: null };
+  const targetStep = { id: 'target', kind: 'target', kg: t.kg, off: false, reachedAt: null, touchedAt: null, restKg: null };
   if (startKg === null) {
     out.steps = [targetStep];
     out.next = targetStep;
@@ -257,13 +269,27 @@ export function weightGoalStatus(goals, weights, today) {
   }
   const dir = t.kg < startKg ? -1 : 1;
   const after = list.filter((w) => w.date >= startDate);
-  const reachedOn = (kg) => { const hit = after.find((w) => dir * (w.kg - kg) >= -1e-9); return hit ? hit.date : null; };
+  const there = (v, kg) => dir * (v - kg) >= -1e-9;
+  const touchedOn = (kg) => { const hit = after.find((w) => there(w.kg, kg)); return hit ? hit.date : null; };
+  const reachedOn = (kg) => {
+    const from = after.findIndex((w) => there(w.kg, kg));               // vor der ersten Wiegung am Ziel ist auch der Trend nicht dort
+    for (let i = from; i >= 0 && i < after.length; i++) {
+      const w = after[i];
+      if (w.date < WG.trendReachedFrom && there(w.kg, kg)) return w.date;
+      if (w.date < WG.trendReachedFrom) continue;
+      if (!after.slice(Math.max(0, i - 4), i + 1).some((x) => there(x.kg, kg))) continue;   // Ausreißer lange her: der Trend ist nicht in der Nähe
+      const trend = trendAt(list, w.date);
+      if (trend.ok ? there(trend.trendKg, kg) : i > 0 && there(w.kg, kg) && there(after[i - 1].kg, kg)) return w.date;
+    }
+    return null;
+  };
   const rest = (kg) => (latest ? Math.max(0, Math.round(dir * (kg - latest.kg) * 100) / 100) : null);
   const steps = g.milestones.map((m) => {
     const off = !(dir * (m.kg - startKg) > 1e-9 && dir * (t.kg - m.kg) > 1e-9);   // liegt nicht zwischen Start und Ziel
-    return { id: m.id, kind: 'milestone', kg: m.kg, off, reachedAt: off ? null : reachedOn(m.kg), restKg: off ? null : rest(m.kg) };
+    return { id: m.id, kind: 'milestone', kg: m.kg, off, reachedAt: off ? null : reachedOn(m.kg), touchedAt: off ? null : touchedOn(m.kg), restKg: off ? null : rest(m.kg) };
   }).sort((a, b) => dir * (a.kg - b.kg));
   targetStep.reachedAt = reachedOn(t.kg);
+  targetStep.touchedAt = touchedOn(t.kg);
   targetStep.restKg = rest(t.kg);
   steps.push(targetStep);
   const total = Math.abs(t.kg - startKg);

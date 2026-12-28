@@ -17,7 +17,8 @@ const step = (v, s) => Math.round(v / s) * s;
 /**
  * tdee/rest/train aus estimateTdee, kg = Gewicht, rate = kg pro Woche mit Vorzeichen, own = bisherige Ziele.
  * Eiweiß, Fett und Ballaststoffe bleiben wie eingestellt, sonst 2 g bzw. 0,9 g je Kilo und 30 g. Kohlenhydrate füllen auf.
- * → { base, train (null ohne Trennung), low (unter dem Grundumsatz oder an der Untergrenze) }
+ * → { base, train (null ohne Trennung), low (unter dem Grundumsatz oder an der Untergrenze),
+ *     over (so viele kcal liegen die Makros über dem Ziel, 0 bis zu einem Abstand von 50) }
  */
 export function planGoals({ tdee, rest, train = null, kg, rate = 0, own = null, split = false, bmr = null }) {
   const shift = (rate * 7700) / 7;
@@ -32,7 +33,10 @@ export function planGoals({ tdee, rest, train = null, kg, rate = 0, own = null, 
   const two = split && train !== null && train > rest;
   const base = day(two ? rest : tdee, own);
   const extra = own && own.trainOn && own.train ? Object.fromEntries(NUTRI_KEYS.map((k) => [k, own.train[k] || own[k]])) : own;
-  return { base, train: two ? day(train, extra) : null, low: base.kcal < (bmr ?? kg * 20) || base.kcal <= MIN_KCAL };
+  const hard = two ? day(train, extra) : null;
+  const above = (d) => (d ? Math.round(kcalFromMacros(d)) - d.kcal : 0);
+  const over = Math.max(above(base), above(hard));
+  return { base, train: hard, over: over > 50 ? over : 0, low: base.kcal < (bmr ?? kg * 20) || base.kcal <= MIN_KCAL };
 }
 
 export function openGoalPlan() {

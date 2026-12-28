@@ -63,7 +63,22 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 - **Alt:** Last × Wiederholungen, dadurch gewann oft der leichtere, längere Satz. **Neu:** geschätztes Maximum, wie bei den Bestwerten.
 
 ### 6. Kraftentwicklung je Übung (seit 4.10.0)
-- **Neu:** Schnitt der zwei besten Einheiten der letzten vier Wochen gegen die vier davor, ab 1,5 % zählt es. Ein einzelner guter oder schlechter Tag entscheidet damit nicht.
+- **Neu:** Schnitt der zwei besten Einheiten der letzten vier Wochen gegen die vier davor. Beide Seiten nehmen gleich viele Einheiten (die jüngsten), ab 2,5 % zählt es, bei nur einer Einheit gibt es kein Urteil.
+- **Grund:** Bis 4.30.0 zählte das Beste aus allen Einheiten ab 1,5 %. Wer im einen Zeitraum öfter trainiert, liegt dort schon durch Zufall höher. 3.000 simulierte Verläufe je Fall mit gleich gebliebener Kraft und 2 % Tagesform, fälschlich „stärker“ / „schwächer“:
+
+| Einheiten neu / davor | alt | neu |
+| --- | --- | --- |
+| 1 / 4 | 11 % / 47 % | kein Urteil |
+| 2 / 4 | 6 % / 49 % | 11 % / 11 % |
+| 4 / 2 | 48 % / 7 % | 12 % / 10 % |
+| 4 / 4 | 18 % / 17 % | 6 % / 6 % |
+| 8 / 8 | 14 % / 13 % | 4 % / 3 % |
+
+- **Kehrseite:** Echte 4 % mehr Kraft werden bei 4 / 4 in 82 % statt 93 % der Fälle erkannt.
+
+### 6b. Ziel und Zwischenziel erreicht
+- **Alt:** mit der ersten Wiegung am Ziel, auch durch Wasser oder Tippfehler. Bei 0,5 kg pro Woche war das im Schnitt 8 Tage zu früh, bei 0,25 kg 20 Tage. **Neu:** sobald der Trend dort ist, ohne Trend nach zwei Wiegungen hintereinander. Im Schnitt höchstens 2 Tage daneben (150 simulierte Verläufe je Fall, Streuung 0,5 kg).
+- Erreichtes bleibt erreicht: Es zählt der Trend, wie er am jeweiligen Tag dastand. Wiegungen vor dem 29.12.2026 gelten weiter nach der alten Regel (`WG.trendReachedFrom`).
 
 ### 7. Durchschnitt beim Essen (seit 4.9.0)
 - **Neu:** Der angefangene heutige Tag zählt nicht mit. Vorher drückte jedes Frühstück den Schnitt.
@@ -77,7 +92,7 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 ### 10. Ziel ausrechnen (neu seit 4.13.0)
 - Verbrauch ± Tempo × 7.700 ÷ 7, auf 50 kcal gerundet. Beispiel: Ruhetag 2.560, 0,5 kg weniger pro Woche: 2.560 − 550 = 2.010 → 2.000 kcal.
 - Ohne eigene Werte 2 g Eiweiß und 0,9 g Fett je Kilo, 30 g Ballaststoffe. Üblich sind 1,6–2,2 g Eiweiß je Kilo beim Krafttraining (Morton u. a. 2018) (A).
-- Tempo höchstens 0,75 kg pro Woche beim Abnehmen und 0,3 kg beim Zunehmen. Unter dem Grundumsatz steht ein Hinweis.
+- Tempo höchstens 0,75 kg pro Woche beim Abnehmen und 0,3 kg beim Zunehmen. Unter dem Grundumsatz steht ein Hinweis. Liegen die Makros durch eigenes Eiweiß und Fett mehr als 50 kcal über dem Ziel, liefert die Rechnung den Abstand (`over`).
 
 ### 11. Genauigkeit in der Anzeige
 - Körperfett ohne Nachkommastelle und mit Hinweis „auf 3 bis 4 Punkte genau“. Tagesverbrauch mit wahrscheinlicher Spanne unter „So wird gerechnet“. Wirkung des Kalorienziels auf 0,1 kg pro Woche, unter 100 kcal Abstand heißt es „hältst du dein Gewicht“.
