@@ -102,6 +102,7 @@ html.kb-open .foot { visibility: hidden; }
 .vals tbody tr { border-top: 1px solid var(--line); }
 .vals td { color: var(--ink2); }
 .vals td b { color: var(--ink); }
+.gp-vals td small { display: block; color: var(--ink2); font-size: 0.875rem; }
 .vals td.is-over { color: var(--warn); }
 .vals td.is-good { color: var(--acc-ink); }
 .vals-kg { margin-top: 10px; }
@@ -246,6 +247,8 @@ fieldset.field > legend { margin-bottom: 5px; }
 .nchart-box { padding: 13px 12px 10px; }
 .nchart-head { padding: 0 2px 8px; }
 .nchart-head h2 { font-size: 1.0625rem; font-weight: 640; }
+.nchart-pick { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -8px 0 -10px; font: inherit; }
+.nchart-pick .icon { width: 18px; height: 18px; color: var(--ink2); }
 .nchart-cap { min-height: 1.35em; color: var(--ink2); font-size: 0.90625rem; }
 .nchart-cap b { color: var(--ink); }
 .nchart svg { width: 100%; height: auto; overflow: visible; }
@@ -268,11 +271,12 @@ fieldset.field > legend { margin-bottom: 5px; }
 .facts { display: flex; flex-direction: column; gap: 4px; padding: 0 4px; color: var(--ink2); font-size: 0.96875rem; line-height: 1.45; }
 .facts b { color: var(--ink); }
 .dvals { overflow: hidden; }
-.dval { display: grid; grid-template-columns: 5.6em minmax(20px, 1fr) 5.4em 3.6em; gap: 10px; align-items: center; width: 100%; min-height: 48px; padding: 0 14px; color: var(--ink2); font-size: 0.9375rem; }
+.dval { display: grid; grid-template-columns: 6.5em minmax(20px, 1fr) 5.4em 3.6em; gap: 8px; align-items: center; width: 100%; min-height: 48px; padding: 0 14px; color: var(--ink2); font-size: 0.9375rem; }
 .dval + .dval { border-top: 1px solid var(--line); }
 .dval:active { background: var(--s2); }
 .dval b { color: var(--ink); font-weight: 580; }
-.dval-num { text-align: right; white-space: nowrap; }
+.dval-num, .dval-day { white-space: nowrap; }
+.dval-num { text-align: right; }
 .dval .bar { height: 5px; }
 
 /* ---------- Ziele ---------------------------------------------------------------------------------- */
@@ -310,7 +314,7 @@ fieldset.field > legend { margin-bottom: 5px; }
   .mac-name { font-stretch: 82%; }
   .goal-grid.has-train { grid-template-columns: minmax(0, 1fr) repeat(2, 76px); }
   .pick-tool { padding: 0 5px; gap: 4px; font-stretch: 86%; }
-  .dval { grid-template-columns: 5.2em minmax(16px, 1fr) 5em 3.4em; gap: 7px; }
+  .dval { grid-template-columns: 6.3em minmax(12px, 1fr) 5em 3.4em; gap: 6px; }
 }
 .pick-filter { margin: 0 0 6px; }
 .pick-more { margin-top: 4px; }

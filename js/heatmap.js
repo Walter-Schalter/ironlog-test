@@ -30,9 +30,9 @@ export function inferSubRegion(ex, fallbackCategory = 'Sonstiges') {
 function tierFromRatio(sets, target) {
   if (sets <= 0) return 0;
   const r = target > 0 ? sets / target : 1;
-  if (r < 0.45) return 1;
-  if (r < 0.85) return 2;
-  if (r < 1.1) return 3;
+  if (r < 0.34) return 1;
+  if (r < 0.67) return 2;
+  if (r < 1) return 3;            // hellste Stufe heißt genau: Ziel erreicht
   return 4;
 }
 

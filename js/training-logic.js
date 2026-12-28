@@ -12,7 +12,7 @@ import {
   capForgottenTimer as _capForgottenTimer, fmtTimer, SPLIT_SEPARATOR, shortSplitName, weekdaysInName,
   splitWeekdays
 } from './workout-math.js';
-import { S, Idx, sortSessions, inferCategory, normSet, Persist } from './state.js';
+import { S, Idx, sortSessions, normSet, Persist } from './state.js';
 import { renderView } from './ui.js';
 import { weightOn } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
@@ -145,10 +145,6 @@ export function unitOf(machineId, entry = null) {
   const m = Idx.mach(machineId);
   if (m) return m.unit === 'pin' ? 'pin' : 'kg';
   return entry && entry.unit === 'pin' ? 'pin' : 'kg';
-}
-export function categoryOf(exerciseId) {
-  const ex = Idx.ex(exerciseId);
-  return ex ? (ex.category || inferCategory(ex.name)) : 'Sonstiges';
 }
 /** „82,5 kg“ bzw. „Pin 7“ */
 export const fmtLoad = (weight, unit) => (unit === 'pin' ? `Pin ${fmtNum(weight)}` : `${fmtNum(weight)} kg`);
@@ -958,25 +954,6 @@ export function finishDraft(mode = 'all', skipKind = null) {
   S.draft = draftFromSession(rec);
   Persist.draftNow();
   return rec;
-}
-
-/** Pausentag direkt im Kalender abhaken (kein Doppel-Eintrag mehr möglich). */
-export function logRestDay(date) {
-  const existing = Idx.sessionsOn(date).find((s) => s.isRestDay);
-  if (existing) return { record: existing, created: false };
-  const natural = splitForDate(date);
-  const useNatural = natural && natural.isRest;
-  const rec = {
-    id: uid('sess'),
-    date,
-    timestamp: Date.now(),
-    splitId: useNatural ? natural.id : 'rest_day',
-    splitName: useNatural ? natural.name : 'Pausentag',
-    isRestDay: true,
-    entries: []
-  };
-  upsertSession(rec);
-  return { record: rec, created: true };
 }
 
 /**

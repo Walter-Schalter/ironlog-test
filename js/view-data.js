@@ -298,7 +298,7 @@ function openBackupSaveSheet({ json, filename, title = 'Backup sichern', subtitl
     ${st.pendingCopy ? html`
       <div class="notice bk-confirm" role="status">
         ${icon('copy')}
-        <div class="notice-text"><b>${st.pendingCopy === 'parts' ? `Alle ${parts.length} Teile kopiert` : 'Text kopiert'} – noch nicht gesichert</b><span>${st.pendingCopy === 'parts'
+        <div class="notice-text"><b>${st.pendingCopy === 'parts' ? `Alle ${parts.length} Teile kopiert` : 'Text kopiert'}, noch nicht gesichert</b><span>${st.pendingCopy === 'parts'
           ? 'Liegen alle Teile der Reihe nach in einer Notiz?'
           : 'Jetzt in eine Notiz oder Nachricht an dich selbst einfügen. Ist der Text dort angekommen?'}</span></div>
       </div>
@@ -307,7 +307,7 @@ function openBackupSaveSheet({ json, filename, title = 'Backup sichern', subtitl
         <button type="button" class="btn btn--soft" data-bk="copy-no">Noch nicht</button>
       </div>` : ''}
     ${inWebView && !native ? html`
-      <div class="notice notice--warn" style="margin-bottom:12px">${icon('info')}<div class="notice-text"><b>Android-App ohne Speicher-Brücke</b><span>Diese App-Hülle kann keine Dateien herunterladen. Nutze „Als Text kopieren“ – oder öffne IRONLOG im Browser (walter-schalter.github.io/ironlog-test). Dafür bräuchte die App-Hülle eine Speicher-Brücke.</span></div></div>` : ''}
+      <div class="notice notice--warn" style="margin-bottom:12px">${icon('info')}<div class="notice-text"><b>Hier geht nur Kopieren</b><span>Diese App-Hülle kann keine Dateien herunterladen. Nutze „Als Text kopieren“ oder öffne IRONLOG im Browser (walter-schalter.github.io/ironlog-test).</span></div></div>` : ''}
     <div class="btn-stack" style="margin-top:${st.status || st.pendingDownload || st.pendingCopy ? '14px' : '0'}">
       ${native ? html`<button type="button" class="btn btn--primary btn--lg" data-bk="native" ${st.nativeBusy ? raw('disabled') : ''}>${icon('file')}${st.nativeBusy ? 'Speicherort wählen …' : 'Als Datei speichern'}</button>` : ''}
       ${!native && canSavePicker() ? html`<button type="button" class="btn btn--primary btn--lg" data-bk="save">${icon('file')}Speichern unter …</button>` : ''}
@@ -326,7 +326,7 @@ function openBackupSaveSheet({ json, filename, title = 'Backup sichern', subtitl
         </div>
       </div>` : ''}
     <button type="button" class="text-btn text-btn--muted bk-showtext" data-bk="text">${st.showText ? 'Text ausblenden' : 'Backup-Text anzeigen (zum manuellen Markieren)'}</button>
-    ${st.showText ? html`<textarea class="backup-area" readonly aria-label="Backup als Text">${json.length > 400000 ? json.slice(0, 400000) + '\n… (gekürzt – bitte „Als Text kopieren“ oder eine Datei nutzen)' : json}</textarea>` : ''}`;
+    ${st.showText ? html`<textarea class="backup-area" readonly aria-label="Backup als Text">${json.length > 400000 ? json.slice(0, 400000) + '\n… (gekürzt, bitte „Als Text kopieren“ oder eine Datei nutzen)' : json}</textarea>` : ''}`;
 
   Sheets.open({
     title,
@@ -372,7 +372,7 @@ function openBackupSaveSheet({ json, filename, title = 'Backup sichern', subtitl
           let picker;
           try {
             picker = window.showSaveFilePicker({ suggestedName: filename, types: [{ description: 'IRONLOG Backup', accept: { 'application/json': ['.json'] } }] });
-          } catch (err) { fail('„Speichern unter …“ wird hier nicht unterstützt – bitte „Herunterladen“ oder „Teilen“ nutzen.'); rerender(); return; }
+          } catch (err) { fail('„Speichern unter …“ wird hier nicht unterstützt. Bitte „Herunterladen“ oder „Teilen“ nutzen.'); rerender(); return; }
           picker.then(async (fh) => {
             const w = await fh.createWritable();
             await w.write(new Blob([json], { type: 'application/json' }));
@@ -409,7 +409,7 @@ function openBackupSaveSheet({ json, filename, title = 'Backup sichern', subtitl
         } else if (what === 'dl-no') {
           st.pendingDownload = false;
           fail(shareFile
-            ? 'Dann bitte „Teilen / in Dateien sichern“ nutzen – dort „In Dateien sichern“ bzw. Google Drive wählen – oder den Text kopieren.'
+            ? 'Dann bitte „Teilen / in Dateien sichern“ nutzen, dort „In Dateien sichern“ bzw. Google Drive wählen oder den Text kopieren.'
             : 'Dann bitte „Als Text kopieren“ nutzen und den Text z. B. in eine Notiz oder Nachricht an dich selbst einfügen.');
           rerender();
         } else if (what === 'copy') {
@@ -436,7 +436,7 @@ function openBackupSaveSheet({ json, filename, title = 'Backup sichern', subtitl
         } else if (what === 'part') {
           const i = Number(b.dataset.i);
           copyTextAsync(parts[i], el).then((ok) => {
-            if (!ok) { fail(`Teil ${i + 1} konnte nicht kopiert werden – bitte nochmal tippen.`); rerender(); return; }
+            if (!ok) { fail(`Teil ${i + 1} konnte nicht kopiert werden. Bitte nochmal tippen.`); rerender(); return; }
             st.copied.add(i);
             haptic();
             st.status = null;
@@ -480,18 +480,6 @@ function copyTextAsync(text, scope = document.body) {
   return Promise.resolve(legacy());
 }
 
-/** Für ältere Aufrufer: Teilen-/Speichern-Dialog statt stiller Automatik. */
-function shareBackupFile(json, filename) {
-  openBackupSaveSheet({ json, filename, title: 'Datei sichern', countsAsBackup: false });
-}
-
-function copyText(text, fallbackEl = null) {
-  copyTextAsync(text, (fallbackEl && fallbackEl.parentNode) || document.body).then((ok) => {
-    if (ok) toast('Text kopiert', { type: 'success' });
-    else toast('Kopieren nicht möglich – bitte den Text manuell markieren.', { type: 'warn' });
-  });
-}
-
 Actions['backup-export'] = () => {
   // Kompakt (ohne Einrückung): deutlich kleiner, schneller zu teilen und zu kopieren – Import liest beides
   const json = JSON.stringify(buildBackupPayload());
@@ -518,14 +506,16 @@ async function startImport(text) {
     });
     return false;
   }
-  if (res.data.nutrition && (res.data.nutrition.entries.length || (res.data.nutrition.weights || []).length)) {
+  // Neues Handy oder frisch geleerte App: Es gibt nichts zu behalten, also auch nichts zu fragen
+  const empty = Nutri.loaded && !S.sessions.length && !Nutri.log.length && !Nutri.weights.length && !Nutri.foods.length;
+  if (!empty && res.data.nutrition && (res.data.nutrition.entries.length || (res.data.nutrition.weights || []).length)) {
     const way = await choiceDialog({
       title: 'Wie soll das Backup geladen werden?',
       iconName: 'upload',
-      message: 'Du kannst alles ersetzen oder nur Ernährung und Körper-Check-ins zu deinen jetzigen Daten hinzufügen.',
+      message: 'Alles laden bringt den kompletten Stand aus dem Backup zurück, auch das Training, und ersetzt, was jetzt in der App ist. Oder du nimmst nur Ernährung und Körper dazu und behältst alles.',
       options: [
-        { value: 'merge', label: 'Nur Ernährung & Körper hinzufügen', kind: 'primary' },
-        { value: 'replace', label: 'Alles ersetzen (Training + Ernährung)', kind: 'soft' },
+        { value: 'replace', label: 'Alles laden', kind: 'soft' },
+        { value: 'merge', label: 'Nur Ernährung und Körper dazunehmen', kind: 'soft' },
         { value: 'cancel', label: 'Abbrechen', kind: 'ghost' }
       ]
     });
@@ -535,10 +525,10 @@ async function startImport(text) {
   const c = res.counts;
   const exported = res.exportedAt && !Number.isNaN(Date.parse(res.exportedAt)) ? fmtDate(toIso(new Date(res.exportedAt)), 'numeric') : null;
   const ok = await confirmDialog({
-    title: 'Backup wiederherstellen?',
+    title: empty ? 'Backup laden?' : 'Backup wiederherstellen?',
     iconName: 'upload',
-    danger: true,
-    message: `Alle aktuellen Daten auf diesem Gerät werden durch das Backup${exported ? ` vom ${exported}` : ''} ersetzt.`,
+    danger: !empty,
+    message: empty ? `Hier ist noch nichts eingetragen. Das Backup${exported ? ` vom ${exported}` : ''} wird komplett geladen, auch der Trainingsplan.` : `Alle aktuellen Daten auf diesem Gerät werden durch das Backup${exported ? ` vom ${exported}` : ''} ersetzt.`,
     details: html`
       <ul class="confirm-list">
         <li><span>Einträge im Verlauf</span><b>${S.sessions.length} → ${c.sessions}</b></li>
@@ -552,7 +542,7 @@ async function startImport(text) {
                  <li><span>Körper-Check-ins</span><b>${c.weights === null ? 'bleiben unverändert' : `${Nutri.weights.length} → ${c.weights}`}</b></li>`}
       </ul>
       ${res.dropped > 0 ? html`<p class="hint" style="margin:-8px 0 20px">${plural(res.dropped, 'beschädigter Datensatz wird', 'beschädigte Datensätze werden')} übersprungen.</p>` : ''}`,
-    confirmLabel: 'Daten ersetzen'
+    confirmLabel: empty ? 'Alles laden' : 'Daten ersetzen'
   });
   if (!ok) return false;
   try {
@@ -584,7 +574,7 @@ Actions['backup-paste'] = async () => {
   const values = await formSheet({
     title: 'Backup als Text einfügen',
     submitLabel: 'Backup prüfen',
-    fields: [{ name: 'json', label: 'Backup-Text', type: 'textarea', placeholder: '{"app":"IRONLOG_GYM_TRACKER", …}', required: true, rows: 7, hint: 'Füge den kompletten kopierten Text ein. In Teilen kopiert? Alle Teile der Reihe nach in dieses Feld einfügen – Zeilenumbrüche dazwischen sind egal. Vor dem Ersetzen siehst du eine Zusammenfassung.' }]
+    fields: [{ name: 'json', label: 'Backup-Text', type: 'textarea', placeholder: '{"app":"IRONLOG_GYM_TRACKER", …}', required: true, rows: 7, hint: 'Füge den kompletten kopierten Text ein. In Teilen kopiert? Alle Teile der Reihe nach in dieses Feld einfügen. Zeilenumbrüche dazwischen sind egal. Vor dem Ersetzen siehst du eine Zusammenfassung.' }]
   });
   if (values) await startImport(values.json);
 };
@@ -599,7 +589,7 @@ Actions['preupdate-open'] = async () => {
     title: 'Sicherung vor dem Update',
     subtitle: `Stand vom ${fmtDate(date, 'long')}`,
     body: html`
-      <p class="form-intro" style="margin-bottom:16px">Beim ersten Start dieser Version wurde der komplette vorherige Datenstand automatisch gesichert. Deine Daten wurden unverändert übernommen – die Sicherung ist nur ein zusätzliches Netz.</p>
+      <p class="form-intro" style="margin-bottom:16px">Beim ersten Start dieser Version wurde der komplette vorherige Datenstand automatisch gesichert. Deine Daten wurden unverändert übernommen. Die Sicherung ist nur ein zusätzliches Netz.</p>
       <div class="btn-stack">
         <button type="button" class="btn btn--primary btn--lg" data-pu="file">${icon('share')}Als Datei sichern</button>
         <button type="button" class="btn btn--soft btn--lg" data-pu="restore">${icon('undo')}Diesen Stand wiederherstellen</button>
@@ -617,7 +607,7 @@ Actions['preupdate-open'] = async () => {
             title: 'Stand vor dem Update wiederherstellen?',
             iconName: 'undo',
             danger: true,
-            message: `Alle aktuellen Daten auf diesem Gerät werden durch den gesicherten Stand vom ${fmtDate(date, 'numeric')} ersetzt – unverändert, Datensatz für Datensatz. Alles, was du seitdem eingetragen hast, geht dabei verloren.`,
+            message: `Alle aktuellen Daten auf diesem Gerät werden durch den gesicherten Stand vom ${fmtDate(date, 'numeric')} ersetzt, unverändert, Datensatz für Datensatz. Alles, was du seitdem eingetragen hast, geht dabei verloren.`,
             details: html`<ul class="confirm-list"><li><span>Einträge im Verlauf</span><b>${S.sessions.length} → ${n}</b></li></ul>`,
             confirmLabel: 'Gesicherten Stand zurückspielen'
           });
@@ -656,7 +646,7 @@ Actions['ls-rescue'] = async () => {
   const choice = await choiceDialog({
     title: `${plural(o.sessions.length, 'Eintrag', 'Einträge')} übernehmen?`,
     iconName: 'history',
-    message: `Zeitraum: ${fmtDate(dates[0], 'numeric')} bis ${fmtDate(dates[dates.length - 1], 'numeric')}. Die Einträge werden zusätzlich in deinen Verlauf aufgenommen – es wird nichts ersetzt oder gelöscht.`,
+    message: `Zeitraum: ${fmtDate(dates[0], 'numeric')} bis ${fmtDate(dates[dates.length - 1], 'numeric')}. Die Einträge werden zusätzlich in deinen Verlauf aufgenommen. Es wird nichts ersetzt oder gelöscht.`,
     options: [
       { value: 'adopt', label: 'In den Verlauf übernehmen', kind: 'primary' },
       { value: 'dismiss', label: 'Nicht übernehmen und ausblenden', kind: 'soft' },
@@ -721,7 +711,7 @@ Actions['demo-toggle'] = async () => {
   const ok = await confirmDialog({
     title: 'Demo-Verlauf laden?',
     iconName: 'flask',
-    message: 'Es werden 32 Beispiel-Einträge der letzten Wochen in deinen Verlauf eingefügt. Sie sind als „Demo“ markiert und lassen sich hier jederzeit wieder entfernen – deine echten Einheiten bleiben unberührt.',
+    message: 'Es werden 32 Beispiel-Einträge der letzten Wochen in deinen Verlauf eingefügt. Sie sind als „Demo“ markiert und lassen sich hier jederzeit wieder entfernen, deine echten Einheiten bleiben unberührt.',
     confirmLabel: 'Demo-Verlauf laden'
   });
   if (!ok) return;

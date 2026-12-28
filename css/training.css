@@ -156,16 +156,19 @@
 .cal-day { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; height: 50px; border-radius: 9px; color: var(--ink2); line-height: 1.15; }
 .cal-day b { font-size: 1rem; font-weight: 540; }
 .cal-day small { width: 100%; height: 0.875rem; padding: 0 1px; font-size: 0.75rem; font-stretch: 76%; text-align: center; white-space: nowrap; overflow: hidden; }
-.cal-day.is-workout { background: var(--acc-soft); color: var(--acc-ink); }
+:is(.cal-day, .cal-mark).is-workout { background: var(--acc-soft); color: var(--acc-ink); }
 .cal-day.is-workout b { font-weight: 660; }
-.cal-day.is-madeup { color: var(--acc-ink); }
-.cal-day.is-skip { color: var(--warn); box-shadow: inset 0 0 0 1px var(--mark); }
-.cal-day.is-sick { box-shadow: inset 0 0 0 1px var(--mark); }
-.cal-day.is-open { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--edge); }
+:is(.cal-day, .cal-mark).is-madeup { color: var(--acc-ink); box-shadow: inset 0 0 0 1.5px var(--acc-soft); }
+:is(.cal-day, .cal-mark).is-skip { color: var(--warn); box-shadow: inset 0 0 0 1px var(--mark); }
+:is(.cal-day, .cal-mark).is-sick { box-shadow: inset 0 0 0 1px var(--mark); }
+:is(.cal-day, .cal-mark).is-open { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--edge); }
 .cal-day.is-planned, .cal-day.is-none { color: var(--ink3); }
 .cal-day.is-today b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .cal-day.is-selected { box-shadow: inset 0 0 0 2px var(--acc); }
 .cal-day:active { background: var(--s3); }
+.cal-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 12px; color: var(--ink2); font-size: 0.875rem; }
+.cal-key span { display: inline-flex; align-items: center; gap: 6px; }
+.cal-key i { width: 16px; height: 16px; border-radius: 4px; }
 .hist-row { display: grid; grid-template-columns: 3.4em 1fr auto; gap: 10px; padding: 9px 0; font-size: 0.96875rem; }
 .hist-row + .hist-row { border-top: 1px solid var(--line); }
 .hist-row > span:not(:nth-child(2)) { color: var(--ink2); }

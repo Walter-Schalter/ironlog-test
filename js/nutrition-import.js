@@ -194,7 +194,7 @@ export function parseNutritionImport(text) {
       out.kind = type;
       // Nur Mahlzeiten und Gewicht: Schritte, Training oder Tagesübersichten enthalten ebenfalls „calorie“ – das sind verbrannte Kalorien
       if (!/^(nutrition|food_intake|weight)$/.test(type)) {
-        out.error = `Samsung-Datei „${type}“ enthält keine Mahlzeiten oder Gewichte – übersprungen. Passend sind „nutrition“, „food_intake“ und „weight“.`;
+        out.error = `Samsung-Datei „${type}“ enthält keine Mahlzeiten oder Gewichte, übersprungen. Passend sind „nutrition“, „food_intake“ und „weight“.`;
         return out;
       }
       rows = rows.slice(1);

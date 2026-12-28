@@ -22,7 +22,7 @@ export function openNutritionImport({ presetText = '', presetName = '' } = {}) {
     const hasNutrition = results.some((r) => r.ok && r.kind === 'nutrition');
     for (const r of results) {
       if (r.ok && hasNutrition && r.kind === 'food_intake') {
-        agg.errors.push('„food_intake“ übersprungen – dieselben Mahlzeiten stehen schon in „nutrition“ (sonst zählten sie doppelt).');
+        agg.errors.push('„food_intake“ übersprungen, dieselben Mahlzeiten stehen schon in „nutrition“ (sonst zählten sie doppelt).');
         continue;
       }
       if (r.ok) {
@@ -60,9 +60,9 @@ export function openNutritionImport({ presetText = '', presetName = '' } = {}) {
       <details class="ni-help">
         <summary class="text-btn text-btn--muted">Welche Formate gehen?</summary>
         <ul class="ni-list">
-          <li><b>Samsung Health:</b> In Samsung Health › Einstellungen › „Persönliche Daten herunterladen“. Danach aus dem Ordner die Dateien <code>…nutrition….csv</code> (Mahlzeiten mit Makros) bzw. <code>…food_intake….csv</code> und <code>…weight….csv</code> auswählen – mehrere auf einmal gehen.</li>
-          <li><b>JSON-Liste:</b> Objekte mit <code>date</code>, optional <code>time</code>, <code>name</code>, <code>kcal</code>, <code>carbs</code>, <code>protein</code>, <code>fat</code>, <code>fiber</code> – oder <code>kg</code> für Gewicht. Deutsche Namen (<code>Datum</code>, <code>Kalorien</code>, <code>Eiweiß</code> …) gehen auch.</li>
-          <li><b>IRONLOG-Backup:</b> übernimmt nur Ernährung, Lebensmittel und Körper-Check-ins – Training bleibt unberührt.</li>
+          <li><b>Samsung Health:</b> In Samsung Health › Einstellungen › „Persönliche Daten herunterladen“. Danach aus dem Ordner die Dateien <code>…nutrition….csv</code> (Mahlzeiten mit Makros) bzw. <code>…food_intake….csv</code> und <code>…weight….csv</code> auswählen, mehrere auf einmal gehen.</li>
+          <li><b>JSON-Liste:</b> Objekte mit <code>date</code>, optional <code>time</code>, <code>name</code>, <code>kcal</code>, <code>carbs</code>, <code>protein</code>, <code>fat</code>, <code>fiber</code> oder <code>kg</code> für Gewicht. Deutsche Namen (<code>Datum</code>, <code>Kalorien</code>, <code>Eiweiß</code> …) gehen auch.</li>
+          <li><b>IRONLOG-Backup:</b> übernimmt nur Ernährung, Lebensmittel und Körper-Check-ins, Training bleibt unberührt.</li>
         </ul>
       </details>
       ${r ? (r.ok ? html`

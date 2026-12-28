@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.13.0';
-export const APP_BUILD = '4.13.0-pulse';
+export const APP_VERSION = '4.14.0';
+export const APP_BUILD = '4.14.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,17 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.14.0',
+    date: '2026-12-28',
+    items: [
+      'Pausentage bekommen jetzt das Ruhetag-Ziel. Bisher stand dort das höhere Kalorienziel für Trainingstage.',
+      'Training aus Versehen abgeschlossen? „Rückgängig“ bringt dich mit allen offenen Sätzen zurück.',
+      'Suche mit Menge versteht mehr: „haferflocken 3 el“, „2 x 125 g milch“, „brot 2 scheiben“.',
+      'Einstellungen und Backup stehen jetzt gut sichtbar unten im Plan.',
+      'Kalender mit Erklärung der Farben, Gewichtsprognose mit klarerer Angabe, wenn sie noch unsicher ist.'
+    ]
+  },
   {
     v: '4.13.0',
     date: '2026-12-28',

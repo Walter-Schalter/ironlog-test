@@ -141,7 +141,6 @@ html.kb-open .tabbar { visibility: hidden; }
 .pill-btn::after { content: ""; position: absolute; inset: -5px -2px; }
 .pill-btn:active { background: var(--s3); }
 .pill-btn .icon { width: 17px; height: 17px; }
-.pill-btn--accent { background: var(--acc-soft); color: var(--acc-ink); }
 
 .text-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; color: var(--acc-ink); font-size: 0.9375rem; font-weight: 600; }
 .text-btn:active { opacity: 0.6; }
@@ -151,10 +150,6 @@ html.kb-open .tabbar { visibility: hidden; }
 /* ---------- Flächen, Überschriften, Listen ---------------------------------- */
 .box, .card, .group { background: var(--s1); border-radius: var(--r-box); }
 .group { overflow: hidden; }
-.card-pad, .card-body { padding: 14px; }
-.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 14px 0; }
-.card-title { font-size: 1.0625rem; font-weight: 640; line-height: 1.25; }
-.card-sub { margin-top: 1px; color: var(--ink2); font-size: 0.875rem; }
 .section-title { padding: 10px 4px 0; font-size: 1.0625rem; font-weight: 640; line-height: 1.3; }
 .overline { color: var(--ink2); font-size: 0.875rem; font-weight: 500; line-height: 1.35; }
 
@@ -174,12 +169,6 @@ button.row:disabled { opacity: 0.45; }
 .row-end .icon { width: 18px; height: 18px; }
 .row.is-danger .row-title { color: var(--danger); }
 
-.info-note { display: flex; flex-direction: column; }
-.info-note-btn { position: relative; display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 34px; padding: 0 4px; color: var(--ink2); font-size: 0.875rem; font-weight: 500; }
-.info-note-btn::after { content: ""; position: absolute; inset: -6px 0; }
-.info-note-btn .icon { width: 17px; height: 17px; }
-.info-note-btn[aria-expanded="true"] { color: var(--ink); }
-.info-note-text { padding: 0 4px 4px; color: var(--ink2); font-size: 0.875rem; line-height: 1.5; }
 
 /* ---------- Auswahl: Chips und Umschalter ----------------------------------- */
 .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 4px var(--gutter); scroll-padding: 0 var(--gutter); }
@@ -189,10 +178,7 @@ button.row:disabled { opacity: 0.45; }
 .chip:active { background: var(--s3); }
 .panel .chip, .card .chip, .box .chip { background: var(--s2); }
 .chip .icon { width: 17px; height: 17px; }
-.chip > span:not(.chip-dot) { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
 .chip.is-active, .chip.is-selected, .panel .chip.is-active, .card .chip.is-active, .box .chip.is-active, .panel .chip.is-selected, .card .chip.is-selected { background: var(--acc-soft); color: var(--acc-ink); box-shadow: inset 0 0 0 1.5px var(--acc); font-weight: 620; }
-.chip-check { color: inherit; }
-.chip-dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
 
 .seg { position: relative; display: grid; grid-template-columns: repeat(var(--seg-n, 2), minmax(0, 1fr)); padding: 3px; border-radius: var(--r-ctl); background: var(--s2); overflow: hidden; }
 .view > .seg, .appbar .seg { background: var(--s1); }
@@ -256,16 +242,6 @@ select option { background: var(--s2); color: var(--ink); }
 .empty-title { font-size: 1.125rem; font-weight: 640; }
 .empty-text { max-width: 42ch; color: var(--ink2); font-size: 0.9375rem; line-height: 1.5; }
 .empty .btn { margin-top: 12px; }
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 12px; }
-.view > .tiles { padding: 14px; border-radius: var(--r-box); background: var(--s1); }
-.tiles--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 520px) { .tiles--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.tile { min-width: 0; }
-.tile-label { color: var(--ink2); font-size: 0.875rem; line-height: 1.3; }
-.tile-value { margin-top: 1px; font-size: 1.375rem; font-weight: 640; line-height: 1.2; }
-.tile-value small { margin-left: 3px; color: var(--ink2); font-size: 0.875rem; font-weight: 500; }
-.tile-note { margin-top: 1px; color: var(--ink2); font-size: 0.8125rem; }
-.tile-value.is-up { color: var(--good); }
 .badge { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 7px; border-radius: 6px; background: var(--s3); color: var(--ink2); font-size: 0.8125rem; font-weight: 580; line-height: 1.2; white-space: nowrap; }
 .badge .icon { width: 13px; height: 13px; stroke-width: 2.8; }
 .badge--accent { background: var(--acc-soft); color: var(--acc-ink); }
@@ -316,7 +292,6 @@ html.kb-open .panel { padding-bottom: 0; }
 .menu-item.is-selected { color: var(--acc-ink); }
 .menu-item.is-selected .menu-icon { color: var(--acc-ink); }
 .menu-sep { height: 1px; margin: 6px 16px; background: var(--line); }
-.menu-caption { padding: 10px 16px 4px; color: var(--ink2); }
 .pick-group + .pick-group { margin-top: 12px; }
 .pick-group > .overline { padding: 0 0 2px; }
 .pick-item { display: flex; align-items: center; gap: 12px; width: calc(100% + 32px); min-height: 52px; margin: 0 -16px; padding: 7px 16px; text-align: left; }
@@ -349,7 +324,7 @@ html.is-locked .toast-root { bottom: auto; top: calc(var(--sat) + 10px); }
 @keyframes toast-in { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
 
 /* Lange Namen umbrechen statt über den Rand laufen */
-.row-title, .row-sub, .panel-title, .panel-sub, .confirm-msg, .toast-msg, .menu-label, .pick-main, .notice-text, .card-sub, .card-title, .empty-title, .empty-text, .hint, .field-label, .confirm-list { overflow-wrap: anywhere; }
+.row-title, .row-sub, .panel-title, .panel-sub, .confirm-msg, .toast-msg, .menu-label, .pick-main, .notice-text, .empty-title, .empty-text, .hint, .field-label, .confirm-list { overflow-wrap: anywhere; }
 
 @media (min-width: 900px) { :root { --page-max: 720px; } }
 @media (max-width: 350px) {
@@ -372,17 +347,9 @@ html.is-locked .toast-root { bottom: auto; top: calc(var(--sat) + 10px); }
 .sec-chip span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 13px; border-radius: var(--r-ctl); background: var(--s3); color: var(--ink2); font-size: 0.9375rem; }
 .sec-chip input:checked + span { background: var(--acc-soft); color: var(--acc-ink); box-shadow: inset 0 0 0 1.5px var(--acc); }
 .sec-chip input:focus-visible + span { outline: 2px solid var(--acc-ink); outline-offset: 2px; }
-.day-log-main { overflow-wrap: anywhere; }
 
 /* ---------- Auf- und Zuklappen (Verlauf, Plan, Übungsliste) ------------------- */
-.log-body-wrap, .plan-body-wrap, .lib-body-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t2) var(--ease); }
-.log.is-open > .log-body-wrap, .plan-day.is-open .plan-body-wrap, .lib-ex.is-open .lib-body-wrap { grid-template-rows: 1fr; }
-.log-body-wrap > *, .plan-body-wrap > *, .lib-body-wrap > * { min-height: 0; overflow: hidden; transition: visibility 0s; }
-.log:not(.is-open) > .log-body-wrap > *, .plan-day:not(.is-open) .plan-body-wrap > *, .lib-ex:not(.is-open) .lib-body-wrap > * { visibility: hidden; transition: visibility 0s linear var(--t2); }
 .datepick { position: relative; }
-.datepick-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
-.pr-badge { display: inline-flex; align-items: center; gap: 4px; color: var(--good); font-size: 0.8125rem; font-weight: 600; }
-.pr-badge .icon { width: 14px; height: 14px; }
 
 /* ---------- Backup, Import und kleine Helfer ----------------------------------------------- */
 .file-row { position: relative; cursor: pointer; }

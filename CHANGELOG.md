@@ -2,6 +2,16 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.14.0 – 28.12.2026 (Umbau, Etappe 8, Runde 1)
+- **Fehler:** `isTrainingDay` zählte Pausentage aus dem Plan (und Skip, Krank) als Trainingstag, das Kalorienziel war dort zu hoch. Auch in 4.7.2.
+- **Suche mit Menge:** Portionen werden an jedem Wortanfang erkannt („3 el“, „2 becher“ bei „Großer Becher“, Mehrzahl), „2 x 125 g“ wird gerechnet, „3,5 %“ gehört zum Namen. Passt keine Portion, wird nicht geraten. Die Online-Suche bleibt nicht mehr hängen.
+- **Gewichtstrend:** Ein Tippfehler bei der ersten Wiegung verfälscht das Tempo nicht mehr. Unsichere Prognosen heißen „ca. 5 Wochen, noch unsicher“.
+- **Ziel ausrechnen:** nie unter 1.200 kcal, eigene Werte für Trainingstage bleiben, bisherige Ziele je Spalte, nennt genau, was noch fehlt.
+- **Training abschließen** mit „Rückgängig“, die Meldung nennt „2 von 15 Arbeitssätzen“. Skip und Krank zeigen im Kopf den Trainingstag.
+- **Fortschritt:** Legende im Kalender, hellste Muskelfarbe = Wochenziel erreicht, Kilosumme nur bei Einheiten ganz in kg.
+- **Backup laden:** In einer leeren App keine Rückfrage mehr, sonst klarere Auswahl. „Einstellungen und Backup“ als Zeile im Plan.
+- Aufgeräumt: ungenutzter Code und CSS-Regeln.
+
 ## 4.13.0 – 28.12.2026 (Umbau, Etappe 7)
 - **Suche mit Menge:** „skyr 250“, „250 g skyr“, „2x banane“, „skyr 2 becher“. Eine Zahl ohne Einheit gehört zuerst zum Namen, wenn es so ein Lebensmittel gibt.
 - **Ziel ausrechnen** (`js/goal-plan.js`): Kalorien aus gemessenem Verbrauch und Tempo, Eiweiß und Fett bleiben wie eingestellt, Kohlenhydrate füllen auf. Ändert nichts ohne Tipp, mit „Rückgängig“.

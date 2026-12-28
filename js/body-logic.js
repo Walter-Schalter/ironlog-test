@@ -369,7 +369,7 @@ export function weightForecast(trend, targetKg, today, dir = 0) {
   return out;
 }
 
-/** Spanne in Worten: „ca. 9–11 Wochen“, „ca. 7–9 Monate“, „mind. 12 Wochen“, „in den nächsten Tagen“. */
+/** Spanne in Worten: „ca. 9–11 Wochen“, „ca. 7–9 Monate“, „ca. 5 Wochen, noch unsicher“, „in den nächsten Tagen“. */
 export function fmtForecastSpan(days) {
   if (!days) return '';
   if (days.mid < 4) return 'in den nächsten Tagen';
@@ -377,9 +377,11 @@ export function fmtForecastSpan(days) {
   const unit = months ? 30.44 : 7;
   const name = (v) => (months ? (v === 1 ? 'Monat' : 'Monate') : (v === 1 ? 'Woche' : 'Wochen'));
   const lo = Math.max(1, Math.round(days.min / unit));
-  if (!Number.isFinite(days.max)) return `mind. ${lo} ${name(lo)}`;
+  const mid = Math.max(1, Math.round(days.mid / unit));
+  const vague = `ca. ${mid} ${name(mid)}, noch unsicher`;                    // eine Spanne wie „3–59 Wochen“ hilft niemandem
+  if (!Number.isFinite(days.max)) return vague;
   const hi = Math.max(lo, Math.round(days.max / unit));
-  if (hi > Math.max(3 * lo, lo + 6)) return `mind. ${lo} ${name(lo)}`;      // eine so breite Spanne sagt nichts
+  if (hi > Math.max(3 * lo, lo + 6)) return vague;
   return lo === hi ? `ca. ${lo} ${name(lo)}` : `ca. ${lo}–${hi} ${name(hi)}`;
 }
 /** Ungefähres Datum: nah „um den 28. Dez.“, fern „Mitte April 2027“. */
@@ -402,10 +404,10 @@ export function forecastHint(fc, trend) {
       long: `Für eine Prognose braucht es mindestens ${WG.minCheckins} Gewichts-Check-ins über ${WG.minSpanDays} Tage. In den letzten ${WG.windowDays} Tagen: ${plural(trend ? trend.n : 0, 'Check-in', 'Check-ins')}${trend && trend.n > 1 ? ` über ${plural(trend.spanDays, 'Tag', 'Tage')}` : ''}.` };
     case 'stall': return {
       short: 'aktuell kein Fortschritt',
-      long: `Aktuell kein Fortschritt Richtung Ziel – dein Gewicht ist über die letzten ${plural(trend.spanDays, 'Tag', 'Tage')} praktisch stabil (${fmtKgRate(trend.ratePerWeek)}).` };
+      long: `Aktuell kein Fortschritt Richtung Ziel. Dein Gewicht ist über die letzten ${plural(trend.spanDays, 'Tag', 'Tage')} praktisch stabil (${fmtKgRate(trend.ratePerWeek)}).` };
     case 'wrong': return {
       short: 'Trend geht vom Ziel weg',
-      long: `Aktuell kein Fortschritt Richtung Ziel – der Trend geht gerade in die andere Richtung (${fmtKgRate(trend.ratePerWeek)}).` };
+      long: `Aktuell kein Fortschritt Richtung Ziel. Der Trend geht gerade in die andere Richtung (${fmtKgRate(trend.ratePerWeek)}).` };
     case 'plateau': return {
       short: 'Tempo reicht noch nicht',
       long: `Mit dem aktuellen Tempo (${fmtKgRate(trend.ratePerWeek)}) wird dieses Ziel voraussichtlich nicht erreicht: Das Tempo lässt mit der Zeit nach, die Kurve flacht bei etwa ${fmtKg(fc.plateauKg, 0)} ab.` };
@@ -847,9 +849,9 @@ export function estimateTdee(all, kcalByDate, today, sessions = [], profile = nu
   if (tooFewWeights || regPts.length < 2 || !validDays || (priorRest === null && result.trackedDays < 7)) {
     if (priorRest !== null) return finish(priorRest, 400, 0, intakeAvg, 'prior');
     result.reason = tooFewWeights
-      ? `Für die Schätzung: mind. 3 Wiegungen über 7 Tage – oder Größe & Geschlecht angeben`
+      ? `Für die Schätzung: mind. 3 Wiegungen über 7 Tage oder Größe & Geschlecht angeben`
       : (result.trackedDays >= 7
-        ? 'Kalorien sind genug erfasst – es fehlen aktuelle Wiegungen'
+        ? 'Kalorien sind genug erfasst, es fehlen aktuelle Wiegungen'
         : `Kalorien an mind. 7 abgeschlossenen Tagen nötig (bisher ${result.trackedDays})`);
     return result;
   }

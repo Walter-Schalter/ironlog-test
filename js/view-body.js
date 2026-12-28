@@ -57,7 +57,7 @@ function bodyMarkup() {
     ${hasKg ? weightBox(today) : html`
       <section class="box pad">
         <h2 class="box-title">Noch kein Gewicht</h2>
-        <p class="box-text">Wiege dich am besten morgens. Ab fünf Werten in zwei Wochen siehst du den Trend, und die App schätzt deinen Tagesverbrauch.</p>
+        <p class="box-text">Wiege dich am besten morgens. Nach fünf Wiegungen über zehn Tage siehst du, wohin es geht.</p>
       </section>`}
     ${energyBox()}
     ${hasM ? measuresBox(values) : hasKg ? html`
@@ -250,7 +250,7 @@ function measuresBox(values) {
   const model = bodyFigureModel(Nutri.weights, Nutri.profile);
   const t = tdeeNow();
   const a = t.anchor;
-  const sum = (part) => (part && part.delta !== null ? html`<i class="${cls('md', Math.abs(part.delta) >= 0.05 && deltaKind(part.k) === 'muscle' && part.delta > 0 && 'is-good', Math.abs(part.delta) >= 0.05 && deltaKind(part.k) === 'fat' && part.delta < 0 && 'is-good')}">${fmtDelta(part.delta, '').trim()}</i>` : '');
+  const sum = (part) => (part && part.delta !== null ? html`<i class="${cls('md', Math.abs(part.delta) >= 0.5 && deltaKind(part.k) === 'muscle' && part.delta > 0 && 'is-good', Math.abs(part.delta) >= 0.5 && deltaKind(part.k) === 'fat' && part.delta < 0 && 'is-good')}">${fmtDelta(part.delta, '').trim()}</i>` : '');
   const change = (base) => {
     const p = model.parts[base];
     if (p && p.measured && p.delta !== null) return { ...p, k: base };

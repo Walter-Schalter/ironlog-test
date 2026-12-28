@@ -100,14 +100,15 @@ function weekMarkup() {
     </section>
     <div class="box list">
       ${linkRow('dumbbell', 'Übungen und Geräte', `${plural(S.exercises.length, 'Übung', 'Übungen')}, ${plural(S.machines.length, 'Gerät', 'Geräte')}`, 'plan-library')}
-      ${backup.due ? html`
-        <button type="button" class="row" data-act="open-data">
-          <span class="row-icon row-icon--warn">${icon('shield')}</span>
-          <span class="row-text"><span class="row-title">${backup.title}</span><span class="row-sub">Deine Daten liegen nur auf diesem Handy</span></span>
-          <span class="row-end">${icon('chevron-right')}</span>
-        </button>` : ''}
     </div>
-    ${coverageBox()}`;
+    ${coverageBox()}
+    <div class="box list">
+      <button type="button" class="row" data-act="open-data">
+        <span class="${cls('row-icon', backup.due && 'row-icon--warn')}">${icon(backup.due ? 'shield' : 'gear')}</span>
+        <span class="row-text"><span class="row-title">Einstellungen und Backup</span><span class="row-sub">${backup.title === 'Backup' ? 'Farben, Sicherung, Speicher' : backup.title}</span></span>
+        <span class="row-end">${icon('chevron-right')}</span>
+      </button>
+    </div>`;
 }
 
 /** Reicht der Plan für die Wochenziele? Rechnet eine Woche genau nach Plan durch. */

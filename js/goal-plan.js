@@ -11,17 +11,18 @@ import { tdeeNow } from './view-body.js';
 
 /** Tempo in kg pro Woche. Obergrenze ist 1 % des Körpergewichts, darüber geht vermehrt Muskelmasse verloren. */
 export const PACES = { lose: [0.25, 0.5, 0.75], gain: [0.1, 0.2, 0.3] };
+const MIN_KCAL = 1200;                       // darunter schlägt die App nichts vor
 const step = (v, s) => Math.round(v / s) * s;
 
 /**
  * tdee/rest/train aus estimateTdee, kg = Gewicht, rate = kg pro Woche mit Vorzeichen, own = bisherige Ziele.
  * Eiweiß, Fett und Ballaststoffe bleiben wie eingestellt, sonst 2 g bzw. 0,9 g je Kilo und 30 g. Kohlenhydrate füllen auf.
- * → { base, train (null ohne Trennung), low (unter dem Grundumsatz) }
+ * → { base, train (null ohne Trennung), low (unter dem Grundumsatz oder an der Untergrenze) }
  */
 export function planGoals({ tdee, rest, train = null, kg, rate = 0, own = null, split = false, bmr = null }) {
   const shift = (rate * 7700) / 7;
-  const day = (burn) => {
-    const kcal = step(burn + shift, 50);
+  const day = (burn, own) => {
+    const kcal = Math.max(MIN_KCAL, step(burn + shift, 50));
     const pick = (o) => ({ protein: (o && o.protein) || step(kg * 2, 5), fat: (o && o.fat) || step(kg * 0.9, 5), fiber: (o && o.fiber) || 30 });
     const fill = (m) => step((kcal - kcalFromMacros({ ...m, carbs: 0 })) / 4, 5);
     let m = pick(own);
@@ -29,12 +30,17 @@ export function planGoals({ tdee, rest, train = null, kg, rate = 0, own = null, 
     return { kcal, carbs: Math.max(0, fill(m)), ...m };
   };
   const two = split && train !== null && train > rest;
-  const base = day(two ? rest : tdee);
-  return { base, train: two ? day(train) : null, low: bmr !== null && base.kcal < bmr };
+  const base = day(two ? rest : tdee, own);
+  const extra = own && own.trainOn && own.train ? Object.fromEntries(NUTRI_KEYS.map((k) => [k, own.train[k] || own[k]])) : own;
+  return { base, train: two ? day(train, extra) : null, low: base.kcal < (bmr ?? kg * 20) || base.kcal <= MIN_KCAL };
 }
 
 export function openGoalPlan() {
   const t = tdeeNow();
+  if (!t.ok && Nutri.weights.some((w) => w.kg)) {
+    toast('Dein Tagesverbrauch ist noch nicht bekannt. Mit Größe und Geschlecht geht es sofort, sonst nach sieben Tagen mit Kalorien.', { duration: 9000, action: { label: 'Angeben', run: () => Actions['body-info']() } });
+    return;
+  }
   if (!t.ok) {
     toast('Dafür braucht IRONLOG dein Gewicht.', { action: { label: 'Eintragen', run: () => openCheckinSheet() } });
     return;
@@ -58,12 +64,17 @@ export function openGoalPlan() {
       ${options.map(([v, l]) => html`<button type="button" class="${cls('seg-btn', v === value && 'is-active')}" data-gp="${name}" data-v="${v}" aria-pressed="${v === value ? 'true' : 'false'}">${l}</button>`)}
     </div>`;
   const unit = (k) => (k === 'kcal' ? '' : ' g');
-  /** Bisheriges Ziel zum Vergleich: getrennt → Ruhetag, sonst der Schnitt der Woche. */
-  const before = (k) => {
+  /** Bisheriges Ziel zum Vergleich: getrennt je Spalte, sonst der Schnitt der Woche. */
+  const before = (k, train) => {
     if (!rec) return null;
+    if (train && rec.trainOn) return rec.train[k] || rec[k];
     if (st.split || !rec.trainOn) return rec[k];
     const week = Array.from({ length: 7 }, (_, i) => (Nutri.goalFor(addDays(mondayOf(today), i)) || {})[k]).filter((x) => x > 0);
     return week.length ? Math.round(week.reduce((a, b) => a + b, 0) / week.length) : null;
+  };
+  const cell = (k, v, train) => {
+    const old = before(k, train);
+    return html`<td><b>${fmtN(k, v)}${unit(k)}</b>${old && old !== v ? html`<small>bisher ${fmtN(k, old)}</small>` : ''}</td>`;
   };
 
   const body = () => {
@@ -78,12 +89,11 @@ export function openGoalPlan() {
         <p class="field-label gp-label">Tempo in kg pro Woche</p>
         ${seg('pace', String(st.pace), PACES[st.dir].map((v, i) => [String(i), fmtNum(v, 2)]), 'Tempo in Kilo pro Woche')}`}
       <table class="vals gp-vals">
-        <thead><tr><th scope="col"><span class="sr-only">Nährwert</span></th>${rec ? html`<th scope="col">Bisher</th>` : ''}<th scope="col">${p.train ? 'Ruhetag' : 'Neu'}</th>${p.train ? html`<th scope="col">Training</th>` : ''}</tr></thead>
-        <tbody>${NUTRI_KEYS.map((k) => html`<tr data-k="${k}"><th scope="row">${NUTRI_META[k].label}</th>${rec ? html`<td>${before(k) ? fmtN(k, before(k)) + unit(k) : '–'}</td>` : ''}
-          <td><b>${fmtN(k, p.base[k])}${unit(k)}</b></td>${p.train ? html`<td><b>${fmtN(k, p.train[k])}${unit(k)}</b></td>` : ''}</tr>`)}</tbody>
+        <thead><tr><th scope="col"><span class="sr-only">Nährwert</span></th><th scope="col">${p.train ? 'Ruhetag' : 'Jeden Tag'}</th>${p.train ? html`<th scope="col">Trainingstag</th>` : ''}</tr></thead>
+        <tbody>${NUTRI_KEYS.map((k) => html`<tr data-k="${k}"><th scope="row">${NUTRI_META[k].label}</th>${cell(k, p.base[k], false)}${p.train ? cell(k, p.train[k], true) : ''}</tr>`)}</tbody>
       </table>
       <p class="hint gp-note">${reach ? html`Bei diesem Tempo wiegst du ${reach} etwa ${fmtKg(target).replace(' ', '\u00a0')}. ` : ''}${rec && (rec.protein || rec.fat) ? 'Eiweiß und Fett bleiben wie bei dir, Kohlenhydrate füllen auf.' : `Eiweiß mit rund 2 g je Kilo Körpergewicht, Kohlenhydrate füllen auf.`}</p>
-      ${p.low ? html`<p class="hint gp-low">Das liegt unter deinem Grundumsatz. Nimm lieber ein ruhigeres Tempo.</p>` : ''}
+      ${p.low ? html`<p class="hint gp-low">Das ist sehr wenig, etwa so viel, wie dein Körper im Liegen braucht. Nimm lieber ein ruhigeres Tempo.</p>` : ''}
       ${t.train !== null ? html`
         <label class="switch-row"><span class="switch-text"><b>An Trainingstagen mehr essen</b><small>Im Schnitt der Woche bleibt es gleich viel.</small></span>
           <input type="checkbox" class="switch" data-gp-split ${st.split ? raw('checked') : ''}></label>` : ''}

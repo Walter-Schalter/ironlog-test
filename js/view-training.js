@@ -41,6 +41,9 @@ const isRestView = (d) => {
   return Boolean((d.isRest || (split && split.isRest)) && d.entries.length === 0);
 };
 
+/** Als Skip oder Krank eingetragener Tag, der gerade offen ist, sonst null. */
+const dayMark = (d) => (S.sessions.find((x) => x.id === d.editingSessionId) || {}).skipKind || null;
+
 /** Kurzer Tagesname: „Push“ statt „Montag – Push“. */
 const splitTitle = (d) => {
   const split = splitById(d.splitId);
@@ -65,11 +68,12 @@ Views.workout = {
     const d = S.draft;
     if (!d) return {};
     const rest = isRestView(d);
+    const name = rest && !dayMark(d) ? 'Pausentag' : splitTitle(d);          // Skip und Krank gehören zu ihrem Trainingstag
     const today = todayIso();
     const state = d.editingSessionId ? (d.editDirty ? 'nicht gespeichert' : (rest ? '' : 'gespeichert')) : (d.date === today ? '' : (relativeDay(d.date) || '').toLowerCase());
     return {
       title: 'Training',
-      titleMarkup: html`<button type="button" class="bar-pick" data-act="choose-split" aria-label="Trainingstag: ${rest ? 'Pausentag' : splitTitle(d)}. Tippen zum Wechseln"><span>${rest ? 'Pausentag' : splitTitle(d)}</span>${icon('chevron-down')}</button>`,
+      titleMarkup: html`<button type="button" class="bar-pick" data-act="choose-split" aria-label="Trainingstag: ${name}. Tippen zum Wechseln"><span>${name}</span>${icon('chevron-down')}</button>`,
       subMarkup: html`<button type="button" class="bar-date" data-act="open-calendar" aria-label="${fmtDate(d.date, 'full')}. Kalender öffnen">${icon('calendar')}<span>${fmtDate(d.date, 'day')}${state ? html` · <em class="${cls(d.editDirty && 'is-warn')}">${state}</em>` : ''}</span></button>`,
       actions: html`
         ${d.date !== today ? html`<button type="button" class="pill-btn" data-act="go-today">Heute</button>` : ''}
@@ -284,7 +288,8 @@ function lastDone(splitId, before) {
   return s ? s.date : null;
 }
 const agoText = (iso, from) => {
-  const n = Math.round((parseIso(from) - parseIso(iso)) / DAY_MS);
+  const today = todayIso();
+  const n = Math.round((parseIso(from > today ? today : from) - parseIso(iso)) / DAY_MS);      // an künftigen Tagen zählt heute
   return n <= 0 ? 'heute' : n === 1 ? 'gestern' : n < 14 ? `vor ${n} Tagen` : `am ${fmtDate(iso, 'short')}`;
 };
 
@@ -682,7 +687,7 @@ Actions['timer-menu'] = async () => {
       title: 'Trainingszeit anpassen',
       submitLabel: 'Übernehmen',
       fields: [{ name: 'minutes', label: 'Bisherige Dauer in Minuten', type: 'stepper', value: Math.min(curMin, MAX_TIMER_SEC / 60), min: 0, max: MAX_TIMER_SEC / 60,
-        hint: `Höchstens ${fmtDurationShort(MAX_TIMER_SEC)} – längere Anhalten automatisch` }]
+        hint: `Höchstens ${fmtDurationShort(MAX_TIMER_SEC)}, längere Anhalten automatisch` }]
     });
     if (values) {
       d.timerElapsed = Math.max(0, Number(values.minutes) || 0) * 60;
@@ -720,7 +725,7 @@ Actions['choose-split'] = async () => {
   const free = S.splits.find((s) => s.isRest && s.id === d.splitId) || S.splits.find((s) => s.isRest);   // alle Pausentage sind hier dasselbe
   const id = await actionSheet({
     title: 'Was trainierst du?',
-    subtitle: `${d.date === todayIso() ? 'Heute' : fmtDate(d.date, 'full')} – dein Plan bleibt, wie er ist`,
+    subtitle: `${d.date === todayIso() ? 'Heute' : fmtDate(d.date, 'full')}, dein Plan bleibt, wie er ist`,
     actions: [
       ...S.splits.filter((s) => !s.isRest).map((s) => {
         const l = lastDone(s.id, d.date);
@@ -748,7 +753,8 @@ Actions['open-calendar'] = () => {
       <button type="button" class="icon-btn" data-cal="1" aria-label="Nächster Monat">${icon('chevron-right')}</button>
       <span class="icon-btn datepick">${icon('calendar')}<input type="date" value="${sel}" data-act="open-picker" data-change="pick-date" aria-label="Bestimmtes Datum wählen"></span>
     </div>
-    ${calendarGrid(y, m, { selected: sel, act: 'cal-go' })}`;
+    ${calendarGrid(y, m, { selected: sel, act: 'cal-go' })}
+    ${calendarKey(calendarMonth(y, m))}`;
   Sheets.open({
     title: 'Kalender', className: 'layer--cal', body: body(),
     onMount(el, handle) {
@@ -777,6 +783,12 @@ export function calendarGrid(year, month, { selected = null, act = 'cal-go' } = 
           <b>${c.day}</b><small>${c.label}</small>
         </button>`)}
     </div>`;
+}
+
+/** Erklärt nur, was in diesem Monat außer „trainiert“ vorkommt. */
+export function calendarKey(cal) {
+  const kinds = [['workout', 'trainiert'], ['madeup', 'nachgeholt'], ['open', 'offen'], ['skip', 'Skip'], ['sick', 'krank']].filter(([k]) => cal.cells.some((c) => c.kind === k));
+  return kinds.length > 1 ? html`<p class="cal-key" aria-hidden="true">${kinds.map(([k, t]) => html`<span><i class="cal-mark is-${k}"></i>${t}</span>`)}</p>` : '';
 }
 
 /* Woche wechseln: waagerecht über die Wochenleiste wischen */
@@ -871,7 +883,7 @@ Actions['entry-menu'] = async (el) => {
       last && { value: 'fill', label: 'Vorwerte übernehmen', icon: 'copy', hint: `Werte vom ${fmtDate(last.date, 'day')} in alle Sätze eintragen` },
       hasEx && { value: 'swap', label: 'Übung tauschen', icon: 'swap', hint: 'Nur für diese Einheit' },
       hasEx && { value: 'exercise', label: 'Übung bearbeiten', icon: 'pencil', hint: 'Name, Muskelgruppe, Körpergewicht' },
-      hasMachine && !(Idx.mach(entry.machineId).setupNote) && { value: 'note', label: 'Einstellung notieren', icon: 'sliders', hint: 'Sitz, Polster … – steht dann unter dem Gerät' },
+      hasMachine && !(Idx.mach(entry.machineId).setupNote) && { value: 'note', label: 'Einstellung notieren', icon: 'sliders', hint: 'Sitz, Polster. Steht dann unter dem Gerät' },
       hasMachine && { value: 'machine', label: 'Gerät bearbeiten', icon: 'sliders', hint: 'Name, Einheit (kg/Pin), Körpergewicht, Einstellung' },
       hasEx && { value: 'new-machine', label: 'Neues Gerät anlegen', icon: 'plus' },
       { separator: true },
@@ -970,7 +982,7 @@ function fillPrevious(entry) {
   openEntry(entry);
   touchDraft();
   renderView('workout');
-  toast('Vorwerte eingetragen – jetzt Satz für Satz abhaken.', {
+  toast('Vorwerte eingetragen. Jetzt Satz für Satz abhaken.', {
     type: 'success',
     action: before.some(setHasInput) ? { label: 'Rückgängig', run: () => { entry.sets = before; touchDraftOf(d); renderView('workout'); } } : null
   });
@@ -1088,7 +1100,7 @@ function toggleSet(el, quickJ = null) {
       if (field) field.focus();
       const what = res.missing === 'weight' ? 'Last' : 'Wiederholungszahl';
       toast(res.invalid
-        ? `Die ${what} ist keine lesbare Zahl – bitte korrigieren.`
+        ? `Die ${what} ist keine lesbare Zahl. Bitte korrigieren.`
         : (res.missing === 'weight' ? 'Bitte zuerst die Last eintragen.' : 'Bitte zuerst die Wiederholungen eintragen.'), { type: 'warn' });
       return;
     }
@@ -1300,8 +1312,8 @@ async function finishFlow({ silentScroll = false } = {}) {
       title: `${plural(blockers.length, 'Zeile ist', 'Zeilen sind')} unvollständig`,
       iconName: 'alert',
       message: one
-        ? 'In einer Zeile fehlt die Last oder die Wiederholungszahl – oder eine Zahl ist nicht lesbar. So kann sie nicht gespeichert werden.'
-        : 'In diesen Zeilen fehlt die Last oder die Wiederholungszahl – oder eine Zahl ist nicht lesbar. So können sie nicht gespeichert werden.',
+        ? 'In einer Zeile fehlt eine Zahl, oder sie ist nicht lesbar. So kann sie nicht gespeichert werden.'
+        : 'In diesen Zeilen fehlt eine Zahl, oder sie ist nicht lesbar. So können sie nicht gespeichert werden.',
       options: [
         { value: 'back', label: 'Zurück und ergänzen', kind: 'primary' },
         { value: 'skip', label: one ? 'Ohne diese Zeile speichern' : 'Ohne diese Zeilen speichern', kind: 'soft' }
@@ -1332,7 +1344,7 @@ async function finishFlow({ silentScroll = false } = {}) {
         iconName: 'calendar',
         message: `Für ${fmtDate(d.date, 'day')} ist kein gültiger Satz eingetragen. Wie soll der Tag im Kalender stehen?`,
         options: [
-          { value: 'skip', label: 'Skip – heute ausgelassen', kind: 'soft' },
+          { value: 'skip', label: 'Skip, heute ausgelassen', kind: 'soft' },
           { value: 'sick', label: 'Krank', kind: 'soft' },
           { value: 'cancel', label: 'Abbrechen', kind: 'ghost' }
         ]
@@ -1376,6 +1388,7 @@ async function finishFlow({ silentScroll = false } = {}) {
     if (!choice || choice === 'cancel') return false;
     mode = choice;
   }
+  const before = d.editingSessionId ? null : structuredClone(d);             // für „Rückgängig“ gleich nach dem Abschließen
   // „Alle speichern“: fehlende Angabe wie beim Abhaken mit dem Vorwert ergänzen
   if (mode === 'all') for (const p of ghostable) completeSet(p.entry, p.j);
 
@@ -1393,12 +1406,20 @@ async function finishFlow({ silentScroll = false } = {}) {
     const sum = sessionSummary(rec);
     const warmupCount = rec.entries.reduce((n, e) => n + e.sets.filter((s) => s.type === 'warmup' && Number(s.reps) > 0).length, 0);
     const setLabel = sum.sets > 0
-      ? plural(sum.sets, 'Arbeitssatz', 'Arbeitssätze')
+      ? (!wasEdit && counts.total > sum.sets ? `${sum.sets} von ${counts.total} Arbeitssätzen` : plural(sum.sets, 'Arbeitssatz', 'Arbeitssätze'))
       : (warmupCount > 0 ? plural(warmupCount, 'Aufwärmsatz', 'Aufwärmsätze') : 'ohne Werte abgehakt');
     const durInfo = rec.duration > 0 ? ` · Trainingszeit: ${fmtDurationText(rec.duration)}` : '';
-    toast(`${wasEdit ? 'Änderungen gespeichert' : 'Training abgeschlossen'} · ${setLabel}${durInfo}`, { type: 'success', duration: 7500 });
+    toast(`${wasEdit ? 'Änderungen gespeichert' : 'Training abgeschlossen'} · ${setLabel}${durInfo}`, { type: 'success', duration: 7500, ...(before ? { action: { label: 'Rückgängig', run: () => undoFinish(rec, before) } } : {}) });
   }
   return true;
+}
+/** Aus Versehen abgeschlossen: Einheit wieder weg, das Training geht mit allen offenen Sätzen und laufender Zeit weiter. */
+function undoFinish(rec, before) {
+  removeSession(rec.id);
+  S.drafts[draftKey(before.date, before.splitId)] = before;
+  openDay(before.date, before.splitId || null);
+  Persist.draftNow();
+  renderView();
 }
 Actions['finish'] = () => finishFlow();
 

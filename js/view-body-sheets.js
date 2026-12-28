@@ -35,10 +35,10 @@ export function weightGoalView(today = todayIso()) {
   return { today, status, trend, fc, nextFc: status.next ? fc(status.next) : null, target, finalFc: target && !status.reached ? fc(target) : null };
 }
 
-/** Spanne und ungefähres Datum; ist die Spanne nach oben offen, wäre ein Datum geraten. */
+/** Spanne und ungefähres Datum; ist sie noch unsicher, wäre ein Datum geraten. */
 const forecastText = (fc, today) => {
   const span = fmtForecastSpan(fc.days);
-  return [span, span.startsWith('mind.') ? '' : fmtApproxDate(fc.date, today)].filter(Boolean).join(', ');
+  return [span, span.endsWith('unsicher') ? '' : fmtApproxDate(fc.date, today)].filter(Boolean).join(', ');
 };
 
 export function openWeightGoals() {
@@ -156,7 +156,7 @@ export function openWeightGoals() {
 
   const editMilestone = async (id, refresh) => {
     const s = weightGoalStatus(Nutri.weightGoals, Nutri.weights, today);
-    if (s.startKg === null) { toast('Trag zuerst dein Gewicht ein – dann lassen sich Zwischenziele anlegen.', { type: 'warn' }); return; }
+    if (s.startKg === null) { toast('Trag zuerst dein Gewicht ein, dann lassen sich Zwischenziele anlegen.', { type: 'warn' }); return; }
     const cur = id ? Nutri.weightGoals.milestones.find((m) => m.id === id) : null;
     if (id && !cur) return;
     const res = await formSheet({

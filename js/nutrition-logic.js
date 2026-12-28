@@ -149,18 +149,18 @@ export function normGoal(g) {
 
 /**
  * Wurde an einem Tag trainiert? Maßgeblich ist der Trainings-Log: eine Einheit mit Übungen → Trainingstag,
- * ein abgehakter Ruhetag → Ruhetag. Ohne Log zählt für heute (und künftige Tage) der Wochenplan – vergangene
+ * ein abgehakter Ruhetag, Skip oder Krank → Ruhetag. Ohne Log zählt für heute (und künftige Tage) der Wochenplan – vergangene
  * Tage ohne Einheit gelten als Ruhetag.
  */
 export function isTrainingDay(date) {
   const logs = Idx.sessionsOn(date);
   if (logs.some(isWorkoutSession)) return true;
-  if (logs.some((x) => x.isRestDay)) return false;
+  if (logs.some((x) => x.isRestDay || x.skipKind)) return false;
   if (date === todayIso() && S.draft && S.draft.date === date && Array.isArray(S.draft.entries) &&
       S.draft.entries.some((e) => Array.isArray(e.sets) && e.sets.some((st) => st.completed))) return true;
   if (date < todayIso()) return false;
   const wd = weekdayOf(date);
-  return S.splits.some((sp) => splitWeekdays(sp).has(wd));
+  return S.splits.some((sp) => !sp.isRest && splitWeekdays(sp).has(wd));       // Pausentage stehen auch im Plan
 }
 
 /** Zeitlich sortierte, eindeutige Ziel-Liste (je Datum höchstens ein Eintrag). */
@@ -305,42 +305,56 @@ export const kcalFromMacros = (v) => 4 * (v.carbs || 0) + 4 * (v.protein || 0) +
 
 export const foldText = (s) => String(s || '').toLocaleLowerCase('de').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const NUM = '(\\d{1,4}(?:[.,]\\d{1,2})?)';
+const PACKS_RE = new RegExp(`(?:^|\\s)${NUM}\\s*[x×]\\s*${NUM}\\s*(?:g|gr|gramm|ml)(?=\\s|$)`, 'i');
 const GRAMS_RE = new RegExp(`(?:^|\\s)${NUM}\\s*(?:g|gr|gramm|ml)(?=\\s|$)`, 'i');
-const TIMES_RE = new RegExp(`(?:^|\\s)(?:${NUM}\\s*[x×]|[x×]\\s*${NUM}|${NUM}\\s*(?:stk|stück|stueck|portion|portionen))(?=\\s|$)`, 'i');
-const BARE_RE = new RegExp(`(?:^|\\s)${NUM}(?=\\s|$)`);
+const UNIT_RE = new RegExp(`(?:^|\\s)${NUM}\\s*(stk|stück|stücke|stueck|portion|portionen)(?=\\s|$)`, 'i');
+const TIMES_RE = new RegExp(`(?:^|\\s)(?:${NUM}\\s*[x×]|[x×]\\s*${NUM})(?=\\s|$)`, 'i');
+const BARE_RE = new RegExp(`(?:^|\\s)${NUM}(?=\\s|$)(?!\\s*%)`, 'g');              // „3,5 %“ gehört zum Namen
 
 /**
- * Menge aus der Suche lösen: „skyr 250“, „250 g skyr“, „2x brötchen“, „skyr 2 becher“.
- * → { text, grams?, count?, sure } oder null. sure = Einheit steht dabei, sonst könnte die Zahl zum Namen gehören.
+ * Menge aus der Suche lösen: „skyr 250“, „250 g skyr“, „2 x 125 g milch“, „2x brötchen“, „skyr 2 becher“.
+ * → { text, grams | count, unit?, sure } oder null. sure = Einheit steht dabei, sonst könnte die Zahl zum Namen gehören.
  */
 export function splitAmount(query) {
   const q = String(query || '').trim();
-  const cut = (m) => q.replace(m[0], ' ').replace(/\s+/g, ' ').trim();
-  const val = (m) => parseNum(m.slice(1).find((x) => x !== undefined));
-  let m = GRAMS_RE.exec(q);
-  if (m) { const text = cut(m); const grams = val(m); return text && grams > 0 && grams <= NUTRI_MAX_GRAMS ? { text, grams, sure: true } : null; }
+  const cut = (m) => `${q.slice(0, m.index)} ${q.slice(m.index + m[0].length)}`.replace(/\s+/g, ' ').trim();
+  const make = (m, key, n, rest = {}) => {
+    const text = cut(m);
+    return text && n > 0 && n <= (key === 'grams' ? NUTRI_MAX_GRAMS : 50) ? { text, [key]: n, sure: true, ...rest } : null;
+  };
+  let m = PACKS_RE.exec(q);
+  if (m) return make(m, 'grams', r1(parseNum(m[1]) * parseNum(m[2])));
+  m = GRAMS_RE.exec(q);
+  if (m) return make(m, 'grams', parseNum(m[1]));
+  m = UNIT_RE.exec(q);
+  if (m) return make(m, 'count', parseNum(m[1]), { unit: /^p/i.test(m[2]) ? 'portion' : 'stuck' });
   m = TIMES_RE.exec(q);
-  if (m) { const text = cut(m); const count = val(m); return text && count > 0 && count <= 50 ? { text, count, sure: true } : null; }
-  m = BARE_RE.exec(q);
+  if (m) return make(m, 'count', parseNum(m[1] ?? m[2]));
+  m = Array.from(q.matchAll(BARE_RE)).pop();                                    // die letzte Zahl ist die Menge
   if (!m) return null;
-  const text = cut(m); const n = val(m);
-  if (!text || !(n > 0) || n > NUTRI_MAX_GRAMS) return null;
-  return n < 10 ? { text, count: n, sure: false } : { text, grams: n, sure: false };
+  const n = parseNum(m[1]);
+  return make(m, n < 10 ? 'count' : 'grams', n, { sure: false });
 }
 
-/** Die mitgetippte Menge für ein bestimmtes Lebensmittel → { grams, portion? } wie im Tagebuch, null = passt nicht. */
+/** Nennt das (gefaltete) Wort diese Portion? Jeder Wortanfang zählt, auch Mehrzahl: „becher“ → „Großer Becher“, „scheiben“ → „Scheibe“. */
+export const namesPortion = (p, word) => word.length > 1 && foldText(p.label).split(/[^a-z0-9]+/).some((l) => l && (l.startsWith(word) || (l.length > 3 && word.startsWith(l))));
+
+/** Die mitgetippte Menge für ein bestimmtes Lebensmittel → { grams, portion? } wie im Tagebuch, null = nicht eindeutig. */
 export function amountFor(food, amount) {
   if (!amount) return null;
-  const words = foldText(amount.text).split(/\s+/);
   if (food.quick) {
     const n = amount.count || (amount.grams <= 50 && !amount.sure ? amount.grams : null);
     return n ? { grams: r1(n * 100), portion: { label: 'Portion', count: n } } : null;
   }
-  if (amount.grams) return { grams: r1(amount.grams) };
-  const named = food.portions.find((p) => words.some((w) => w.length > 2 && foldText(p.label).startsWith(w)));
-  const p = named || food.portions.find((x) => x.grams <= NUTRI_MAX_GRAMS);
-  if (!p || p.grams * amount.count > NUTRI_MAX_GRAMS) return null;
-  return { grams: r1(p.grams * amount.count), portion: { label: p.label, count: amount.count } };
+  const hay = foldText(`${food.name} ${food.brand || ''}`);
+  const words = [amount.unit, ...foldText(amount.text).split(/\s+/).filter((w) => !hay.includes(w))].filter(Boolean);
+  const named = food.portions.find((p) => words.some((w) => namesPortion(p, w)));
+  const count = amount.count || (named && !amount.sure ? amount.grams : null);     // „12 el“
+  if (!count) return { grams: r1(amount.grams) };
+  const fits = food.portions.filter((p) => p.grams <= NUTRI_MAX_GRAMS);
+  const p = named || (!words.length || fits.length === 1 ? fits[0] : null);        // „2 stück“ ohne passende Portion: nicht raten
+  if (!p || p.grams * count > NUTRI_MAX_GRAMS) return null;
+  return { grams: r1(p.grams * count), portion: { label: p.label, count } };
 }
 
 /** Mengenangabe eines Eintrags: „2 × Becher · 900 g“, „1,5 Portionen“, „Schnell eingetragen“. */

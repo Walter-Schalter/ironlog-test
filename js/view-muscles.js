@@ -94,7 +94,7 @@ export const MusclesPage = {
           return html`
             <div class="${cls('mbox', open && 'is-open')}" data-key="m-${m.id}">
               <button type="button" class="${cls('mrow', d.sets >= d.target && d.target > 0 && 'is-done')}" data-act="muscle-pick" data-v="${m.id}" aria-expanded="${open ? 'true' : 'false'}">
-                <span class="mrow-name">${m.name}</span>${month ? barMarkup(d.sets, d.target) : ticks(d.sets, d.target)}<span class="mrow-val"><b>${fmtNum(d.sets, 1)}</b>/${d.target}</span>
+                <span class="mrow-name">${m.name}</span>${month ? barMarkup(d.sets, d.target) : ticks(d.sets, d.target)}<span class="mrow-val"><b>${fmtNum(d.sets, 1)}</b>${d.target ? `/${d.target}` : ''}</span>
               </button>
               ${open ? html`
                 <div class="mdetail">

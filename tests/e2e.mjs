@@ -258,6 +258,23 @@ check('Gespeicherte Einheit bearbeiten: erste Eingabe zerstört die Karten nicht
   assert.equal(await reps.inputValue(), '12');
 });
 
+check('Abschließen mit offenen Sätzen: Meldung nennt „1 von …“, Rückgängig führt ins laufende Training zurück', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'workout');
+  for (let i = 0; i < 2; i++) { await p.locator('.ex.is-open .set:not(.is-done) .set-check').first().click(); await p.waitForTimeout(400); }   // der erste kann ein Aufwärmsatz sein
+  const tally = await p.locator('.tally-text').innerText();
+  const [, n, total] = tally.match(/(\d+) von (\d+)/).map(Number);
+  assert.ok(n > 0 && total > n);
+  await p.click('#view-workout [data-act="finish"]'); await p.waitForTimeout(500);
+  if (await p.locator('[data-choice="checked"]').count()) { await p.click('[data-choice="checked"]'); await p.waitForTimeout(500); }
+  assert.match(await p.locator('.toast').innerText(), new RegExp(`${n} von ${total} Arbeitssätzen`));
+  await p.locator('.toast-action').click(); await p.waitForTimeout(500);
+  assert.equal(await p.locator('.tally-text').innerText(), tally, 'alle offenen Sätze sind wieder da');
+  assert.equal(await p.locator('#view-workout [data-act="finish"]').count(), 1);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.tally-text').innerText(), tally, 'auch nach Neuladen');
+});
+
 check('Leerer Trainingstag: Skip mit einem Tipp, Rückgängig, im Kalender markiert', async (p) => {
   await open(p);
   await closeChangelog(p);
@@ -387,7 +404,7 @@ check('Android-App ohne Brücke: ehrlicher Hinweis, Kopieren als Hauptweg', asyn
   await closeChangelog(p);
   await openData(p);
   await p.click('[data-act="backup-export"]'); await p.waitForTimeout(300);
-  assert.match(await top(p).locator('.notice').first().innerText(), /ohne Speicher-Brücke/);
+  assert.match(await top(p).locator('.notice').first().innerText(), /nur Kopieren[\s\S]*keine Dateien/);
   assert.equal(await top(p).locator('[data-bk="download"]').count(), 0);
   assert.match(await top(p).locator('[data-bk="copy"]').getAttribute('class'), /btn--primary/);
 }, { userAgent: WEBVIEW_UA });
@@ -411,7 +428,7 @@ check('Großes Backup in der Android-App: Kopieren in Teilen, Zusammensetzen lä
     joined += (i ? '\n\n' : '') + await p.evaluate(() => navigator.clipboard.readText());
   }
   // Kopieren allein zählt noch nicht als Sicherung – erst nach der Bestätigung „Ja, eingefügt“
-  assert.match(await top(p).locator('.bk-confirm').innerText(), /Alle \d+ Teile kopiert – noch nicht gesichert/);
+  assert.match(await top(p).locator('.bk-confirm').innerText(), /Alle \d+ Teile kopiert, noch nicht gesichert/);
   assert.equal(await top(p).locator('.notice--ok').count(), 0, 'vor der Bestätigung noch kein „Gesichert“');
   await top(p).locator('[data-bk="copy-yes"]').click(); await p.waitForTimeout(200);
   assert.match(await top(p).locator('.notice--ok').innerText(), /Gesichert/);

@@ -18,7 +18,7 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 
 - **Schwäche:** Kurz nach einem Wechsel von Diät zu Aufbau lag die alte Anzeige beim Gewicht näher (täglich 0,20 statt 0,29 kg), beim Tempo ist neu besser als die alte Prognose (0,32 statt 0,42 kg/Wo.). Bei täglichem Wiegen und ruhigem Verlauf ist das Tempo minimal ungenauer.
 - **Quelle:** Standardverfahren, Rauch, Tung und Striebel 1965. Die Zahlen oben sind selbst gemessen.
-- **Dazu:** Spannen, die nichts aussagen („3–59 Wochen“), stehen jetzt als „mind. 3 Wochen“ da.
+- **Dazu:** Spannen, die nichts aussagen („3–59 Wochen“), stehen jetzt als „ca. 5 Wochen, noch unsicher“ da.
 
 ### 2. Trainingsverbrauch
 - **Alt:** 4,5 bis 6,5 MET. Unter 10 Minuten Zeit galt immer die Schätzung aus den Sätzen plus 10 Minuten: 6 Sekunden Training ergaben 81 kcal.
@@ -47,12 +47,15 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 ### 8. Kalender (seit 4.8.0)
 - **Neu:** „Offen“ sind nur verpasste Trainings. Pausentage und Nachgeholtes gelten als erledigt.
 
-### 9. Ziel ausrechnen (neu seit 4.13.0)
+### 9. Kalorienziel an Pausentagen (seit 4.14.0)
+- **Alt:** Pausentage stehen auch im Plan und galten deshalb heute und in den nächsten Tagen als Trainingstag, am Mittwoch stand also das höhere Ziel da, erst am Tag danach das richtige. **Neu:** Pausentag, Skip und Krank gelten als Ruhetag.
+
+### 10. Ziel ausrechnen (neu seit 4.13.0)
 - Verbrauch ± Tempo × 7.700 ÷ 7, auf 50 kcal gerundet. Beispiel: Ruhetag 2.560, 0,5 kg weniger pro Woche: 2.560 − 550 = 2.010 → 2.000 kcal.
 - Ohne eigene Werte 2 g Eiweiß und 0,9 g Fett je Kilo, 30 g Ballaststoffe. Üblich sind 1,6–2,2 g Eiweiß je Kilo beim Krafttraining (Morton u. a. 2018) (A).
 - Tempo höchstens 0,75 kg pro Woche beim Abnehmen und 0,3 kg beim Zunehmen. Unter dem Grundumsatz steht ein Hinweis.
 
-### 10. Genauigkeit in der Anzeige
+### 11. Genauigkeit in der Anzeige
 - Körperfett ohne Nachkommastelle und mit Hinweis „auf 3 bis 4 Punkte genau“. Tagesverbrauch mit wahrscheinlicher Spanne unter „So wird gerechnet“. Wirkung des Kalorienziels auf 0,1 kg pro Woche, unter 100 kcal Abstand heißt es „hältst du dein Gewicht“.
 
 ## Geprüft und belassen

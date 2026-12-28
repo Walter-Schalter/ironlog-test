@@ -7,12 +7,12 @@ import {
 import { realSets, isWorkoutSession, fmtDurationShort, shortSplitName } from './workout-math.js';
 import {
   splitForDate, exerciseName, machineName, unitOf, sessionSummary, buildDraftForSplit, draftFromSession, startedDraftFor,
-  openDay, removeSession, quickLogSplit, calendarMonth
+  openDay, removeSession, quickLogSplit, calendarMonth, dayStatus
 } from './training-logic.js';
 import { S, Idx, Persist } from './state.js';
 import { toast, Sheets, renderView, switchTab, actionSheet } from './ui.js';
 import { Actions } from './registry.js';
-import { calendarGrid, guardUnsaved, deleteSessionWithUndo } from './view-training.js';
+import { calendarGrid, calendarKey, guardUnsaved, deleteSessionWithUndo } from './view-training.js';
 import { setsText } from './stats-parts.js';
 import { weightOn, sessionEnergy } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
@@ -27,14 +27,18 @@ function sessionTitle(sess) {
   if (isWorkoutSession(sess) || isTicked(sess)) return shortSplitName(sess.splitName);
   return sess.skipKind ? shortSplitName(sess.splitName) : 'Pausentag';
 }
+function skipFacts(sess) {
+  const st = dayStatus(sess.date);
+  return SKIP_META[sess.skipKind].label + (st.kind === 'madeup' ? `, am ${fmtDate(st.by, 'short')} gemacht` : '');
+}
 function sessionFacts(sess, { long = false } = {}) {
-  if (!isWorkoutSession(sess)) return sess.skipKind ? SKIP_META[sess.skipKind].label : isTicked(sess) ? 'Ohne Sätze abgehakt' : 'Abgehakt';
+  if (!isWorkoutSession(sess)) return sess.skipKind ? skipFacts(sess) : isTicked(sess) ? 'Ohne Sätze abgehakt' : 'Abgehakt';
   const sum = sessionSummary(sess);
   return [
     long && plural(sum.exercises, 'Übung', 'Übungen'),
     sum.sets ? plural(sum.sets, 'Satz', 'Sätze') : 'ohne Werte abgehakt',
     sess.duration ? fmtDurationShort(sess.duration) : '',
-    sum.volumeKg ? `${fmtNum(sum.volumeKg, 0)} kg` : '',
+    sum.volumeKg && !sess.entries.some((e) => unitOf(e.machineId, e) === 'pin' && realSets(e).length) ? `${fmtNum(sum.volumeKg, 0)} kg bewegt` : '',      // mit Pin-Geräten wäre die Summe nur ein Teil
     long && sessionKcalText(sess)
   ].filter(Boolean).join(' · ');
 }
@@ -59,6 +63,7 @@ export const SessionsPage = {
           <button type="button" class="icon-btn" data-act="cal-shift" data-dir="1" aria-label="Ein Monat weiter" ${isNowMonth() ? raw('disabled') : ''}>${icon('chevron-right')}</button>
         </div>
         ${calendarGrid(y, m, { act: 'cal-day' })}
+        ${calendarKey(cal)}
       </section>
       ${list.length ? html`
         <section class="box list" aria-label="Einträge im ${MONTHS[m]}">
@@ -125,7 +130,7 @@ export function openDaySheet(date) {
   const splits = trainSplits.slice().sort((a, b) => (b === planned) - (a === planned));
   Sheets.open({
     title: fmtDate(date, 'full'),
-    subtitle: relativeDay(date) || String(parseIso(date).getFullYear()),
+    subtitle: relativeDay(date) || (date.slice(0, 4) === todayIso().slice(0, 4) ? '' : date.slice(0, 4)),
     className: logs.some((l) => l.entries.length) ? 'layer--tall' : '',
     body: html`
       ${logs.map(sessionMarkup)}

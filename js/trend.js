@@ -18,7 +18,9 @@ function run(pts, noise) {
   const r2 = noise * noise;
   const ql = TREND.levelStep * TREND.levelStep;
   const qr = TREND.rateStep * TREND.rateStep;
-  let m = [pts[0].y, 0];
+  // Tippfehler gleich bei der ersten Wiegung: mit dem mittleren der ersten Werte starten
+  const mid = pts.slice(0, 5).map((p) => p.y).sort((a, b) => a - b)[Math.floor(Math.min(5, pts.length) / 2)];
+  let m = [pts.length >= 3 && Math.abs(pts[0].y - mid) > TREND.outlier * 2 * noise ? mid : pts[0].y, 0];
   let P = [r2, 0, TREND.rateStart * TREND.rateStart];             // Varianzen: Niveau, gemeinsam, Tempo
   const steps = [{ d: 0, m, P, mp: m, Pp: P, z: 0 }];
   for (let i = 1; i < pts.length; i++) {

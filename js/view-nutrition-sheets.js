@@ -10,7 +10,7 @@ import { toast, Sheets, actionSheet, renderView } from './ui.js';
 import { Actions } from './registry.js';
 import {
   NUTRI_KEYS, NUTRI_META, NUTRI_MAX_GRAMS, TIME_RE, r1, nowHHMM, fmtN, fmtG, nonNeg, normFood, entryValues,
-  sumEntries, valuesFor, maxAmountForKcal, amountText, kcalFromMacros, foldText, splitAmount, amountFor
+  sumEntries, valuesFor, maxAmountForKcal, amountText, kcalFromMacros, foldText, splitAmount, amountFor, namesPortion
 } from './nutrition-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { nutriDate, logLike } from './view-nutrition.js';
@@ -32,8 +32,8 @@ export function searchFoods(query, withPortions = false) {
     .map((f) => {
       const hay = foldText(`${f.name} ${f.brand}`);
       if (digits.length >= 4 && f.barcode && f.barcode.includes(digits)) return { f, score: 100 };
-      const labels = withPortions ? foldText(f.portions.map((p) => ` ${p.label}`).join('')) : '';
-      if (!words.some((w) => hay.includes(w)) || !words.every((w) => hay.includes(w) || labels.includes(` ${w}`))) return null;
+      const names = (w) => withPortions && f.portions.some((p) => namesPortion(p, w));
+      if (!words.some((w) => hay.includes(w)) || !words.every((w) => hay.includes(w) || names(w))) return null;
       const name = foldText(f.name);
       const score = (name.startsWith(words[0]) ? 20 : 0) + Math.min(10, f.uses || 0);
       return { f, score };
@@ -118,7 +118,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
     return html`
       <button type="button" class="pick-online-btn" data-n="online-search">
         ${icon('globe')}<span>${failed
-          ? (online.status === 'offline' ? 'Offline – erneut online suchen' : 'Online-Suche fehlgeschlagen – erneut versuchen')
+          ? (online.status === 'offline' ? 'Du bist offline. Nochmal suchen' : 'Online-Suche ging nicht. Nochmal versuchen')
           : `Online nach „${q}“ suchen`}</span>
       </button>`;
   };
@@ -129,17 +129,17 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
     const shown = found.slice(0, limit);
     let local;
     if (!Nutri.foods.length) {
-      local = html`<p class="pick-empty">Noch keine eigenen Lebensmittel. Scanne einen Barcode, suche online oder lege ein Produkt an – es steht danach hier offline zur Verfügung.</p>`;
+      local = html`<p class="pick-empty">Noch keine eigenen Lebensmittel. Scanne einen Barcode, suche online oder lege ein Produkt an. Es steht danach hier offline zur Verfügung.</p>`;
     } else if (!found.length) {
       local = html`<p class="pick-empty">${qTrim() ? `Nichts Gespeichertes für „${nameOnly()}“.` : (f === 'recipe' ? 'Noch keine Netto-Analysen.' : 'Noch keine Produkte.')}</p>`;
     } else {
       const last = mode === 'track' ? lastEntries() : new Map();
-      local = html`${shown.map((x) => foodRow(x, last.get(x.id), mode === 'track', amountFor(x, amount)))}${found.length > shown.length
+      local = html`${shown.map((x) => { const typed = amountFor(x, amount); return foodRow(x, amount && !typed ? null : last.get(x.id), mode === 'track', typed); })}${found.length > shown.length
         ? html`<button type="button" class="btn btn--ghost btn--block pick-more" data-n="more">Weitere anzeigen (${fmtNum(found.length - shown.length, 0)})</button>` : ''}`;
     }
     return html`${local}${onlineMarkup()}`;
   };
-  const FILTERS = [['all', 'Alle'], ['product', 'Produkte'], ['recipe', 'Netto']];
+  const FILTERS = [['all', 'Alle'], ['product', 'Produkte'], ['recipe', 'Gerichte']];
   const filterChips = () => html`
     <div class="seg seg--sm pick-filter" role="group" aria-label="Filter" style="--seg-n:3;--seg-i:${Math.max(0, FILTERS.findIndex(([v]) => v === filterOf()))}">
       ${FILTERS.map(([v, l]) => html`
@@ -208,10 +208,13 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
         limit = PICK_STEP;
         const clr = el.querySelector('[data-n="clear"]');
         if (clr) clr.hidden = !query;
-        cancelOnline();
-        if (online.q !== nameOnly()) Object.assign(online, { status: 'idle', items: [] });
+        const name = nameOnly();
+        if (online.q !== name) {                         // nur bei neuem Namen neu suchen, nicht bei Leerzeichen oder Menge
+          cancelOnline();
+          Object.assign(online, { q: '', status: 'idle', items: [] });
+          if (name.length >= 3) online.timer = setTimeout(runOnline, 700);
+        }
         refresh();
-        if (nameOnly().length >= 3 && online.q !== nameOnly()) online.timer = setTimeout(runOnline, 700);
       });
       el.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && e.target.matches('[data-n-input="q"]')) {
@@ -294,7 +297,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
             subtitle: food.kind === 'recipe' ? 'Netto-Analyse' : (food.brand || 'Produkt'),
             actions: [
               { value: 'edit', label: food.kind === 'recipe' ? 'Netto-Analyse bearbeiten' : 'Werte bearbeiten', icon: 'pencil', hint: 'Frühere Einträge bleiben unverändert' },
-              ...(food.kind === 'recipe' ? [{ value: 'dup', label: 'Duplizieren', icon: 'copy', hint: 'Kopie mit allen Zutaten – das Original bleibt unverändert' }] : []),
+              ...(food.kind === 'recipe' ? [{ value: 'dup', label: 'Duplizieren', icon: 'copy', hint: 'Kopie mit allen Zutaten, das Original bleibt unverändert' }] : []),
               { value: 'delete', label: 'Aus der Liste löschen', icon: 'trash', danger: true, hint: 'Einträge im Tagebuch bleiben erhalten' }
             ]
           });
@@ -913,10 +916,10 @@ export function openFoodEditor({ food = null, prefill = {}, source = '', then = 
     const v = {};
     for (const k of NUTRI_KEYS) v[k] = nonNeg(st.per[k]) || 0;
     const macroSum = v.carbs + v.protein + v.fat + v.fiber;
-    if (macroSum > 100.5) return { kind: 'error', text: `KH, Eiweiß, Fett und Ballaststoffe ergeben zusammen ${fmtNum(r1(macroSum), 1)} g – mehr als 100 g sind pro 100 g nicht möglich.` };
+    if (macroSum > 100.5) return { kind: 'error', text: `KH, Eiweiß, Fett und Ballaststoffe ergeben zusammen ${fmtNum(r1(macroSum), 1)} g. Mehr als 100 g sind pro 100 g nicht möglich.` };
     const calc = 4 * v.carbs + 4 * v.protein + 9 * v.fat + 2 * v.fiber;
     if (v.kcal > 0 && calc > 0 && Math.abs(calc - v.kcal) > Math.max(25, v.kcal * 0.2)) {
-      return { kind: 'warn', text: `Aus den Makros ergeben sich etwa ${fmtNum(Math.round(calc), 0)} kcal – bitte die Werte prüfen.` };
+      return { kind: 'warn', text: `Aus den Makros ergeben sich etwa ${fmtNum(Math.round(calc), 0)} kcal. Bitte die Werte prüfen.` };
     }
     return null;
   };

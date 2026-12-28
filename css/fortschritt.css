@@ -88,6 +88,7 @@
 .score-btn:active:not(:disabled) { background: var(--s2); }
 .score-btn.is-on { background: var(--s3); color: var(--ink); }
 .cmp-val { flex: none; font-size: 0.96875rem; font-weight: 600; text-align: right; }
+.cmp-val small { display: block; color: var(--ink2); font-size: 0.8125rem; font-weight: 450; }
 .cmp-val.is-same, .cmp-val.is-new, .cmp-val.is-missing { color: var(--ink2); font-weight: 480; }
 .cmp-pr { display: inline-block; width: 16px; height: 16px; vertical-align: -2px; color: var(--good); }
 .plan-line { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 14px; border-top: 1px solid var(--line); color: var(--ink2); font-size: 0.9375rem; }

@@ -210,6 +210,10 @@ describe('Ernährung: Ziel-Auflösung mit Trainingstagen', () => {
   test('heute ohne Log: Wochenplan entscheidet', () => {
     assert.equal(app.isTrainingDay(TODAY), true);                // Montag laut Plan
     assert.equal(app.isTrainingDay('2026-12-01'), false);        // Dienstag ohne Plan
+    const old = app.S.splits;
+    app.S.splits = [...old, { id: 'spR', order: 9, name: 'Dienstag – Pause', isRest: true, items: [], scheduleDays: [2] }];
+    assert.equal(app.isTrainingDay('2026-12-01'), false, 'ein Pausentag im Plan ist kein Trainingstag');
+    app.S.splits = old;
   });
   test('Ziel je Tag: Trainingstag-Werte, leere Felder übernehmen den Ruhetag', () => {
     const t = app.Nutri.goalFor('2026-11-25');
@@ -1259,11 +1263,11 @@ describe('Gewichtsziele und Prognose (3.4)', () => {
       near(f.plateauKg, 100 - (0.2 / 7) * 365, 1e-9);
       assert.match(app.forecastHint(f, t).long, /flacht bei etwa 90 kg ab/);
     });
-    test('unsicherer Trend: nach oben offene Spanne („mind.“)', () => {
+    test('unsicherer Trend: nach oben offene Spanne, als unsicher benannt', () => {
       const f = app.weightForecast(trend(-0.2, 0.25), 88, TODAY, -1);     // langsamster Fall: kein Fortschritt
       assert.equal(f.status, 'ok');
       assert.equal(f.days.max, Infinity);
-      assert.match(app.fmtForecastSpan(f.days), /^mind\. \d+ Wochen$/);
+      assert.match(app.fmtForecastSpan(f.days), /^ca\. \d+ Wochen, noch unsicher$/);
     });
     test('letzter Check-in liegt zurück: Restzeit zählt ab heute', () => {
       const today = app.addDays(TODAY, 7);
@@ -1276,7 +1280,7 @@ describe('Gewichtsziele und Prognose (3.4)', () => {
       assert.equal(app.fmtForecastSpan({ min: 6, mid: 7, max: 8 }), 'ca. 1 Woche');
       assert.equal(app.fmtForecastSpan({ min: 60, mid: 70, max: 80 }), 'ca. 9–11 Wochen');
       assert.equal(app.fmtForecastSpan({ min: 200, mid: 240, max: 290 }), 'ca. 7–10 Monate');
-      assert.equal(app.fmtForecastSpan({ min: 200, mid: 240, max: Infinity }), 'mind. 7 Monate');
+      assert.equal(app.fmtForecastSpan({ min: 200, mid: 240, max: Infinity }), 'ca. 8 Monate, noch unsicher');
       assert.equal(app.fmtApproxDate(app.addDays(TODAY, 2), TODAY), '');
       assert.equal(app.fmtApproxDate('2026-12-20', TODAY), 'um den 20. Dez.');
       assert.equal(app.fmtApproxDate('2027-01-04', TODAY), 'um den 4. Jan. 2027');
@@ -2115,10 +2119,22 @@ test('Menge in der Suche mittippen: Gramm, Stück, Portion, Zahl ohne Einheit', 
   same(p('1,5 portionen chili'), ['chili', null, 1.5, true]);
   for (const q of ['skyr', '250', '250 g', '', null, '4000001234567', 'skyr 9000 g', 'riegel 0']) assert.equal(app.splitAmount(q), null, String(q));
 
-  const skyr = { portions: [{ id: 'a', label: 'Becher', grams: 450 }, { id: 'b', label: 'Löffel', grams: 30 }] };
+  const skyr = { name: 'Skyr', portions: [{ id: 'a', label: 'Becher', grams: 450 }, { id: 'b', label: 'Löffel', grams: 30 }] };
   same(app.amountFor(skyr, app.splitAmount('skyr 250')), { grams: 250 });
   same(app.amountFor(skyr, app.splitAmount('2 löffel skyr')), { grams: 60, portion: { label: 'Löffel', count: 2 } });
   same(app.amountFor(skyr, app.splitAmount('2x skyr')), { grams: 900, portion: { label: 'Becher', count: 2 } });
+  const oats = { name: 'Haferflocken', portions: [{ id: 'a', label: 'Portion', grams: 50 }, { id: 'b', label: 'EL', grams: 10 }] };
+  for (const [q, f, g] of [
+    ['haferflocken 3 el', oats, 30], ['12 el haferflocken', oats, 120], ['haferflocken 2 portionen', oats, 100],
+    ['skyr 2 portionen', { name: 'Skyr', portions: [{ label: 'Becher', grams: 450 }, { label: 'Portion', grams: 150 }] }, 300],
+    ['brötchen 2 stück', { name: 'Brötchen', portions: [{ label: 'Packung', grams: 500 }, { label: 'Stück', grams: 60 }] }, 120],
+    ['skyr 2 becher', { name: 'Skyr', portions: [{ label: 'Portion', grams: 150 }, { label: 'Großer Becher', grams: 450 }] }, 900],
+    ['brot 2 scheiben', { name: 'Brot', portions: [{ label: 'Laib', grams: 750 }, { label: 'Scheibe', grams: 50 }] }, 100],
+    ['2 x 125 g milch', { name: 'Milch', portions: [] }, 250],
+    ['milch 3,5 % 200', { name: 'Milch 3,5 %', portions: [] }, 200]
+  ]) assert.equal(app.amountFor(f, app.splitAmount(q)).grams, g, q);
+  assert.equal(app.amountFor({ name: 'Skyr', portions: [{ label: 'Becher', grams: 450 }, { label: 'Löffel', grams: 30 }] }, app.splitAmount('skyr 2 stück')), null, 'nicht raten');
+  assert.equal(app.splitAmount('Quark 20 %'), null);
   assert.equal(app.amountFor({ portions: [] }, app.splitAmount('2x reis')), null);
   assert.equal(app.amountFor(skyr, app.splitAmount('20x skyr')), null);                 // über 5 kg
   same(app.amountFor({ quick: true, portions: [] }, app.splitAmount('pizza 2')), { grams: 200, portion: { label: 'Portion', count: 2 } });
@@ -2142,4 +2158,18 @@ test('Ziel ausrechnen: Kalorien aus Verbrauch und Tempo, Makros passen dazu, Eig
   assert.equal(app.planGoals({ ...base, rate: -0.25, bmr: 1900 }).low, false);
   const tiny = app.planGoals({ tdee: 1500, rest: 1500, kg: 55, rate: -0.75, own: { protein: 140, fat: 80, fiber: 20 } });
   assert.ok(tiny.base.carbs >= 0 && tiny.base.fat <= 40);
+  const floor = app.planGoals({ tdee: 600, rest: 600, kg: 80, rate: -0.75 });
+  assert.equal(floor.base.kcal, 1200); assert.equal(floor.low, true);
+  const own = app.planGoals({ ...base, split: true, own: { protein: 160, fat: 70, fiber: 30, trainOn: true, train: { protein: 200, fat: null } } });
+  assert.equal(own.base.protein, 160); assert.equal(own.train.protein, 200); assert.equal(own.train.fat, 70);
+});
+
+test('Tippfehler gleich bei der ersten Wiegung verfälscht den Trend nicht', () => {
+  for (const step of [1, 3]) {
+    const list = Array.from({ length: Math.floor(28 / step) + 1 }, (_, i) => ({ id: `t${i}`, date: app.addDays(TODAY, -28 + i * step), kg: 81 + (i % 2 ? 0.2 : -0.2) }));
+    list[0].kg = 118;
+    const t = app.weightTrend(app.normWeightList(list), TODAY);
+    near(t.ratePerWeek, 0, 0.12, `Tempo bei Abstand ${step}`);
+    near(t.trendKg, 81, 0.2, 'Gewicht');
+  }
 });

@@ -14,6 +14,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 - [x] **6. Berechnungen** (4.12.0): alle geprüft, `docs/umbau/RECHNUNGEN.md`, neuer Gewichtstrend `js/trend.js`
 - [x] **7. Eigene Ideen** (4.13.0): Suche mit Menge, Ziel ausrechnen, Schnellstart am Symbol und Text teilen. Verworfen: Bildschirm beim Training anlassen (kostet Akku, Handy-Einstellung reicht), Vorschläge für mehr Gewicht (hatte Leon schon entfernt)
 - [ ] **8. Runden bis es sitzt**
+  - Runde 1 (4.14.0): Bildprüfer, Codeprüfer, Trainingswoche als neuer Nutzer. Nennenswert: Kalorienziel an Pausentagen, falsche Portion bei „3 el“, Trend bei Tippfehler, Untergrenze beim Ziel, widersprüchliche Fortschrittszahlen, versteckte Einstellungen. Alles behoben.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Fehler aus 4.7.2, die mitbehoben werden

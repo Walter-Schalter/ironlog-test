@@ -2,11 +2,11 @@
 
 import { DAY_MS, WEEKDAYS_SHORT } from './constants.js';
 import {
-  esc, raw, html, cls, todayIso, isValidIso, addDays, mondayOf, weekdayOf, isoTs, isoWeek, fmtDate, relativeDay, fmtNum,
+  esc, raw, html, cls, icon, todayIso, isValidIso, addDays, mondayOf, weekdayOf, isoTs, isoWeek, fmtDate, relativeDay, fmtNum,
   meanOf, plural, haptic
 } from './utils.js';
 import { S } from './state.js';
-import { renderView, segmented, emptyState } from './ui.js';
+import { renderView, segmented, emptyState, actionSheet } from './ui.js';
 import { Actions, Changes } from './registry.js';
 import { NUTRI_KEYS, NUTRI_META, fmtN, emptyTotals, sumEntries } from './nutrition-logic.js';
 import { weightOn, proteinPerKg } from './body-logic.js';
@@ -120,7 +120,7 @@ export function nutriOverviewMarkup() {
       ${rows}
     </section>
     ${tracked.length ? html`<div class="facts">
-      ${balance.days ? html`<p>${Math.abs(balance.sum) < 0.5 ? 'Zusammen genau am Kalorienziel.' : html`Zusammen <b>${fmtNum(Math.abs(Math.round(balance.sum)), 0)} kcal ${balance.sum > 0 ? 'über' : 'unter'} dem Ziel</b>${balance.days > 1 ? `, im Schnitt ${fmtNum(Math.abs(Math.round(perDay)), 0)} am Tag` : ''}.`}</p>` : ''}
+      ${balance.days ? html`<p>${Math.abs(balance.sum) < 0.5 ? 'Zusammen genau am Kalorienziel.' : html`Zusammen <b>${fmtNum(Math.abs(Math.round(balance.sum)), 0)} kcal ${balance.sum > 0 ? 'über' : 'unter'} dem Ziel</b>${balance.days > 1 ? `, ${fmtNum(Math.abs(Math.round(perDay)), 0)} je Tag` : ''}.`}</p>` : ''}
       ${perKgAvg !== null ? html`<p>Eiweiß: <b>${fmtNum(perKgAvg, 2)} g je Kilo</b> Körpergewicht${goalAvg.protein && kgEnd ? `, Ziel ${fmtNum(goalAvg.protein / kgEnd, 2)} g` : ''}.</p>` : ''}
     </div>` : ''}
 
@@ -143,6 +143,11 @@ Actions['nutri-range'] = (el) => {
 Changes['nutri-from'] = (el) => { if (isValidIso(el.value)) { S.ui.nutri.from = el.value; S.ui.nutri.bar = null; renderView('nutrition'); } };
 Changes['nutri-to'] = (el) => { if (isValidIso(el.value)) { S.ui.nutri.to = el.value; S.ui.nutri.bar = null; renderView('nutrition'); } };
 Actions['nutri-metric'] = (el) => { S.ui.nutri.metric = el.dataset.v; S.ui.nutri.bar = null; haptic(); renderView('nutrition'); };
+Actions['nutri-metric-pick'] = async () => {
+  const pick = await actionSheet({ title: 'Im Diagramm zeigen', actions: NUTRI_KEYS.map((k) => ({ value: k, label: NUTRI_META[k].label, selected: k === (S.ui.nutri.metric || 'kcal') })) });
+  if (!pick) return;
+  S.ui.nutri.metric = pick; S.ui.nutri.bar = null; renderView('nutrition');
+};
 Actions['nutri-bar'] = (el) => { S.ui.nutri.bar = S.ui.nutri.bar === el.dataset.k ? null : el.dataset.k; renderView('nutrition'); };
 
 /** Säulendiagramm mit Ziellinie. Ab 63 Tagen werden Wochen zusammengefasst (Ø der erfassten Tage). */
@@ -219,7 +224,7 @@ function nutriChartMarkup(days) {
   return html`
     <section class="box nchart-box" aria-labelledby="nchart-title">
       <div class="nchart-head">
-        <h2 id="nchart-title">${m.label}</h2>
+        <h2 id="nchart-title"><button type="button" class="nchart-pick" data-act="nutri-metric-pick" aria-label="${m.label}. Anderen Wert zeigen">${m.label}${icon('chevron-down')}</button></h2>
         <p class="nchart-cap" aria-live="polite">${selB
           ? html`${selB.sub}: <b>${selB.val === null ? 'keine Einträge' : `${fmtN(metric, selB.val)} ${m.unit}`}</b>${selB.goal ? `, Ziel ${fmtN(metric, selB.goal)}` : ''}`
           : `${weekly ? 'Durchschnitt je Woche' : 'Je Tag'}${buckets.some((b) => b.goal) ? ', Linie = Ziel' : ''}`}</p>

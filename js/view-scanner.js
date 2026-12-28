@@ -70,7 +70,7 @@ async function fetchJsonTimeout(url, outerSignal, ms = OFF_TIMEOUT_MS) {
  * dann world als Rückfall. Rückgabe: { ok, prefill } | { ok:false, reason }
  */
 async function fetchOpenFoodFacts(code) {
-  if (!navigator.onLine) return { ok: false, reason: 'Keine Internetverbindung – die Werte bitte von der Verpackung eintragen.' };
+  if (!navigator.onLine) return { ok: false, reason: 'Keine Internetverbindung. Die Werte bitte von der Verpackung eintragen.' };
   let reached = false;
   let timedOut = false;
   for (const host of OFF_HOSTS) {
@@ -86,8 +86,8 @@ async function fetchOpenFoodFacts(code) {
       if (err && err.name === 'AbortError') timedOut = true;
     }
   }
-  if (reached) return { ok: false, reason: 'Open Food Facts kennt diesen Barcode nicht – die Werte bitte von der Verpackung eintragen.' };
-  return { ok: false, reason: timedOut ? 'Open Food Facts antwortet nicht – die Werte bitte von der Verpackung eintragen.' : 'Open Food Facts ist gerade nicht erreichbar – die Werte bitte von der Verpackung eintragen.' };
+  if (reached) return { ok: false, reason: 'Open Food Facts kennt diesen Barcode nicht. Die Werte bitte von der Verpackung eintragen.' };
+  return { ok: false, reason: timedOut ? 'Open Food Facts antwortet nicht. Die Werte bitte von der Verpackung eintragen.' : 'Open Food Facts ist gerade nicht erreichbar. Die Werte bitte von der Verpackung eintragen.' };
 }
 
 /**
@@ -196,7 +196,7 @@ export function openScanner({ mode = 'track', date = nutriDate(), onPick = null 
 
       (async () => {
         if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-          setStatus('Kamera wird hier nicht unterstützt – bitte die Nummer eintippen.');
+          setStatus('Kamera wird hier nicht unterstützt. Bitte die Nummer eintippen.');
           return;
         }
         try {
@@ -224,11 +224,11 @@ export function openScanner({ mode = 'track', date = nutriDate(), onPick = null 
           const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
           const wv = /;\s*wv\)/.test(navigator.userAgent);
           setStatus(wv
-            ? 'Die Android-App gibt die Kamera nicht frei – bitte die Nummer eintippen. (Für den Scanner braucht die App eine Kamera-Freigabe.)'
+            ? 'Die Android-App gibt die Kamera nicht frei. Bitte die Nummer eintippen. (Für den Scanner braucht die App eine Kamera-Freigabe.)'
             : denied ? (App.isIos
-              ? 'Kamera nicht erlaubt. In den iPhone-Einstellungen unter „Safari › Kamera“ auf „Fragen“ oder „Erlauben“ stellen und IRONLOG neu öffnen – oder die Nummer eintippen.'
-              : 'Kein Kamerazugriff erlaubt – bitte die Nummer eintippen oder den Zugriff in den Einstellungen erlauben.')
-            : 'Kamera nicht verfügbar – bitte die Nummer eintippen.');
+              ? 'Kamera nicht erlaubt. In den iPhone-Einstellungen unter „Safari › Kamera“ auf „Fragen“ oder „Erlauben“ stellen und IRONLOG neu öffnen oder die Nummer eintippen.'
+              : 'Kein Kamerazugriff erlaubt. Bitte die Nummer eintippen oder den Zugriff in den Einstellungen erlauben.')
+            : 'Kamera nicht verfügbar. Bitte die Nummer eintippen.');
           return;
         }
         if (stopped) { stop(); return; }
@@ -304,11 +304,11 @@ export function openScanner({ mode = 'track', date = nutriDate(), onPick = null 
             };
             scan();
           } catch (_) {
-            if (!detector) setStatus('Automatisches Erkennen konnte nicht geladen werden – bitte die Nummer eintippen.');
+            if (!detector) setStatus('Automatisches Erkennen konnte nicht geladen werden. Bitte die Nummer eintippen.');
           }
         };
         // Nach ein paar Sekunden ohne Treffer: Tipp zum Abstand (häufigster Grund – zu nah, die Kamera stellt nicht scharf)
-        hintTimer = setTimeout(() => { if (!stopped && !status.textContent) setStatus('Unscharf? Etwas weiter weg halten (15–25 cm) – oder die Nummer unten eintippen.'); }, 6000);
+        hintTimer = setTimeout(() => { if (!stopped && !status.textContent) setStatus('Unscharf? Etwas weiter weg halten (15–25 cm) oder die Nummer unten eintippen.'); }, 6000);
 
         let detector = null;
         if ('BarcodeDetector' in window) {
@@ -344,7 +344,7 @@ export function openScanner({ mode = 'track', date = nutriDate(), onPick = null 
           return;
         }
         await startZxing();
-      })().catch((e) => { setStatus('Kamera nicht verfügbar – bitte die Nummer eintippen.'); console.warn('[IRONLOG] Scanner:', e); });
+      })().catch((e) => { setStatus('Kamera nicht verfügbar. Bitte die Nummer eintippen.'); console.warn('[IRONLOG] Scanner:', e); });
     }
   });
   return handle;

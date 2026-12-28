@@ -15,11 +15,11 @@ export function weekReview(monday, { compareMode = 'prev', compareMonday = null 
     today: todayIso(), weekMonday: monday, compareMode, compareMonday
   });
 }
-/** „25 stärker, 2 gleich, 1 schwächer“ */
+/** „25 von 28 Vergleichen stärker“: Zweimal trainierte Übungen zählen zweimal, deshalb nicht „Übungen“. */
 export function countsText(review) {
   const t = review.totals;
   if (!t.comparedCount) return 'Noch keine Vorwerte';
-  return [t.upCount && `${t.upCount} stärker`, t.sameCount && `${t.sameCount} gleich`, t.downCount && `${t.downCount} schwächer`].filter(Boolean).join(', ');
+  return `${t.upCount} von ${plural(t.comparedCount, 'Vergleich', 'Vergleichen')} stärker`;
 }
 
 const current = () => weekReview(shownMonday(), { compareMode: S.ui.prog.compareMode, compareMonday: S.ui.prog.compareMonday });
@@ -73,7 +73,7 @@ export const WeekPage = {
                   <span class="row-title">${it.exerciseName}${it.isWeightPR ? html` ${icon('trophy', 'cmp-pr')}` : ''}</span>
                   <span class="row-sub">${it.base ? `${it.base.topLabel} → ${it.cur.topLabel}` : it.cur.topLabel}</span>
                 </span>
-                <span class="${cls('cmp-val', `is-${it.status}`)}">${it.badge}</span>
+                <span class="${cls('cmp-val', `is-${it.status}`)}">${it.badge}${it.base && it.cur.setCount > 1 && /Wdh\.$/.test(it.badge) ? html`<small>zusammen</small>` : ''}</span>
               </button>`)}
           </section>`)}`}
       ${r.plan.items.length ? html`
@@ -87,7 +87,7 @@ export const WeekPage = {
           <div class="list-head"><h2>Sätze je Muskel</h2><span>gegen ${baseName(r)}</span></div>
           ${r.muscleRows.map((m) => html`<div class="mcmp"><span>${m.name}</span><b>${fmtNum(m.curSets, 1)}</b><span class="${cls(m.delta > 0 && 'is-up')}">${m.delta ? signed(m.delta, 1) : '±0'}</span></div>`)}
         </section>` : ''}
-      <p class="hint" style="padding:0 4px">Verglichen wird jede Übung am selben Gerät: erst die Last, dann die Wiederholungen, dann das Volumen. Fehlt sie in der Vergleichswoche, zählt der letzte Wert davor.</p>`;
+      <p class="hint" style="padding:0 4px">Verglichen wird jede Übung am selben Gerät: erst die Last, dann die Wiederholungen, dann das Volumen. Fehlt sie in der Vergleichswoche, zählt der letzte Wert davor. Zweimal trainierte Übungen zählen zweimal.</p>`;
   }
 };
 
