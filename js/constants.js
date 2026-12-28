@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.31.0';
-export const APP_BUILD = '4.31.0-pulse';
+export const APP_VERSION = '4.32.0';
+export const APP_BUILD = '4.32.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,16 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.32.0',
+    date: '2026-12-28',
+    items: [
+      'Übungen mit Körpergewicht: Zusatzgewicht und Wiederholungen entscheiden, nicht mehr die Waage.',
+      'Tagesverbrauch: genauer in den ersten vier Wochen und beim Zunehmen.',
+      'Zielgewicht gilt als erreicht, wenn dein Trend dort ist, nicht nach einer einzelnen Wiegung.',
+      'Wieder da: Quote im Kalender, Veränderung beim Eintragen der Maße, Netto-Marke in der Tagesliste.'
+    ]
+  },
   {
     v: '4.31.0',
     date: '2026-12-28',

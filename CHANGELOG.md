@@ -2,6 +2,17 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.32.0 – 28.12.2026 (Umbau, Etappe 8c: Rechnungen und Reste)
+- **Übungen mit Körpergewicht:** 81,5 kg × 10/9/8 → 82 kg × 10/7/6 galt als „stärker“ und Bestwert. Jetzt entscheiden Zusatzgewicht und Wiederholungen; die Gesamtlast bleibt sichtbar und zählt fürs Volumen.
+- **Wochenvergleich:** kein „schwächer“ mehr neben einem Bestwert für denselben Satz. „4 stärker, 2 gleich“ statt „4 von 6 stärker“.
+- **Tagesverbrauch:** in den ersten Wochen näher am wahren Wert (Startwert, Training je Tag seit der ersten Einheit). Der Zuschlag bei gleicher Taille ist weg, er lag rund 165 kcal zu hoch.
+- **Zielgewicht erreicht:** nach dem Trend, ohne Trend nach zwei Wiegungen. Früher Erreichtes bleibt erreicht.
+- **„Stärker“ über vier Wochen:** gleich viele Einheiten auf beiden Seiten, bei nur einer kein Urteil.
+- **Wieder da:** Quote unter dem Monat, Veränderung beim Eintragen der Maße, Netto-Marke in der Tagesliste.
+- **Teilen-Bild:** wieder mit Farbschein und Kennzahlen; die Kalorien rechnen jetzt wie im Verlauf, auf Zehner gerundet.
+- **Bedienung:** Chip „Text“ im Eintragen-Fenster, Zeile unter dem Plan-Tag öffnet „Tag bearbeiten“, „Rückgängig“ nach Eintragen, größere Tippflächen, Vorschläge nennen die kcal zuerst.
+- **Text-Import:** „3 x 150 kcal“ wird ausgerechnet.
+
 ## 4.31.0 – 28.12.2026 (Umbau, Etappe 8c: Stil von 4.7.2)
 - **Stil von 4.7.2 ist zurück:** farbiger Schein im Hintergrund, Verläufe, getönte Zweitknöpfe, Abzeichen, Kacheln für Uhrzeit, Datum und Gerät, Nährstofffarben, gestrichelter „Satz“-Knopf, Plan-Tage als eigene Karten, Muskelfigur in Farbstufen, Milchglas hinter Fenstern, gleitende Markierung in der Leiste.
 - **Kaloriendiagramm:** Säulen ab 5 % über dem Ziel sind wieder gelb, wie in der Tagesliste.
