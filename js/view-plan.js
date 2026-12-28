@@ -96,7 +96,7 @@ function weekMarkup() {
         return html`
           <button type="button" class="${cls('box row pday', sp.isRest && 'is-rest', today && 'is-today')}" data-act="plan-day" data-id="${sp.id}" data-key="${sp.id}">
             <span class="${cls('pday-wd', days.length > 1 && !full && 'is-many')}">${full ? html`<i>${days.length}×</i>` : days.length ? days.map((d) => html`<i>${WEEKDAYS_SHORT[d - 1]}</i>`) : html`<i>–</i>`}</span>
-            <span class="row-text"><span class="row-title">${title}${today ? html` <span class="badge badge--accent">Heute</span>` : ''}</span>${facts.length ? html`<span class="row-sub">${facts.join(' · ')}</span>` : ''}</span>
+            <span class="row-text"><span class="row-title">${title}${today ? html` <span class="badge badge--accent">Heute</span>${facts.length ? html`<span class="sr-only">${full ? ' · ' : ', '}</span>` : ''}` : ''}</span>${facts.length ? html`<span class="row-sub">${facts.join(' · ')}</span>` : ''}</span>
             <span class="row-end">${icon('chevron-right')}</span>
           </button>`;
       })}

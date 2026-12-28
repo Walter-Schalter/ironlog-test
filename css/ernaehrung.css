@@ -137,7 +137,7 @@ html.kb-open .foot { visibility: hidden; }
 .vals th, .vals td { padding: 9px 0 9px min(8px, 1.9vw); text-align: right; white-space: nowrap; }
 .vals thead th { padding-top: 0; color: var(--ink2); font-size: 0.75rem; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; }
 .vals tbody th { padding-left: 0; text-align: left; font-weight: 600; }
-.vals tbody th::before, .avg-name::before, .goal-name::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--c, var(--acc)); vertical-align: 1px; }
+.vals tr[data-k] th::before, .avg-name::before, .goal-name::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--c, var(--acc)); vertical-align: 1px; }
 .vals tbody tr { border-top: 1px solid var(--line); }
 .vals td { color: var(--ink2); }
 .vals td b { color: var(--ink); }

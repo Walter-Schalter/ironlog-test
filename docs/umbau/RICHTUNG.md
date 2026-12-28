@@ -13,7 +13,7 @@ Aussehen kommt aus 4.7.2, Aufbau, Funktionen und Berechnungen kommen aus dem Umb
 - Muskelfigur in fünf Stufen `--heat-0` bis `--heat-4`, von der zweiten Farbe zum Akzent.
 - Text auf Tönungen mindestens 4,5 : 1. Der Browser-Test sieht keine Verläufe, dort selbst nachmessen.
 
-**Schrift**: die des Handys (Samsung/Roboto, SF Pro), keine Webschrift. Titel 34 px/800, Übung 21, Zeile 17, Nebentext 14 bis 15, nie unter 13. Ausnahme 12 px: Tagesnamen und kleine Beschriftungen in Großbuchstaben (fett, gesperrt), wie „GEWOGEN HEUTE“ oder „SATZ“.
+**Schrift**: die des Handys (Samsung/Roboto, SF Pro), keine Webschrift. Titel 34 px/800, Übung 21, Zeile 17, Nebentext 14 bis 15, nie unter 13. Ausnahme 12 px: Tagesnamen und kleine Beschriftungen in Großbuchstaben (fett, gesperrt), wie „GEWOGEN HEUTE“ oder „SATZ“. Ganze Sätze nie in Großbuchstaben.
 
 **Form**: Karten 24, Felder und Kacheln 14 bis 17, Dialoge 28, Knöpfe, Auswahl und Haken rund. Keine eckigen Striche oder Kästchen.
 
