@@ -29,7 +29,13 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 
 ### 3. Wochenvergleich bei anderem Gewicht
 - **Alt:** Mehr Gewicht galt schon mit der Hälfte der Wiederholungen als „stärker“. 80 × 10 → 85 × 5 war ein Fortschritt.
-- **Neu:** Ändert sich das Gewicht, entscheidet das geschätzte Maximum des besten Satzes. Bis 2,5 % darunter bleibt es ein Fortschritt (80 × 10 → 85 × 8: 106,7 → 105,5), bis 7,5 % „gleich“, darunter „schwächer“ (85 × 5: 95,6). Bei gleichem Gewicht zählen die Wiederholungen aller Sätze zusammen, das Volumen und der beste Satz. Der Schnitt je Satz zählt nicht mehr allein: Er steigt schon, wenn der schwächste Satz wegfällt (80 × 10/9/7 → 80 × 10/9 galt bis 4.27.0 als „+10 % Vol.“, richtig sind −27 %). Angezeigt werden immer die echten Werte.
+- **Neu:** Ändert sich das Gewicht, entscheidet das geschätzte Maximum des besten Satzes. Bis 2,5 % darunter bleibt es ein Fortschritt (80 × 10 → 85 × 8: 106,7 → 105,5), bis 7,5 % „gleich“, darunter „schwächer“ (85 × 5: 95,6). Bei gleichem Gewicht zählt zuerst ebenfalls der beste Satz: ab 2,5 % mehr Maximum oder einer ganzen Wiederholung mehr „stärker“, ab 2,5 % weniger „schwächer“ (außer das Volumen ist gestiegen). Dazwischen zählen die Wiederholungen aller Sätze zusammen und das Volumen. So kann eine Übung nicht zugleich Bestwert und „schwächer“ sein (80 × 10/9/7 → 80 × 12/7/5: Maximum 106,7 → 112, bis 4.30.0 „−2 Wdh.“, richtig ist „+2 Wdh., bester Satz“). Der Schnitt je Satz zählt nicht mehr allein: Er steigt schon, wenn der schwächste Satz wegfällt (80 × 10/9/7 → 80 × 10/9 galt bis 4.27.0 als „+10 % Vol.“, richtig sind −27 %). Angezeigt werden immer die echten Werte.
+
+### 3b. Körpergewicht-Übungen: Zusatz und Wiederholungen entscheiden
+- **Alt:** Verglichen wurde die Gesamtlast. 0,5 kg mehr auf der Waage machte aus vier Wiederholungen weniger „stärker, +0,5 kg“ und einen Bestwert.
+- **Neu** (`setOnBase`): Für Wochenvergleich und Bestwerte rechnen beide Seiten mit derselben Körpergewicht-Basis. Damit zählen nur Zusatzgewicht (auch negatives, also Unterstützung) und Wiederholungen. 81,5 kg × 10/9/8 → 78,5 kg × 10/9/8 ist „gleich“, → 81 kg × 11/10/8 „+2 Wdh.“. Angezeigt und beim Volumen gezählt wird weiter die echte Gesamtlast. Sätze ohne gespeicherte Basis werden wie bisher nur untereinander verglichen.
+- **Grund:** Zusatz und Wiederholungen hast du in der Hand, Wasser und Essen nicht.
+- **Belassen:** Die Kraftkurve über Wochen zeigt die Gesamtlast, Abnehmen senkt sie also.
 
 ### 4. Verhältnis Drücken/Ziehen und Ober-/Unterkörper
 - **Alt:** nur Hauptmuskeln. **Neu:** Nebenmuskeln halb, wie überall sonst in der App. Vorher widersprachen sich zwei Zahlen auf derselben Seite.

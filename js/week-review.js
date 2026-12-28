@@ -6,7 +6,7 @@
 
 import { CATEGORIES, DEFAULT_VOLUME_TARGETS, WEEKDAYS_SHORT } from './constants.js';
 import { addDays, fmtDate, fmtNum, fmtWeekRange, isoWeek, isValidIso, mondayOf, parseIso, weekdayOf } from './utils.js';
-import { calcE1RM, calcSetVolume, effectiveReps, isBwTotalSet, isWorkingSet, isWorkoutSession, muscleSource, planCalendar, shortSplitName } from './workout-math.js';
+import { calcE1RM, calcSetVolume, effectiveReps, isBwTotalSet, isWorkingSet, isWorkoutSession, muscleSource, planCalendar, setOnBase, shortSplitName } from './workout-math.js';
 
 /** ISO-Wochenjahr anhand des Donnerstags einer Woche (Mo + 3 Tage). */
 export function isoWeekYear(mondayIso) {
@@ -48,9 +48,11 @@ export function summarizeExerciseSets(sets) {
   let totalEffReps = 0;
   let totalVolume = 0;
   let bestE1rm = 0;
+  let bestSet = working[0];                                                   // höchstes geschätztes Maximum, nicht unbedingt der schwerste
 
   for (const s of working) {
-    bestE1rm = Math.max(bestE1rm, calcE1RM(s.weight, s.reps, s.partials));
+    const e1 = calcE1RM(s.weight, s.reps, s.partials);
+    if (e1 > bestE1rm) { bestE1rm = e1; bestSet = s; }
     const w = Number(s.weight) || 0;
     const eff = effectiveReps(s.reps, s.partials);
     if (w > maxWeight) maxWeight = w;
@@ -80,6 +82,7 @@ export function summarizeExerciseSets(sets) {
     topEffReps: effectiveReps(topReps, topPartials),
     topSet,
     bestE1rm,
+    bestSet,
     topLabel: `${fmtNum(topWeight)} × ${fmtNum(topReps)}${topPartials > 0 ? ` +${topPartials}` : ''}`,
     totalEffReps: Math.round(totalEffReps * 10) / 10,
     totalVolume: Math.round(totalVolume * 10) / 10,
@@ -95,12 +98,23 @@ function fmtRepDelta(sign, diff, partials) {
 /** So viel Prozent darf das geschätzte Maximum schwanken, ohne dass es als stärker oder schwächer gilt. */
 const E1_TOL = 2.5;
 
+/** Zusammenfassung mit Körpergewicht-Sätzen auf eine gemeinsame Basis umgerechnet; ein Schnitt aus seinen Teilen neu gebildet. */
+function summaryOnBase(sum, base, unit) {
+  if (sum.parts) return averageSummaries(sum.parts.map((x) => summaryOnBase(x, base, unit)), unit);
+  return sum.sets.length ? summarizeExerciseSets(sum.sets.map((s) => setOnBase(s, base))) : sum;
+}
+
 /**
- * Vergleicht aktuelle Leistung mit einer Referenz. Gleiche Last: Wiederholungen/Partials, dann Volumen.
- * Andere Last: Gewicht und Wiederholungen laufen gegeneinander, dann entscheidet das geschätzte Maximum des besten Satzes.
- * Gezeigt werden immer die echten Werte.
+ * Vergleicht aktuelle Leistung mit einer Referenz. Zuerst zählt das geschätzte Maximum des besten Satzes, dieselbe Größe
+ * wie beim Bestwert. Ist es bei gleicher Last etwa gleich, entscheiden Wiederholungen/Partials, dann das Volumen.
+ * Körpergewicht: Verglichen wird das Zusatzgewicht, beide Seiten rechnen mit derselben Basis. Gezeigt werden immer die echten Werte.
  */
 export function compareExercisePerf(cur, base, unit = 'kg') {
+  if (cur.bwKind === 'total' && base.bwKind === 'total' && cur.topSet) {
+    const ref = Number(cur.topSet.bwBase);
+    cur = summaryOnBase(cur, ref, unit);
+    base = summaryOnBase(base, ref, unit);
+  }
   const wEps = unit === 'pin' ? 0.05 : 0.2;
   const wDigits = unit === 'pin' ? 1 : 2;
   const uLabel = unit === 'pin' ? 'Pin' : 'kg';
@@ -140,11 +154,27 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
   } else if (Math.abs(wDiff) <= wEps) {
     // Gleiche Last: Es zählt, was insgesamt geschafft wurde, und der beste Satz. Der Schnitt je Satz steigt schon,
     // wenn der schwächste Satz wegfällt, und macht deshalb nie allein eine Einheit stärker.
+    // Mehr oder weniger Wiederholungen im besten Satz; standen dort verschiedene Lasten, sagt eine Zahl nichts aus
+    const sameLoad = cur.bestSet && base.bestSet && Math.abs(Number(cur.bestSet.weight) - Number(base.bestSet.weight)) <= wEps;
+    const bestRepDiff = sameLoad
+      ? effectiveReps(cur.bestSet.reps, cur.bestSet.partials) - effectiveReps(base.bestSet.reps, base.bestSet.partials)
+      : topRepDiff;
+    const strongerTop = e1Pct >= E1_TOL || (e1Pct > 0 && bestRepDiff >= 0.99);  // über 10 Wdh. ist eine mehr weniger als 2,5 %
+    const weakerTop = e1Pct <= -E1_TOL && volPct <= 0;
     const topUp = topRepDiff >= 0.49 && (avgVolPct >= 1.5 || isBodyweight);
     const topDown = topRepDiff <= -0.49 && (avgVolPct <= -1.5 || isBodyweight);
     const moreReps = totRepDiff >= 0.49 && (volPct >= 1.5 || isBodyweight);
     const lessReps = totRepDiff <= -0.49 && (volPct <= -1.5 || isBodyweight);
-    if (moreReps && setDiff >= 0.49 && Math.abs(topRepDiff) < 0.49 && avgVolPct < 1.5) {
+    if (strongerTop || weakerTop) {
+      const sign = strongerTop ? 1 : -1;
+      const sum = totRepDiff * sign >= 0.49;
+      const diff = (sum ? totRepDiff : bestRepDiff) * sign;
+      status = strongerTop ? 'up' : 'down';
+      kind = strongerTop ? 'reps_up' : 'reps_down';
+      scope = sum ? 'sum' : 'top';
+      if (weakerTop && setDiff <= -0.49 && volPct <= -2.5 && bestRepDiff > -0.49) { kind = 'volume_down'; badge = `−${fmtNum(Math.round(-volPct), 0)} % Vol.`; }
+      else badge = diff >= 0.25 ? fmtRepDelta(strongerTop ? '+' : '−', diff, partials) : strongerTop ? 'stärker' : 'schwächer';
+    } else if (moreReps && setDiff >= 0.49 && Math.abs(topRepDiff) < 0.49 && avgVolPct < 1.5) {
       status = 'up';
       kind = 'volume_up';
       badge = volPct >= 1
@@ -266,6 +296,8 @@ function averageSummaries(summaries, unit) {
     topEffReps,
     topSet: null,
     bestE1rm: avg((x) => x.bestE1rm),
+    bestSet: null,
+    parts: summaries,
     topLabel: `Ø ${fmtNum(topWeight, wDigits)} × ${fmtNum(topEffReps, 1)}`,
     totalEffReps,
     totalVolume,
@@ -406,7 +438,7 @@ export function computeWeekReview({
 
   // Bestimme alle (exerciseId|machineId) Bestwerte zeitlich VOR der Ziel-Einheit (reine Gewichtsprüfung, kein e1RM)
   // bwTotal: nur Sätze derselben Art (Körpergewicht-Gesamtlast bzw. ohne) zählen
-  const findPriorBestWeight = (sess, exerciseId, machineId, bwTotal = null) => {
+  const findPriorBestWeight = (sess, exerciseId, machineId, bwTotal = null, bwBase = null) => {
     let best = 0;
     let count = 0;
     const sts = sess.timestamp || 0;
@@ -419,7 +451,7 @@ export function computeWeekReview({
         for (const st of e.sets || []) {
           if (!isWorkingSet(st)) continue;
           if (bwTotal !== null && isBwTotalSet(st) !== bwTotal) continue;
-          const w = Number(st.weight) || 0;
+          const w = Number(setOnBase(st, bwBase).weight) || 0;
           if (w > 0) {
             hasWork = true;
             if (w > best) best = w;
@@ -586,7 +618,7 @@ export function computeWeekReview({
       totalWeekSets += cur.setCount;
       if (unit === 'kg') totalWeekKg += cur.totalVolume;
 
-      const priorBest = cur.bwKind === 'mixed' ? { best: 0, count: 0 } : findPriorBestWeight(sess, item.exerciseId, item.machineId, cur.bwKind === 'total');
+      const priorBest = cur.bwKind === 'mixed' ? { best: 0, count: 0 } : findPriorBestWeight(sess, item.exerciseId, item.machineId, cur.bwKind === 'total', cur.bwKind === 'total' ? Number(cur.topSet.bwBase) : null);
       const isWeightPR = priorBest.count > 0 && cur.maxWeight > priorBest.best + wEps;
       if (isWeightPR) weightPrCount++;
 

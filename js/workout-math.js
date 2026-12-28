@@ -73,6 +73,22 @@ export function isBwTotalSet(s) {
   return Number.isFinite(base) && base > 0;
 }
 
+/**
+ * Satz mit Körpergewicht so umgerechnet, als wäre die Basis `base` gewesen (nur fürs Vergleichen, nie zum Speichern oder
+ * Anzeigen). So entscheiden Zusatzgewicht und Wiederholungen und nicht, was die Waage an dem Tag gezeigt hat.
+ * Sätze ohne gespeicherte Basis bleiben, wie sie sind.
+ */
+export function setOnBase(s, base) {
+  if (!(base > 0) || !isBwTotalSet(s) || Number(s.bwBase) === base) return s;
+  const move = (x) => {
+    const extra = parseNum(x.bwExtra);
+    return { ...x, bwBase: base, weight: calcBodyweightTotal(base, extra === null ? (parseNum(x.weight) || 0) - Number(x.bwBase ?? s.bwBase) : extra) };
+  };
+  const out = move(s);
+  if (Array.isArray(s.drops)) out.drops = s.drops.map((d) => (isBwTotalSet(d) ? move(d) : d));
+  return out;
+}
+
 export function calcBodyweightTotal(baseKg, extraKg) {
   return Math.max(0, Math.round(((Number(baseKg) || 0) + (Number(extraKg) || 0)) * 100) / 100);
 }
@@ -354,8 +370,9 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
  * untilDate/untilTs: nur Einheiten bis zu diesem Tag (am selben Tag: nur vorher gespeicherte) – beim Bearbeiten
  * oder Nachtragen zählen spätere Einheiten nicht mit.
  * bwTotal: true = nur Sätze mit Körpergewicht-Gesamtlast, false = nur Sätze ohne, null = alle (wie bisher).
+ * bwBase: Gesamtlast-Sätze auf diese Basis umgerechnet vergleichen (siehe setOnBase).
  */
-export function exerciseRecords(sessions, exerciseId, machineId, excludeSessionId = null, untilDate = null, untilTs = null, bwTotal = null) {
+export function exerciseRecords(sessions, exerciseId, machineId, excludeSessionId = null, untilDate = null, untilTs = null, bwTotal = null, bwBase = null) {
   let bestE1rm = 0;
   let bestWeight = 0;
   let bestSetVolume = 0;
@@ -370,9 +387,10 @@ export function exerciseRecords(sessions, exerciseId, machineId, excludeSessionI
     for (const entry of sess.entries) {
       if (entry.exerciseId !== exerciseId || entry.machineId !== machineId) continue;
       let hadWork = false;
-      for (const s of entry.sets || []) {
-        if (!isWorkingSet(s)) continue;
-        if (bwTotal !== null && isBwTotalSet(s) !== bwTotal) continue;
+      for (const raw of entry.sets || []) {
+        if (!isWorkingSet(raw)) continue;
+        if (bwTotal !== null && isBwTotalSet(raw) !== bwTotal) continue;
+        const s = setOnBase(raw, bwBase);
         const w = Number(s.weight) || 0;
         if (w <= 0) continue;
         hadWork = true;
@@ -408,14 +426,16 @@ export function detectSetPR({ sessions, exerciseId, machineId, set, excludeSessi
 
   // Gesamtlast-Sätze nur mit Gesamtlast-Sätzen vergleichen, alte Zusatzgewicht-Sätze nur mit alten
   const bwTotal = isBwTotalSet(set);
-  const rec = exerciseRecords(sessions, exerciseId, machineId, excludeSessionId, untilDate, untilTs, bwTotal);
+  const bwBase = bwTotal ? Number(set.bwBase) : null;
+  const rec = exerciseRecords(sessions, exerciseId, machineId, excludeSessionId, untilDate, untilTs, bwTotal, bwBase);
   if (!rec.count) return { isPR: false, firstBaseline: true };
 
   let bestE1rm = rec.bestE1rm;
   let bestWeight = rec.bestWeight;
-  for (const s of earlierSets || []) {
-    if (!s || s === set || !s.completed || s.type === 'warmup') continue;
-    if (isBwTotalSet(s) !== bwTotal) continue;
+  for (const x of earlierSets || []) {
+    if (!x || x === set || !x.completed || x.type === 'warmup') continue;
+    if (isBwTotalSet(x) !== bwTotal) continue;
+    const s = setOnBase(x, bwBase);
     const sw = num(s.weight);
     const sr = num(s.reps);
     if (sw <= 0 || sr <= 0) continue;
@@ -468,21 +488,24 @@ export function sessionPRs(sessions, targetSession) {
     let e1rmPr = null;
     let weightPr = null;
     for (const bwTotal of [false, true]) {
-      const sets = g.sets.filter((s) => isBwTotalSet(s) === bwTotal);
-      if (!sets.length) continue;
-      const rec = exerciseRecords(prior, g.exerciseId, g.machineId, targetSession.id, null, null, bwTotal);
+      const own = g.sets.filter((s) => isBwTotalSet(s) === bwTotal);
+      if (!own.length) continue;
+      const bwBase = bwTotal ? Number(own[0].bwBase) : null;
+      const rec = exerciseRecords(prior, g.exerciseId, g.machineId, targetSession.id, null, null, bwTotal, bwBase);
       if (!rec.count) continue;
       let bestE1 = 0;
       let bestSet = null;
       let heavy = null;
-      for (const s of sets) {
-        const e1 = calcE1RM(s.weight, s.reps, s.partials);
+      let heavyLoad = 0;
+      for (const s of own) {
+        const load = Number(setOnBase(s, bwBase).weight);
+        const e1 = calcE1RM(load, s.reps, s.partials);
         if (e1 > bestE1) { bestE1 = e1; bestSet = s; }
-        if (!heavy || Number(s.weight) > Number(heavy.weight)) heavy = s;
+        if (load > heavyLoad) { heavyLoad = load; heavy = s; }
       }
       if (bestSet && e1rmBeats(bestE1, rec.bestE1rm)) {
         if (!e1rmPr) e1rmPr = { kind: 'e1rm', exerciseId: g.exerciseId, machineId: g.machineId, weight: bestSet.weight, reps: bestSet.reps, e1rm: r1(bestE1), deltaE1rm: r1(bestE1 - rec.bestE1rm) };
-      } else if (heavy && Number(heavy.weight) > rec.bestWeight + 0.01) {
+      } else if (heavy && heavyLoad > rec.bestWeight + 0.01) {
         if (!weightPr) weightPr = { kind: 'weight', exerciseId: g.exerciseId, machineId: g.machineId, weight: heavy.weight, reps: heavy.reps, e1rm: r1(calcE1RM(heavy.weight, heavy.reps, heavy.partials)), deltaE1rm: 0, prevBestWeight: rec.bestWeight };
       }
     }

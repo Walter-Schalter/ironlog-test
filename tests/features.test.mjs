@@ -886,6 +886,56 @@ describe('Wochenstand (week-review)', () => {
     }
   });
 
+  test('Körpergewicht-Übungen: Zusatz und Wiederholungen entscheiden, nicht die Waage (4 Beispiele, Schnitt, Unterstützung)', () => {
+    const bw = (base, extra, reps) => ({ ...mkSet(base + extra, reps), bwBase: base, bwExtra: extra });
+    const sum = (base, extra, list) => summarizeExerciseSets(list.map((r) => bw(base, extra, r)));
+    const cmp = (a, b) => compareExercisePerf(sum(...a), sum(...b), 'kg');
+    const was = [81.5, 0, [10, 9, 8]];
+    assert.deepEqual([cmp([82, 0, [10, 7, 6]], was).status, cmp([82, 0, [10, 7, 6]], was).badge], ['down', '−4 Wdh.']);
+    assert.equal(cmp([83, 0, [9, 6, 4]], was).status, 'down');
+    assert.deepEqual([cmp([81, 0, [11, 10, 8]], was).status, cmp([81, 0, [11, 10, 8]], was).badge], ['up', '+2 Wdh.']);
+    assert.equal(cmp([78.5, 0, [10, 9, 8]], was).status, 'same');
+    // Mehr oder weniger Zusatz gilt wie jede andere Last, auch wenn die Gesamtlast in die andere Richtung geht
+    const more = cmp([79, 2.5, [10, 9, 8]], was);
+    assert.deepEqual([more.status, more.badge], ['up', '+2,5 kg']);
+    assert.equal(cmp([85, -20, [8, 8]], [80, -15, [8, 8]]).status, 'down', 'mehr Unterstützung');
+    assert.equal(cmp([78, -15, [8, 8]], [80, -20, [8, 8]]).badge, '+5 kg', 'weniger Unterstützung');
+    // Schnitt aus vier Wochen mit verschiedenem Körpergewicht
+    const dips = (id, date, base, reps) => mkSess(id, date, 'sp', 'Push', [{ exerciseId: 'd', machineId: 'm', sets: reps.map((r) => bw(base, 5, r)) }]);
+    const all = [dips('a', '2026-11-02', 80, [8, 8]), dips('b', '2026-11-09', 84, [8, 8]), dips('c', '2026-11-16', 82, [8, 8]), dips('z', '2026-11-23', 86, [8, 8])];
+    const item = (mode, list = all) => computeWeekReview({ sessions: list, today: '2026-11-25', compareMode: mode }).sessionGroups[0].items[0];
+    for (const mode of ['prev', 'avg4']) assert.deepEqual([item(mode).status, item(mode).isWeightPR], ['same', false], mode);
+    assert.equal(item('prev').base.maxWeight, 87, 'gezeigt wird die echte Gesamtlast');
+    // Bestwerte: gleicher Zusatz nur mit mehr Wiederholungen, „schwerster Satz“ nur mit mehr Zusatz
+    const pr = (base, extra, reps, earlierSets = []) => detectSetPR({ sessions: all, exerciseId: 'd', machineId: 'm', set: { ...bw(base, extra, reps), completed: true }, earlierSets });
+    assert.equal(pr(90, 5, 5).isPR, false, 'schwerer gewogen, weniger Wiederholungen');
+    assert.equal(pr(90, 5, 8).isPR, false);
+    assert.deepEqual([pr(78, 5, 9).isE1rmPR, pr(78, 5, 9).isWeightPR], [true, false], 'leichter gewogen, eine Wiederholung mehr');
+    assert.equal(pr(78, 7.5, 3).isWeightPR, true);
+    assert.deepEqual(sessionPRs(all, all[3]), []);
+    const best = dips('z', '2026-11-23', 78, [9]);
+    assert.deepEqual(sessionPRs([...all.slice(0, 3), best], best).map((x) => [x.kind, x.weight, x.reps]), [['e1rm', 83, 9]]);
+  });
+
+  test('Gleiche Last: Ein stärkerer bester Satz heißt nie „schwächer“, ein weggelassener Satz nie „stärker“', () => {
+    const cmp = (a, b) => compareExercisePerf(summarizeExerciseSets(a.map((x) => mkSet(...x))), summarizeExerciseSets(b.map((x) => mkSet(...x))), 'kg');
+    const at80 = (list) => list.map((r) => [80, r]);
+    const res = (c) => [c.status, c.badge, c.scope];
+    assert.deepEqual(res(cmp(at80([12, 7, 5]), at80([10, 9, 7]))), ['up', '+2 Wdh.', 'top']);
+    assert.deepEqual(res(cmp(at80([12, 8, 6]), at80([10, 9, 7]))), ['up', '+2 Wdh.', 'top']);
+    assert.deepEqual(res(cmp([[100, 6], [100, 5], [100, 5]], [[100, 5], [90, 8], [90, 8]])), ['up', '+1 Wdh.', 'top']);
+    assert.equal(cmp(at80([8, 8, 8]), at80([10, 7, 7])).status, 'down', 'bester Satz schwächer, Volumen nicht gestiegen');
+    assert.equal(cmp(at80([9, 9, 9, 9]), at80([10, 9])).status, 'up', 'Volumen gestiegen');
+    assert.deepEqual(res(cmp(at80([10, 9]), at80([10, 9, 7]))), ['down', '−27 % Vol.', 'sum']);
+    // Alle Kombinationen: Bestwert beim Maximum und „schwächer“ schließen sich aus, Text und Urteil passen zusammen
+    for (let a = 5; a <= 14; a++) for (let b = 4; b <= a; b++) for (let c = 5; c <= 14; c++) for (let d = 4; d <= c; d++) {
+      const x = cmp(at80([a, b]), at80([c, d]));
+      if (a > c) assert.notEqual(x.status, 'down', `${c}/${d} → ${a}/${b}`);
+      if (x.badge[0] === '+') assert.equal(x.status, 'up');
+      if (x.badge[0] === '−') assert.equal(x.status, 'down');
+    }
+  });
+
   test('Schnitt der 4 Wochen: Nach einer Pause ist eine alte Übung nicht „Neu“', () => {
     const lat = (id, date, w) => mkSess(id, date, 'day_tue_pull', 'Dienstag – Pull', [{ exerciseId: 'ex_lat_pulldown', machineId: 'm_lp_1', sets: [mkSet(w, 10)] }]);
     const rev = computeWeekReview({ sessions: [lat('a', '2026-09-01', 11), lat('b', '2026-12-08', 12)], exercises: INITIAL_EXERCISES, machines: INITIAL_MACHINES, splits: INITIAL_SPLITS, today: '2026-12-11', targetMonday: '2026-12-07', compareMode: 'avg4' });
