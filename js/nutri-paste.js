@@ -2,7 +2,7 @@
    ERNÄHRUNG: NÄHRWERTE AUS TEXT / ZWISCHENABLAGE LESEN
    ========================================================================== */
 
-import { parseKcal, parseNum } from './utils.js';
+import { fmtNum, parseKcal, parseNum } from './utils.js';
 
 const ORDER = ['kcal', 'carbs', 'protein', 'fat', 'fiber'];
 const MAX = { kcal: 9000, carbs: 1000, protein: 1000, fat: 1000, fiber: 1000 };
@@ -500,8 +500,45 @@ export function parseNutriText(input) {
   return hit && { name: hit.name, vals: hit.vals };
 }
 
+const MACRO_WORD = '(?=\\s*(?:kh|ew|fett|eiwei(?:ß|ss)|protein|kohlenhydrate|carbs|ballaststoffe)(?![\\p{L}-]))';
+const AMOUNT = '(\\d+(?:[.,]\\d+)*)\\s*';
+const TIMES = '(^|[^\\d.,\\p{L}])(\\d{1,2})\\s*(?:[x×*]|mal(?!\\p{L}))\\s*';
+const TIMES_KCAL = new RegExp(`${TIMES}${AMOUNT}kcal(?!\\p{L}|\\s*[)\\]]?\\s*=)`, 'giu');
+const TIMES_GRAM = new RegExp(`${TIMES}${AMOUNT}g${MACRO_WORD}`, 'giu');
+const KCAL_TIMES = new RegExp(`(^|[^\\d.,])${AMOUNT}kcal\\s*[x×*]\\s*(\\d{1,2})(?![\\d.,\\p{L}]|\\s*(?:g|ml|kcal|=))`, 'giu');
+const EACH_KCAL = new RegExp(`(^|[^\\d.,\\p{L}])(\\d{1,2})(\\s+\\p{L}{2,}(?: \\p{L}{2,})?)\\s+à\\s+${AMOUNT}kcal(?!\\p{L}|\\s*=)`, 'giu');
+/** „3 x 150 kcal“, „150 kcal x 3“ und „2 Eier à 80 kcal“ ausrechnen. Steht das Ergebnis schon in der Zeile, bleibt sie, wie sie ist. */
+function multiply(input) {
+  const seen = [];
+  const text = input.split('\n').map((line) => multiplyLine(line, seen)).join('\n');
+  return { text, seen };
+}
+function multiplyLine(input, seen) {
+  const start = seen.length;
+  const kcal = (n, v) => {
+    const one = parseKcal(v);
+    const all = Number(n) * one;
+    if (!(n > 1) || !(one > 0) || new RegExp(`(?:^|[^\\d.,])${all}\\s*kcal`, 'i').test(input.replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1'))) return null;
+    seen.push(`${n} × ${fmtNum(one, 0)}\u00a0kcal sind ${fmtNum(all, 0)}\u00a0kcal.`);
+    return `${all} kcal`;
+  };
+  let text = input
+    .replace(TIMES_KCAL, (m, before, n, v) => { const r = kcal(n, v); return r ? before + r : m; })
+    .replace(KCAL_TIMES, (m, before, v, n) => { const r = kcal(n, v); return r ? before + r : m; })
+    .replace(EACH_KCAL, (m, before, n, name, v) => { const r = kcal(n, v); return r ? `${before}${n}${name}: ${r}` : m; });
+  if (seen.length > start) text = text.replace(TIMES_GRAM, (m, before, n, v) => `${before}${String(Math.round(n * parseNum(v) * 10) / 10).replace('.', ',')} g`);
+  if (seen.length > start && /\d\s*g(?!\p{L})/iu.test(input) && !new RegExp(TIMES_GRAM.source, 'iu').test(input)) seen.push('Die anderen Werte sind nicht malgenommen.');
+  return text;
+}
+
 /** Wie parseNutriText, dazu im Klartext, wie gerechnet wurde: { note, alt? } mit alt = alles zusammengezählt. */
 export function readNutriText(input) {
+  const { text, seen } = multiply(String(input || ''));
+  const hit = readText(text);
+  return hit && seen.length ? { ...hit, note: [seen.join(' '), hit.note].filter(Boolean).join('\n') } : hit;
+}
+
+function readText(input) {
   const text = tidyLines(splitItems(joinPairs(midRange(expandShort(unify(String(input || '').replace(/\s*\([^()\n]*\d\s*%[^()\n]*(?:ziel|bedarf|tag|RDA|NRV|empf)[^()\n]*\)/gi, '').replace(/\s+(?:je|à)\s+\d[^=\n]*=\s*(?=\d[^\n]*kcal)/gi, ': ').replace(/gesamt-?(?=(?:fett|eiweiß|eiweiss|protein|kohlenhydrate|ballaststoffe)(?!\p{L}))/giu, '').replace(/(?:\d[\d.,]*\s*(?:kcal|g)?\s*\+\s*)+\d[\d.,]*\s*(?:kcal|g)?\s*=\s*(?=\d)/gi, '').normalize('NFC').replace(/(^|[^\d.,])([1-9])[ \u00a0](?=\d{3}\s*kcal)/gi, '$1$2').replace(/\r\n?/g, '\n').replace(/(\d)[\u202f\u2009](?=\d{3}(?!\d))/g, '$1').trim()))))));
   if (!text) return null;
   const twoCols = pickPortion(text);
@@ -527,7 +564,7 @@ export function readNutriText(input) {
   const talk = lines.filter((l) => BUDGET.test(l) && !tokenize(l).some((x) => x.t === 'label' && x.key !== 'kcal'));
   const food = lines.filter((l) => !talk.includes(l));
   if (talk.length && food.some((l) => /\d\s*kcal/i.test(l))) {
-    const hit = readNutriText(food.join('\n'));
+    const hit = readText(food.join('\n'));
     const seen = talk.flatMap((l) => /\d[\d.]*(?=\s*kcal)/i.exec(l) || []);
     return hit && { ...hit, note: [hit.note, seen.length ? `Nicht mitgezählt: ${seen.map((v) => `${v}\u00a0kcal`).join(', ')} (Ziel oder Rest).` : ''].filter(Boolean).join('\n') };
   }

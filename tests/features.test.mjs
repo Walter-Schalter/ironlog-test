@@ -701,6 +701,18 @@ describe('Nährwert-Import aus Text', () => {
     assert.equal(readNutriText('Döner: 850 kcal, 35 g Eiweiß').note, '');
   });
 
+  test('„3 x 150 kcal“ wird ausgerechnet und steht so da, ein vorhandenes Ergebnis zählt nicht doppelt', () => {
+    const read = (t) => { const r = readNutriText(t); return [r.name, r.vals]; };
+    for (const t of ['Skyr 3 x 150 kcal', 'Skyr 3×150 kcal', 'Skyr 3 mal 150 kcal', 'Skyr 150 kcal x 3']) assert.deepEqual(read(t), ['Skyr', { kcal: 450 }], t);
+    assert.match(readNutriText('Skyr 3 x 150 kcal').note, /3 × 150\u00a0kcal sind 450\u00a0kcal/);
+    assert.deepEqual(read('Skyr: 3 × 150 kcal, 3 x 20,5 g Eiweiß'), ['Skyr', { kcal: 450, protein: 61.5 }]);
+    assert.deepEqual(read('2 Eier à 80 kcal'), ['2 Eier', { kcal: 160 }]);
+    assert.deepEqual(readNutriText('Frühstück 3 x 150 kcal, Mittag 600 kcal').vals, { kcal: 1050 });
+    assert.match(readNutriText('Riegel 2x 200 kcal, 20 g Protein').note, /anderen Werte sind nicht malgenommen/);
+    for (const t of ['3 x 150 kcal = 450 kcal', '450 kcal (3 x 150 kcal)', '3 x 150 kcal\nGesamt: 450 kcal']) assert.equal(readNutriText(t).vals.kcal, 450, t);
+    assert.deepEqual(read('Skyr 3 x 150 g, 280 kcal'), ['Skyr 3 x 150 g', { kcal: 280 }]);
+  });
+
   test('Ohne verwertbare Zahlen kommt null statt eines leeren Eintrags', () => {
     for (const t of ['', '  \n', null, 'Hallo Welt', 'Kalorien: viele', '0, 0, 0', '24.12.2026', 'Treffen um 19:30', '0391 1234567', '1, 2, 3, 4, 5, 6', 'https://example.com/a?b=12', 'constructor 5 toString']) {
       assert.equal(parseNutriText(t), null, String(t));
