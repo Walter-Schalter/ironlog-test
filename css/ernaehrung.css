@@ -154,6 +154,8 @@ html.kb-open .foot { visibility: hidden; }
 .pick-tools { display: flex; gap: 6px; margin: 8px 0; }
 .pick-tool { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 8px; border-radius: var(--r-full); background: var(--s2); color: var(--ink); font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
 .pick-tool .icon { width: 17px; height: 17px; color: var(--acc-ink); }
+@media (max-width: 384px) { .pick-tool { gap: 4px; padding: 0 6px; font-size: 0.875rem; } .pick-tool .icon { width: 15px; height: 15px; } }
+@media (max-width: 350px) { .pick-tool .icon { display: none; } }
 .pick-tool:active { filter: brightness(1.2); }
 .pick-tool:disabled { opacity: 0.4; }
 .pick-row { display: flex; align-items: center; }
@@ -304,11 +306,13 @@ fieldset.field > legend { margin-bottom: 5px; }
 .dval-num, .dval-day { white-space: nowrap; }
 .dval-num { text-align: right; }
 .dval .bar { height: 7px; }
+.dval.is-over .bar i { background: var(--warn); }
 
 /* ---------- Ziele ---------------------------------------------------------------------------------- */
 .goals { padding: 12px 14px 14px; }
 .goal-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 128px); gap: 8px 10px; align-items: center; }
 .goal-grid.has-train { grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, clamp(76px, 22.5vw, 92px))); gap: 8px; }
+@media (max-width: 350px) { .goal-grid.has-train { gap: 8px 6px; } .has-train .goal-name { font-size: 0.875rem; letter-spacing: -0.02em; } }
 .goal-cap { color: var(--ink2); font-size: 0.875rem; text-align: center; }
 .goal-name { min-width: 0; font-weight: 560; line-height: 1.25; }
 .goal-name small { display: block; color: var(--ink2); font-size: 0.875rem; font-weight: 450; }

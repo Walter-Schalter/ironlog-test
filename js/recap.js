@@ -143,7 +143,10 @@ export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3dd
     const mid = y + rowH / 2;
     const w = ctx.measureText(ex.bestLabel).width;
     text(ex.bestLabel, R, mid - 4, { align: 'right' });
-    text(fit(ex.name, R - L - w - 40), L, mid - 4);
+    const room = R - L - w - 40;                                    // lange Namen erst kleiner, dann gekürzt
+    let nameSize = 42;
+    while (nameSize > 32 && ctx.measureText(ex.name).width > room) { nameSize -= 1; font(620, nameSize); }
+    text(fit(ex.name, room), L, mid - 4);
     for (let k = 0; k < Math.min(ex.sets, 24); k++) {
       ctx.fillStyle = accent;
       ctx.beginPath();

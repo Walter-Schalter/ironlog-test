@@ -48,7 +48,7 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 - **Neu:** „Offen“ sind nur verpasste Trainings. Pausentage und Nachgeholtes gelten als erledigt.
 
 ### 9. Kalorienziel an Pausentagen (seit 4.14.0)
-- **Alt:** Pausentage stehen auch im Plan und galten deshalb heute und in den nächsten Tagen als Trainingstag, am Mittwoch stand also das höhere Ziel da, erst am Tag danach das richtige. **Neu:** Pausentag, Skip und Krank gelten als Ruhetag.
+- **Alt:** Pausentage stehen auch im Plan und galten deshalb heute und in den nächsten Tagen als Trainingstag, am Mittwoch stand also das höhere Ziel da, erst am Tag danach das richtige. **Neu:** Pausentag, Skip und Krank gelten als Ruhetag. Seit 4.18.0 auch der Plan-Tag eines vorgezogenen Trainings.
 
 ### 10. Ziel ausrechnen (neu seit 4.13.0)
 - Verbrauch ± Tempo × 7.700 ÷ 7, auf 50 kcal gerundet. Beispiel: Ruhetag 2.560, 0,5 kg weniger pro Woche: 2.560 − 550 = 2.010 → 2.000 kcal.
@@ -74,3 +74,6 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 | Energie aus Makros | 4 / 4 / 9, Ballaststoffe 2 kcal je g | EU-Lebensmittelverordnung 1169/2011 |
 | Menge bis zum Ziel | (Ziel − gegessen) ÷ kcal je Gramm, abgerundet | stimmt |
 | Netto-Analyse | Summe der Zutaten ÷ Gewicht des fertigen Gerichts | berücksichtigt verdampftes Wasser |
+
+### Vergessene Trainingszeit (seit 4.18.0)
+- **Alt:** Lief die Uhr länger als 3,5 Stunden, wurden 3,5 Stunden gespeichert, auch bei 40 Minuten Training. Das erhöhte den geschätzten Verbrauch. **Neu:** Das Training endet mit dem letzten Haken. Nur ganz ohne Haken gilt weiter die Obergrenze.

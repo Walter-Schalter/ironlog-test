@@ -54,7 +54,7 @@ export const SessionsPage = {
     const cal = calendarMonth(y, m);
     const key = `${y}-${pad2(m + 1)}`;
     const list = S.sessions.filter((s) => s.date.startsWith(key));
-    const facts = [plural(cal.workouts, 'Training', 'Trainings'), cal.open ? `${cal.open} offen` : '', cal.skipped ? `${cal.skipped} ausgelassen` : '', cal.sick ? `${cal.sick} krank` : ''].filter(Boolean).join(' · ');
+    const facts = [plural(cal.workouts, 'Training', 'Trainings'), cal.open ? `${cal.open} offen` : '', cal.skipped ? `${cal.skipped} geskippt` : '', cal.sick ? `${cal.sick} krank` : ''].filter(Boolean).map((x) => x.replace(" ", "\u00a0")).join(' · ');
     return html`
       <section class="box pad" aria-label="Kalender">
         <div class="box-nav box-nav--in">

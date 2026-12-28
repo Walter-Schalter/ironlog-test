@@ -1,9 +1,9 @@
 /* Reine Ernährungs-Berechnungen (ohne DOM). */
 
 import {
-  pad2, todayIso, isValidIso, addDays, weekdayOf, isoTs, fmtNum, parseNum, parseKcal, clamp, uid
+  pad2, todayIso, isValidIso, addDays, isoTs, fmtNum, parseNum, parseKcal, clamp, uid
 } from './utils.js';
-import { isWorkoutSession, splitWeekdays } from './workout-math.js';
+import { isWorkoutSession, planCalendar } from './workout-math.js';
 import { S, Idx, str, dedupeById } from './state.js';
 
 /* ==========================================================================
@@ -155,7 +155,8 @@ export function normGoal(g) {
 
 /**
  * Wurde an einem Tag trainiert? Maßgeblich ist der Trainings-Log: eine Einheit mit Übungen → Trainingstag,
- * ein abgehakter Ruhetag, Skip oder Krank → Ruhetag. Ohne Log zählt für heute (und künftige Tage) der Wochenplan – vergangene
+ * ein abgehakter Ruhetag, Skip oder Krank → Ruhetag. Ohne Log zählt für heute (und künftige Tage) der Wochenplan, außer das
+ * Training wurde vorgezogen – vergangene
  * Tage ohne Einheit gelten als Ruhetag.
  */
 export function isTrainingDay(date) {
@@ -165,8 +166,9 @@ export function isTrainingDay(date) {
   if (date === todayIso() && S.draft && S.draft.date === date && Array.isArray(S.draft.entries) &&
       S.draft.entries.some((e) => Array.isArray(e.sets) && e.sets.some((st) => st.completed))) return true;
   if (date < todayIso()) return false;
-  const wd = weekdayOf(date);
-  return S.splits.some((sp) => !sp.isRest && splitWeekdays(sp).has(wd));       // Pausentage stehen auch im Plan
+  // Vorgezogen heißt erledigt: Der Plan-Tag selbst ist dann ein Ruhetag, wie im Reiter Training
+  const slot = planCalendar({ splits: S.splits, sessions: S.sessions, today: todayIso(), sessionsOn: (iso) => Idx.sessionsOn(iso) }).slot(date);
+  return Boolean(slot) && slot.kind !== 'madeup';
 }
 
 /** Zeitlich sortierte, eindeutige Ziel-Liste (je Datum höchstens ein Eintrag). */
@@ -366,8 +368,8 @@ export function amountFor(food, amount) {
 /** Mengenangabe eines Eintrags: „2 × Becher · 900 g“, „1,5 Portionen“, „Schnell eingetragen“. */
 export function amountText(e) {
   if (e.quick) {
-    const n = r1((Number(e.grams) || 100) / 100);
-    return e.portion || n !== 1 ? `${fmtNum(n, 1)} ${n === 1 ? 'Portion' : 'Portionen'}` : 'Schnell eingetragen';
+    const n = Math.round(Number(e.grams) || 100) / 100;                  // auch Viertel: 0,25 Portionen
+    return e.portion || n !== 1 ? `${fmtNum(n, 2)} ${n === 1 ? 'Portion' : 'Portionen'}` : 'Schnell eingetragen';
   }
   return e.portion ? `${fmtNum(e.portion.count, 2)} × ${e.portion.label} · ${fmtG(e.grams)}` : fmtG(e.grams);
 }

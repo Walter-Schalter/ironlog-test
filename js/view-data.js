@@ -709,10 +709,10 @@ Actions['demo-toggle'] = async () => {
     return;
   }
   const ok = await confirmDialog({
-    title: 'Demo-Verlauf laden?',
+    title: 'Beispiel-Trainings laden?',
     iconName: 'flask',
     message: 'Es werden 32 Beispiel-Einträge der letzten Wochen in deinen Verlauf eingefügt. Sie sind als „Demo“ markiert und lassen sich hier jederzeit wieder entfernen, deine echten Einheiten bleiben unberührt.',
-    confirmLabel: 'Demo-Verlauf laden'
+    confirmLabel: 'Beispiele laden'
   });
   if (!ok) return;
   const n = seedDemoSessions();

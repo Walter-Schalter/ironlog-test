@@ -405,7 +405,7 @@ function repeatNutriEntry(entry) {
   if (food) Nutri.markUsed(food);
   haptic('success');
   if (S.ui.tab === 'nutrition') renderView('nutrition');
-  toast(`${entry.name} nochmal eingetragen`, {
+  toast(`${entry.name} nochmal eingetragen${entry.date === todayIso() ? '' : `, am ${fmtDate(entry.date, 'dayMonth')}`}`, {
     type: 'success',
     action: { label: 'Rückgängig', run: () => { Nutri.deleteEntries([copy.id]); renderView('nutrition'); } }
   });
@@ -432,7 +432,7 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
   };
   // Schnell-Gerichte: Werte gelten je Portion → statt Gramm wird die Anzahl der Portionen eingegeben (1 Portion = 100 Recheneinheiten)
   const perPortion = Boolean((food && food.quick) || (entry && entry.quick));
-  if (perPortion) st.grams = numToInput(r1((Number(start.grams) || 100) / 100));
+  if (perPortion) st.grams = numToInput(Math.round(Number(start.grams) || 100) / 100);
   const gramsOf = () => (perPortion ? (nonNeg(st.grams, 99) || 0) * 100 : (typedAmount(st.grams, NUTRI_MAX_GRAMS) || 0));
   const factorOf = () => nonNeg(st.factor, 99) || 0;
   const recent = perPortion ? [] : recentGrams(food);
@@ -571,8 +571,9 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
         }
         const time = TIME_RE.test(st.time) ? st.time : (entry ? entry.time : nowHHMM());
         const portion = perPortion
-          ? { label: 'Portion', count: r1(rawAmount) }
-          : (st.portion ? { label: st.portion.label, count: Math.round((grams / st.portion.grams) * 100) / 100 } : null);
+          ? { label: 'Portion', count: Math.round(rawAmount * 100) / 100 }
+          : st.portion ? { label: st.portion.label, count: Math.round((grams / st.portion.grams) * 100) / 100 }
+            : entry && entry.portion && r1(grams) === r1(entry.grams) ? entry.portion : null;                    // Portion inzwischen umbenannt: Angabe bleibt
         if (entry) {
           const next = { ...entry, grams: r1(grams), time };
           if (portion) next.portion = portion; else delete next.portion;
@@ -592,7 +593,7 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
         }
         handle.close();
         if (S.ui.tab === 'nutrition') renderView('nutrition');
-        if (!entry) toast(`${name} · ${perPortion ? `${fmtNum(r1(rawAmount), 1)} Portion${rawAmount === 1 ? '' : 'en'}` : fmtG(grams)} eingetragen`, { type: 'success', duration: 2200 });
+        if (!entry) toast(`${name} · ${perPortion ? `${fmtNum(rawAmount, 2)} Portion${rawAmount === 1 ? '' : 'en'}` : fmtG(grams)} eingetragen`, { type: 'success', duration: 2200 });
       });
     }
   });
@@ -625,7 +626,7 @@ Actions['nutri-entry'] = (el) => {
  */
 function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null, prefill = null } = {}) {
   const src = entry ? entry.per100 : (food ? food.per100 : prefill);
-  const count0 = entry ? r1((Number(entry.grams) || 100) / 100) || 1 : 1;
+  const count0 = entry ? Math.round(Number(entry.grams) || 100) / 100 || 1 : 1;
   const multi = Boolean(entry && (entry.portion || count0 !== 1));   // Eintrag in Portionen: Werte je Portion und Anzahl zeigen
   const st = {
     name: entry ? entry.name : (food ? food.name : name),
@@ -747,7 +748,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
           const n = multi ? nonNeg(st.count, 50) : 1;
           if (!n) return fail('Bitte die Anzahl der Portionen eintragen, höchstens 50.', '#nq-count');
           const next = { ...entry, name: label, time, grams: r1(n * 100), per100: vals };
-          if (multi) next.portion = { label: 'Portion', count: r1(n) }; else delete next.portion;
+          if (multi) next.portion = { label: 'Portion', count: Math.round(n * 100) / 100 }; else delete next.portion;
           Nutri.saveEntries([next]);
           handle.close();
           renderView('nutrition');

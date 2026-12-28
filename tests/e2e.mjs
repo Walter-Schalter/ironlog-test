@@ -282,7 +282,7 @@ check('Leerer Trainingstag: Skip mit einem Tipp, Rückgängig, im Kalender marki
   await trainingDay(p);
   await p.click('[data-act="mark-day"][data-kind="skip"]'); await p.waitForTimeout(400);
   assert.match(await p.locator('.toast').innerText(), /Weak stay weak, skip halt du skinny bitch\./);
-  assert.match(await p.locator('.rest').innerText(), /Ausgelassen/);
+  assert.match(await p.locator('.rest').innerText(), /Geskippt/);
   await p.locator('.toast-action').click(); await p.waitForTimeout(400);
   assert.equal(await p.locator('[data-act="mark-day"][data-kind="skip"]').count(), 1, 'Rückgängig: wieder ein offener Trainingstag');
   await p.click('[data-act="mark-day"][data-kind="skip"]'); await p.waitForTimeout(400);
@@ -2028,6 +2028,114 @@ check('Netto-Analyse: Nettogewicht wieder geleert → Rohgewicht gilt, Speichern
   assert.match(await top(p).innerText(), /Leer lassen, wenn sich nichts ändert/);
   await top(p).locator('[data-submit="save"]').click(); await p.waitForTimeout(400);
   assert.equal(await p.locator('#nn-net').count(), 0, 'gespeichert und geschlossen');
+});
+
+check('Kopf an anderen Tagen: Name bricht nur zwischen Wörtern, Datum steht ganz da, Zeit bleibt startbar', async (p) => {
+  await openDemo(p);
+  for (const width of [412, 384, 360, 320]) {
+    await p.setViewportSize({ width, height: 780 });
+    await p.locator('.wday').nth(4).click(); await p.waitForTimeout(250);                // Freitag: Schultern & Arme
+    const m = await p.evaluate(() => {
+      const el = document.querySelector('.bar-pick > span'); const node = el.firstChild; const day = document.querySelector('.bar-day > span'); const box = document.querySelector('.bar-day');
+      const top = (i) => { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); return Math.round(r.getBoundingClientRect().top); };
+      return { text: node.data, first: top(0), last: top(8), cut: el.scrollHeight > el.clientHeight + 4, day: day.scrollWidth <= box.clientWidth + 1 };
+    });
+    assert.equal(m.text, 'Schultern & Arme');
+    assert.equal(m.first, m.last, `${width}: „Schultern“ steht in einer Zeile`);
+    assert.equal(m.cut, false, `${width}: Name ganz lesbar`);
+    assert.equal(m.day, true, `${width}: Datum ganz lesbar`);
+  }
+  await p.click('.clock.is-off'); await p.waitForTimeout(250);
+  assert.match(await p.locator('.clock').innerText(), /00:0\d/, 'die Uhr läuft und ist wieder zu sehen');
+});
+
+check('Kalender: Skip und krank haben eigene Zeichen, im Monat wie in der Legende', async (p) => {
+  await openDemo(p);
+  await p.evaluate(() => new Promise((res) => {
+    const q = indexedDB.open('IronlogTestDB', 1);
+    q.onsuccess = () => { const db = q.result; const tx = db.transaction('sessions', 'readwrite'); const st = tx.objectStore('sessions');
+      [['2026-12-02', 'skip'], ['2026-12-05', 'sick']].forEach(([date, skipKind]) => st.put({ id: `m-${date}`, date, timestamp: Date.parse(date), splitId: '', splitName: 'Push', isRestDay: true, skipKind, entries: [] }));
+      tx.oncomplete = () => { db.close(); res(); }; };
+  }));
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+  await p.click('[data-act="open-calendar"]'); await p.waitForTimeout(450);
+  const icons = await p.evaluate(() => { const href = (s) => { const u = document.querySelector(`${s} use`); return u && (u.getAttribute('href') || u.getAttribute('xlink:href')); }; return ['.cal-day.is-skip', '.key-skip', '.cal-day.is-sick', '.key-sick'].map(href); });
+  assert.deepEqual(icons, ['#i-skip', '#i-skip', '#i-sick', '#i-sick']);
+});
+
+check('Papier: Knöpfe und Suchfeld auf dem Grund heben sich ab', async (p) => {
+  await openDemo(p);
+  await p.evaluate(() => localStorage.setItem('ironlogtest_theme', 'papier')); await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+  await toTab(p, 'plan'); await p.click('[data-act="plan-library"]'); await p.waitForTimeout(300);
+  const white = (sel) => p.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  assert.equal(await white('#lib-search'), 'rgb(255, 255, 255)');
+  await p.locator('#view-plan .row', { hasText: 'Brustpresse' }).first().click(); await p.waitForTimeout(300);
+  assert.equal(await white('#view-plan .btn-row .btn'), 'rgb(255, 255, 255)');
+});
+
+check('Vergessen abzuschließen: Hinweis am nächsten Tag führt zum Training, Zeit endet beim letzten Haken', async (p) => {
+  await openDemo(p);
+  const t0 = new Date(DEMO_NOW).getTime();
+  const total = await p.locator('.set').count();
+  for (let i = 0; i < total; i++) { await p.clock.setFixedTime(new Date(t0 + i * 120000)); await p.locator('.ex.is-open .set:not(.is-done) .set-check').first().click(); await p.waitForTimeout(250); }
+  await p.waitForTimeout(600);
+  await p.clock.setFixedTime(new Date(t0 + 26 * 36e5));
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(400);
+  const note = p.locator('[data-key="left"]');
+  assert.match(await note.innerText(), /Noch nicht abgeschlossen[\s\S]*Push vom Mo/);
+  await note.locator('button').click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.appbar-title').innerText(), 'Push');
+  await p.locator('.workout-actions [data-act="finish"]').click(); await p.waitForTimeout(700);
+  const go = top(p).locator('[data-choice="checked"], [data-choice="all"]').first();
+  if (await go.count()) { await go.click(); await p.waitForTimeout(700); }
+  const saved = await p.evaluate(() => new Promise((res) => { const q = indexedDB.open('IronlogTestDB', 1); q.onsuccess = () => { q.result.transaction('sessions').objectStore('sessions').getAll().onsuccess = (e) => { q.result.close(); res(e.target.result.sort((x, y) => y.timestamp - x.timestamp)[0]); }; }; }));
+  assert.equal(saved.date, '2026-12-14');
+  assert.equal(saved.duration, (total - 1) * 120);
+  await p.click('.tab[data-tab="plan"]'); await p.click('.tab[data-tab="workout"]'); await p.waitForTimeout(300);
+  await p.click('[data-act="go-today"]'); await p.waitForTimeout(300);
+  assert.equal(await p.locator('[data-key="left"]').count(), 0, 'danach ist der Hinweis weg');
+});
+
+check('Freies Training: leer anfangen statt „Heute ist Pause“, ein entfernter Satz bringt beim Rückgängigmachen die Zeit zurück', async (p) => {
+  await openDemo(p);
+  await p.click('[data-act="choose-split"]'); await p.waitForTimeout(350);
+  await top(p).locator('[data-value="free"]').click(); await p.waitForTimeout(400);
+  assert.match(await p.locator('.appbar').innerText(), /Freies Training/);
+  assert.equal(await p.locator('.rest').count(), 0);
+  assert.equal(await p.locator('[data-act="add-exercise"]').count(), 1);
+  assert.equal(await p.locator('.no-train').count(), 0);
+  await p.click('[data-act="choose-split"]'); await p.waitForTimeout(350);
+  await top(p).locator('.menu-item', { hasText: 'Push' }).first().click(); await p.waitForTimeout(400);
+  await p.locator('.ex.is-open .set-check').first().click(); await p.waitForTimeout(300);
+  await p.clock.setFixedTime(new Date(new Date(DEMO_NOW).getTime() + 300000));
+  await p.locator('.ex.is-open .set.is-done .set-chip').first().click(); await p.waitForTimeout(350);
+  await top(p).locator('[data-value="remove"]').click(); await p.waitForTimeout(350);
+  await p.locator('.toast-action').click(); await p.waitForTimeout(350);
+  assert.equal(await p.locator('[data-workout-timer]').innerText(), '05:00');
+});
+
+check('Schnell-Gericht mit Viertel-Portion: Öffnen und Speichern ändert die Kalorien nicht', async (p) => {
+  await openDemo(p);
+  const per100 = { kcal: 2400, carbs: 300, protein: 90, fat: 80, fiber: 12 };
+  await putMeta(p, [
+    ['nutriFoods', [{ id: 'fp', name: 'Familienpizza', kind: 'recipe', quick: true, per100, portions: [] }]],
+    ['nutriLog', [{ id: 'q1', date: '2026-12-14', time: '12:00', name: 'Familienpizza', grams: 25, quick: true, foodId: 'fp', portion: { label: 'Portion', count: 0.25 }, per100 }]]
+  ]);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+  await toTab(p, 'nutrition');
+  assert.match(await p.locator('.nrow').innerText(), /0,25 Portionen\s+600 kcal/);
+  await p.locator('.nrow-main').click(); await p.waitForTimeout(350);
+  await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(350);
+  assert.match(await p.locator('.nrow').innerText(), /0,25 Portionen\s+600 kcal/);
+});
+
+check('Umfänge: einzeln gemessene Seite steht neben dem jüngeren gemeinsamen Wert, nicht neben einem alten', async (p) => {
+  await openDemo(p);
+  await putMeta(p, [['bodyWeights', [
+    { id: 'a', date: '2026-12-10', m: { armL_r: 36.5, armR_r: 36.9 } }, { id: 'b', date: '2026-12-12', m: { arm_r: 38 } }, { id: 'c', date: '2026-12-13', kg: 81, m: { armL_r: 37.2 } }]]]);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+  await toTab(p, 'body');
+  assert.match((await p.locator('.mline[data-k="arm"] b').innerText()).replace(/\s+/g, ' '), /L 37,2 R 38/);
 });
 
 check('Schnellstart: Symbol-Kurzwege und geteilter Text landen im richtigen Dialog, Adresse wird gesäubert', async (p) => {

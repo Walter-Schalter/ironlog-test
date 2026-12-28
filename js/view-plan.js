@@ -127,8 +127,8 @@ function coverageBox() {
         <p class="box-sub">${short.length ? html`Am meisten fehlt ${short[0].name}: ${fmtNum(gap, 1)} ${gap === 1 ? 'Satz' : 'Sätze'} pro Woche.` : 'So viele Arbeitssätze macht eine Woche genau nach Plan.'}</p>
       </div>
       <div class="mrows mrows--still">
-        ${rows.map((r) => html`<div class="${cls('mrow mrow--plan', r.target > 0 && r.count >= r.target && 'is-enough')}" data-key="m-${r.id}">
-          <span>${r.name}</span>${barMarkup(r.count, r.target)}<span class="mrow-val"><b>${fmtNum(r.count, 1)}</b>${r.target ? ` / ${r.target}` : ''}</span></div>`)}
+        ${rows.map((r) => html`<div class="${cls('mrow mrow--plan', r.target > 0 && r.count >= r.target && 'is-done')}" data-key="m-${r.id}">
+          <span>${r.name}</span>${barMarkup(r.count, r.target)}<span class="mrow-val"><b>${fmtNum(r.count, 1)}</b>${r.target ? `/${r.target}` : ''}</span></div>`)}
       </div>
       ${linkRow('target', 'Wochenziele ändern', '', 'volume-targets')}
     </section>`;

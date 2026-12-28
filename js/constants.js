@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.17.0';
-export const APP_BUILD = '4.17.0-pulse';
+export const APP_VERSION = '4.18.0';
+export const APP_BUILD = '4.18.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,18 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.18.0',
+    date: '2026-12-28',
+    items: [
+      'Training vergessen abzuschließen? Am nächsten Tag steht oben ein Hinweis, und die Trainingszeit endet beim letzten Haken.',
+      '„Freies Training“ beginnt leer und zeigt nicht mehr „Heute ist Pause“.',
+      'Ziehst du ein Training vor, gilt am geplanten Tag das Kalorienziel für Ruhetage.',
+      'Viertel und andere krumme Portionen bleiben beim Ändern genau.',
+      'Die Figur zeigt gute Veränderungen in Grün, alle Messungen stehen in einer Tabelle.',
+      'Skip und Krank haben im Kalender eigene Zeichen, Knöpfe in hellen Farben sind besser zu sehen.'
+    ]
+  },
   {
     v: '4.17.0',
     date: '2026-12-28',

@@ -57,7 +57,7 @@ function bodyMarkup() {
     ${hasKg ? weightBox(today) : html`
       <section class="box pad">
         <h2 class="box-title">Noch kein Gewicht</h2>
-        <p class="box-text">Wiege dich am besten morgens. Nach fünf Wiegungen über zehn Tage siehst du, wohin es geht.</p>
+        <p class="box-text">Wiege dich am besten morgens. Nach zehn Tagen mit fünf Wiegungen siehst du deinen Trend.</p>
       </section>`}
     ${energyBox()}
     ${hasM ? measuresBox(values) : hasKg ? html`
@@ -228,12 +228,29 @@ Changes['body-height'] = (el) => {
 Changes['body-sex'] = (el) => { Nutri.setProfile({ sex: el.value || null }); renderView(); };
 
 /* ---------- Maße -------------------------------------------------------------------------------------- */
+/** Höhe der Maße an der Figur (Anteil der Körpergröße, von – bis): Was sich gut verändert hat, leuchtet dort grün. */
+const FIGURE_ZONES = {
+  body: [['neck', 0.13, 0.165], ['shoulders', 0.185, 0.225], ['chest', 0.25, 0.32], ['waist', 0.36, 0.43], ['hip', 0.46, 0.53], ['thigh', 0.57, 0.69], ['calf', 0.76, 0.88]],
+  arms: [['arm', 0.21, 0.31], ['forearm', 0.36, 0.45]]
+};
+/** Veränderung in die gewünschte Richtung (Muskelmaße mehr, Bauch und Hüfte weniger), ab einem halben Zentimeter. */
+const goodChange = (key, part) => Boolean(part) && part.measured && part.delta !== null && Math.abs(part.delta) >= 0.5 && (deltaKind(key) === 'muscle') === (part.delta > 0);
+
 function figureSvg(model) {
   const box = { cx: 60, top: 6, size: 330 };
   const g = bodyFigureGeometry(model, box);
   const g0 = model.changed ? bodyFigureGeometry(model, { ...box, use: 'start' }) : null;
-  const head = `<ellipse cx="${g.head.cx}" cy="${g.head.cy.toFixed(1)}" rx="${g.head.rx.toFixed(1)}" ry="${g.head.ry.toFixed(1)}"/>${g.bun ? `<circle cx="${g.bun.cx}" cy="${g.bun.cy.toFixed(1)}" r="${g.bun.r.toFixed(1)}"/>` : ''}`;
-  return raw(`<svg class="fig" viewBox="0 0 120 342" role="img" aria-label="Figur nach deinen Maßen${g0 ? ', gestrichelt der Stand vom ersten Check-in' : ''}"><g class="fig-body"><path d="${g.armL}"/><path d="${g.armR}"/><path d="${g.body}"/>${head}</g>${g0 ? `<path class="fig-start" d="${g0.body}"/>` : ''}</svg>`);
+  const n = (v) => v.toFixed(1);
+  const shape = (q) => `<path d="${q.armL}"/><path d="${q.armR}"/><path d="${q.body}"/><ellipse cx="${q.head.cx}" cy="${n(q.head.cy)}" rx="${n(q.head.rx)}" ry="${n(q.head.ry)}"/>${q.bun ? `<circle cx="${q.bun.cx}" cy="${n(q.bun.cy)}" r="${n(q.bun.r)}"/>` : ''}`;
+  // Umriss der ganzen Figur: Linien zeichnen und alles Innere ausblenden, so bleiben an Schultern und Hals keine Nähte
+  const mask = (id, q) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="342"><rect width="120" height="342" fill="#fff"/><g fill="#000">${shape(q)}</g></mask>`;
+  // Ein Farbverlauf je Rumpf und Arm, damit benachbarte Zonen ohne Streifen ineinander übergehen
+  const isGreen = ([id]) => goodChange(id, model.parts[id]);
+  const fade = (where) => `<linearGradient id="fig-${where}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${box.top}" y2="${box.top + box.size}">${FIGURE_ZONES[where].map((z) => [z[1], z[2]].map((y) => `<stop offset="${y}" stop-opacity="${isGreen(z) ? 1 : 0}"/>`).join('')).join('')}</linearGradient>`;
+  const zones = Object.values(FIGURE_ZONES).flat().some(isGreen);
+  return raw(`<svg class="fig" viewBox="0 0 120 342" role="img" aria-label="Figur nach deinen Maßen${zones ? ', grün, was sich gut verändert hat' : ''}${g0 ? ', gestrichelt der Stand vom ersten Check-in' : ''}"><defs>`
+    + `${fade('body')}${fade('arms')}${mask('fig-now', g)}${g0 ? mask('fig-then', g0) : ''}</defs>`
+    + `<g class="fig-body">${shape(g)}</g>${zones ? `<g class="fig-zones"><path d="${g.armL}" fill="url(#fig-arms)"/><path d="${g.armR}" fill="url(#fig-arms)"/><path d="${g.body}" fill="url(#fig-body)"/></g>` : ''}<g mask="url(#fig-now)"><g class="fig-line">${shape(g)}</g></g>${g0 ? `<g mask="url(#fig-then)"><g class="fig-start">${shape(g0)}</g></g>` : ''}</svg>`);
 }
 /** Eine Zeile je Körperteil: entspannter Wert, links/rechts getrennt, Veränderung seit dem ersten Mal. */
 function measureLines(values) {
@@ -241,10 +258,12 @@ function measureLines(values) {
   for (const [k, label] of BODY_SINGLE) if (values[k]) rows.push({ base: k, label, vals: [['', values[k], k]] });
   for (const [base, label] of BODY_PAIRS) {
     const get = (side) => (values[`${base}${side}_r`] ? [side, values[`${base}${side}_r`], `${base}${side}_r`] : values[`${base}${side}_t`] ? [side, values[`${base}${side}_t`], `${base}${side}_t`] : null);
-    const both = [get('L'), get('R')].filter(Boolean);
     const one = get('');
+    // Wurde danach nur eine Seite einzeln gemessen, gilt für die andere der jüngere gemeinsame Wert
+    const fresh = (side) => { const v = get(side); return one && (!v || one[1].date > v[1].date) ? [side, one[1], one[2]] : v; };
+    const both = get('L') || get('R') ? [fresh('L'), fresh('R')].filter(Boolean) : [];
     const newest = (l) => l.reduce((m, x) => (x[1].date > m ? x[1].date : m), '');
-    const vals = both.length && (!one || newest(both) >= one[1].date) ? both : one ? [one] : both;
+    const vals = both.length && (!one || newest([get('L'), get('R')].filter(Boolean)) >= one[1].date) ? both : one ? [one] : both;
     if (vals.length) rows.push({ base, label, vals });
   }
   return rows;
@@ -253,7 +272,7 @@ function measuresBox(values) {
   const model = bodyFigureModel(Nutri.weights, Nutri.profile);
   const t = tdeeNow();
   const a = t.anchor;
-  const sum = (part) => (part && part.delta !== null ? html`<i class="${cls('md', Math.abs(part.delta) >= 0.5 && deltaKind(part.k) === 'muscle' && part.delta > 0 && 'is-good', Math.abs(part.delta) >= 0.5 && deltaKind(part.k) === 'fat' && part.delta < 0 && 'is-good')}">${fmtDelta(part.delta, '').trim()}</i>` : '');
+  const sum = (part) => (part && part.delta !== null ? html`<i class="${cls('md', goodChange(part.k, part) && 'is-good')}">${fmtDelta(part.delta, '').trim()}</i>` : '');
   const change = (base) => {
     const p = model.parts[base];
     if (p && p.measured && p.delta !== null) return { ...p, k: base };
@@ -261,7 +280,7 @@ function measuresBox(values) {
   };
   return html`
     <section class="box" aria-labelledby="m-title">
-      <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, entspannt. Rechts die Änderung seit der ersten Messung, gestrichelt deine Figur damals.</p></div>
+      <div class="box-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">In cm, entspannt. Rechts die Änderung seit der ersten Messung, gestrichelt der Umriss von damals.</p></div>
       <div class="measure">
         ${figureSvg(model)}
         <div class="measure-list">${measureLines(values).map((r) => html`
@@ -273,6 +292,19 @@ function measuresBox(values) {
       </div>
       ${a && a.bodyFat !== null ? html`<p class="facts-in">Körperfett geschätzt <b>etwa ${fmtNum(a.bodyFat, 0)} %</b>, aus dem Maßband auf 3 bis 4 Punkte genau${a.lbm ? html`. Ohne Fett wiegst du rund <b>${fmtNum(a.lbm, 0)} kg</b>` : ''}.</p>` : ''}
     </section>`;
+}
+
+/** Alle Messungen eines Körperteils: eine Zeile je Tag, Spalten nur für das, was gemessen wurde. */
+function measureTable(keys, list) {
+  const used = (tensed) => keys.filter(([k]) => k.endsWith('_t') === tensed && list.some((c) => c.m[k] !== undefined));
+  const groups = [['entspannt', used(false)], ['angespannt', used(true)]].filter(([, l]) => l.length);
+  const cols = groups.flatMap(([, l]) => l);
+  const side = (k) => ({ L: 'links', R: 'rechts' })[k.slice(0, -2).slice(-1)] || (cols.length > groups.length ? 'beide' : 'cm');
+  return html`<table class="vals mtable">
+    <thead>${groups.length > 1 ? html`<tr><td></td>${groups.map(([name, l]) => html`<th scope="colgroup" colspan="${l.length}">${name}</th>`)}</tr>` : ''}
+      <tr><th scope="col"><span class="sr-only">Datum</span></th>${cols.map(([k]) => html`<th scope="col">${side(k)}</th>`)}</tr></thead>
+    <tbody>${list.slice().reverse().map((c) => html`<tr><th scope="row">${fmtDate(c.date, 'short')}</th>${cols.map(([k]) => html`<td>${c.m[k] === undefined ? '–' : fmtNum(c.m[k], 1)}</td>`)}</tr>`)}</tbody>
+  </table>`;
 }
 
 /** Verlauf eines Maßes: Diagramm und alle Werte. */
@@ -289,7 +321,7 @@ Actions['body-part'] = (el) => {
     subtitle: pts.length > 1 ? `${fmtDelta(pts[pts.length - 1].y - pts[0].y, 'cm')} seit ${fmtDate(pts[0].date, 'dayMonth')}` : 'Ein Messwert',
     body: html`
       ${pts.length > 1 ? html`<div class="chart" data-part-chart></div>` : ''}
-      <div class="hist">${list.slice().reverse().map((c) => html`<div class="hist-row"><span>${fmtDate(c.date, 'short')}</span><span>${keys.filter(([k]) => c.m[k] !== undefined).map(([k, n]) => `${n ? `${n} ` : ''}${fmtNum(c.m[k], 1)}`).join(' · ')} cm</span></div>`)}</div>`,
+      ${measureTable(keys, list)}`,
     onMount(box) {
       const host = box.querySelector('[data-part-chart]');
       if (host) {

@@ -99,6 +99,16 @@ describe('Trainings-Timer', () => {
     assert.equal(d.timerStartedAt, undefined);
     assert.equal(app.capForgottenTimer({ timerElapsed: 100, timerStartedAt: NOW - 1000 }), false);
   });
+  test('Abschließen vergessen: die Trainingszeit endet beim letzten Haken', () => {
+    const start = NOW - 20 * 3600 * 1000;
+    const d = (mehr, at) => ({ timerStartedAt: start, entries: [{ sets: at.map((x) => ({ completed: true, at: x })) }], ...mehr });
+    const a = d({}, [start, start + 47 * 60000]);
+    app.capForgottenTimer(a);
+    assert.equal(a.timerElapsed, 47 * 60);
+    const b = d({ timerElapsed: 1800 }, [start - 60000]);
+    app.capForgottenTimer(b);
+    assert.equal(b.timerElapsed, 1800, 'nach dem letzten Haken nur fortgesetzt');
+  });
   test('Anzeigeformat', () => {
     assert.equal(app.fmtTimer(65), '01:05');
     assert.equal(app.fmtTimer(3725), '1:02:05');
@@ -190,6 +200,17 @@ describe('Ernährung: Summen und Normalisierung', () => {
     assert.equal(app.normFood({ id: 'f', name: 'Fehler', per100: { kcal: 1500 } }).per100.kcal, 900);
     assert.equal(app.normFood({ id: 'q', name: 'Döner', quick: true, per100: { kcal: 1150 } }).per100.kcal, 1150);
   });
+});
+
+test('Vorgezogenes Training: der Plan-Tag selbst ist dann ein Ruhetag', () => {
+  app.S.splits = [app.normSplit({ id: 'sp1', order: 1, name: 'Montag – Push', items: [] }), app.normSplit({ id: 'sp2', order: 2, name: 'Donnerstag – Beine', items: [] })];
+  app.S.draft = null;
+  setSessions([]);
+  assert.equal(app.isTrainingDay('2026-12-03'), true);
+  setSessions(['2026-11-26', '2026-11-28'].map((d) => app.normSession({ ...session(d), splitId: 'sp2', splitName: 'Beine' })));
+  assert.equal(app.isTrainingDay('2026-12-03'), false, 'Donnerstag am Samstag davor schon gemacht');
+  assert.equal(app.isTrainingDay(TODAY), true);
+  setSessions([]);
 });
 
 describe('Ernährung: Ziel-Auflösung mit Trainingstagen', () => {
@@ -479,6 +500,7 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     assert.equal(app.amountText({ grams: 120.5 }), '120,5 g');
     assert.equal(app.amountText({ grams: 360, portion: { label: 'Becher', count: 0.8 } }), '0,8 × Becher · 360 g');
     assert.equal(app.amountText({ grams: 100, quick: true }), 'Schnell eingetragen');
+    assert.equal(app.amountText({ grams: 25, quick: true, portion: { label: 'Portion', count: 0.25 } }), '0,25 Portionen');
     assert.equal(app.amountText({ grams: 150, quick: true, portion: { label: 'Portion', count: 1.5 } }), '1,5 Portionen');
   });
   test('Kacheln: Noch offen / Über Ziel / Punktlandung', () => {
@@ -864,6 +886,36 @@ describe('Skip & Krank', () => {
     assert.equal(app.completeSet(e, 0).ok, true);
     assert.equal(app.completeSet(e, 1).ok, true);
     same([e.sets[1].weight, e.sets[1].reps], ['40', '10']);
+  });
+  test('Unmögliche Werte lassen sich nicht abhaken', () => {
+    setSessions([]);
+    const e = { entryId: 'e', exerciseId: 'neu', machineId: 'neu', sets: [{ sid: 'a', type: 'normal', weight: '-20', reps: '8', partials: null, drops: [], completed: false }] };
+    app.S.draft = { date: TODAY, entries: [e], splitId: 'x', splitName: 'x' };
+    const tip = (w, r) => { Object.assign(e.sets[0], { weight: w, reps: r }); return app.completeSet(e, 0); };
+    same([tip('-20', '8').missing, tip('99999', '8').missing, tip('80', '9999').missing], ['weight', 'weight', 'reps']);
+    same(app.pendingRows(app.S.draft).map((x) => [x.kind, x.missing]), [['incomplete', 'reps']]);
+    assert.equal(tip('80', '8').ok, true);
+  });
+  test('Körpergewicht erst später eingetragen: das Zusatzgewicht von vorher bleibt der Vorwert', () => {
+    const oldEx = app.S.exercises; const oldW = app.Nutri.weights;
+    app.S.exercises = [...oldEx, app.normExercise({ id: 'dip', name: 'Dips', category: 'Brust', bodyweight: true })];
+    app.Idx.touch();
+    setSessions([app.normSession({ id: 'v', date: '2026-11-23', splitId: 'x', splitName: 'x', entries: [{ exerciseId: 'dip', machineId: 'dm', sets: [{ weight: 5, reps: 12 }] }] })]);
+    app.Nutri.weights = app.normWeightList([{ id: 'w', date: '2026-11-25', kg: 80 }]);
+    const e = { entryId: 'e', exerciseId: 'dip', machineId: 'dm', sets: [{ sid: 'a', type: 'normal', weight: '', reps: '', partials: null, drops: [], completed: false }] };
+    app.S.draft = { date: TODAY, entries: [e], splitId: 'x', splitName: 'x' };
+    assert.equal(app.entryBwState(e, TODAY).hasBodyKg, true);
+    assert.equal(app.completeSet(e, 0).ok, true);
+    same([e.sets[0].weight, e.sets[0].reps], ['5', '12']);
+    app.S.exercises = oldEx; app.Nutri.weights = oldW; app.Idx.touch();
+  });
+  test('Gibt es den Trainingstag nicht mehr, zählt eine geänderte Einheit nicht plötzlich für einen anderen', () => {
+    const old = app.S.splits;
+    app.S.splits = [app.normSplit({ id: 'beine', order: 1, name: 'Montag – Beine', items: [] })];
+    const s = { ...session(TODAY), splitId: 'weg', splitName: 'Pull' };
+    setSessions([s]);
+    assert.equal(app.draftFromSession(s).splitId, 'weg');
+    app.S.splits = old;
   });
   test('Pause zwischen Sätzen: Zeit seit dem letzten Haken, nur bei laufendem Training', () => {
     const jetzt = 1_000_000_000;

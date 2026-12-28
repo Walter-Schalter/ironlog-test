@@ -97,7 +97,7 @@ export function openGoalPlan() {
       ${t.train !== null ? html`
         <label class="switch-row"><span class="switch-text"><b>An Trainingstagen mehr essen</b><small>Im Schnitt der Woche bleibt es gleich viel.</small></span>
           <input type="checkbox" class="switch" data-gp-split ${st.split ? raw('checked') : ''}></label>` : ''}
-      <button type="button" class="btn btn--primary btn--lg btn--block" data-gp="take" style="margin-top:14px">Als Ziel übernehmen</button>`;
+      <button type="button" class="btn btn--primary btn--lg btn--block btn--stick" data-gp="take" style="margin-top:14px">Als Ziel übernehmen</button>`;
   };
   Sheets.open({
     title: 'Ziel ausrechnen',

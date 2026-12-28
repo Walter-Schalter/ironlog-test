@@ -1,6 +1,6 @@
 /* Ansicht Training. */
 
-import { DAY_MS, MAX_TIMER_SEC, WEEKDAYS_SHORT, SET_TYPE_NAMES, SKIP_META } from './constants.js';
+import { DAY_MS, MAX_TIMER_SEC, WEEKDAYS_SHORT, SET_TYPE_NAMES, SKIP_KINDS, SKIP_META } from './constants.js';
 import {
   $, raw, html, cls, icon, todayIso, parseIso, isValidIso, addDays, mondayOf, isoWeek, fmtDate, relativeDay,
   fmtWeekRange, fmtNum, numToInput, parseNum, clamp, plural, uid, debounce, prefersReducedMotion, haptic,
@@ -14,7 +14,7 @@ import {
 import {
   splitById, splitForDate, splitChipLabels, exerciseName, machineName, unitOf, fmtLoad, entryBwState,
   effectiveDraftSet, fmtSetShort, sessionSummary, lastPerformance, recentPerformances, dayStatus, calendarMonth, draftKey, newDraftSet, buildSetRows,
-  newDraftEntry, buildDraftForSplit, draftFromSession, startedDraftFor, openDay, touchDraftOf, draftElapsedSec,
+  newDraftEntry, buildDraftForSplit, draftFromSession, startedDraftFor, openDay, openFreeDay, forgottenDraft, touchDraftOf, draftElapsedSec,
   syncTimerInterval, pauseSec, reconcileTimerAfterUncheck, touchDraft, hasUnsavedEdits, ghostSet, completeSet, uncompleteSet,
   cleanDraftSet, draftSetCounts, pendingRows, upsertSession, removeSession, finishDraft
 } from './training-logic.js';
@@ -38,7 +38,7 @@ import { savedWorkSets } from './view-recap.js';
 
 const isRestView = (d) => {
   const split = splitById(d.splitId);
-  return Boolean((d.isRest || (split && split.isRest)) && d.entries.length === 0);
+  return Boolean((d.isRest || (split && split.isRest)) && d.entries.length === 0 && !d.free);
 };
 
 /** Als Skip oder Krank eingetragener Tag, der gerade offen ist, sonst null. */
@@ -47,7 +47,7 @@ const dayMark = (d) => (S.sessions.find((x) => x.id === d.editingSessionId) || {
 /** Kurzer Tagesname: „Push“ statt „Montag – Push“. */
 const splitTitle = (d) => {
   const split = splitById(d.splitId);
-  if (!d.editingSessionId && d.entries.length && (d.isRest || (split && split.isRest))) return 'Freies Training';
+  if (!d.editingSessionId && (d.entries.length || d.free) && (d.isRest || (split && split.isRest))) return 'Freies Training';
   return shortSplitName(d.editingSessionId ? d.splitName : (split ? split.name : d.splitName));
 };
 
@@ -55,6 +55,7 @@ const splitTitle = (d) => {
  * Welche Übung ist aufgeklappt? Es ist immer höchstens eine. d.openId: undefined = automatisch (die erste mit offenem
  * Arbeitssatz; beim Ansehen einer gespeicherten Einheit keine), '' = bewusst keine, sonst die Kennung der Übung.
  */
+const longestWord = (t) => Math.max(...String(t).split(/[\s/-]+/).map((w) => w.length));
 const isWork = (s) => s.type !== 'warmup';
 const entryDone = (e) => { const w = e.sets.filter(isWork); return w.length > 0 && w.every((s) => s.completed); };
 function openIndex(d) {
@@ -74,8 +75,8 @@ Views.workout = {
     const state = d.editingSessionId ? (d.editDirty ? 'nicht gespeichert' : (rest ? '' : 'gespeichert')) : (d.date === today ? '' : (relativeDay(d.date) || '').toLowerCase());
     return {
       title: 'Training',
-      titleMarkup: html`<button type="button" class="${cls('bar-pick', name.length > 9 && 'is-long')}" data-act="choose-split" aria-label="Trainingstag: ${name}. Tippen zum Wechseln"><span>${name}</span>${icon('chevron-down')}</button>`,
-      subMarkup: html`<button type="button" class="bar-date" data-act="open-calendar" aria-label="${fmtDate(d.date, 'full')}. Kalender öffnen">${icon('calendar')}<span>${fmtDate(d.date, 'day')}${state ? html` · <em class="${cls(d.editDirty && 'is-warn')}">${state}</em>` : ''}</span></button>`,
+      titleMarkup: html`<button type="button" class="${cls('bar-pick', name.length > 9 && 'is-long', longestWord(name) > 10 && 'is-wordy')}" data-act="choose-split" aria-label="Trainingstag: ${name}. Tippen zum Wechseln"><span>${name}</span>${icon('chevron-down')}</button>`,
+      subMarkup: html`<button type="button" class="bar-date" data-act="open-calendar" aria-label="${fmtDate(d.date, 'full')}. Kalender öffnen">${icon('calendar')}<span class="bar-day"><span>${fmtDate(d.date, 'day')}</span>${state ? html`<em class="${cls(d.editDirty && 'is-warn')}">· ${state}</em>` : ''}</span></button>`,
       actions: html`
         ${d.date !== today ? html`<button type="button" class="pill-btn" data-act="go-today">Heute</button>` : ''}
         ${rest ? '' : clockMarkup(d)}${rest ? '' : dialMarkup(d)}`
@@ -101,6 +102,8 @@ function clockMarkup(d) {
   const sec = draftElapsedSec(d);
   const running = Boolean(d.timerStartedAt);
   const pause = pauseSec(d);
+  // An anderen Tagen läuft selten eine Uhr: Solange sie auf null steht, reicht das Symbol und der Name hat Platz
+  if (!running && sec === 0 && d.date !== todayIso()) return html`<button type="button" class="clock is-off" data-act="timer-menu" aria-label="Trainingszeit starten">${icon('clock')}</button>`;
   return html`
     <button type="button" class="${cls('clock', !running && sec === 0 && 'is-idle', !running && sec > 0 && 'is-paused')}" data-act="timer-menu" aria-label="Trainingszeit ${fmtTimer(sec)}${!running && sec > 0 ? ', angehalten' : ''}. Tippen zum Steuern">
       <i data-pause aria-hidden="true">${pause === null ? '' : fmtTimer(pause)}</i>${!running && sec > 0 ? icon('pause') : ''}<b data-workout-timer>${fmtTimer(sec)}</b>
@@ -117,7 +120,7 @@ function dialMarkup(d) {
 /* ---------- Markup ------------------------------------------------------------ */
 const DAY_STATE = {
   workout: { icon: 'check', text: 'trainiert' }, madeup: { icon: 'check', text: 'an einem anderen Tag gemacht' },
-  skip: { icon: 'skip', text: 'ausgelassen' }, sick: { icon: 'sick', text: 'krank' }, open: { icon: '', text: 'offen' }, planned: { icon: '', text: '' }, rest: { icon: '', text: 'Pause' }
+  skip: { icon: 'skip', text: 'geskippt' }, sick: { icon: 'sick', text: 'krank' }, open: { icon: '', text: 'offen' }, planned: { icon: '', text: '' }, rest: { icon: '', text: 'Pause' }
 };
 
 function weekMarkup(date) {
@@ -170,14 +173,16 @@ function workoutMarkup() {
     </div>` : '';
 
   const madeUpBy = !saved && !rest ? madeUp(d) : null;
+  const left = d.date === todayIso() ? forgottenDraft() : null;
   return html`
     ${storageNotice}
     ${iosTabNotice}
     ${weekMarkup(d.date)}
+    ${left ? html`<div class="box madeup-note" data-key="left"><div><h2 class="box-title">Noch nicht abgeschlossen</h2><p class="box-text">${shortSplitName(left.entries.length && left.isRest ? 'Freies Training' : left.splitName)} vom ${fmtDate(left.date, 'day')}</p></div><button type="button" class="btn btn--sm" data-act="open-left" data-date="${left.date}" data-id="${left.splitId}">Öffnen</button></div>` : ''}
     ${madeUpBy ? html`<div class="box madeup-note" data-key="madeup"><div><h2 class="box-title">Schon erledigt</h2><p class="box-text">Gemacht am ${fmtDate(madeUpBy, 'day')}</p></div><button type="button" class="btn btn--sm" data-act="cal-go" data-date="${madeUpBy}">Ansehen</button></div>` : ''}
     ${saved && !rest ? resultMarkup(d) : ''}
     ${rest ? restMarkup(d, saved) : (d.entries.length === 0
-      ? html`<div class="box">${emptyState({ title: 'Noch keine Übungen', text: 'Füge unten Übungen für heute hinzu. Dauerhaft geht das im Reiter Plan.' })}</div>`
+      ? html`<div class="box">${emptyState({ title: 'Noch keine Übungen', text: d.free ? 'Füge unten hinzu, was du machst. Dein Plan bleibt, wie er ist.' : 'Füge unten Übungen für heute hinzu. Dauerhaft geht das im Reiter Plan.' })}</div>`
       : html`<div class="ex-list" data-key="ex-list">${d.entries.map((e, i) => exerciseItem(e, i, d, i === open))}</div>`)}
     <div class="workout-actions" data-key="workout-actions">${actionsMarkup(d, counts, rest)}</div>`;
 }
@@ -194,7 +199,7 @@ function resultMarkup(d) {
   if (!sess || !savedWorkSets(d)) return '';
   const sum = sessionSummary(sess);
   const prs = sessionPRs(S.sessions, sess);
-  const names = [...new Set(prs.map((p) => p.exerciseName || exerciseName(p.exerciseId)))];
+  const names = [...new Set(prs.map((p) => p.exerciseName || exerciseName(p.exerciseId, sess.entries.find((e) => e.exerciseId === p.exerciseId))))];
   return html`
     <div class="result" data-key="result">
       <div class="result-text">
@@ -222,7 +227,7 @@ function actionsMarkup(d, counts, rest) {
   if (none) {
     return html`
       ${add}
-      ${d.date <= todayIso() && !madeUp(d) ? html`
+      ${d.date <= todayIso() && !d.free && !madeUp(d) && !Idx.sessionsOn(d.date).some(isWorkoutSession) ? html`
         <div class="no-train" data-key="no-train">
           <span>${d.date === todayIso() ? 'Heute kein Training?' : 'Nicht trainiert?'}</span>
           <button type="button" class="btn btn--ghost btn--sm" data-act="mark-day" data-kind="skip">Skip</button>
@@ -293,7 +298,7 @@ function restMarkup(d, saved) {
   if (sess && sess.skipKind) {
     return html`
       <div class="box rest">
-        <h2>${sess.skipKind === 'skip' ? 'Ausgelassen' : 'Krank'}</h2>
+        <h2>${sess.skipKind === 'skip' ? 'Geskippt' : 'Krank'}</h2>
         <p>${sess.skipKind === 'skip'
           ? html`${shortSplitName(sess.splitName)} steht als Skip im Kalender. Holst du es an einem anderen Tag nach, gilt es als erledigt.`
           : 'Gute Besserung. Der Tag zählt nicht als verpasst.'}</p>
@@ -594,10 +599,10 @@ export async function guardUnsaved() {
   return false;
 }
 
-async function goToDay(date, splitId = null) {
+async function goToDay(date, splitId = null, open = openDay) {
   if (!(await guardUnsaved())) return;
   blurActive();
-  openDay(date, splitId);
+  open(date, splitId);
   Persist.draftNow();
   renderView('workout');
 }
@@ -605,6 +610,7 @@ async function goToDay(date, splitId = null) {
 /* ---------- Navigation --------------------------------------------------------- */
 Actions['pick-day'] = (el) => { haptic(); return goToDay(el.dataset.date); };
 Actions['week-shift'] = (el) => goToDay(addDays(S.draft.date, 7 * Number(el.dataset.dir)));
+Actions['open-left'] = (el) => { haptic(); return goToDay(el.dataset.date, el.dataset.id || null); };
 Actions['go-today'] = () => goToDay(todayIso());
 
 async function editSavedDuration(d) {
@@ -717,7 +723,7 @@ Actions['choose-split'] = async () => {
   const d = S.draft;
   const logged = new Set(Idx.sessionsOn(d.date).map((s) => s.splitId));
   const labels = splitChipLabels();
-  const free = S.splits.find((s) => s.isRest && s.id === d.splitId) || S.splits.find((s) => s.isRest);   // alle Pausentage sind hier dasselbe
+  const isFree = !isRestView(d) && (d.free || d.isRest || Boolean((splitById(d.splitId) || {}).isRest));
   const id = await actionSheet({
     title: 'Was trainierst du?',
     subtitle: `${d.date === todayIso() ? 'Heute' : fmtDate(d.date, 'full')}, dein Plan bleibt, wie er ist`,
@@ -729,11 +735,12 @@ Actions['choose-split'] = async () => {
           hint: `${logged.has(s.id) ? 'An diesem Tag eingetragen' : l ? `Zuletzt ${agoText(l, d.date)}` : 'Noch nie trainiert'} · ${plural(s.items.length, 'Übung', 'Übungen')}`
         };
       }),
-      free && { value: free.id, label: 'Freies Training', selected: free.id === d.splitId, hint: 'Leer anfangen und Übungen selbst hinzufügen' }
-    ].filter(Boolean)
+      { value: 'free', label: 'Freies Training', selected: isFree, hint: 'Leer anfangen und Übungen selbst hinzufügen' }
+    ]
   });
-  if (!id || (id === d.splitId && !d.editingSessionId) || S.draft !== d) return;
-  await goToDay(d.date, id);
+  if (!id || S.draft !== d || (!d.editingSessionId && (id === 'free' ? isFree : id === d.splitId))) return;
+  if (id === 'free') await goToDay(d.date, null, openFreeDay);
+  else await goToDay(d.date, id);
 };
 
 /** Kalender als Sprungbrett: Monat mit Trainingstagen, ein Tipp öffnet den Tag. */
@@ -781,15 +788,15 @@ export function calendarGrid(year, month, { selected = null, act = 'cal-go' } = 
       ${cal.cells.map((c) => html`
         <button type="button" class="${cls('cal-day', `is-${c.kind}`, c.isToday && 'is-today', c.date === selected && 'is-selected')}" data-act="${act}" data-date="${c.date}"
                 aria-label="${fmtDate(c.date, 'full')}${c.label ? `, ${c.label}` : ''}${DAY_STATE[c.kind] && DAY_STATE[c.kind].text ? `, ${DAY_STATE[c.kind].text}` : ''}">
-          <b>${c.day}</b><small>${shortTag(c.label)}</small>
+          <b>${c.day}</b><small>${shortTag(c.label)}</small>${SKIP_KINDS.includes(c.kind) ? icon(c.kind) : ''}
         </button>`)}
     </div>`;
 }
 
 /** Erklärt nur, was in diesem Monat außer „trainiert“ vorkommt. */
 export function calendarKey(cal) {
-  const kinds = [['workout', 'trainiert'], ['madeup', 'nachgeholt'], ['open', 'offen'], ['skip', 'Skip'], ['sick', 'krank']].filter(([k]) => cal.cells.some((c) => c.kind === k));
-  return kinds.length > 1 ? html`<p class="cal-key" aria-hidden="true">${kinds.map(([k, t]) => html`<span><i class="cal-mark is-${k}"></i>${t}</span>`)}</p>` : '';
+  const kinds = [['workout', 'trainiert'], ['madeup', 'nachgeholt'], ['open', 'offen'], ['skip', 'geskippt'], ['sick', 'krank']].filter(([k]) => cal.cells.some((c) => c.kind === k));
+  return kinds.length > 1 ? html`<p class="cal-key" aria-hidden="true">${kinds.map(([k, t]) => html`<span class="key-${k}">${SKIP_KINDS.includes(k) ? icon(k) : html`<i class="cal-mark is-${k}"></i>`}${t}</span>`)}</p>` : '';
 }
 
 /* Woche wechseln: waagerecht über die Wochenleiste wischen */
@@ -909,14 +916,21 @@ Actions['entry-menu'] = async (el) => {
     renderView('workout');
   } else if (choice === 'remove') {
     const removed = d.entries.splice(i, 1)[0];
+    const timer = d.timerStartedAt;
     reconcileTimerAfterUncheck(d);
     touchDraft();
     renderView('workout');
     toast('Übung entfernt', {
-      action: { label: 'Rückgängig', run: () => { d.entries.splice(Math.min(i, d.entries.length), 0, removed); touchDraftOf(d); renderView('workout'); } }
+      action: { label: 'Rückgängig', run: () => { d.entries.splice(Math.min(i, d.entries.length), 0, removed); resumeTimer(d, timer); touchDraftOf(d); renderView('workout'); } }
     });
   }
 };
+
+/** Beim Rückgängigmachen läuft die Trainingszeit von damals weiter, falls das Entfernen sie zurückgesetzt hat. */
+function resumeTimer(d, startedAt) {
+  if (!startedAt || d.editingSessionId || (Number(d.timerElapsed) || 0) > 0) return;
+  d.timerStartedAt = Math.min(startedAt, d.timerStartedAt || startedAt);
+}
 
 function setEntryMachine(entry, machineId) {
   entry.machineId = machineId;
@@ -1113,7 +1127,7 @@ function toggleSet(el, quickJ = null) {
       if (field) field.focus();
       const what = res.missing === 'weight' ? 'Last' : 'Wiederholungszahl';
       toast(res.invalid
-        ? `Die ${what} ist keine lesbare Zahl. Bitte korrigieren.`
+        ? `Die ${what} kann so nicht stimmen. Bitte korrigieren.`
         : (res.missing === 'weight' ? 'Bitte zuerst die Last eintragen.' : 'Bitte zuerst die Wiederholungen eintragen.'), { type: 'warn' });
       return;
     }
@@ -1206,11 +1220,12 @@ Actions['set-menu'] = async (el) => {
     copySetDown(entry, j);
   } else if (choice === 'remove') {
     const removed = entry.sets.splice(j, 1)[0];
+    const timer = d.timerStartedAt;
     reconcileTimerAfterUncheck(d);
     touchDraft();
     renderView('workout');
     toast('Satz entfernt', {
-      action: { label: 'Rückgängig', run: () => { entry.sets.splice(Math.min(j, entry.sets.length), 0, removed); touchDraftOf(d); renderView('workout'); } }
+      action: { label: 'Rückgängig', run: () => { entry.sets.splice(Math.min(j, entry.sets.length), 0, removed); resumeTimer(d, timer); touchDraftOf(d); renderView('workout'); } }
     });
   }
 };
@@ -1368,7 +1383,7 @@ async function finishFlow({ silentScroll = false } = {}) {
         iconName: 'calendar',
         message: `Für ${fmtDate(d.date, 'day')} ist kein gültiger Satz eingetragen. Wie soll der Tag im Kalender stehen?`,
         options: [
-          { value: 'skip', label: 'Skip, heute ausgelassen', kind: 'soft' },
+          { value: 'skip', label: 'Skip, heute kein Training', kind: 'soft' },
           { value: 'sick', label: 'Krank', kind: 'soft' },
           { value: 'cancel', label: 'Abbrechen', kind: 'ghost' }
         ]

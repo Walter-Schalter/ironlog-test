@@ -20,8 +20,6 @@
 
 .mrows--still:active { background: none; }
 /* Geplant ist nicht erledigt: graue Balken statt Akzent; genug Sätze = heller */
-.mrow--plan .bar i { background: var(--ink3); }
-.mrow--plan.is-enough .bar i { background: var(--ink); }
 
 /* ---------- Ein Tag ------------------------------------------------------------- */
 .plan-items { position: relative; margin: 0; padding: 0; border-radius: var(--r-box); box-shadow: var(--card-sh); list-style: none; }

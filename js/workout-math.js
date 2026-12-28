@@ -107,12 +107,18 @@ export function calcSetVolume(set) {
   return vol;
 }
 
+/**
+ * Uhr vergessen (läuft länger als MAX_TIMER_SEC): Das Training endete mit dem letzten Haken. Ohne abgehakten Satz gilt
+ * die Obergrenze, wurde nach dem letzten Haken nur noch fortgesetzt, bleibt es bei der Zeit davor.
+ */
 export function capForgottenTimer(d) {
   if (!d || !d.timerStartedAt) return false;
   const base = Number(d.timerElapsed) || 0;
   const running = Math.max(0, Math.floor((Date.now() - d.timerStartedAt) / 1000));
   if (base + running <= MAX_TIMER_SEC) return false;
-  d.timerElapsed = Math.max(base, MAX_TIMER_SEC);
+  let last = 0;
+  for (const e of d.entries || []) for (const s of e.sets || []) if (s.completed && s.at > last) last = s.at;
+  d.timerElapsed = Math.max(base, last ? Math.min(MAX_TIMER_SEC, base + Math.max(0, Math.round((last - d.timerStartedAt) / 1000))) : MAX_TIMER_SEC);
   delete d.timerStartedAt;
   return true;
 }

@@ -333,6 +333,7 @@ export function normDraft(d) {
     splitId: str(d.splitId),
     splitName: str(d.splitName) || 'Training',
     isRest: Boolean(d.isRest),
+    ...(d.free ? { free: true } : {}),          // „Freies Training“ gewählt: leer anfangen statt Pausentag
     date: d.date,
     entries: (Array.isArray(d.entries) ? d.entries : []).filter((e) => e && e.exerciseId).map((e) => ({
       entryId: str(e.entryId) || uid('ent'),

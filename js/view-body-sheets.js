@@ -10,10 +10,10 @@ import {
 } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 
-export const fmtSignedKg = (v) => { const r = Math.round(v * 10) / 10; return `${r > 0 ? '+' : r < 0 ? '−' : '±'}${fmtNum(Math.abs(r), 1)} kg`; };
+export const fmtSignedKg = (v) => { const r = Math.round(Math.abs(v) * 10 + 1e-6) / 10; return `${r === 0 ? '±' : v > 0 ? '+' : '−'}${fmtNum(r, 1)} kg`; };
 /** Veränderung mit Vorzeichen und fester Nachkommastelle: +0,6 cm · −0,8 kg · ±0,0 cm */
 export const fmtDelta = (v, unit) => {
-  const r = Math.round(Math.abs(v) * 10) / 10;
+  const r = Math.round(Math.abs(v) * 10 + 1e-6) / 10;
   const sign = r === 0 ? '±' : v > 0 ? '+' : '−';
   return `${sign}${r.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${unit}`;
 };
@@ -226,7 +226,7 @@ export function openCheckinSheet({ checkin = null, measures = false } = {}) {
   const prevOf = (key) => prevBodyValue(Nutri.weights, st.date, key);
   const hintPrev = (key, unit) => {
     const p = prevOf(key);
-    return p === null ? '' : `zuletzt ${fmtNum(p, unit === 'kg' ? 2 : 1)}`;
+    return p === null ? '' : `davor ${fmtNum(p, unit === 'kg' ? 2 : 1)}`;
   };
   const liveDelta = (key, raw0, unit) => {
     const v = parseNum(raw0);
@@ -261,7 +261,7 @@ export function openCheckinSheet({ checkin = null, measures = false } = {}) {
         ${kgFirst ? kgRow() : ''}
         ${existing ? html`<p class="hint">${checkin
           ? 'An diesem Tag gibt es schon einen Check-in. Beim Speichern werden beide zusammengeführt, gleiche Felder ersetzt.'
-          : `Für diesen Tag steht schon ${existing.kg !== undefined ? fmtKg(existing.kg, 2) : 'ein Check-in'} da. Was du hier einträgst, ersetzt den alten Wert.`}</p>` : ''}
+          : `Für diesen Tag steht schon ${existing.kg !== undefined ? fmtKg(existing.kg, 2) : 'ein Check-in'} da. Neues kommt dazu, nur gleiche Felder werden ersetzt.`}</p>` : ''}
 
         ${st.showMeasures ? html`
           <fieldset class="field bm-fields">

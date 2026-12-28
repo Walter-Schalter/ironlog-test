@@ -656,7 +656,7 @@ export function bodyFigureGeometry(model, { cx = 170, top = 14, size = 270, use 
     const ankle = calf * (0.36 / 0.66);
     const inner = (hw) => Math.max(0.6, legC - hw);
     const pts = [
-      [w.neck, 0.142], [w.neck * 1.02, 0.163],
+      [w.neck * 0.96, 0.112], [w.neck, 0.142], [w.neck * 1.04, 0.163],      // der Hals beginnt im Kopf
       [w.shoulders * 0.72, 0.178], [w.shoulders, 0.198],
       [Math.max(w.chest, w.waist), 0.245],
       [w.chest * (fem ? 1.04 : 1.02), fem ? 0.29 : 0.28],

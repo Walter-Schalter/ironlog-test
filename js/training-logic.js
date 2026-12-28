@@ -330,7 +330,8 @@ export function draftFromSession(sess) {
     editingSessionId: sess.id,
     editDirty: false,
     duration: sess.duration || 0,
-    splitId: validSplit ? sess.splitId : (fallback ? fallback.id : ''),
+    // Gibt es den Trainingstag nicht mehr, bleibt die Kennung trotzdem stehen: sonst zählte die Einheit nach dem Speichern für einen anderen
+    splitId: validSplit || sess.entries.length ? sess.splitId || '' : (fallback ? fallback.id : ''),
     splitName: sess.splitName || 'Training',
     isRest: Boolean(sess.isRestDay),
     date: sess.date,
@@ -416,6 +417,24 @@ export function openDay(date, splitId = null) {
     if (anyKey) draft = S.drafts[anyKey];
   }
   S.draft = draft || buildDraftForSplit(naturalId, day);
+}
+
+/** „Freies Training“: leer anfangen und Übungen selbst hinzufügen (läuft im Plan unter dem Pausentag, falls es einen gibt). */
+export function openFreeDay(date) {
+  const free = S.splits.find((s) => s.isRest);
+  const id = free ? free.id : '';
+  const logged = Idx.sessionsOn(date).find((s) => s.splitId === id && isWorkoutSession(s));
+  const draft = S.drafts[draftKey(date, id)];
+  S.draft = logged ? draftFromSession(logged)
+    : draft || { splitId: id, splitName: free ? free.name : 'Freies Training', isRest: true, date, entries: [], touched: false };
+  if (!logged) S.draft.free = true;
+}
+
+/** Jüngstes früheres Training mit abgehakten Sätzen, das nie abgeschlossen wurde, sonst null. */
+export function forgottenDraft(today = todayIso()) {
+  return Object.values(S.drafts)
+    .filter((d) => d.date < today && !d.editingSessionId && d.entries.some((e) => e.sets.some((s) => s.completed)))
+    .sort((a, b) => b.date.localeCompare(a.date))[0] || null;
 }
 
 /**
@@ -653,12 +672,22 @@ export function ghostSet(entry, setIdx) {
   if (!set) return null;
   const last = lastPerformance(entry.exerciseId, entry.machineId, S.draft.date, S.draft.editingSessionId || null);
   const prev = last && Array.isArray(last.sets) ? last.sets : [];
+  const bw = entryBwState(entry, S.draft && S.draft.date);
+  const load = (g) => (g && bw.hasBodyKg ? asExtraLoad(g, bw.baseKg) : g || null);
   if (set.type === 'warmup') {
     const warmupIdx = entry.sets.slice(0, setIdx).filter((s) => s.type === 'warmup').length;
-    return prev.filter((s) => s.type === 'warmup')[warmupIdx] || null;
+    return load(prev.filter((s) => s.type === 'warmup')[warmupIdx]);
   }
   const workIdx = entry.sets.slice(0, setIdx).filter((s) => s.type !== 'warmup').length;
-  return prev.filter((s) => s.type !== 'warmup')[workIdx] || (S.draft.editingSessionId ? null : todayGhost(entry, setIdx));
+  return load(prev.filter((s) => s.type !== 'warmup')[workIdx]) || (S.draft.editingSessionId ? null : todayGhost(entry, setIdx));
+}
+/**
+ * Vorwert einer Körpergewicht-Übung aus einer Zeit ohne eingetragenes Körpergewicht: Da steht nur das Zusatzgewicht („5“).
+ * Es gilt weiter als Zusatz. Werte ab der halben Körperlast sind Gesamtlasten von früher und bleiben außen vor.
+ */
+function asExtraLoad(g, baseKg) {
+  const one = (x) => (Number.isFinite(Number(x.bwExtra ?? NaN)) || Number(x.bwBase) > 0 || Math.abs(Number(x.weight) || 0) >= baseKg / 2 ? x : { ...x, bwExtra: Number(x.weight) || 0 });
+  return { ...one(g), drops: (g.drops || []).map(one) };
 }
 function todayGhost(entry, setIdx) {
   const s = entry.sets.slice(0, setIdx).reverse().find((x) => x.type !== 'warmup' && x.completed && parseNum(x.weight) !== null && parseNum(x.reps) > 0);
@@ -692,7 +721,8 @@ export function completeSet(entry, setIdx) {
     }
   }
   if (!typedR && ghost) r = Number(ghost.reps);
-  if (bwBase !== null && w !== null && bwBase + w < 0) return { ok: false, missing: 'weight', invalid: true };
+  if (w !== null && (w > MAX_LOAD || (bwBase !== null ? bwBase + w < 0 : w < 0 && !bw.enabled))) return { ok: false, missing: 'weight', invalid: true };
+  if (r !== null && r > MAX_REPS) return { ok: false, missing: 'reps', invalid: true };
   if (w === null || !Number.isFinite(w)) return { ok: false, missing: 'weight' };
   if (r === null || !Number.isFinite(r) || r <= 0) return { ok: false, missing: 'reps' };
 
@@ -745,11 +775,15 @@ export function uncompleteSet(set) {
   set.drops = a.before.drops;
 }
 
+/** Mehr ist ein Tippfehler („8010“ statt „80“ und „10“). */
+const MAX_LOAD = 2000;
+const MAX_REPS = 999;
+
 export function cleanDraftSet(s, bwBase = null) {
   const rawW = String(s.weight ?? '').trim();
   const w = bwBase !== null && rawW === '' && s.completed ? 0 : parseNum(s.weight);
   const r = parseNum(s.reps);
-  if (w === null || r === null || !(r > 0)) return null;
+  if (w === null || r === null || !(r > 0) || w > MAX_LOAD || r > MAX_REPS) return null;
   if (bwBase !== null && bwBase + w < 0) return null;
   const totalW = bwBase !== null ? calcBodyweightTotal(bwBase, w) : w;
   const drops = s.type === 'dropset'
@@ -847,15 +881,16 @@ export function pendingRows(draft) {
       const rawR = String(s.reps ?? '').trim();
       const w = parseNum(rawW);
       const r = parseNum(rawR);
-      const unreadable = (rawW !== '' && (w === null || (bwBase !== null && bwBase + w < 0))) || (rawR !== '' && r === null);
+      const badW = rawW !== '' && (w === null || w > MAX_LOAD || (bwBase !== null && bwBase + w < 0));
+      const unreadable = badW || (rawR !== '' && (r === null || r > MAX_REPS));
       const ghost = draft === S.draft ? ghostSet(entry, j) : null;
       const weightOk = bwBase !== null
         ? (rawW !== '' ? (w !== null && bwBase + w >= 0) : true)
         : (rawW !== '' ? w !== null : Boolean(ghost) && Number.isFinite(Number(ghost.weight)));
       const repsOk = rawR !== '' ? r > 0 : Boolean(ghost) && Number(ghost.reps) > 0;
-      const missing = rawW !== '' && (w === null || (bwBase !== null && bwBase + w < 0))
+      const missing = badW
         ? 'weight'
-        : (rawR !== '' && !(r > 0) ? 'reps' : (rawW === '' && bwBase === null ? 'weight' : 'reps'));
+        : (rawR !== '' && !(r > 0 && r <= MAX_REPS) ? 'reps' : (rawW === '' && bwBase === null ? 'weight' : 'reps'));
       out.push({ i, j, entry, missing, kind: !unreadable && weightOk && repsOk ? 'ghostable' : 'incomplete' });
     });
   });

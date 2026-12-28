@@ -116,7 +116,7 @@ function steadyBox() {
     <section class="box" aria-labelledby="dran-title">
       <div class="box-head">
         <h2 class="box-title" id="dran-title">${t.currentStreakWeeks > 1 ? `${t.currentStreakWeeks} Wochen in Folge trainiert` : 'Regelmäßigkeit'}</h2>
-        <p class="box-sub">${plural(t.workouts28, 'Training', 'Trainings')} in vier Wochen${t.prevWorkouts28 ? `, davor ${t.prevWorkouts28}` : ''}</p>
+        <p class="box-sub">${plural(t.workouts28, 'Training', 'Trainings')} in 28 Tagen${t.prevWorkouts28 ? `, davor ${t.prevWorkouts28}` : ''}</p>
       </div>
       <div class="weeks" role="img" aria-label="Trainings je Woche in den letzten 12 Wochen: ${t.weekGrid.map((w) => w.workouts).join(', ')}">
         ${t.weekGrid.map((w, i) => html`

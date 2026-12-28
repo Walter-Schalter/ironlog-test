@@ -2,18 +2,21 @@
 
 .bar-pick { display: flex; align-items: center; gap: 2px; max-width: 100%; min-height: 32px; font: inherit; font-size: min(1em, 8.8vw); letter-spacing: inherit; position: relative; }
 .bar-pick::after { content: ""; position: absolute; inset: -8px -6px -2px; }
-.bar-pick > span { overflow: hidden; text-overflow: ellipsis; }
+.bar-pick > span { overflow: hidden; text-overflow: ellipsis; padding: 0.16em 0; margin: -0.16em 0; }   /* Platz für Ü-Punkte und g */
 .bar-pick.is-long { font-size: min(1.4375rem, 6.4vw); line-height: 1.08; text-align: left; }
-.bar-pick.is-long > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+.bar-pick.is-long > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: break-word; hyphens: auto; }
+.bar-pick.is-wordy { font-size: min(1.25rem, 5.4vw); }
 .bar-pick .icon { width: 22px; height: 22px; color: var(--ink3); }
 .bar-date { position: relative; display: flex; align-items: center; gap: 5px; max-width: 100%; }
 .bar-date::after { content: ""; position: absolute; inset: 0 -10px -12px; }
-.bar-date > span { overflow: hidden; text-overflow: ellipsis; }
+.bar-day { display: flex; flex-wrap: wrap; gap: 0 5px; height: 1.35em; overflow: hidden; line-height: 1.35; }   /* „morgen“ oder „gespeichert“ nur, wenn es ganz hinpasst */
 .bar-date .icon { width: 15px; height: 15px; color: var(--ink3); }
 .bar-date em { font-style: normal; }
 .bar-date em.is-warn { color: var(--warn); }
 .clock { display: flex; align-items: center; justify-content: flex-end; gap: 9px; min-width: 44px; height: 44px; padding: 0 15px; border-radius: var(--r-full); background: var(--s1) var(--card-sheen); box-shadow: var(--card-sh), inset 0 0 0 1px var(--line); font-family: var(--font-num); font-size: 1.1875rem; }
 .pill-btn + .clock { margin-left: 6px; }
+.clock.is-off { width: 44px; padding: 0; justify-content: center; }
+.clock.is-off .icon { width: 20px; height: 20px; margin: 0; color: var(--ink2); }
 .clock b { font-weight: 680; }
 .clock i:empty { display: none; }
 .clock i { color: var(--ink3); font-size: 0.875rem; font-style: normal; }
@@ -24,6 +27,7 @@
 /* ---------- Ring der Einheit: erledigte von allen Arbeitssätzen ---------------- */
 .sess-dial { width: 56px; height: 56px; margin-left: 10px; }
 .sess-dial .dial-text { font-size: 1.1875rem; }
+@media (max-width: 370px) { .pill-btn ~ .sess-dial { display: none; } }   /* der Name geht vor */
 .sess-dial.is-long .dial-text { font-size: 1.0625rem; letter-spacing: -0.05em; }
 .sess-dial.is-long small { font-size: 0.75rem; }
 .sess-dial .dial-text small { color: var(--ink2); font-size: 0.8125rem; font-weight: 600; letter-spacing: -0.02em; }
@@ -166,7 +170,7 @@
 .cal-nav .datepick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; }
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px 1px; }
 .cal-wd { padding-bottom: 2px; color: var(--ink2); font-size: 0.8125rem; text-align: center; }
-.cal-day { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; height: 50px; border-radius: 15px; color: var(--ink2); line-height: 1.15; }
+.cal-day { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; height: 50px; border-radius: 15px; color: var(--ink2); line-height: 1.15; }
 .cal-day b { font-size: 1rem; font-weight: 540; }
 .cal-day small { width: 100%; height: 0.875rem; padding: 0 1px; font-size: 0.75rem; text-align: center; white-space: nowrap; overflow: hidden; }
 :is(.cal-day, .cal-mark).is-workout { background: var(--acc-soft); color: var(--acc-ink); }
@@ -174,6 +178,10 @@
 :is(.cal-day, .cal-mark).is-madeup { color: var(--acc-ink); box-shadow: inset 0 0 0 1.5px var(--acc-soft); }
 :is(.cal-day, .cal-mark).is-skip { color: var(--warn); box-shadow: inset 0 0 0 1px var(--mark); }
 :is(.cal-day, .cal-mark).is-sick { box-shadow: inset 0 0 0 1px var(--mark); }
+.cal-day > .icon { position: absolute; top: -3px; right: -1px; width: 17px; height: 17px; padding: 3px; border-radius: 50%; background: var(--s3); color: var(--warn); stroke-width: 3; }
+.cal-day.is-sick > .icon { color: var(--ink2); }
+.cal-key .icon { width: 16px; height: 16px; color: var(--ink2); }
+.key-skip .icon { color: var(--warn); }
 :is(.cal-day, .cal-mark).is-open { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--edge); }
 .cal-day.is-planned, .cal-day.is-none { color: var(--ink3); }
 .cal-day.is-today { box-shadow: inset 0 0 0 1.5px var(--ink2); }

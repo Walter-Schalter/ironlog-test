@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.18.0 – 28.12.2026 (Umbau, Etappe 8, zweite Prüfrunde nach 8b)
+- **Training:** Hinweis auf ein früheres, nicht abgeschlossenes Training (`forgottenDraft`). Eine vergessene Uhr endet beim letzten Haken statt pauschal bei 3,5 Stunden (`capForgottenTimer`). „Freies Training“ beginnt leer (`openFreeDay`, neues optionales Entwurfsfeld `free`) und geht auch ohne Pausentag im Plan. Unmögliche Werte (negativ, über 2.000 kg, über 999 Wiederholungen) lassen sich nicht abhaken.
+- **Kalorienziel:** Der Plan-Tag eines vorgezogenen Trainings ist ein Ruhetag (`isTrainingDay` nutzt `planCalendar`).
+- **Portionen:** gemerkte Schnell-Gerichte auf zwei Nachkommastellen, vorher wurde aus 0,25 beim Speichern 0,3. Umbenannte Portionen bleiben am alten Eintrag stehen.
+- **Körper:** Figur mit grünen Zonen für gute Veränderungen und gestricheltem Umriss vom Anfang, Messungen als Tabelle. Einzeln gemessene Seiten stehen neben dem jüngeren gemeinsamen Wert. Zusatzgewicht aus der Zeit ohne eingetragenes Körpergewicht bleibt Vorwert.
+- **Gestaltung:** Umlaute und Unterlängen in Titeln nicht mehr abgeschnitten, Kopfzeile an anderen Tagen ohne Umbruch im Wort, eigene Zeichen für Skip und Krank, Knöpfe und Suchfeld in hellen Schemata sichtbar, lange Namen im Teilen-Bild ganz.
+
 ## 4.17.0 – 28.12.2026 (Umbau, Etappe 8, Prüfrunde nach 8b)
 - **Plan:** Nach einer Änderung am Wochentag zeigt „Training“ den Tag laut Plan statt des alten (`changePlan` in `view-plan.js`). Angefangene und selbst gewählte Trainings bleiben.
 - **Körper:** Der Kalorienschnitt gilt ab heute für sieben Tage, vorher mischte er Tage mit dem alten Ziel hinein. Wird nur eine Seite nachgemessen, zählt für die andere ihr letzter Wert (`sidesFilled`). Kein „−0 kg“ mehr.

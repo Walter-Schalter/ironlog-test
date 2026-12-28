@@ -256,7 +256,7 @@ function nutriDayListMarkup(days) {
     <h2 class="section-title">Tageswerte</h2>
     <section class="box dvals" aria-label="Tageswerte">
       ${shown.map((d) => html`
-        <button type="button" class="dval" data-act="nutri-day-open" data-date="${d.date}" data-key="${d.date}">
+        <button type="button" class="${cls('dval', d.goal && d.goal.kcal && d.totals.kcal > d.goal.kcal * 1.05 && 'is-over')}" data-act="nutri-day-open" data-date="${d.date}" data-key="${d.date}">
           <span class="dval-day"><b>${relativeDay(d.date) || fmtDate(d.date, 'day')}</b></span>
           ${barMarkup(d.totals.kcal, (d.goal && d.goal.kcal) || peak)}
           <span class="${cls('dval-num', d.goal && d.goal.kcal && d.totals.kcal > d.goal.kcal * 1.05 && 'is-over')}"><b>${fmtN('kcal', d.totals.kcal)}</b> kcal</span>
