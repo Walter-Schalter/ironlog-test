@@ -226,6 +226,7 @@ export function normSplit(s, idx = 0) {
     name: str(s.name).trim() || 'Trainingstag',
     isRest: Boolean(s.isRest),
     items: (Array.isArray(s.items) ? s.items : []).map(normSplitItem).filter(Boolean),
+    ...(s.planBase === undefined ? {} : { planBase: s.planBase && Array.isArray(s.planBase.days) && Array.isArray(s.planBase.past) ? { ...s.planBase, since: s.planBase.since || {} } : undefined }),
     ...(s.past === undefined ? {} : { past: (Array.isArray(s.past) ? s.past : []).filter((p) => p && p.d >= 0 && p.d <= 7 && typeof p.until === 'string') })
   };
 }

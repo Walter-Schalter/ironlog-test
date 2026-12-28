@@ -14,7 +14,7 @@
 .bar-date::after { content: ""; position: absolute; inset: 0 -10px -12px; }
 .bar-day { display: flex; flex-wrap: wrap; gap: 0 5px; height: 1.35em; overflow: hidden; line-height: 1.35; }   /* „morgen“ oder „gespeichert“ nur, wenn es ganz hinpasst */
 .bar-date .icon { width: 15px; height: 15px; color: var(--ink3); }
-.bar-date em { font-style: normal; }
+.bar-date :is(em, i) { font-style: normal; }
 .bar-date em.is-warn { color: var(--warn); }
 .clock { display: flex; align-items: center; justify-content: flex-end; gap: 9px; min-width: 44px; height: 44px; padding: 0 15px; border-radius: var(--r-full); background: var(--s1) var(--card-sheen); box-shadow: var(--card-sh), inset 0 0 0 1px var(--line); font-family: var(--font-num); font-size: 1.1875rem; }
 .pill-btn + .clock { margin-left: 6px; }
@@ -133,7 +133,7 @@
 .set-chip:active::before { filter: brightness(1.3); }
 .set.is-done .set-chip::before { background: none; box-shadow: none; }
 .set--warmup .set-chip { color: var(--warn); }
-.set-input { width: 100%; height: 48px; padding: 0 2px; border: 1.5px solid transparent; border-radius: 14px; background: var(--s2); color: var(--ink); font-family: var(--font-num); font-size: 1.25rem; font-weight: 700; text-align: center; outline: none; }
+.set-input { width: 100%; height: 48px; padding: 0 2px; border: 1.5px solid transparent; border-radius: 14px; background: var(--s2); color: var(--ink); font-family: var(--font-num); font-size: min(1.25rem, 5.4vw); font-weight: 700; text-align: center; outline: none; }
 .set-input::placeholder { color: var(--ink2); font-weight: 560; }
 .is-next .set-input::placeholder { color: var(--ink); font-weight: 680; }
 .set-input:focus { border-color: var(--acc); background: var(--s1); box-shadow: 0 0 0 4px var(--acc-soft); }
@@ -207,9 +207,16 @@
 .hist-row > span:not(:nth-child(2)) { color: var(--ink2); }
 .hist-row > span:nth-child(2) { white-space: pre-wrap; }
 
+/* Schmal: das Gewicht bekommt mehr Platz als die Wiederholungen, „102,75“ muss ganz hineinpassen */
+@media (max-width: 389px) {
+  .set-cols, .drop-row { grid-template-columns: 34px minmax(0, 1.25fr) minmax(0, 1fr) 46px 58px; }
+  .set-input { padding: 0; font-size: min(1.125rem, 5vw); letter-spacing: -0.02em; }
+}
 @media (max-width: 350px) {
   .bar-pick { font-size: 1.375rem; }
   .bar-pick.is-long { font-size: 1.25rem; }
-  .set-cols, .drop-row { grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr) 40px 50px; gap: 4px; }
+  .set-cols, .drop-row { grid-template-columns: 26px minmax(0, 1.4fr) minmax(0, 1fr) 40px 48px; gap: 4px; }
+  .set-input { font-size: max(16px, min(1.0625rem, 5.2vw)); letter-spacing: -0.03em; }
+  .bar-wd { display: none; }                                               /* der Wochentag steht in der Woche darunter */
   .cal-day small { font-size: 0.6875rem; }
 }

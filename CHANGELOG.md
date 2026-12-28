@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.21.0 – 28.12.2026 (Umbau, Etappe 8, fünfte Prüfrunde nach 8b)
+- **Start:** Der Kurzbefehl „Barcode scannen“ am App-Symbol öffnet den Scanner (vorher Skriptfehler beim Start).
+- **Plan:** Änderungen derselben Woche rechnen immer vom Plan am Wochenanfang aus (optionales Feld `planBase`). Gemachtes bleibt an seinem Tag, mehrfaches Verlegen und Tauschen zählt nichts doppelt. Ein Test rechnet 6.720 Lagen durch (`ALLES=1`), im normalen Lauf jede 23.
+- **Kalender:** Ein vorgezogenes Training zählt auch dann, wenn in der Woche davor ein ausgefallenes nachgeholt wurde.
+- **Training:** Gewichtsfeld auf schmalen Handys breiter. **Große Schrift:** Nährwerte, Maße und Knöpfe überdecken sich nicht mehr.
+- **Ernährung:** Daily-Fenster so hoch wie sein Inhalt, Fehler beim neuen Produkt steht nur noch einmal da.
+
 ## 4.20.0 – 28.12.2026 (Umbau, Etappe 8, vierte Prüfrunde nach 8b)
 - **Plan:** Wochentag verlegen, Tag löschen oder zur Pause machen schreibt vergangene Wochen nicht mehr um (neues, optionales Feld `past` am Trainingstag). Mitten in der Woche verlegt zählt ein Training nur einmal. Trainingstage ohne festen Wochentag gelten vor ihrer ersten Einheit nicht mehr als verpasst.
 - **Training:** Nach einer langen Lücke läuft die Uhr beim nächsten Haken weiter. Leere Drop-Felder bleiben im abgehakten Satz sichtbar. Der Knopf beim Ändern heißt „Speichern“ und passt überall. „nicht gespeichert“ steht auch auf schmalen Handys im Kopf.

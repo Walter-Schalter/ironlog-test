@@ -26,6 +26,10 @@
 
 /* ---------- Tagesstand ------------------------------------------------------- */
 .stand { display: block; width: 100%; padding: 14px 14px 18px; text-align: left; }
+.stand { container-type: inline-size; }
+@container (max-width: 15.5rem) {                                          /* sehr große Schrift: untereinander statt übereinander */
+  .stand .stand-two, .stand .stand-mac { grid-template-columns: minmax(0, 1fr); }
+}
 .stand:active { background-color: var(--s2); }
 .stand-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .stand .stand-two { gap: 10px; }
@@ -118,6 +122,8 @@ html.kb-open .foot { visibility: hidden; }
 .foot { container-type: inline-size; }
 @container (max-width: 22rem) { .foot-row:not(:has(> :only-child)) .btn { gap: 5px; padding: 0 11px; } }
 @container (max-width: 20.2rem) { .foot-row .btn:not(.btn--primary) span { display: none; } }   /* schmal oder große Schrift: nur die Symbole */
+@container (max-width: 17rem) { .foot-long { display: none; } }
+.foot-long { font-style: normal; }
 
 /* ---------- Tageswerte-Dialog --------------------------------------------------- */
 .vals { width: 100%; border-collapse: collapse; font-size: 1rem; }
@@ -249,7 +255,7 @@ fieldset.field > legend { margin-bottom: 5px; }
 .nnet-item:first-child { border-top: 0; }
 .nnet-item > .icon-btn { width: 40px; color: var(--ink3); }
 .nnet-item-text { min-width: 0; min-height: 48px; }
-.nnet-item-name { display: block; font-weight: 560; overflow-wrap: anywhere; line-height: 1.25; }
+.nnet-item-name { display: block; padding-right: 22px; font-weight: 560; overflow-wrap: anywhere; line-height: 1.25; }
 .nnet-edit { display: inline-block; width: 13px; height: 13px; color: var(--ink3); vertical-align: -1px; }
 .nnet-item-sub { display: block; color: var(--ink2); font-size: 0.875rem; line-height: 1.35; }
 .nnet-weights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

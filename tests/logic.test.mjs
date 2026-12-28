@@ -872,6 +872,48 @@ describe('Skip & Krank', () => {
     assert.equal(lauf(['2026-11-27']), 'workout rest planned planned', 'Freitag verpasst, heute dran');
     assert.equal(sa.splitForDate('2026-12-05').id, 'beine');
   });
+  test('Plan ändern in jeder Lage: Vergangenes bleibt, die laufende Woche zählt richtig, nächste Woche gilt der neue Plan', () => {
+    const ids = ['push', 'pull', 'beine', 'arme']; const fest = [1, 2, 4, 5];
+    const day = (n) => new Date(Date.UTC(2026, 10, 30 + n)).toISOString().slice(0, 10);    // 0 = Montag, 30.11.
+    const fehler = []; let faelle = 0; let nr = 0;
+    for (let heute = 0; heute < 7; heute++) {
+      const a = loadApp({ now: Date.UTC(2026, 10, 30 + heute, 17, 0, 0) });
+      const woche = (m) => { const r = a.computeWeekReview({ sessions: a.S.sessions, exercises: [], machines: [], splits: a.S.splits, today: day(heute), weekMonday: m, compareMode: 'prev' }).plan; return r; };
+      const text = (m) => woche(m).items.map((x) => `${x.splitId}:${x.status}:${x.plannedWdLabel}`).sort().join(' ');
+      const leiste = (von, bis) => { let t = ''; for (let i = von; i < bis; i++) t += `${a.dayStatus(day(i)).kind} `; return t; };
+      const wege = [[[3]], [[6]], [[1]], [[7]], [[3], [6]], [[7], [3]], [[6], [2]], [[], [6]], [[3, 6]], ['tausch'], ['loeschen'], ['pause']];
+      for (const vor of ['done', 'fehlt', 'skip', 'nachgeholt']) for (const jetzt of ['done', 'fehlt', 'skip', 'nachgeholt', 'vorgezogen']) for (const wer of [0, 1, 2, 3]) for (const weg of wege) {
+        if (nr++ % (process.env.ALLES ? 1 : 23)) continue;                             // jeder 23. Fall; ALLES=1 rechnet jeden
+        const logs = [];
+        const eintrag = (i, w, wd, art) => {
+          const n = w * 7 + wd - 1 + (art === 'nachgeholt' ? 1 : art === 'vorgezogen' ? -1 : 0);
+          if (art === 'fehlt' || n > heute) return;
+          logs.push(art === 'skip' ? marke(day(n), ids[i], 'skip') : einheit(day(n), ids[i]));
+        };
+        ids.forEach((id, i) => { eintrag(i, -3, fest[i], 'done'); eintrag(i, -2, fest[i], 'done'); eintrag(i, -1, fest[i], i === wer ? vor : 'done'); eintrag(i, 0, fest[i], i === wer ? jetzt : 'done'); });
+        a.S.splits = ids.map((id, i) => ({ id, order: i, isRest: false, name: a.joinSplitName([fest[i]], id), items: [{ exerciseId: 'ex1', defaultMachineId: 'm1' }] }));
+        a.S.drafts = {}; a.S.draft = null; a.S.sessions = logs.sort((x, y) => y.date.localeCompare(x.date)); a.Idx.touch();
+        const alt = [text(day(-21)), text(day(-14)), text(day(-7)), leiste(-21, 0)].join('|');
+        const vorher = woche(day(0)); const sp = a.S.splits[wer]; const other = a.S.splits[(wer + 1) % 4];
+        if (weg[0] === 'tausch') { const [x, y] = [fest[wer], fest[(wer + 1) % 4]]; a.setSplitDays(sp, [y], sp.id); a.setSplitDays(other, [x], other.id); }
+        else if (weg[0] === 'loeschen') a.deleteSplit(sp.id);
+        else if (weg[0] === 'pause') a.setSplitDays(sp, [fest[wer]], sp.id, true);
+        else for (const tage of weg) a.setSplitDays(sp, tage, sp.id);
+        const nachher = woche(day(0)); faelle++;
+        const info = `heute ${heute + 1}, ${sp.id} vor ${vor} jetzt ${jetzt}, ${JSON.stringify(weg)}`;
+        if (alt !== [text(day(-21)), text(day(-14)), text(day(-7)), leiste(-21, 0)].join('|')) fehler.push(`${info}: Vergangenes geändert`);
+        if (nachher.doneCount !== vorher.doneCount) fehler.push(`${info}: gemacht ${vorher.doneCount} → ${nachher.doneCount}`);
+        const fix = weg[0] === 'tausch' || (weg[0] !== 'loeschen' && weg[0] !== 'pause' && weg[weg.length - 1].length === 1 && !fest.some((f, i) => i !== wer && weg.flat().includes(f)));
+        if (fix && nachher.plannedCount !== vorher.plannedCount) fehler.push(`${info}: geplant ${vorher.plannedCount} → ${nachher.plannedCount}`);
+        const extra = (w) => w.items.filter((x) => x.status === 'extra').length;
+        if (extra(nachher) !== extra(vorher)) fehler.push(`${info}: Extra ${extra(vorher)} → ${extra(nachher)}`);
+        const soll = new Set(a.S.splits.filter((x) => !x.isRest).flatMap((x) => a.splitParts(x).days));
+        for (let i = 14; i < 21; i++) if (Boolean(a.dayStatus(day(i)).split) !== soll.has(i - 13)) fehler.push(`${info}: übernächste Woche Tag ${i - 13}`);
+      }
+    }
+    assert.ok(faelle > 250);
+    assert.equal(fehler.length, 0, `${fehler.length} von ${faelle}:\n${fehler.slice(0, 25).join('\n')}`);
+  });
   test('Bekommt ein Trainingstag den Tag der Pause, verschwindet der leere Pausentag', () => {
     mitPlan(() => {
       setSessions([]);

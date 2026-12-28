@@ -188,7 +188,8 @@
 .goal-row { padding-top: 11px; padding-bottom: 11px; }
 .goal-line { display: flex; justify-content: space-between; gap: 10px; }
 .goal-line b { font-size: 1.0625rem; font-weight: 600; }
-.goal-line span { color: var(--ink2); }
+.goal-line span { color: var(--ink2); white-space: nowrap; }
+#view-body .big-foot { white-space: normal; }
 .goal-row .bar { margin: 7px 0 5px; }
 .burn { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 4px; color: var(--ink2); font-size: 0.96875rem; }
 .burn b { color: var(--ink); }
@@ -197,6 +198,8 @@
 .explain p + p { margin-top: 10px; }
 .explain b { color: var(--ink); }
 .measure { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 0 8px 8px; }
+@container (max-width: 17rem) { .measure { grid-template-columns: minmax(0, 1fr); } .measure .fig { display: none; } }
+.box:has(> .measure) { container-type: inline-size; }
 .fig { display: block; width: 100%; height: auto; }
 .fig-body { fill: var(--s3); }
 .fig stop { stop-color: var(--good); }

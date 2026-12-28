@@ -296,7 +296,6 @@ Actions['nutri-dailies'] = () => {
   Sheets.open({
     title: 'Daily',
     subtitle: subtitleFor(),
-    className: 'layer--tall',
     body: renderDailyBody(),
     footer: html`<button type="button" class="btn btn--primary btn--lg btn--block" data-daily-add>${icon('plus')}Neuen Haken anlegen</button>`,
     onMount(el) {

@@ -268,6 +268,7 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
     const now = list.find((x) => x.id === (p.id || sp.id));
     return { ...p, split: now && usable(now) ? now : { id: p.id || sp.id, name: p.name || sp.name, isRest: false, items: [], gone: true } };
   }));
+  for (const p of past) ids.add(p.split.id);
   const plain = (name) => shortSplitName(name).toLowerCase().trim();
   /** Gehört die Einheit zu diesem Plan-Tag? Der Name zählt nur, wenn es ihren Plan-Tag nicht mehr gibt. */
   const belongs = (s, split) => s.splitId === split.id || (!ids.has(s.splitId) && plain(s.splitName) === plain(split.name));
@@ -296,14 +297,20 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
       if (isPlanned(d)) break;
       if (extra(d)) return d;
     }
-    let candidate = null;
-    for (let i = 1; i <= 7; i++) {
+    // Rückwärts: vorgezogen. Fiel der Plan-Tag davor aus, gehört ihm die erste Einheit dazwischen, dem jetzigen die nächste
+    const extras = [];
+    let before = null;
+    for (let i = 1; i <= 7 && !before; i++) {
       const d = addDays(iso, -i);
-      // Die Einheit dazwischen gehört zuerst zum früheren Plan-Tag, falls der ausgefallen ist
-      if (isPlanned(d)) return candidate && didIt(d, split) ? candidate : null;
-      if (extra(d)) candidate = d;
+      if (isPlanned(d)) before = d; else if (extra(d)) extras.unshift(d);
     }
-    return candidate;
+    if (!extras.length) return null;
+    let taken = before ? !didIt(before, split) : false;
+    for (let i = 1; i <= 7 && !before; i++) {                                // nach einer Planänderung liegt er weiter zurück
+      const d = addDays(extras[0], -i);
+      if (isPlanned(d)) { before = d; taken = !didIt(d, split); } else if (extra(d)) break;
+    }
+    return (taken ? extras[1] : extras[0]) || null;
   }
   function slot(iso) {
     const split = plannedOn(iso);

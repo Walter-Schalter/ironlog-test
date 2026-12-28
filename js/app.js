@@ -30,6 +30,7 @@ import { buildBackupPayload, parseJsonLenient, parseBackup, applyBackup, factory
 import {
   resyncIfStale, initDelegation, Back, initViewportTracking, toast, Sheets, switchTab, renderView
 } from './ui.js';
+import { Actions } from './registry.js';
 import './registry.js';
 import './dialogs.js';
 import { draftPrScope, draftSiblingSets, prChipLabel } from './view-training.js';

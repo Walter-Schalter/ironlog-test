@@ -80,4 +80,5 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 
 ## Plan ändern, ohne Vergangenes umzuschreiben (4.20.0)
 - **Alt:** Die Wochenseite und der Kalender rechneten vergangene Wochen mit dem heutigen Plan. Nach dem Verlegen von Freitag auf Samstag wurde aus „4 von 4“ ein „3 von 3“. **Neu:** Jeder Trainingstag merkt sich, bis wann ein Wochentag galt (`past`) und ab wann ein neuer gilt (`daySince`). Bei gelöschten Tagen bewahrt ein anderer Tag das auf.
-- **Woche der Änderung:** Wandert ein Training nach hinten, zählt es einmal: schon gemacht am alten Tag, sonst am neuen.
+- **Woche der Änderung (4.21.0):** Die Zahl der Trainings bleibt gleich. Gemachtes bleibt an seinem Tag, der neue Tag gilt ab nächster Woche. Offenes wandert mit, wenn der neue Tag noch kommt, sonst bleibt es diese Woche am alten Tag. Jede weitere Änderung derselben Woche rechnet wieder vom Plan am Wochenanfang aus (`planBase`).
+- **Vorgezogen oder nachgeholt:** Fiel der vorige Plan-Tag aus, gehört ihm die erste Einheit danach, dem nächsten Plan-Tag die zweite.

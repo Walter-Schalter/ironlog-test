@@ -1895,6 +1895,21 @@ check('Uhr nach langer Lücke: Der nächste Haken lässt sie weiterlaufen, von H
   assert.deepEqual(await haken(true), [true, 1200]);
 });
 
+check('Satz-Tabelle: „102,75“ steht auf jeder Breite ganz im Feld, auch mit großer Schrift', async (p) => {
+  await openDemo(p);
+  await p.locator('.ex.is-open .set-input').first().fill('102,75');
+  for (const [width, root] of [[320, 16], [360, 16], [375, 16], [412, 16], [360, 20.8], [412, 25.6]]) {
+    await p.setViewportSize({ width, height: 800 });
+    const frei = await p.evaluate((px) => {
+      document.documentElement.style.setProperty('font-size', `${px}px`, 'important');
+      const el = document.querySelector('.ex.is-open .set-input'); const st = getComputedStyle(el);
+      const c = document.createElement('canvas').getContext('2d'); c.font = st.font; c.letterSpacing = st.letterSpacing;
+      return [el.clientWidth - parseFloat(st.paddingLeft) * 2 - c.measureText('102,75').width, parseFloat(st.fontSize)];
+    }, root);
+    assert.ok(frei[0] >= 0 && frei[1] >= 16, `${width} px, Schrift ${root}: ${frei}`);
+  }
+});
+
 check('Drop-Stufe nur halb ausgefüllt: Abschließen fragt nach, statt sie still wegzulassen', async (p) => {
   await openDemo(p);
   const set = p.locator('.ex.is-open .set:not(.set--warmup)').last();
@@ -2214,6 +2229,8 @@ check('Schnellstart: Symbol-Kurzwege und geteilter Text landen im richtigen Dial
   assert.equal(await top(p).locator('input').count() > 0, true);
   await go('go=food');
   assert.equal(await top(p).locator('[data-n-input="q"]').count(), 1);
+  await go('go=scan');
+  assert.match(await top(p).locator('.panel-title, h2').first().innerText(), /scan/i, 'der Scanner öffnet sich');
   await go('go=quatsch');
   assert.equal(await p.locator('#sheet-root .layer.is-open').count(), 0);
   await go(`share_title=Linsensuppe&share_text=${encodeURIComponent('Kalorien: 520\nKohlenhydrate: 60\nEiweiß: 28\nFett: 14\nBallaststoffe: 12')}`);

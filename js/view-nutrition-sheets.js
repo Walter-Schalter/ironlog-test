@@ -1044,7 +1044,7 @@ export function openFoodEditor({ food = null, prefill = {}, source = '', then = 
         }
         if (String(st.per.kcal || '').trim() === '') return fail('Bitte mindestens die Kalorien eintragen.', '[data-k="kcal"]');
         const pl = plausibility();
-        if (pl && pl.kind === 'error') return fail(pl.text, '[data-k="carbs"]');
+        if (pl && pl.kind === 'error') return fail('Bitte die Nährwerte prüfen.', '[data-k="carbs"]');
         const portions = [];
         for (const p of st.portions) {
           const label = String(p.label || '').trim();

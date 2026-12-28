@@ -22,6 +22,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 2 nach 8b (4.18.0): Nennenswert: Viertel-Portionen änderten beim Speichern die Kalorien; vergessenes Abschließen fast unsichtbar und mit 3,5 Stunden gespeichert; Kalorienziel bei vorgezogenem Training; „Freies Training“ zeigte „Heute ist Pause“; dazu Figur, Kopfzeile, Kalenderzeichen und helle Knöpfe. Alles behoben, mit Tests. **Zählt nicht.**
   - Prüfrunde 3 nach 8b (4.19.0): Nennenswert: lange Übungsnamen als Titel abgeschnitten; Kopfzeile im laufenden Training auf schmalen Handys; „Freies Training“ nach Neustart wieder „Pause“. Alles behoben, mit Tests. **Zählt nicht.**
   - Prüfrunde 4 nach 8b (4.20.0): Nennenswert: Plan ändern schrieb vergangene Wochen um; „Änderungen speichern“ ragte aus dem Knopf; leere Drop-Felder im abgehakten Satz unsichtbar. Alles behoben, mit Tests. Dazu alle Browser-Tests einmal mit automatischer Suche nach überlaufendem Text in jedem Knopf (360 und 390 px). **Zählt nicht.**
+  - Prüfrunde 5 nach 8b (4.21.0): Nennenswert: „102,75“ bis 360 px abgeschnitten; Kurzbefehl „Barcode scannen“ ohne Scanner; Plan ändern am Tag des Trainings oder zweimal in einer Woche zählte falsch. Alles behoben, Plan-Änderungen in 6.720 Lagen durchgerechnet. **Zählt nicht.**
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

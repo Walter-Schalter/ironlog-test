@@ -67,7 +67,7 @@ function bodyMarkup() {
       </section>` : ''}
     ${list.length ? html`<div class="box list"><button type="button" class="row" data-act="body-list"><span class="row-icon">${icon('history')}</span><span class="row-text"><span class="row-title">Alle Check-ins</span><span class="row-sub">${plural(list.length, 'Eintrag', 'Einträge')}, ansehen und ändern</span></span><span class="row-end">${icon('chevron-right')}</span></button></div>` : ''}
     <div class="foot"><div class="foot-row foot-row--two">
-      <button type="button" class="btn btn--primary btn--lg" data-act="body-checkin">${icon('plus')}Gewicht eintragen</button>
+      <button type="button" class="btn btn--primary btn--lg" data-act="body-checkin">${icon('plus')}<span>Gewicht<i class="foot-long"> eintragen</i></span></button>
       <button type="button" class="btn btn--lg" data-act="body-measure">${icon('ruler')}Maße</button>
     </div></div>`;
 }

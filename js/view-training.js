@@ -76,7 +76,7 @@ Views.workout = {
     return {
       title: 'Training',
       titleMarkup: html`<button type="button" class="${cls('bar-pick', name.length > 9 && 'is-long', longestWord(name) > 10 && 'is-wordy')}" data-act="choose-split" aria-label="Trainingstag: ${name}. Tippen zum Wechseln">${name.length > 9 ? html`<span>${name}${icon('chevron-down')}</span>` : html`<span>${name}</span>${icon('chevron-down')}`}</button>`,
-      subMarkup: html`<button type="button" class="bar-date" data-act="open-calendar" aria-label="${fmtDate(d.date, 'full')}. Kalender öffnen">${icon('calendar')}<span class="bar-day">${d.editDirty ? html`<em class="is-warn">${state}</em>` : html`<span>${fmtDate(d.date, 'day')}</span>${state ? html`<em>· ${state}</em>` : ''}`}</span></button>`,
+      subMarkup: html`<button type="button" class="bar-date" data-act="open-calendar" aria-label="${fmtDate(d.date, 'full')}. Kalender öffnen">${icon('calendar')}<span class="bar-day">${d.editDirty ? html`<em class="is-warn">${state}</em>` : html`<span>${dayParts(fmtDate(d.date, 'day'))}</span>${state ? html`<em>· ${state}</em>` : ''}`}</span></button>`,
       actions: html`
         ${d.date !== today ? html`<button type="button" class="pill-btn" data-act="go-today">Heute</button>` : ''}
         ${rest ? '' : clockMarkup(d)}${rest ? '' : dialMarkup(d)}`
@@ -92,6 +92,9 @@ Views.workout = {
 const renderWorkoutSoon = debounce(() => { if (S.ui.tab === 'workout') renderView('workout'); }, 140);
 
 /* ---------- Kopf: Zeit und Ring ------------------------------------------------ */
+/** „Mo., 14. Dez.“: der Wochentag fällt auf sehr schmalen Handys weg. */
+const dayParts = (text) => { const i = text.indexOf(' ') + 1; return html`<i class="bar-wd">${text.slice(0, i)}</i>${text.slice(i)}`; };
+
 /** Trainingszeit; links daneben klein und blass die Zeit seit dem letzten Satz (reine Anzeige). */
 function clockMarkup(d) {
   syncTimerInterval();

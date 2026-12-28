@@ -74,7 +74,7 @@ export function openNetAnalysis({ food: source = null, date = nutriDate(), thenT
               return html`
                 <div class="nnet-item" data-key="${it.key}">
                   <button type="button" class="nnet-item-text" data-n="edit-item" data-id="${it.key}" aria-label="${it.name} bearbeiten">
-                    <span class="nnet-item-name">${it.name} ${icon('pencil', 'nnet-edit')}</span>
+                    <span class="nnet-item-name">${it.name}${icon('pencil', 'nnet-edit')}</span>
                     <span class="nnet-item-sub num">${fmtN('kcal', v.kcal)} kcal · ${fmtN('protein', v.protein)} g Eiweiß</span>
                   </button>
                   <span class="input-unit nnet-grams">
