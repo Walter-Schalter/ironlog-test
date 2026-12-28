@@ -815,10 +815,57 @@ describe('Skip & Krank', () => {
       assert.equal(app.dayStatus('2026-11-17', '2026-11-20').kind, 'open');
     });
   });
+  test('Gleiches Training an mehreren Wochentagen: Nachgeholtes zählt der Reihe nach, das Älteste zuerst', () => {
+    // Woche 9. bis 15. November 2026, davor eine volle Woche; geprüft am Montag, 16.
+    let raus = '';
+    const lauf = (tage, gemacht) => { mitPlan(() => {
+      const wd = { Mo: 9, Di: 10, Mi: 11, Do: 12, Fr: 13, Sa: 14, So: 15 };
+      const voll = { Mo: 'Montag', Mi: 'Mittwoch', Do: 'Donnerstag', Fr: 'Freitag' };
+      app.S.splits = [{ id: 'gk', name: `${tage.map((t) => voll[t]).join(' & ')} – Ganzkörper`, isRest: false, items: [{ exerciseId: 'ex1', defaultMachineId: 'm1' }] }];
+      setSessions([...tage.map((t) => wd[t] - 7), ...gemacht.map((t) => wd[t])].map((n) => einheit(`2026-11-${pad(n)}`, 'gk')));
+      const p = app.computeWeekReview({ sessions: app.S.sessions, exercises: [], machines: [], splits: app.S.splits, today: '2026-11-16', weekMonday: '2026-11-09', compareMode: 'prev' }).plan;
+      raus = `${p.doneCount}/${p.plannedCount} ${app.dayStatus('2026-11-16', '2026-11-16').kind}`;
+    }); return raus; };
+    const pad = (n) => String(n).padStart(2, '0');
+    assert.equal(lauf(['Mo', 'Do'], ['Fr', 'So']), '2/2 planned', 'heute normal dran');
+    assert.equal(lauf(['Mo', 'Do'], ['Sa', 'So']), '2/2 planned');
+    assert.equal(lauf(['Mo', 'Mi', 'Fr'], ['Di', 'Sa', 'So']), '3/3 planned');
+    assert.equal(lauf(['Mo', 'Mi', 'Fr'], ['Do', 'Fr', 'Sa']), '3/3 planned');
+    assert.equal(lauf(['Mo', 'Do'], ['Di', 'Fr']), '2/2 planned');
+    assert.equal(lauf(['Mo', 'Do'], ['Mo', 'Do', 'So']), '2/2 madeup', 'für Montag vorgezogen');
+    assert.equal(lauf(['Mo', 'Do'], ['Fr']), '1/2 planned');
+  });
+  test('Zwei Trainings am selben Wochentag (Plan aus 4.7.2): Beide zählen als geplant', () => {
+    mitPlan(() => {
+      app.S.splits.push({ id: 'bauch', name: 'Montag – Bauch', isRest: false, items: [{ exerciseId: 'ex1', defaultMachineId: 'm1' }] });
+      const plan = (extra) => {
+        setSessions([einheit('2026-11-02', 'bauch'), einheit('2026-11-09', 'push'), einheit('2026-11-10', 'pull'), einheit('2026-11-12', 'beine'), ...extra]);
+        const p = app.computeWeekReview({ sessions: app.S.sessions, exercises: [], machines: [], splits: app.S.splits, today: '2026-11-20', weekMonday: '2026-11-09', compareMode: 'prev' }).plan;
+        return `${p.doneCount}/${p.plannedCount} ${p.items.filter((x) => x.splitId === 'bauch').map((x) => x.status)}`;
+      };
+      assert.equal(plan([einheit('2026-11-09', 'bauch')]), '4/4 done');
+      assert.equal(plan([]), '3/4 missed');
+    });
+  });
+  test('Ein Plan-Tag, der noch nie trainiert wurde, zählt als verpasst, sobald nach dem Plan trainiert wird', () => {
+    mitPlan(() => {
+      setSessions([einheit('2026-11-02', 'push'), einheit('2026-11-05', 'beine'), einheit('2026-11-09', 'push')]);
+      assert.equal(app.dayStatus('2026-11-10', '2026-11-20').kind, 'open', 'Pull noch nie gemacht');
+      const plan = () => { const r = app.computeWeekReview({ sessions: app.S.sessions, exercises: [], machines: [], splits: app.S.splits, today: '2026-11-20', weekMonday: '2026-11-02', compareMode: 'prev' }).plan; return `${r.doneCount}/${r.plannedCount}`; };
+      assert.equal(plan(), '2/3');
+      const id = app.S.splits[1].id;
+      app.S.splits[1].id = `day_${new Date(2026, 10, 12, 12).getTime().toString(36)}_ab12c`;             // erst am 12. angelegt
+      assert.equal(app.dayStatus('2026-11-10', '2026-11-20').kind, 'rest', 'gab es da noch nicht');
+      assert.equal(app.dayStatus('2026-11-17', '2026-11-20').kind, 'open');
+      app.S.splits[1].id = id;
+      app.S.splits[1].items = [];
+      assert.equal(app.dayStatus('2026-11-10', '2026-11-20').kind, 'rest', 'ohne Übungen ist nichts zu verpassen');
+    });
+  });
   test('Wochentag dazugenommen: Vergangenes wird nicht nachträglich „offen“, der Plan gilt ab heute', () => {
     mitPlan(() => {
       setSessions([einheit('2026-11-09', 'push'), einheit('2026-11-16', 'push'), einheit('2026-11-23', 'push')]);
-      const offen = () => ['2026-11-12', '2026-11-19', '2026-11-26'].filter((d) => app.dayStatus(d).split);
+      const offen = () => ['2026-11-13', '2026-11-20', '2026-11-27'].filter((d) => app.dayStatus(d).split);
       const push = app.S.splits[0];
       app.setSplitDays(push, [1, 5], 'Push');                                             // Mo → Mo & Fr
       assert.equal(app.dayStatus('2026-11-20').kind, 'rest');
@@ -1640,15 +1687,17 @@ describe('Gewichtsziele und Prognose (3.4)', () => {
       near(t.ratePerWeek, -0.35, 0.12);
       near(t.trendKg, 88.7, 0.1);
     });
-    test('Einmal pro Woche gewogen: Trend da, auch wenn die letzte Wiegung ein paar Tage her ist; nach vier Wochen ohne Waage nicht mehr', () => {
-      for (const ago of [0, 3, 6]) {
-        const weekly = app.weightTrend(series(20, 7, 90, -0.06, { end: app.addDays(TODAY, -ago) }), TODAY);
-        assert.equal(weekly.ok, true, `letzte Wiegung vor ${ago} Tagen`);
-        near(weekly.ratePerWeek, -0.42, 0.12);
+    test('Alle 7, 10 oder 14 Tage gewogen, auch mit Lücken: Trend an jedem Tag da; nach vier Wochen ohne Waage nicht mehr', () => {
+      for (const step of [7, 10, 14]) for (let ago = 0; ago < step; ago++) {
+        const rare = app.weightTrend(series(20, step, 95, -0.06, { end: app.addDays(TODAY, -ago) }), TODAY);
+        assert.equal(rare.ok, true, `alle ${step} Tage, zuletzt vor ${ago} Tagen`);
+        near(rare.ratePerWeek, -0.42, 0.12);
       }
+      const gaps = series(12, 7, 90, -0.06).filter((_, i) => i !== 7 && i !== 10);
+      assert.equal(app.weightTrend(gaps, TODAY).ok, true, 'zwei Wochen ausgelassen');
       const long = app.weightTrend(series(20, 2, 90, -0.06, { end: app.addDays(TODAY, -29) }), TODAY);
       assert.equal(long.ok, false);
-      assert.match(app.forecastHint({ status: 'few' }, app.weightTrend(series(20, 14, 90, -0.06), TODAY)).short, /in sechs Wochen/);
+      assert.match(app.forecastHint({ status: 'few' }, app.weightTrend(series(9, 30, 90, -0.01), TODAY)).short, /ab 4 Check-ins in acht Wochen/);
     });
     test('Mindestens 5 Check-ins über mindestens 10 Tage – sonst kein Trend', () => {
       assert.equal(app.weightTrend(series(4, 5, 90, -0.07), TODAY).ok, false, '4 Check-ins über 15 Tage');

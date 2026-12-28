@@ -14,7 +14,7 @@ export const STRENGTH = {
  * Kraftentwicklung an einem Gerät: Ø der zwei besten Einheiten (geschätztes 1RM) der letzten vier Wochen gegen die vier
  * Wochen davor. Beide Seiten nehmen gleich viele Einheiten (die jüngsten): Wer öfter trainiert, hätte sonst schon durch
  * Zufall das höhere Beste, wer nach dem Urlaub einmal da war, das niedrigere. Fehlt der ältere Zeitraum, zählen die vier Wochen vor der letzten Einheit davor (höchstens 16 Wochen her).
- * state: up | same | down | new (kein Vergleich) | idle (seit über vier Wochen nicht trainiert)
+ * state: up | same | down | new (kein Vergleich) | noload (nie eine Last eingetragen) | idle (seit über vier Wochen nicht trainiert)
  */
 export function strengthTrend(points, today) {
   const pts = points.filter((p) => p.date <= today);
@@ -38,7 +38,7 @@ export function strengthTrend(points, today) {
   out.prev = top(base, n);
   out.since = base[0].date;
   out.until = refTo;
-  if (!(out.prev > 0)) return out;
+  if (!(out.prev > 0)) return out.cur > 0 ? out : { ...out, state: 'noload' };
   out.pct = Math.round(((out.cur - out.prev) / out.prev) * 1000) / 10;
   out.state = out.pct >= STRENGTH.minPct ? 'up' : out.pct <= -STRENGTH.minPct ? 'down' : 'same';
   return out;

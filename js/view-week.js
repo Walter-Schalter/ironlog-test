@@ -68,7 +68,8 @@ export const WeekPage = {
         </section>
         ${groups.map((g) => html`
           <section class="box list" data-key="g-${g.sessionId}">
-            <div class="list-head"><h2>${g.splitName}</h2><span>${g.wdLabel}, ${fmtDate(g.date, 'short')}${g.catchupLabel ? ` · ${g.catchupLabel}` : ''}</span></div>
+            <div class="list-head"><h2>${g.splitName}</h2><span>${g.wdLabel}, ${fmtDate(g.date, 'short')}</span></div>
+            ${g.catchupLabel ? html`<p class="list-note">${g.catchupLabel}</p>` : ''}
             ${g.items.map((it) => html`
               <button type="button" class="row cmp" data-act="week-item" data-item="${it.key}">
                 <span class="row-text">

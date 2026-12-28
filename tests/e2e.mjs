@@ -785,12 +785,48 @@ check('Speicher defekt: Der Fehler steht auch nach „Abgeschlossen“ da', asyn
   assert.match(await p.locator('#toast-root').innerText(), /Speichern fehlgeschlagen/);
 });
 
+check('Nachgeholte Trainings: Name bleibt in einer Zeile, Angabe steht darunter; ohne Gewicht steht der wahre Grund', async (p) => {
+  await p.clock.setFixedTime(DEMO_NOW);
+  await open(p);
+  await putDemo(p);
+  // Letzte Woche alles einen Tag später gemacht, dazu eine Übung ohne Last
+  await p.evaluate(() => new Promise((ok) => {
+    const r = indexedDB.open('IronlogTestDB');
+    r.onsuccess = () => {
+      const tx = r.result.transaction('sessions', 'readwrite'); const st = tx.objectStore('sessions');
+      st.getAll().onsuccess = (e) => {
+        for (const s of e.target.result) {
+          s.entries.forEach((x) => { if (x.exerciseId === 'ex_dips') x.sets.forEach((y) => { y.weight = 0; delete y.bwTotal; delete y.bwBase; }); });
+          if (s.date >= '2026-12-07' && s.date <= '2026-12-13') s.date = new Date(Date.parse(s.date) + 864e5).toISOString().slice(0, 10);
+          st.put(s);
+        }
+      };
+      tx.oncomplete = () => ok();
+    };
+  }));
+  await p.reload(); await p.waitForSelector('html.is-ready');
+  await toTab(p, 'stats');
+  await p.locator('[data-act="stats-page"][data-v="week"]').first().click(); await p.waitForTimeout(350);
+  assert.match(await p.locator('#view-stats').innerText(), /nachgeholt \(Plan: /);
+  for (const width of [320, 360, 412]) {
+    await p.setViewportSize({ width, height: 800 }); await p.waitForTimeout(80);
+    const bad = await p.locator('.list-head h2').evaluateAll((list) => list.filter((h) => { const r = document.createRange(); r.selectNodeContents(h); return r.getBoundingClientRect().height > 60 || h.scrollWidth > h.clientWidth + 1; }).map((h) => h.textContent));
+    assert.deepEqual(bad, [], `Name zerfällt bei ${width}`);
+    if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}-${width}.png`, fullPage: true });
+  }
+  await openStats(p, 'exercises');
+  const dips = p.locator('#view-stats .row', { hasText: 'Dips' }).first();
+  assert.match(await dips.innerText(), /ohne Gewicht/);
+  await dips.click(); await p.waitForTimeout(350);
+  assert.match(await p.locator('#view-stats').innerText(), /Ohne Gewicht kein Kraftvergleich/);
+}, { viewport: { width: 320, height: 800 } });
+
 check('Einmal pro Woche gewogen: Trend, Tempo und Prognose sind da', async (p) => {
   await p.clock.setFixedTime('2026-12-17T09:00:00');
   await open(p);
   const run = async (step, last) => {
     const weights = Array.from({ length: 20 }, (_, i) => ({ id: `w${i}`, date: new Date(Date.UTC(2026, 11, last - (19 - i) * step)).toISOString().slice(0, 10), kg: Math.round((89.6 - i * step * 0.06) * 10) / 10 }));
-    await putMeta(p, [['seenChangelogV2', true], ['bodyWeights', weights], ['weightGoals', { target: { kg: 72, setAt: '2026-08-04', startKg: 89.6, startDate: '2026-08-04' }, milestones: [] }]]);
+    await putMeta(p, [['seenChangelogV2', true], ['bodyWeights', weights], ['weightGoals', { target: { kg: step === 30 ? 50 : 72, setAt: '2026-08-04', startKg: 89.6, startDate: '2026-08-04' }, milestones: [] }]]);
     await p.reload(); await p.waitForSelector('html.is-ready'); await toTab(p, 'body'); await p.waitForTimeout(300);
     return (await p.locator('#view-body').innerText()).replace(/\s+/g, ' ');
   };
@@ -798,10 +834,11 @@ check('Einmal pro Woche gewogen: Trend, Tempo und Prognose sind da', async (p) =
   assert.match(weekly, /Trend 81,\d kg −0,4 kg pro Woche/i);
   assert.match(weekly, /ca\. \d+–\d+ (Wochen|Monate)/);
   await p.click('[data-act="weight-goals"]'); await p.waitForTimeout(350);
-  assert.match(await top(p).innerText(), /Trend aus 6 Check-ins in sechs Wochen: −0,4\d kg/);
-  const rare = await run(14, 14);
-  assert.match(rare, /Trend ab 5 Werten in sechs Wochen/);
-  assert.match(rare, /Prognose ab 5 Check-ins in sechs Wochen/);
+  assert.match(await top(p).innerText(), /Trend aus 8 Check-ins in acht Wochen: −0,4\d kg/);
+  assert.match(await run(14, 7), /Trend 7\d,\d kg −0,4 kg pro Woche/i, 'alle zwei Wochen, zuletzt vor zehn Tagen');
+  const rare = await run(30, 14);
+  assert.match(rare, /Trend ab 4 Werten in acht Wochen/);
+  assert.match(rare, /Prognose ab 4 Check-ins in acht Wochen/);
   if (process.env.BILD) await p.screenshot({ path: process.env.BILD });
 }, { viewport: { width: 320, height: 760 } });
 

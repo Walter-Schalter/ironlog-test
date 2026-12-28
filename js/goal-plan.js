@@ -118,7 +118,7 @@ export function openGoalPlan() {
         <tbody>${NUTRI_KEYS.map((k) => html`<tr data-k="${k}"><th scope="row">${NUTRI_META[k].label}</th>${cell(k, p.base[k], false)}${p.train ? cell(k, p.train[k], true) : ''}</tr>`)}</tbody>
       </table>
       <p class="hint gp-note">${when}${macroNote(p)}</p>
-      ${t.source === 'prior' || !t.confidence || t.confidence.days < 21 ? html`<p class="hint">Noch ein grober Startwert. Nach vier Wochen Essen und Wiegen wird er genau.</p>` : ''}
+      ${t.source === 'prior' || !t.confidence || t.confidence.days < 18 ? html`<p class="hint">Noch ein grober Startwert. Nach vier Wochen Essen und Wiegen wird er genau.</p>` : ''}
       ${p.floored ? html`<p class="hint gp-low">Weniger als ${fmtNum(MIN_KCAL, 0)} kcal schlägt IRONLOG nicht vor. Damit ${pace >= 0.07 ? `verlierst du etwa ${fmtNum(pace, 1)} kg pro Woche` : 'hältst du dein Gewicht etwa'}.</p>` : ''}
       ${p.over ? html`<p class="hint gp-low">Dein Eiweiß und Fett ergeben schon ${fmtNum(p.over, 0)} kcal mehr als das Ziel.</p>` : ''}
       ${p.low ? html`<p class="hint gp-low">Das ist sehr wenig, etwa so viel, wie dein Körper im Liegen braucht. Nimm lieber ein ruhigeres Tempo.</p>` : ''}

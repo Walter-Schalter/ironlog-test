@@ -16,9 +16,10 @@
 .list { overflow: hidden; }
 .box { overflow: hidden; }
 .box:has(.chart) { overflow: visible; }
-.list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 15px 16px 8px; }
-.list-head h2 { font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.012em; overflow-wrap: anywhere; }
-.list-head span { flex: none; color: var(--ink2); font-size: 0.90625rem; }
+.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; padding: 15px 16px 8px; }
+.list-head h2 { flex: 1 1 7em; min-width: 0; font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.012em; overflow-wrap: anywhere; }
+.list-head span { flex: none; max-width: 100%; color: var(--ink2); font-size: 0.90625rem; }
+.list-note { margin: -6px 0 0; padding: 0 16px 9px; color: var(--ink2); font-size: 0.90625rem; line-height: 1.4; }
 /* Kleine Beschriftungen in Großbuchstaben, wie die Kennzahlen in 4.7.2 */
 #view-body .stand-two .big-head, .bteaser-col small:first-child, .cmp-two dt { font-size: 0.75rem; font-weight: 650; letter-spacing: 0.05em; line-height: 1.5; text-transform: uppercase; }
 .list-cap { padding: 10px 16px 3px; color: var(--ink2); font-size: 0.75rem; font-weight: 650; letter-spacing: 0.07em; line-height: 1.4; text-transform: uppercase; }

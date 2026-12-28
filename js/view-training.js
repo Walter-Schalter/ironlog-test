@@ -12,7 +12,7 @@ import {
   shortSplitName, detectSetPR, sessionPRs, calcE1RM
 } from './workout-math.js';
 import {
-  splitById, splitForDate, splitChipLabels, exerciseName, machineName, unitOf, fmtLoad, entryBwState,
+  splitById, splitForDate, splitChipLabels, exerciseName, machineName, unitOf, usesPin, fmtLoad, entryBwState,
   effectiveDraftSet, fmtSetShort, sessionSummary, lastPerformance, recentPerformances, dayStatus, calendarMonth, draftKey, newDraftSet, buildSetRows,
   newDraftEntry, buildDraftForSplit, draftFromSession, startedDraftFor, openDay, openFreeDay, forgottenDraft, touchDraftOf, draftElapsedSec,
   syncTimerInterval, pauseSec, reconcileTimerAfterUncheck, touchDraft, hasUnsavedEdits, ghostSet, completeSet, uncompleteSet,
@@ -208,7 +208,7 @@ function resultMarkup(d) {
   return html`
     <div class="result" data-key="result">
       <div class="result-text">
-        <p><b>${plural(sum.exercises, 'Übung', 'Übungen')}</b> · <b>${plural(sum.sets, 'Satz', 'Sätze')}</b>${sum.volumeKg > 0 && sess.entries.every((e) => unitOf(e.machineId, e) === 'kg') ? html` · <b>${fmtNum(sum.volumeKg, 0)} kg</b> bewegt` : ''}</p>
+        <p><b>${plural(sum.exercises, 'Übung', 'Übungen')}</b> · <b>${plural(sum.sets, 'Satz', 'Sätze')}</b>${sum.volumeKg > 0 ? html` · <b>${fmtNum(sum.volumeKg, 0)} kg</b> bewegt${usesPin(sess) ? ' (ohne Pin-Geräte)' : ''}` : ''}</p>
         ${names.length ? html`<p class="result-pr">${icon('trophy')}<span>${names.length === 1 ? 'Bestwert' : `${names.length} Bestwerte`}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' …' : ''}</span></p>` : ''}
       </div>
       <button type="button" class="btn btn--sm" data-act="open-recap" ${d.editDirty ? raw('disabled') : ''}>${icon('share')}Teilen</button>

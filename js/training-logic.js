@@ -137,6 +137,8 @@ export function unitOf(machineId, entry = null) {
   if (m) return m.unit === 'pin' ? 'pin' : 'kg';
   return entry && entry.unit === 'pin' ? 'pin' : 'kg';
 }
+/** Pin-Stufen haben kein Gewicht: Die Summe gilt dann nur für die übrigen Geräte. */
+export const usesPin = (sess) => sess.entries.some((e) => unitOf(e.machineId, e) === 'pin' && e.sets.some(isRealSet));
 /** „82,5 kg“ bzw. „Pin 7“ */
 export const fmtLoad = (weight, unit) => (unit === 'pin' ? `Pin ${fmtNum(weight)}` : `${fmtNum(weight)} kg`);
 
@@ -1148,6 +1150,7 @@ export function calendarMonth(year, month) {
 export function trackedExercises() {
   const counts = new Map();
   const names = new Map();
+  const cats = new Map();                                          // für gelöschte Übungen: Muskel aus der Momentaufnahme
   for (const sess of S.sessions) {
     const seen = new Set();
     for (const entry of sess.entries) {
@@ -1155,9 +1158,10 @@ export function trackedExercises() {
       seen.add(entry.exerciseId);
       counts.set(entry.exerciseId, (counts.get(entry.exerciseId) || 0) + 1);
       if (!names.has(entry.exerciseId)) names.set(entry.exerciseId, exerciseName(entry.exerciseId, entry));
+      if (entry.category && !cats.has(entry.exerciseId)) cats.set(entry.exerciseId, entry.category);
     }
   }
-  return Array.from(counts, ([id, sessionCount]) => ({ id, name: names.get(id), sessionCount }))
+  return Array.from(counts, ([id, sessionCount]) => ({ id, name: names.get(id), sessionCount, category: cats.get(id) || null }))
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
 

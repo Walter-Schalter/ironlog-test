@@ -31,7 +31,7 @@ function run(pts, noise) {
     const z = e / Math.sqrt(Pp[0] + r2);
     const over = Math.abs(z) / TREND.outlier;
     const before = steps[i - 1].z;
-    const again = Math.abs(before) > 1 && before * z > 0;         // zweimal hintereinander in dieselbe Richtung: das ist kein Zufall
+    const again = Math.abs(before) > 1 && before * z > 0 && Math.abs(z) < 4 * Math.abs(before);   // zweimal ähnlich weit in dieselbe Richtung: das ist kein Zufall
     const s = Pp[0] + r2 * (over > 1 && !again ? over * over : 1);   // einzelner Ausreißer: Messung gilt als ungenauer
     const k = [Pp[0] / s, Pp[1] / s];
     m = [mp[0] + k[0] * e, mp[1] + k[1] * e];

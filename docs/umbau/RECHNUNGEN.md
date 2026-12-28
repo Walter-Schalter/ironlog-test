@@ -18,7 +18,8 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 
 - **Schwäche:** Kurz nach einem Wechsel von Diät zu Aufbau lag die alte Anzeige beim Gewicht näher (täglich 0,20 statt 0,29 kg), beim Tempo ist neu besser als die alte Prognose (0,32 statt 0,42 kg/Wo.). Bei täglichem Wiegen und ruhigem Verlauf ist das Tempo minimal ungenauer.
 - **Quelle:** Standardverfahren, Rauch, Tung und Striebel 1965. Die Zahlen oben sind selbst gemessen.
-- **Ab wann:** 5 Wiegungen über 10 Tage in vier Wochen, sonst in sechs Wochen. So bekommt auch einen Trend, wer sich einmal pro Woche wiegt (Tempo in 3.000 simulierten Verläufen so genau wie bei „alle 6 Tage“).
+- **Ab wann:** 5 Wiegungen über 10 Tage in vier Wochen. Bei seltenem Wiegen genügen 4 über drei Wochen in den letzten acht Wochen, die letzte höchstens vier Wochen her (Tempo bei Wiegen alle 7, 10 oder 14 Tage im Schnitt 0,11 bis 0,13 kg pro Woche daneben).
+- **Tippfehler:** Zwei Abweichungen hintereinander gelten nur als echt, wenn sie ähnlich groß sind. 3.000 simulierte Verläufe je Fall, ein Wert 10 kg daneben: Trend um mehr als 1 kg falsch in 0 bis 2 % statt 8 bis 15 %. Normale Verläufe und echte Sprünge bleiben gleich gut.
 - **Dazu:** Spannen, die nichts aussagen („3–59 Wochen“), stehen jetzt als „ca. 5 Wochen, noch unsicher“ da.
 
 ### 2. Trainingsverbrauch
@@ -123,4 +124,4 @@ Die Seiten der Studien waren aus der Arbeitsumgebung nicht abrufbar. Gelesen wur
 - **Alt:** Die Wochenseite und der Kalender rechneten vergangene Wochen mit dem heutigen Plan. Nach dem Verlegen von Freitag auf Samstag wurde aus „4 von 4“ ein „3 von 3“. **Neu:** Jeder Trainingstag merkt sich, bis wann ein Wochentag galt (`past`) und ab wann ein neuer gilt (`daySince`). Bei gelöschten Tagen bewahrt ein anderer Tag das auf.
 - **Woche der Änderung (4.22.0):** Die laufende Woche ist eine feste Liste von Tagen (`past` von Montag bis Montag), der neue Plan gilt ab nächsten Montag (`daySince`). Eine Änderung verschiebt in der Liste nur Offenes: auf den neuen Tag, wenn er noch kommt und frei ist, sonst bleibt es am alten. Gemachtes bleibt an seinem Tag, Umbenennen ändert nichts. Wird ein offener Tag von einem anderen Training übernommen, merkt sich das verdrängte ihn (`planLost`) und bekommt mit dem nächsten festen Tag seinen Platz zurück. Am selben Tag zurückgelegt gilt der Stand von vorher (`planUndo`), außer es wurde inzwischen trainiert.
 - **Ohne festen Tag:** zählt einmal je Woche, seit `daySince[0]`. Diese Woche schon gemacht: bekommt den Tag der Einheit. Was als nachgeholt für die Vorwoche zählt, zählt hier nicht noch einmal.
-- **Vorgezogen oder nachgeholt:** Fiel der vorige Plan-Tag aus, gehört ihm die erste Einheit danach, dem nächsten Plan-Tag die zweite.
+- **Vorgezogen oder nachgeholt:** Zuerst nachgeholt: Die Einheiten gehen der Reihe nach an die ausgefallenen Plan-Tage, das Älteste zuerst, höchstens sieben Tage später. Über einen gemachten Plan-Tag hinweg nur in derselben Woche. Was übrig bleibt, gilt als vorgezogen für den nächsten Plan-Tag (`madeUp` in `js/workout-math.js`).

@@ -173,7 +173,9 @@ export function weightStats(all, today) {
    ------------------------------------------------------------------------------------------ */
 export const WG = {
   windowDays: 28,          // Trendfenster
-  slowDays: 42,            // reicht das nicht: sechs Wochen, damit auch eine Wiegung pro Woche einen Trend ergibt
+  slowDays: 56,            // reicht das nicht: acht Wochen, damit auch seltenes Wiegen (alle 7 bis 14 Tage) einen Trend ergibt …
+  slowCheckins: 4,         // … mit so vielen Check-ins …
+  slowSpanDays: 21,        // … über mindestens so viele Tage
   minCheckins: 5,          // mindestens so viele Check-ins …
   minSpanDays: 10,         // … über mindestens so viele Tage
   stallPerWeek: 0.1,       // darunter (kg/Woche) gilt der Trend als Stillstand
@@ -340,7 +342,8 @@ export function trendCurve(weights, today) {
 
 /**
  * Gewichtstrend heute: Trendgewicht und Tempo aus trend.js. Gezeigt wird er erst, wenn die letzten 28 Tage genug hergeben
- * (mindestens 5 Wiegungen über 10 Tage), bei seltenem Wiegen die letzten sechs Wochen mit einer Wiegung in den letzten 28 Tagen. Ältere Wiegungen zählen mit, verlieren aber von selbst an Gewicht.
+ * (mindestens 5 Wiegungen über 10 Tage), bei seltenem Wiegen die letzten acht Wochen
+ * (4 Wiegungen über drei Wochen, die letzte höchstens 28 Tage her). Ältere Wiegungen zählen mit, verlieren aber von selbst an Gewicht.
  */
 export function weightTrend(weights, today) {
   const all = kgList(weights).filter((w) => w.date <= today);
@@ -349,11 +352,11 @@ export function weightTrend(weights, today) {
     const win = all.filter((w) => w.date >= from);
     return { from, days, win, n: win.length, spanDays: win.length ? dayIndex(win[win.length - 1].date) - dayIndex(win[0].date) : 0 };
   };
-  const enough = (b) => b.n >= WG.minCheckins && b.spanDays >= WG.minSpanDays;
   const near = back(WG.windowDays);
-  const { from, days, win, n, spanDays } = enough(near) ? near : back(WG.slowDays);
+  const fast = near.n >= WG.minCheckins && near.spanDays >= WG.minSpanDays;
+  const { from, days, win, n, spanDays } = fast ? near : back(WG.slowDays);
   const out = { ok: false, n, spanDays, days, total: all.length, from, lastDate: n ? win[n - 1].date : null, ratePerWeek: null, seRatePerWeek: null, trendKg: null, kcalPerDay: null };
-  if (!enough({ n, spanDays }) || !near.n) return out;
+  if (!fast && !(near.n && n >= WG.slowCheckins && spanDays >= WG.slowSpanDays)) return out;
   const fit = fitTrend(all.map((w) => ({ x: dayIndex(w.date), y: w.kg })));
   out.ok = true;
   out.ratePerWeek = fit.rate * 7;
@@ -361,6 +364,13 @@ export function weightTrend(weights, today) {
   out.trendKg = fit.level;
   out.kcalPerDay = fit.rate * WG.kcalPerKg;
   return out;
+}
+
+/** Was noch zum Trend fehlt, als Satzende: „ab 5 Werten“ */
+export function trendNeeds(tr, word = 'Werten') {
+  const old = tr && tr.total >= WG.minCheckins;
+  if (!tr || tr.n < (old ? WG.slowCheckins : WG.minCheckins)) return old ? `ab ${WG.slowCheckins} ${word} in acht Wochen` : `ab ${WG.minCheckins} ${word}`;
+  return tr.spanDays < WG.minSpanDays ? `ab ${WG.minSpanDays} Tagen` : 'nach der nächsten Wiegung';
 }
 
 /**
@@ -434,10 +444,10 @@ export function fmtApproxDate(iso, today) {
 /** Rate mit Vorzeichen: „−0,45 kg/Woche“ */
 export const fmtKgRate = (v) => `${v > 0.004 ? '+' : v < -0.004 ? '−' : '±'}${Math.abs(v).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg/Woche`;
 /** Kurzer und ausführlicher Hinweis, wenn es (noch) keine Prognose gibt. */
-export function forecastHint(fc, trend) {
+export function forecastHint(fc, trend, targetKg = null) {
   switch (fc.status) {
     case 'few': return {
-      short: trend && trend.n >= WG.minCheckins ? `Prognose ${trend.spanDays < WG.minSpanDays ? `ab ${WG.minSpanDays} Tagen` : 'nach der nächsten Wiegung'}` : `Prognose ab ${WG.minCheckins} Check-ins${trend && trend.total >= WG.minCheckins ? ' in sechs Wochen' : ''}`,
+      short: `Prognose ${trendNeeds(trend, 'Check-ins')}`,
       long: `Für eine Prognose braucht es mindestens ${WG.minCheckins} Gewichts-Check-ins über ${WG.minSpanDays} Tage. In den letzten ${WG.slowDays} Tagen: ${plural(trend ? trend.n : 0, 'Check-in', 'Check-ins')}${trend && trend.n > 1 ? ` über ${plural(trend.spanDays, 'Tag', 'Tage')}` : ''}.` };
     case 'stall': return {
       short: 'aktuell kein Fortschritt',
@@ -447,7 +457,7 @@ export function forecastHint(fc, trend) {
       long: `Aktuell kein Fortschritt Richtung Ziel. Der Trend geht gerade in die andere Richtung (${fmtKgRate(trend.ratePerWeek)}).` };
     case 'plateau': return {
       short: 'Tempo reicht noch nicht',
-      long: `Mit dem aktuellen Tempo (${fmtKgRate(trend.ratePerWeek)}) wird dieses Ziel voraussichtlich nicht erreicht: Das Tempo lässt mit der Zeit nach, die Kurve flacht bei etwa ${fmtKg(fc.plateauKg, 0)} ab.` };
+      long: `Mit dem aktuellen Tempo (${fmtKgRate(trend.ratePerWeek)}) wird dieses Ziel voraussichtlich nicht erreicht: Das Tempo lässt mit der Zeit nach, die Kurve flacht ${targetKg !== null && Math.round(fc.plateauKg) === Math.round(targetKg) ? 'kurz davor' : `bei etwa ${fmtKg(fc.plateauKg, 0)}`} ab.` };
     default: return { short: '', long: '' };
   }
 }

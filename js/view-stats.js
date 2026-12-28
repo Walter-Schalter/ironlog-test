@@ -73,7 +73,7 @@ function weekBox() {
       <button type="button" class="mrows" data-act="stats-page" data-v="muscles" aria-label="Sätze je Muskel ansehen">
         ${vol.rows.filter((r) => r.count || r.target).map((r) => html`
           <span class="${cls('mrow', r.count >= r.target && r.target > 0 && 'is-done')}">
-            <span class="mrow-name">${r.name}</span>${barMarkup(r.count, r.target)}<span class="mrow-val"><b>${fmtNum(r.count, 1)}</b>/${r.target}</span>
+            <span class="mrow-name">${r.name}</span>${barMarkup(r.count, r.target)}<span class="mrow-val"><b>${fmtNum(r.count, 1)}</b>${r.target ? `/${r.target}` : ''}</span>
           </span>`)}
         ${vol.other > 0 ? html`<span class="mrow"><span class="mrow-name">Sonstiges</span><span></span><span class="mrow-val"><b>${fmtNum(vol.other, 1)}</b></span></span>` : ''}
       </button>
@@ -101,7 +101,7 @@ function strengthBox() {
     <section class="box" aria-labelledby="kraft-title">
       <div class="box-head">
         <h2 class="box-title" id="kraft-title">${rated.length ? `${up.length} von ${plural(rated.length, 'Übung', 'Übungen')} stärker` : 'Kraft'}</h2>
-        <p class="box-sub">${rated.length ? 'Letzte vier Wochen gegen die vier davor' : S.sessions.some((s) => isWorkoutSession(s) && s.date <= addDays(todayIso(), -28))
+        <p class="box-sub">${rated.length ? 'Letzte vier Wochen gegen die vier davor' : list.some((x) => x.trend.state === 'noload') ? 'Dafür braucht es ein Gewicht. Deine Wiederholungen vergleicht die Wochenseite.' : S.sessions.some((s) => isWorkoutSession(s) && s.date <= addDays(todayIso(), -28))
           ? 'Dafür brauchst du Training in den letzten vier Wochen und in den vier Wochen davor.' : 'Der Vergleich startet, sobald du eine Übung länger als vier Wochen trainierst.'}</p>
       </div>
       ${stuck.length ? html`<p class="list-cap">Gleich geblieben oder schwächer</p>${stuck.slice(0, 3).map(strengthRow)}` : ''}

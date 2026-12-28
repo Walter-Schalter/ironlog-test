@@ -109,6 +109,7 @@ export function nutriOverviewMarkup() {
         ${goalAvg[k] && tracked.length ? barMarkup(avg[k], goalAvg[k], { tone: k === metric ? '' : 'quiet' }) : ''}
       </button>`;
   });
+  const both = balance.days < tracked.length ? `An ${plural(balance.days, 'Tag', 'Tagen')} mit Ziel zusammen` : 'Zusammen';
   const perDay = balance.days ? balance.sum / balance.days : 0;
 
   return html`
@@ -120,8 +121,8 @@ export function nutriOverviewMarkup() {
       ${rows}
     </section>
     ${tracked.length ? html`<div class="facts">
-      ${balance.days ? html`<p>${Math.abs(balance.sum) < 0.5 ? 'Zusammen genau am Kalorienziel.' : html`Zusammen <b>${fmtNum(Math.abs(Math.round(balance.sum)), 0)} kcal ${balance.sum > 0 ? 'über' : 'unter'} dem Ziel</b>${balance.days > 1 ? `, ${fmtNum(Math.abs(Math.round(perDay)), 0)} je Tag` : ''}.`}</p>` : ''}
-      ${perKgAvg !== null ? html`<p>Eiweiß: <b>${fmtNum(perKgAvg, 2)} g je Kilo</b> Körpergewicht${goalAvg.protein && kgEnd ? `, Ziel ${fmtNum(goalAvg.protein / kgEnd, 2)} g` : ''}.</p>` : ''}
+      ${balance.days ? html`<p>${Math.abs(balance.sum) < 0.5 ? `${both} genau am Kalorienziel.` : html`${both} <b>${fmtNum(Math.abs(Math.round(balance.sum)), 0)} kcal ${balance.sum > 0 ? 'über' : 'unter'} dem Ziel</b>${balance.days > 1 ? `, ${fmtNum(Math.abs(Math.round(perDay)), 0)} je Tag` : ''}.`}</p>` : ''}
+      ${perKgAvg ? html`<p>Eiweiß: <b>${fmtNum(perKgAvg, 2)} g je Kilo</b> Körpergewicht${goalAvg.protein && kgEnd ? `, Ziel ${fmtNum(goalAvg.protein / kgEnd, 2)} g` : ''}.</p>` : ''}
     </div>` : ''}
 
     ${nutriDayListMarkup(days)}
@@ -200,7 +201,7 @@ function nutriChartMarkup(days) {
   const barW = Math.max(2, Math.min(28, slot * 0.68));
   const y = (v) => padT + innerH - (v / nice) * innerH;
   const ticks = [0, nice / 2, nice];
-  const labelEvery = Math.max(1, Math.ceil(n / 7));
+  const labelEvery = Math.max(1, Math.ceil(n / (weekly ? 5 : 7)));       // „KW 38“ ist breiter als „1.12.“
   const sel = S.ui.nutri.bar;
 
   const bars = buckets.map((b, i) => {

@@ -32,7 +32,7 @@ export function strengthList() {
   const list = trackedExercises().map((e) => {
     const g = mainGroup(progressionGroups(e.id));
     const ex = Idx.ex(e.id);
-    return { ...e, cat: (ex && ex.category) || 'Sonstiges', group: g, trend: strengthTrend(g.points, today) };
+    return { ...e, cat: (ex && ex.category) || e.category || 'Sonstiges', group: g, trend: strengthTrend(g.points, today) };
   });
   Idx.ensure();
   cache = { key, ver: Idx.perf, list };
@@ -53,7 +53,7 @@ const WORD = { up: 'stärker', down: 'schwächer' };
 export function strengthRow(x) {
   const t = x.trend;
   const unit = x.group.unit;
-  const val = t.state === 'idle' ? 'Pause' : t.pct === null ? (x.group.points[0].date > addDays(todayIso(), -56) ? 'neu' : 'wenig Daten') : t.state === 'same' ? 'gleich' : unit === 'pin' ? WORD[t.state] : signed(t.pct, 1, ' %');
+  const val = t.state === 'idle' ? 'Pause' : t.state === 'noload' ? 'ohne Gewicht' : t.pct === null ? (x.group.points[0].date > addDays(todayIso(), -56) ? 'neu' : 'wenig Daten') : t.state === 'same' ? 'gleich' : unit === 'pin' ? WORD[t.state] : signed(t.pct, 1, ' %');
   return html`
     <button type="button" class="row srow" data-act="stats-exercise" data-ex="${x.id}" data-mach="${x.group.machineId}" data-key="s-${x.id}">
       <span class="row-text"><span class="row-title">${x.name}</span><span class="row-sub">${unit === 'pin' ? `Pin ${fmtSetShort(t.last.topSet)}` : fmtSetShort(t.last.topSet).replace(/^[\d.,]+/, '$& kg')} · ${fmtDate(t.last.date, 'short')}</span></span>
@@ -111,7 +111,7 @@ export const ExercisePage = {
     const mach = Idx.mach(group.machineId);
     const rows = all.slice().reverse().slice(0, S.ui.prog.listLimit || PAGE);
     const by = unit === 'pin' ? '' : `${signed(t.pct || 0, 1, ' %')} `;       // Pin-Stufen sind keine Kilo: nur die Richtung stimmt
-    const head = t.pct === null ? (t.state === 'idle' ? 'Seit über vier Wochen nicht trainiert' : 'Noch kein Vergleich')
+    const head = t.pct === null ? (t.state === 'idle' ? 'Seit über vier Wochen nicht trainiert' : t.state === 'noload' ? 'Ohne Gewicht kein Kraftvergleich' : 'Noch kein Vergleich')
       : t.state === 'up' ? `${by}stärker als davor` : t.state === 'down' ? `${by}schwächer als davor` : 'Kraft gleich geblieben';
     const title = head[0].toUpperCase() + head.slice(1);
     const bests = [['e1rm', 'Kraft (geschätzt)'], ['maxWeight', 'Schwerster Satz'], ['volume', 'Meistes Volumen']];
@@ -121,7 +121,7 @@ export const ExercisePage = {
       <section class="box" aria-labelledby="chart-title">
         <div class="box-head">
           <h2 class="${cls('box-title', `is-${t.state}`)}" id="chart-title">${title}</h2>
-          <p class="box-sub">${t.state === 'new' ? 'Dafür braucht es je zwei Einheiten in den letzten vier Wochen und davor.' : t.pct === null ? METRICS[metric].long : `Die zwei besten aus gleich vielen Einheiten: ${fmtMetric('e1rm', t.cur, unit)}${t.until < addDays(todayIso(), -35) ? `. Davor (bis ${fmtDate(t.until, 'dayMonth')}):` : ', in den vier Wochen davor'} ${fmtMetric('e1rm', t.prev, unit)}`}</p>
+          <p class="box-sub">${t.state === 'new' ? 'Dafür braucht es je zwei Einheiten in den letzten vier Wochen und davor.' : t.state === 'noload' ? 'Trag ein Gewicht oder dein Körpergewicht ein, dann schätzt IRONLOG deine Kraft. Deine Wiederholungen vergleicht die Wochenseite.' : t.pct === null ? METRICS[metric].long : `Die zwei besten aus gleich vielen Einheiten: ${fmtMetric('e1rm', t.cur, unit)}${t.until < addDays(todayIso(), -35) ? `. Davor (bis ${fmtDate(t.until, 'dayMonth')}):` : ', in den vier Wochen davor'} ${fmtMetric('e1rm', t.prev, unit)}`}</p>
         </div>
         <div class="chart" id="prog-chart" data-morph-skip></div>
         <div class="chart-ctl">

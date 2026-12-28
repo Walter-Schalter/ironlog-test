@@ -6,7 +6,7 @@ import {
 } from './utils.js';
 import { realSets, isWorkoutSession, fmtDurationShort, shortSplitName } from './workout-math.js';
 import {
-  splitForDate, plannedSplitOn, exerciseName, machineName, unitOf, sessionSummary, buildDraftForSplit, draftFromSession, startedDraftFor,
+  splitForDate, plannedSplitOn, exerciseName, machineName, unitOf, usesPin, sessionSummary, buildDraftForSplit, draftFromSession, startedDraftFor,
   openDay, removeSession, quickLogSplit, calendarMonth, dayStatus
 } from './training-logic.js';
 import { S, Idx, Persist } from './state.js';
@@ -34,11 +34,12 @@ function skipFacts(sess) {
 function sessionFacts(sess, { long = false } = {}) {
   if (!isWorkoutSession(sess)) return sess.skipKind ? skipFacts(sess) : isTicked(sess) ? 'Ohne Sätze abgehakt' : 'Abgehakt';
   const sum = sessionSummary(sess);
+  const warm = sess.entries.reduce((n, e) => n + realSets(e).filter((s) => s.type === 'warmup').length, 0);
   return [
     long && plural(sum.exercises, 'Übung', 'Übungen'),
-    sum.sets ? plural(sum.sets, 'Satz', 'Sätze') : 'ohne Werte abgehakt',
+    sum.sets ? plural(sum.sets, 'Satz', 'Sätze') : warm ? plural(warm, 'Aufwärmsatz', 'Aufwärmsätze') : 'ohne Werte abgehakt',
     sess.duration ? fmtDurationShort(sess.duration) : '',
-    sum.volumeKg && !sess.entries.some((e) => unitOf(e.machineId, e) === 'pin' && realSets(e).length) ? `${fmtNum(sum.volumeKg, 0)} kg bewegt` : '',      // mit Pin-Geräten wäre die Summe nur ein Teil
+    sum.volumeKg ? `${fmtNum(sum.volumeKg, 0)} kg bewegt${long && usesPin(sess) ? ' (ohne Pin-Geräte)' : ''}` : '',
     long && sessionKcalText(sess)
   ].filter(Boolean).join(' · ');
 }

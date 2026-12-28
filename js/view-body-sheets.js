@@ -94,7 +94,7 @@ export function openWeightGoals() {
 
     const kcal = v.trend.ok ? Math.round(Math.abs(v.trend.kcalPerDay) / 10) * 10 : 0;
     const trendLine = v.trend.ok
-      ? html`<p class="wg-trend num">Trend aus ${plural(v.trend.n, 'Check-in', 'Check-ins')} in ${v.trend.days > WG.windowDays ? 'sechs' : 'vier'} Wochen: <b>${fmtKgRate(v.trend.ratePerWeek)}</b>${kcal >= 50 ? `, das sind etwa ${v.trend.kcalPerDay > 0 ? '+' : '−'}${fmtNum(kcal, 0)} kcal am Tag` : ''}. Dass sich das Tempo nach und nach abschwächt, ist eingerechnet.</p>`
+      ? html`<p class="wg-trend num">Trend aus ${plural(v.trend.n, 'Check-in', 'Check-ins')} in ${v.trend.days > WG.windowDays ? 'acht' : 'vier'} Wochen: <b>${fmtKgRate(v.trend.ratePerWeek)}</b>${kcal >= 50 ? `, das sind etwa ${v.trend.kcalPerDay > 0 ? '+' : '−'}${fmtNum(kcal, 0)} kcal am Tag` : ''}. Dass sich das Tempo nach und nach abschwächt, ist eingerechnet.</p>`
       : '';
 
     // Was für alle Ziele gilt (zu wenige Messungen, Stillstand, falsche Richtung), steht einmal oben
@@ -108,7 +108,7 @@ export function openWeightGoals() {
       const sub = x.off ? 'liegt nicht zwischen Start und Ziel'
         : x.reachedAt ? `erreicht am ${fmtDate(x.reachedAt, 'numeric')}`
         : [x.restKg !== null && !(x.touchedAt && !x.restKg) ? `noch ${fmtKg(x.restKg)}` : '', fc && fc.status === 'ok' ? forecastText(fc, today) : '', x.touchedAt ? touchedText(x) : ''].filter(Boolean).join(' · ') || 'offen';
-      const far = fc && fc.status === 'plateau' ? forecastHint(fc, v.trend).long : '';
+      const far = fc && fc.status === 'plateau' ? forecastHint(fc, v.trend, x.kg).long : '';
       return html`
         <button type="button" class="${cls('row wg-row', x.reachedAt && 'is-done', x.off && 'is-off')}" data-n="${x.kind === 'target' ? 'target' : 'ms'}" data-id="${x.id}" data-key="wg-${x.id}">
           <span class="${cls('row-icon', x.reachedAt && 'row-icon--accent')}">${icon(x.reachedAt ? 'check' : x.kind === 'target' ? 'flag' : 'target')}</span>

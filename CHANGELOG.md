@@ -2,6 +2,14 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.45.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 27)
+- **Körper:** Reichen vier Wochen nicht für fünf Wiegungen, genügen vier in acht Wochen. So steht der Trend auch bei Wiegen alle 7, 10 oder 14 Tage und mit ausgelassenen Wochen durchgehend da. Ein einzelner Tippfehler (10 kg daneben) verbiegt den Trend kaum noch: Vorher lag er in rund 15 % der Fälle mehr als 1 kg daneben, jetzt fast nie.
+- **Plan und Kalender:** Dasselbe Training an mehreren Wochentagen: Nachgeholtes wird der Reihe nach zugeordnet, das Älteste zuerst. Plan-Tage, die noch nie trainiert wurden, zählen als verpasst, sobald nach dem Plan trainiert wird (wie 4.7.2). Zwei Trainings am selben Wochentag (nur in Plänen aus 4.7.2 möglich) zählen beide.
+- **Wochenseite:** Bei nachgeholten Trainings zerfiel der Name auf schmalen Handys in einzelne Buchstaben. Die Angabe steht jetzt darunter.
+- **Einheiten:** Mit Pin-Geräten stehen wieder die bewegten Kilos der übrigen Geräte da. Nur Aufwärmsätze heißen auch so.
+- **Kraft:** Übungen ohne Last nennen den wahren Grund, warum es keinen Vergleich gibt. Gelöschte Übungen bleiben bei ihrem Muskel.
+- **Ernährung › Verlauf:** Gab es nicht an allen Tagen ein Ziel, steht dabei, an wie vielen. Mehr Platz zwischen den Wochen im Diagramm.
+
 ## 4.44.1 – 28.12.2026 (Umbau, Etappe 8c)
 - **Speicherfehler:** Die Warnung wird nicht mehr acht Sekunden lang von „Abgeschlossen“ verdeckt (war in 4.7.2 auch so).
 

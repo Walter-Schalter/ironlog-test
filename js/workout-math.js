@@ -3,7 +3,7 @@
    ========================================================================== */
 
 import { CATEGORIES, MAX_TIMER_SEC } from './constants.js';
-import { addDays, clamp, dayIndex, mondayOf, pad2, parseNum, weekdayOf } from './utils.js';
+import { addDays, clamp, dayIndex, mondayOf, pad2, parseNum, toIso, weekdayOf } from './utils.js';
 
 export const isRealSet = (s) => Number(s.reps) > 0;
 export const realSets = (entry) => entry.sets.filter(isRealSet);
@@ -268,7 +268,7 @@ export function joinSplitName(days, title) {
  *   (split.daySince), gelten frühere Tage nicht als geplant. Fiel er weg, steht in split.past, bis wann er galt
  *   ({ d: Wochentag oder 0 = ohne festen Tag, from?, until (ausschließlich), id/name eines gelöschten Tags }).
  * slot(iso): Was wurde aus dem geplanten Training? kind = done · madeup (an einem anderen Tag, by) · skip · sick ·
- *   planned (heute/künftig) · checked (ohne Sätze abgehakt) · fresh (vor der ersten Einheit dieses Tags) · open
+ *   planned (heute/künftig) · checked (ohne Sätze abgehakt) · fresh (vor der ersten Einheit nach diesem Plan) · open
  */
 export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
   const list = splits || [];
@@ -285,6 +285,8 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
     return { ...p, split: now && usable(now) ? now : { id: p.id || sp.id, name: p.name || sp.name, isRest: false, items: [], gone: true } };
   }));
   for (const p of past) ids.add(p.split.id);
+  /** Angelegt am: steht in der Kennung („day_mc1x2y3z_ab12c“). Tage aus dem Grundplan haben keine Zeit, sie gab es immer. */
+  const madeOn = (sp) => { const t = /^day_([0-9a-z]{8})_/.exec(sp.id); return t ? toIso(new Date(parseInt(t[1], 36))) : ''; };
   const plain = (name) => shortSplitName(name).toLowerCase().trim();
   /** Gehört die Einheit zu diesem Plan-Tag? Der Name zählt nur, wenn es ihren Plan-Tag nicht mehr gibt. */
   const belongs = (s, split) => s.splitId === split.id || (!ids.has(s.splitId) && plain(s.splitName) === plain(split.name));
@@ -306,35 +308,39 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
     if (!looseMemo.has(monday)) looseMemo.set(monday, new Set(looseIn(monday).map((sp) => sp.id)));
     return looseMemo.get(monday).has(split.id);
   };
-  /** An welchem anderen Tag wurde dieser Plan-Tag nachgeholt oder vorgezogen? Jede Einheit gilt nur für einen Plan-Tag. */
-  function madeUpOn(iso, split) {
+  /**
+   * An welchem anderen Tag wurden die Plan-Tage dieses Trainings nachgeholt oder vorgezogen? Jede Einheit gilt nur für einen
+   * Plan-Tag, höchstens sieben Tage entfernt. Erst nachgeholt: der Reihe nach, das Älteste zuerst. Was übrig bleibt, ist für
+   * den nächsten Plan-Tag vorgezogen.
+   */
+  const madeMemo = new Map();
+  function madeUp(split) {
+    if (madeMemo.has(split.id)) return madeMemo.get(split.id);
+    const out = new Map();
+    madeMemo.set(split.id, out);
     const isPlanned = (d) => { const p = plannedOn(d); return Boolean(p && p.id === split.id); };
-    const extra = (d) => {
+    const extras = [...new Set((sessions || []).filter((x) => isWorkoutSession(x) && belongs(x, split)).map((x) => x.date))].sort().filter((d) => {
       if (isPlanned(d)) return false;
-      const log = didIt(d, split);
-      const other = log && plannedOn(d);
-      return Boolean(log) && !(other && belongs(log, other));               // zählt schon für den Plan-Tag dieses Datums
-    };
-    for (let i = 1; i <= 7; i++) {
-      const d = addDays(iso, i);
-      if (isPlanned(d)) break;
-      if (extra(d)) return d;
+      const other = plannedOn(d);
+      return !(other && belongs(didIt(d, split), other));                     // zählt schon für den Plan-Tag dieses Datums
+    });
+    const missed = [...new Set(extras.flatMap((d) => [-7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7].map((n) => addDays(d, n))))]
+      .sort().filter((d) => isPlanned(d) && !didIt(d, split));
+    const left = new Set(extras);
+    const between = (a, b, fn) => { for (let d = addDays(a, 1); d < b; d = addDays(d, 1)) if (isPlanned(d) && fn(d)) return true; return false; };
+    for (const p of missed) {
+      // Über einen gemachten Plan-Tag hinweg nur in derselben Woche: Danach gehört die Einheit zum nächsten
+      const by = extras.find((d) => left.has(d) && d > p && d <= addDays(p, 7) && (mondayOf(d) === mondayOf(p) || !between(p, d, (x) => didIt(x, split))));
+      if (by) { out.set(p, by); left.delete(by); }
     }
-    // Rückwärts: vorgezogen. Fiel der Plan-Tag davor aus, gehört ihm die erste Einheit dazwischen, dem jetzigen die nächste
-    const extras = [];
-    let before = null;
-    for (let i = 1; i <= 7 && !before; i++) {
-      const d = addDays(iso, -i);
-      if (isPlanned(d)) before = d; else if (extra(d) && !isLoose(split, d)) extras.unshift(d);
+    for (const p of missed) {
+      if (out.has(p)) continue;
+      const by = extras.find((d) => left.has(d) && d < p && d >= addDays(p, -7) && !isLoose(split, d) && !between(d, p, () => true));
+      if (by) { out.set(p, by); left.delete(by); }
     }
-    if (!extras.length) return null;
-    let taken = before ? !didIt(before, split) : false;
-    for (let i = 1; i <= 7 && !before; i++) {                                // nach einer Planänderung liegt er weiter zurück
-      const d = addDays(extras[0], -i);
-      if (isPlanned(d)) { before = d; taken = !didIt(d, split); } else if (extra(d)) break;
-    }
-    return (taken ? extras[1] : extras[0]) || null;
+    return out;
   }
+  const madeUpOn = (iso, split) => madeUp(split).get(iso) || null;
   function slot(iso) {
     const split = plannedOn(iso);
     if (!split) return null;
@@ -347,15 +353,18 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
     if (marked) return { kind: marked.skipKind, split, log: marked, by: null };
     if (iso >= today) return { kind: 'planned', split, log: null, by: null };
     if (logs.length && !logs.some(isWorkoutSession)) return { kind: 'checked', split, log: logs[0], by: null };
-    const known = (sessions || []).some((s) => s.date <= iso && isWorkoutSession(s) && belongs(s, split));
+    // Verpasst ist ein Plan-Tag erst, wenn schon nach diesem Plan trainiert wurde und es ihn damals gab
+    const known = (sessions || []).some((s) => s.date <= iso && isWorkoutSession(s) && (belongs(s, split) || (usable(split) && madeOn(split) <= iso && ids.has(s.splitId))));
     return { kind: known ? 'open' : 'fresh', split, log: null, by: null };
   }
+  /** Ohne eigenen Wochentag: gar keiner festgelegt, oder (Pläne aus 4.7.2) ein anderes Training steht schon an diesem Tag. */
+  const noDay = (sp) => [...splitWeekdays(sp)].every((wd) => list.find((x) => splitWeekdays(x).has(wd)) !== sp);
   /** Trainingstage, die in der Woche ab monday keinen festen Wochentag hatten (gelten einmal je Woche). */
   function looseIn(monday) {
     const sunday = addDays(monday, 6);
     const fixed = new Set();
     for (let i = 0; i < 7; i++) { const p = plannedOn(addDays(monday, i)); if (p) fixed.add(p.id); }
-    const now = list.filter((sp) => usable(sp) && !splitWeekdays(sp).size && !(sp.daySince && sp.daySince[0] > monday) && !past.some((p) => p.split.id === sp.id && p.d > 0 && p.until > sunday));
+    const now = list.filter((sp) => usable(sp) && noDay(sp) && !(sp.daySince && sp.daySince[0] > monday) && !past.some((p) => p.split.id === sp.id && p.d > 0 && p.until > sunday));
     const then = past.filter((p) => p.d === 0 && p.until > monday && (!p.from || p.from <= sunday)).map((p) => p.split);
     return [...now, ...then].filter((sp, i, all) => !fixed.has(sp.id) && all.findIndex((x) => x.id === sp.id) === i
       && (sunday >= today || (sessions || []).some((s) => s.date <= sunday && belongs(s, sp))));
