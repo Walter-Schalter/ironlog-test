@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.50.0');
-    assert.equal(APP_BUILD, '4.50.0-pulse');
+    assert.equal(APP_VERSION, '4.51.0');
+    assert.equal(APP_BUILD, '4.51.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -755,6 +755,10 @@ describe('Nährwert-Import aus Text', () => {
       ['Pancakes: 4 Stück, 520 kcal\nIch hatte 3 davon', 520, /3 von 4/, 390], ['2x Cola 0,33 l (139 kcal)', 139, /2x/, 278], ['Nudeln 250 g, 100 g = 150 kcal', 150, /250 g/, 375],
       ['12 Nuggets\n1 Nugget: 45 kcal', 45, /12 Nuggets/, 540], ['Halbe Pizza, ganze 1200 kcal', 1200, /Halbe Pizza/, 600]
     ]) { const r = readNutriText(t); assert.equal(r.vals.kcal, kcal, t); assert.match(r.note, new RegExp(`Menge im Text: ${menge.source}`), t); assert.equal(r.alt.vals.kcal, alt, t); }
+    // Nach „mit“ und „aus“ stehen die Wörter gebeugt: „mit 65 g Kohlenhydraten“
+    assert.deepEqual(readNutriText('Ein Döner enthält etwa 700 kcal mit 65 g Kohlenhydraten, 35 g Eiweiß und 30 g Fett.').vals, { kcal: 700, carbs: 65, protein: 35, fat: 30 });
+    assert.deepEqual(readNutriText('820 kcal mit 45 g Proteinen, 90 g Kohlenhydraten, 28 Gramm Fetten und 9 g Ballaststoffen').vals, { kcal: 820, protein: 45, carbs: 90, fat: 28, fiber: 9 });
+    assert.equal(readNutriText('Gericht reich an Proteinen: 400 kcal').vals.kcal, 400);
     assert.equal(readNutriText('3 Bier à 0,5 l, je 215 kcal').name, '3 Bier à 0,5 l');
     for (const t of ['Rezept für 12 Muffins\n1 Muffin: 180 kcal', '2 Eier 150 kcal', '200 g Reis 260 kcal', 'Kekse 5 Stück 250 kcal', '1/2 Pizza 650 kcal', '2 Portionen\n520 kcal', 'Für 2 Portionen\nPro Portion: 520 kcal', 'Wrap 600 kcal\nIch hatte 1 Portion', 'Kalorien: 700 kcal\nDie Hälfte der Zwiebeln anbraten und mit Wasser ablöschen', '2 x Döner je 525 kcal = 1.050 kcal']) assert.doesNotMatch(readNutriText(t).note, /Menge im Text/, t);
   });
@@ -989,6 +993,9 @@ describe('Wochenstand (week-review)', () => {
     // Schwerster Satz besser (80 × 3 → 82,5 × 4), der beste aber klar schwächer: kein „−1 Wdh.“, sondern die Sätze, an denen es liegt
     const heavier = compareExercisePerf(sets([[82.5, 4], [55, 11], [40, 15]]), sets([[67.5, 15], [80, 3]]), 'kg');
     assert.deepEqual([heavier.status, heavier.badge, heavier.labels], ['down', 'schwächer', ['67,5 × 15', '82,5 × 4']]);
+    // Neue Höchstlast, aber der beste Satz ist kaum anders: „100 × 3 → 102,5 × 4 gleich“ widerspräche sich
+    const still = compareExercisePerf(sets([[102.5, 4]]), sets([[90, 10], [100, 3]]), 'kg');
+    assert.deepEqual([still.status, still.labels], ['same', ['90 × 10', '102,5 × 4']]);
     assert.equal(compareExercisePerf(sets([[82.5, 8]]), sets([[80, 8]]), 'kg').labels, null, 'sonst steht der schwerste Satz da');
     // In jedem Fall gilt: 2,5 % mehr geschätztes Maximum ist nie „gleich“ oder „schwächer“
     let seed = 7; const rnd = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
@@ -1001,6 +1008,10 @@ describe('Wochenstand (week-review)', () => {
         const [vor, nach] = (c.labels || [b.topLabel, a.topLabel]).map((t) => Number(t.split(' × ')[1]));
         assert.equal(nach - vor, Number(m[2].replace(',', '.')) * (m[1] === '+' ? 1 : -1), `${vor} → ${nach}: ${c.badge}`);
       }
+      // Nie „gleich“ oder schwächer, wenn der zweite gezeigte Satz mehr Gewicht und mehr Wiederholungen hat, und umgekehrt
+      const [x, y] = (c.labels || [b.topLabel, a.topLabel]).map((t) => t.split(' × ').map((n) => Number(n.replace(',', '.'))));
+      if (y[0] > x[0] && y[1] > x[1]) assert.equal(c.status, 'up', `${x} → ${y}: ${c.badge}`);
+      if (y[0] < x[0] && y[1] < x[1]) assert.notEqual(c.status, 'same', `${x} → ${y}: ${c.badge}`);
       if (a.bestE1rm >= b.bestE1rm * 1.0251) assert.equal(compareExercisePerf(a, b, 'kg').status, 'up', `${a.bestE1rm} gegen ${b.bestE1rm}`);
     }
     for (const base of [[10, 9, 7], [10, 10], [8, 8, 8, 8], [12]]) for (const cur of [[10, 9], [10], [9, 9, 9], [7, 7, 6], [10, 5, 5], [12, 12], [13]]) {

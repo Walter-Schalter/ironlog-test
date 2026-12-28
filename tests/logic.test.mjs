@@ -1307,6 +1307,15 @@ describe('Skip & Krank', () => {
     same([e.sets[0].weight, e.sets[0].reps], ['5', '12']);
     app.S.exercises = oldEx; app.Nutri.weights = oldW; app.Idx.touch();
   });
+  test('Körpergewicht-Übung zum ersten Mal, noch nichts gewogen, Drop-Stufe halb ausgefüllt: wird gemeldet, kein Absturz', () => {
+    const oldEx = app.S.exercises; const oldW = app.Nutri.weights;
+    app.S.exercises = [...oldEx, app.normExercise({ id: 'dip', name: 'Dips', category: 'Brust', bodyweight: true })];
+    app.Nutri.weights = []; app.Idx.touch(); setSessions([]);
+    const e = { entryId: 'e', exerciseId: 'dip', machineId: 'dm', sets: [{ sid: 'a', type: 'dropset', weight: '', reps: '8', partials: null, drops: [{ weight: '5', reps: '' }], completed: false }] };
+    app.S.draft = { date: TODAY, entries: [e], splitId: 'x', splitName: 'x' };
+    same(app.pendingRows(app.S.draft).map((x) => [x.kind, x.drop ?? 'ganz', x.missing]), [['ghostable', 'ganz', 'weight'], ['incomplete', 0, 'reps']]);
+    app.S.exercises = oldEx; app.Nutri.weights = oldW; app.Idx.touch();
+  });
   test('Gibt es den Trainingstag nicht mehr, zählt eine geänderte Einheit nicht plötzlich für einen anderen', () => {
     const old = app.S.splits;
     app.S.splits = [app.normSplit({ id: 'beine', order: 1, name: 'Montag – Beine', items: [] })];

@@ -133,7 +133,7 @@ export const ExercisePage = {
       ${mach && mach.setupNote ? html`<p class="note-line">${icon('sliders')}<span>${mach.setupNote}</span></p>` : ''}
       <section class="box list">
         <div class="list-head"><h2>Bestwerte</h2><span>${plural(all.length, 'Einheit', 'Einheiten')}</span></div>
-        ${bests.map(([k, label]) => { const p = top(k); return html`<div class="best"><span>${label}</span><b>${fmtMetric(k, p[k], unit)}</b><small>${fmtDate(p.date, 'medium')}</small></div>`; })}
+        ${bests.map(([k, label]) => { const p = top(k); return html`<div class="best"><span>${label}</span><b>${fmtMetric(k, p[k], unit)}</b><small>${fmtDate(p.date, 'medium')}${k !== 'volume' && isBwTotalSet(p.bestSet) ? ` · Körpergewicht zählte ${fmtNum(Number(p.bestSet.bwBase), 1)} kg` : ''}</small></div>`; })}
       </section>
       <section class="box list">
         <div class="list-head"><h2>Einheiten</h2></div>
@@ -154,7 +154,7 @@ export const ExercisePage = {
     if (!st || !host) return;
     const { group, metric } = st;
     renderLineChart(host, {
-      series: [{ id: group.machineId, points: st.points.map((p) => ({ t: p.t, y: p[metric], date: p.date, tip: `Bester Satz ${fmtSetShort(p.topSet)}` })) }],
+      series: [{ id: group.machineId, points: st.points.map((p) => ({ t: p.t, y: p[metric], date: p.date, tip: metric === 'maxWeight' ? `Schwerster Satz ${fmtSetShort(p.topSet)}` : `Bester Satz ${fmtSetShort(p.bestSet)}` })) }],
       xMin: st.xMin, xMax: st.xMax,
       label: `${METRICS[metric].long}, ${exerciseName(S.ui.prog.exerciseId)}`,
       formatValue: (v) => fmtMetric(metric, v, group.unit),

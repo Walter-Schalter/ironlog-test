@@ -54,6 +54,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 30 (an 4.47.0, drei Prüfer): 06 (ganze Funktionsliste in der App) und Plan/Training ohne Fund. Körper: ein Fund (Maße erst einseitig, später beidseitig). Behoben in 4.48.0. Zählung bei 0.
   - Prüfrunde 31 (an 4.48.0, drei Prüfer mit getauschten Bereichen): je ein Grenzfall (Wochenvergleich bei leichterem Gewicht, Maße gemeinsam und je Seite am selben Tag, Plan-Kopf bei 360 px). Behoben in 4.49.0. Zählung bei 0.
   - Prüfrunde 32 (an 4.49.0): Training/Plan/Aussehen ohne Fund. Wochenvergleich zeigte bei „bester Satz“ andere Sätze als gezählt, Jahr im Datumsfeld bei 320 px verdeckt. Behoben in 4.50.0. Zählung bei 0.
+  - Prüfrunde 33 (an 4.50.0): Absturz bei halber Drop-Stufe ohne Körpergewicht (aus 4.49.0), Bestwert-Zeile abgeschnitten, Wochenvergleich „gleich“ mit falschen Sätzen, „zusammen“ fehlte, Diagramm nannte den schwersten statt den besten Satz, Text-Import kannte „Kohlenhydraten“ nicht, ein Browser-Test hing am Datum. Behoben in 4.51.0. Zählung bei 0.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

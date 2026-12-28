@@ -2,6 +2,14 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.51.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 33)
+- **Training, Absturz (seit 4.49.0):** Körpergewicht-Übung zum ersten Mal, noch nichts gewogen, im Dropsatz nur das Gewicht der Stufe eingetragen: Fehlermeldung, nach einem Neustart leere Trainingsseite. Jetzt meldet das Abschließen die unvollständige Zeile.
+- **Training:** Die Bestwert-Zeile bei Körpergewicht-Übungen („Stärkster Satz bisher · Maximum ≈ 127,5 kg · zusammen 86,9 kg“) lief aus dem Bild. Sie bricht jetzt um.
+- **Fortschritt, Wochenvergleich:** „100 × 3 → 102,5 × 4 gleich“ stand da, wenn ein leichterer Satz der Maßstab war. Entscheidet die geschätzte Kraft, stehen jetzt immer die Sätze da, die verglichen wurden. „zusammen“ steht auch dann neben der Zahl, wenn diese Woche nur ein Satz gemacht wurde.
+- **Fortschritt, Übung:** Das Diagramm nennt bei „Kraft“ den wirklich besten Satz, bei „Last“ den schwersten. Bestwerte mit Körpergewicht nennen, wie viel davon Körpergewicht war.
+- **Ernährung, Nährwerte aus Text:** gebeugte Wörter („mit 65 g Kohlenhydraten und 9 g Ballaststoffen“) fielen ohne Hinweis weg.
+- **Tests:** Der Browser-Test zu den Gewichtszielen prüft jetzt die Regel, die ab dem 29.12.2026 gilt: Eine einzelne Wiegung reicht nicht, erst der Trend. Alle Browser-Tests laufen auch mit einem Datum im März 2027.
+
 ## 4.50.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 32)
 - **Fortschritt, Wochenvergleich:** Die Zeile zeigte den schwersten Satz, die Zahl daneben verglich den besten („100 × 5 → 95 × 5, +6 Wdh. bester Satz“). Jetzt stehen dann die beiden besten Sätze da (100 × 5 → 90 × 11). Außerdem konnte bei mehr Gewicht und mehr Wiederholungen „−1 Wdh.“ stehen (80 × 3 → 82,5 × 4), weil ein leichterer Satz viel schwächer war. Ein Test mit 4.000 Zufallspaaren hält Zahl und Sätze jetzt zusammen.
 - **Ernährung, Verlauf:** Beim eigenen Zeitraum war bei 320 px die letzte Ziffer des Jahres verdeckt.

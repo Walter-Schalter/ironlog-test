@@ -920,7 +920,7 @@ export function pendingRows(draft) {
       out.push({ i, j, entry, missing, kind });
       // Der Satz lässt sich mit dem grauen Wert ergänzen, seine halbe Drop-Stufe aber nicht
       const k = kind === 'ghostable' ? halfDrop(s, bwBase) : -1;
-      if (k >= 0 && !(ghost.drops || [])[k]) out.push({ i, j, entry, drop: k, missing: parseNum(s.drops[k].weight) === null ? 'weight' : 'reps', kind: 'incomplete', valid: true });
+      if (k >= 0 && !((ghost || {}).drops || [])[k]) out.push({ i, j, entry, drop: k, missing: parseNum(s.drops[k].weight) === null ? 'weight' : 'reps', kind: 'incomplete', valid: true });
     });
   });
   return out;
@@ -1222,10 +1222,12 @@ export function progressionGroups(exerciseId) {
       let e1rm = 0;
       let maxWeight = -Infinity;
       let volume = 0;
-      let topSet = working[0];
+      let topSet = working[0];                                                // schwerster Satz
+      let bestSet = working[0];                                               // höchstes geschätztes Maximum
       for (const s of working) {
         const w = Number(s.weight) || 0;
-        e1rm = Math.max(e1rm, calcE1RM(w, s.reps, s.partials));
+        const e = calcE1RM(w, s.reps, s.partials);
+        if (e > e1rm) { e1rm = e; bestSet = s; }
         maxWeight = Math.max(maxWeight, w);
         volume += calcSetVolume(s);
         const tw = Number(topSet.weight) || 0;
@@ -1244,6 +1246,7 @@ export function progressionGroups(exerciseId) {
         maxWeight: Math.round(maxWeight * 100) / 100,
         volume: Math.round(volume),
         topSet,
+        bestSet,
         sets: sets.filter(isRealSet)
       });
     }

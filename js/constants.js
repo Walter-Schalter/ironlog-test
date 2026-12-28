@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.50.0';
-export const APP_BUILD = '4.50.0-pulse';
+export const APP_VERSION = '4.51.0';
+export const APP_BUILD = '4.51.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,16 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.51.0',
+    date: '2026-12-28',
+    items: [
+      'Training: Eine halb ausgefüllte Drop-Stufe ohne eingetragenes Körpergewicht konnte die Trainingsseite leer lassen. Behoben.',
+      'Training: Die Bestwert-Zeile bei Dips und Klimmzügen bricht um, statt aus dem Bild zu laufen.',
+      'Wochenvergleich: Die gezeigten Sätze passen jetzt immer zum Urteil daneben.',
+      'Nährwerte aus Text: „mit 65 g Kohlenhydraten“ wird erkannt.'
+    ]
+  },
   {
     v: '4.50.0',
     date: '2026-12-28',

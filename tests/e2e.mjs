@@ -320,6 +320,17 @@ check('Training: unveränderter Satz = genau ein Tipp, nächste Übung klappt vo
   const look = await p.evaluate(() => { const a = getComputedStyle(document.querySelector('[data-pause]')); const b = getComputedStyle(document.querySelector('[data-workout-timer]')); return [parseFloat(a.fontSize) < parseFloat(b.fontSize), a.color !== b.color]; });
   assert.deepEqual(look, [true, true], 'Pause kleiner und blasser als die Trainingszeit');
 });
+check('Bestwert mit Körpergewicht: die Zeile unter dem Satz bricht um, statt aus dem Bild zu laufen', async (p) => {
+  await openDemo(p); await p.setViewportSize({ width: 320, height: 780 });
+  const dips = p.locator('.ex', { hasText: 'Dips' }).first();
+  await dips.locator('[data-act="toggle-entry"]').click(); await p.waitForTimeout(300);
+  await dips.locator('[data-field="weight"]').first().fill('5'); await dips.locator('[data-field="reps"]').first().fill('14');
+  await dips.locator('.set-check').first().click(); await p.waitForTimeout(300);
+  const note = dips.locator('.set-note.is-pr span').first();
+  assert.match(await note.innerText(), /Stärkster Satz bisher.*zusammen/s);
+  assert.ok(await note.evaluate((e) => e.getBoundingClientRect().right <= innerWidth), 'nichts abgeschnitten');
+  if (process.env.BILD) await p.screenshot({ path: process.env.BILD });
+});
 check('Training über Mitternacht: bleibt nachts offen, am Morgen gilt der neue Tag und nichts ist verloren', async (p) => {
   await openDemo(p);
   const back = async (left, at) => {
@@ -961,9 +972,15 @@ check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansi
   // passt auch auf ein schmales iPhone
   assert.equal(await p.evaluate(() => { const t = document.querySelector('[data-act="weight-goals"]'); return [...t.querySelectorAll('span')].every((s) => s.getBoundingClientRect().right <= t.getBoundingClientRect().right + 1); }), true, 'Kachel-Text ragt nicht hinaus');
 
-  // bleibt nach Neuladen; ein neuer Check-in unter 88 kg hakt das Zwischenziel mit Datum ab
-  const today = await p.evaluate(() => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; });
+  // bleibt nach Neuladen; eine einzelne Wiegung unter 88 kg hakt das Zwischenziel noch nicht ab, erst der Trend
+  const dayAt = (off) => p.evaluate((o) => { const t = new Date(); t.setDate(t.getDate() + o); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }, off);
+  const today = await dayAt(0);
   await putMeta(p, [['bodyWeights', [...weights.filter((w) => w.date !== today), { id: 'now', date: today, kg: 87.8 }]]]);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+  await toBody();
+  assert.match((await tile.innerText()).replace(/\s+/g, ' '), /88 kg.*sobald der Trend dort ist/, 'eine Wiegung reicht nicht');
+  const lower = await Promise.all([-12, -10, -8, -6, -4, -2, 0].map(async (o, k) => ({ id: `u${k}`, date: await dayAt(o), kg: 87.8 })));
+  await putMeta(p, [['bodyWeights', [...weights.filter((w) => w.date < lower[0].date), ...lower]]]);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
   await toBody();
   txt = (await tile.innerText()).replace(/\s+/g, ' ');

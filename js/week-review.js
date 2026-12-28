@@ -138,7 +138,8 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
   const isBodyweight = base.maxWeight === 0 && cur.maxWeight === 0;
   const partials = [...cur.sets, ...base.sets].some((x) => Number(x.partials) > 0);      // eine halbe Wiederholung kann auch aus einem Schnitt kommen
 
-  // Entscheidet der beste Satz, zeigt die Zeile genau diese beiden Sätze: Der schwerste kann ein anderer sein (100 × 5, dann 90 × 11)
+  // Entscheidet die geschätzte Kraft, zeigt die Zeile genau die beiden besten Sätze: Der schwerste kann ein anderer sein (100 × 5, dann 90 × 11).
+  // Steht das Gewicht in der Zahl („+2,5 kg“), gehören die schwersten dazu
   const bestReps = cur.bestSet && base.bestSet
     ? effectiveReps(cur.bestSet.reps, cur.bestSet.partials) - effectiveReps(base.bestSet.reps, base.bestSet.partials) : null;
   const bestLabels = () => (bestReps === null ? null : [base, cur].map((x, i) => setLabel(real[i].sets[x.sets.indexOf(x.bestSet)], real[i].bwKind)));
@@ -159,12 +160,16 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
       status = 'same';
       kind = 'same';
       badge = 'gleich';
+      // „100 × 3 → 102,5 × 4 gleich“ versteht niemand: Maßstab war der beste Satz (90 × 10), ausgeglichen hat ihn das neue Gewicht
+      labels = bestReps === null ? null : [bestLabels()[0], real[1].topLabel];
     } else {
       status = 'down';
       kind = 'volume_down';
+      labels = bestLabels();
+      // Weniger Wiederholungen nennt die Zeile nur, wenn der schwerste Satz auch der beste ist (80 × 10 → 85 × 4), sonst hinkt der Vergleich
+      const less = bestReps === null || (cur.bestSet === cur.topSet && base.bestSet === base.topSet) ? -topRepDiff : 0;
       if (volPct <= -1) badge = `−${fmtNum(Math.round(-volPct), 0)} % Vol.`;
-      else if (topRepDiff <= -0.49) { badge = fmtRepDelta('−', -topRepDiff, partials); scope = 'top'; }
-      else { badge = 'schwächer'; scope = 'top'; labels = bestLabels(); }     // der schwerste Satz ist besser, ein leichterer war es deutlich mehr
+      else { badge = less >= 0.25 ? fmtRepDelta('−', less, partials) : 'schwächer'; scope = 'top'; }
     }
   } else if (Math.abs(wDiff) <= wEps) {
     // Gleiche Last: Es zählt, was insgesamt geschafft wurde, und der beste Satz. Der Schnitt je Satz steigt schon,
@@ -183,7 +188,7 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
       const sum = totRepDiff * sign >= 0.49;
       // Zwei verschiedene Lasten: Mehr Wiederholungen sagen beim Fortschritt etwas aus, weniger beim Rückschritt nicht
       const diff = sum ? totRepDiff * sign : sameLoad || bestReps === null ? bestRepDiff * sign : strongerTop ? bestReps : 0;
-      if (!sum) labels = bestLabels();
+      labels = bestLabels();
       status = strongerTop ? 'up' : 'down';
       kind = strongerTop ? 'reps_up' : 'reps_down';
       scope = sum ? 'sum' : 'top';
@@ -225,13 +230,15 @@ export function compareExercisePerf(cur, base, unit = 'kg') {
       kind = 'reps_up';
       scope = totRepDiff >= 0.49 ? 'sum' : 'top';
       const diff = scope === 'sum' ? totRepDiff : bestReps ?? topRepDiff;
-      if (scope === 'top') labels = bestLabels();
+      labels = bestLabels();
       badge = diff >= 0.25 ? fmtRepDelta('+', diff, partials) : 'stärker';
     } else if (e1Pct >= -E1_TOL && volPct >= 8 && avgVolPct >= 5) {
+      labels = bestLabels();
       status = 'up';
       kind = 'volume_up';
       badge = `+${fmtNum(Math.round(volPct), 0)} % Vol.`;
     } else if (e1Pct >= -E1_TOL) {
+      labels = bestLabels();
       status = 'same';
       kind = 'same';
       badge = 'gleich';

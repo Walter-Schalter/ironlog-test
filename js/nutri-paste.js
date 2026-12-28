@@ -515,6 +515,9 @@ const KEYS_NUMS = new RegExp(`(^|[^\\p{L}/])(${KEYS})\\s*[:=]\\s*(${NUMS})(?![\\
 /** Andere Schreibweisen derselben Zahl: „1'250 kcal“, „1,250 kcal“, „540 cal“, „25gE“, „Protein: 38 g (152 kcal)“. */
 function unify(input) {
   let t = input.replace(/(\d)['’](?=\d{3}(?!\d))/g, '$1')
+    // „mit 65 g Kohlenhydraten und 9 g Ballaststoffen“: Nach „mit“ und „aus“ stehen die Wörter gebeugt
+    .replace(/(\d\s*(?:g|gramm)\s+)(Kohlenhydrat|Ballaststoff|Protein)en(?!\p{L})/giu, '$1$2e')
+    .replace(/(\d\s*(?:g|[Gg]ramm)\s+)(Fett|Eiweiß|Eiweiss)en(?!\p{L})/gu, '$1$2')
     .replace(/(\d\s*)k?cals?(?!\p{L})/giu, '$1kcal')
     .replace(/(^|[^\d.,])(\d{1,2}),(\d{3})(?=\s*(?:kcal|kalorien|calories)(?!\p{L}))/giu, '$1$2$3')
     .replace(/((?:calories|kalorien|kcal)[\s:=*~≈]*)(\d),(\d{3})(?![\d.,])/giu, '$1$2$3')

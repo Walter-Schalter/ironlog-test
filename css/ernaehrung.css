@@ -407,10 +407,11 @@ fieldset.field > legend { margin-bottom: 5px; }
 @media (max-width: 21.875em) {
   .stand .big-val b { font-size: 1.4375rem; }
   .stand .big-foot { font-size: 0.8125rem; letter-spacing: -0.03em; }
+  .stand .big-head { letter-spacing: 0.01em; }
   .mac-val { font-size: 0.78125rem; }
   .mac-val b { font-size: 1rem; }
   .avg { gap: 5px 6px; }
-  .avg-val { font-size: 0.875rem; }
+  .avg-val { font-size: min(0.875rem, 4.5vw); }
   .dval { grid-template-columns: 6.4em minmax(10px, 1fr) 5.4em 3.7em; gap: 5px; }
 }
 .pick-filter { margin: 0 0 6px; }
