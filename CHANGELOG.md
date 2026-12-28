@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.30.0 – 28.12.2026 (Umbau, Etappe 8, vierzehnte Prüfrunde nach 8b)
+- **Text-Import:** Zeilen mit „… vom Tagesziel/Tagesbedarf“ und „Übrig gebliebene Pizza“ fielen seit 4.29.0 still weg. Sie zählen wieder; echte Angaben zu Ziel oder Rest stehen als „Nicht mitgezählt“ da.
+- **Nicht gespeichert:** Gewicht und Maße sowie der Produkt-Editor lassen sich nach versehentlichem Schließen mit „Weiter eintragen“ zurückholen.
+- **Zielgewicht:** „Rückgängig“ nach Ändern und Löschen.
+- **Körpergewicht-Übung im laufenden Training gelöscht:** Das Körpergewicht zählt in den abgehakten Sätzen weiter.
+- **Kleinigkeiten:** größere Vorschau beim Teilen, „Ziel für vier Wochen erreicht“, „nach Pause“ erklärt, einheitlich „Haken“ und „Dailys“, kein Startdatum 01.01.2000 mehr.
+
 ## 4.29.0 – 28.12.2026 (Umbau, Etappe 8, dreizehnte Prüfrunde nach 8b: ohne nennenswerten Fund)
 - **Schnitt der 4 Wochen:** nach einer Pause „nach Pause“ statt „Neu“; eine halbe Wiederholung aus dem Schnitt heißt nicht mehr „1 Part.“.
 - **Übungsseite:** Liegt der Vergleichszeitraum weiter zurück, steht das Datum dabei statt „in den vier davor“.

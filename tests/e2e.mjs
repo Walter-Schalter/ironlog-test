@@ -2364,6 +2364,27 @@ check('Nährwerte aus Text: Der Prüfdialog sagt, was gezählt wurde, und schalt
   assert.equal(await top(p).locator('input[data-k="protein"]').inputValue(), '30');
 });
 
+check('Aus Versehen geschlossen: Maße und Produkt kommen mit einem Tipp zurück, das Zielgewicht hat Rückgängig', async (p) => {
+  await openDemo(p); await toTab(p, 'body');
+  await p.locator('[data-act="body-measure"]').first().click(); await p.waitForTimeout(400);
+  await top(p).locator('[data-k="waist_r"]').fill('87,5');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(450);
+  assert.match(await p.locator('.toast').last().innerText(), /Nicht gespeichert/);
+  await p.locator('.toast button', { hasText: 'Weiter eintragen' }).click(); await p.waitForTimeout(450);
+  assert.equal(await top(p).locator('[data-k="waist_r"]').inputValue(), '87,5');
+  await top(p).locator('button[type=submit]').click(); await p.waitForTimeout(450);
+  assert.equal(await p.locator('.toast', { hasText: 'Nicht gespeichert' }).count(), 0, 'nach dem Speichern keine Meldung');
+
+  await p.locator('[data-act="weight-goals"]').click(); await p.waitForTimeout(400);
+  const target = top(p).locator('[data-n="target"]').first();
+  const before = (await target.innerText()).replace(/\s+/g, ' ');
+  await target.click(); await p.waitForTimeout(400);
+  await top(p).locator('input[name="kg"]').fill('150'); await top(p).locator('button[type=submit]').click(); await p.waitForTimeout(450);
+  assert.match(await top(p).innerText(), /150/);
+  await p.locator('.toast button', { hasText: 'Rückgängig' }).click(); await p.waitForTimeout(400);
+  assert.equal((await top(p).locator('[data-n="target"]').first().innerText()).replace(/\s+/g, ' '), before);
+});
+
 check('Schnellstart: Symbol-Kurzwege und geteilter Text landen im richtigen Dialog, Adresse wird gesäubert', async (p) => {
   await openDemo(p);
   const go = async (query) => { await p.goto(`${BASE}index.html?${query}`); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(700); };

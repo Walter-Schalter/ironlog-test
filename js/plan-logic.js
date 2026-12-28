@@ -8,7 +8,7 @@ import {
 } from './workout-math.js';
 import {
   splitById, insertIndexForNewSplit, exerciseName, machineName, unitOf, ensureMachine, buildSetRows, newDraftEntry,
-  buildDraftForSplit, openDay
+  buildDraftForSplit, openDay, entryBwState
 } from './training-logic.js';
 import { S, Idx, normalizeSplitOrder, normSecondaryCategories, entryHasInput, Persist } from './state.js';
 
@@ -126,7 +126,9 @@ export function deleteExercise(exerciseId) {
   // Angefangene Trainings: Zeilen OHNE Eingaben verschwinden mit der Übung; bereits eingetragene Sätze bleiben
   // stehen (mit Name und Einheit als Momentaufnahme) und werden beim Abschließen ganz normal gespeichert.
   const machById = new Map(S.machines.map((m) => [m.id, m]));
-  const stampSnapshot = (e) => {
+  const stampSnapshot = (e, date) => {
+    const bw = entryBwState(e, date);
+    if (bw.hasBodyKg) e.bwBaseSnapshot = bw.baseKg;                           // Körpergewicht zählt weiter mit
     const m = machById.get(e.machineId);
     e.labelOverride = ex.name;
     e.exerciseName = ex.name;
@@ -139,13 +141,13 @@ export function deleteExercise(exerciseId) {
     if (d.editingSessionId) {
       // Bearbeitung einer gespeicherten Einheit: nichts entfernen, aber Name/Gerät/Einheit festhalten –
       // sonst würde ein in dieser Bearbeitung hinzugefügter Eintrag als „Gelöschtes Gerät · kg“ gespeichert.
-      for (const e of d.entries) if (e.exerciseId === exerciseId) stampSnapshot(e);
+      for (const e of d.entries) if (e.exerciseId === exerciseId) stampSnapshot(e, d.date);
       continue;
     }
     d.entries = d.entries.filter((e) => {
       if (e.exerciseId !== exerciseId) return true;
       if (!d.touched && !entryHasInput(e)) return false;
-      stampSnapshot(e);
+      stampSnapshot(e, d.date);
       return true;
     });
   }

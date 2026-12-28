@@ -132,9 +132,10 @@ const PER = /^[^\p{L}]*(?:nährwerte?\s+)?(?:(?:pro|je|per)(?!\p{L})|portion(?=\
 // Was eine Portion hat, ist das, was gegessen wird; „pro 100 g“ nicht
 const PORTION = /^[^\p{L}\d]*(?:nährwerte?\s+)?\(?(?:(?:pro|je|per)\s+(?:1\s+|eine\s+)?(?:portion|person|stück|serving|riegel|becher|packung|scheibe|teller|glas|flasche|dose)(?!\p{L})|(?:1|eine)\s+portion\s*(?:\([^)]*\)\s*)?[:=])/iu;
 const PER100 = /(?:pro|je|per)?\s*100\s*(?:g|ml|gramm)(?!\p{L})/iu;
-const BUDGET = /übrig|(?:tages|kalorien)?(?:ziel|bedarf|budget|verbrauch)(?!\p{L})/iu;
+// Reine Angaben zum Tag, kein Essen: „noch 650 kcal übrig“, „Tagesziel: 2.600 kcal“
+const BUDGET = /(?:^|[^\p{L}])noch\s+(?:(?:ca|etwa|rund|ungefähr)\.?\s*)?\d[\d.,]*\s*kcal|\d[\d.,]*\s*kcal\s+(?:(?:noch|sind|bleiben)\s+)?(?:übrig|frei|offen)(?!\p{L})|^[^\p{L}\d]*(?:(?:dein|mein|das)\p{L}*\s+)?(?:(?:tages|kalorien|energie)\p{L}*)?(?:ziel|bedarf|budget|verbrauch)(?!\p{L})/iu;
 // Sätze und Angaben neben dem Essen: „Mit Käse eher 950 kcal“, „Tagesziel: 2.600 kcal“
-const ASIDE = /bedarf|(?:^|[^\p{L}])(?:tages)?ziel|(?:^|[^\p{L}])rest(?!\p{L})|übrig|spar(?:st|t|en)|verbrauch|verbrenn|variante|version|option|alternativ/iu;
+const ASIDE = /bedarf|(?:^|[^\p{L}])(?:tages)?ziel|(?:^|[^\p{L}])rest(?!\p{L})|übrig(?!\s*geblieb)|spar(?:st|t|en)|verbrauch|verbrenn|variante|version|option|alternativ/iu;
 const ASIDE_START = /^(?![^\p{L}]*(?:extra|dazu)(?!\p{L})[^:]*:\s*\d)[^\p{L}]*(?:mit|ohne|statt|das|dies\p{L}*|damit|die|der|tipp|hinweis|wenn|du|hier|bei|für|als|so|also|ergibt|macht|dazu|extra|optional)(?!\p{L})/iu;
 // „Das ergibt 855 kcal“, „Damit sind es insgesamt …“ ist die Summe, kein Beiwerk
 const RESULT = /^[^\p{L}]*(?:das|dies\p{L}*|damit|so|also|ergibt|macht)(?!\p{L})(?!.*(?:heute|tag|mehr|weniger|pro|je)(?!\p{L})).*?(?:ergibt|ergeben|macht|insgesamt|gesamt|zusammen)(?!\p{L})/iu;
@@ -361,9 +362,9 @@ function explain({ vals, how = '', parts = [], alt = null, altName = '' }, text)
   const all = list.length > 6 ? `${list.slice(0, 6).join(', ')} und ${list.length - 6} weitere` : list.join(', ');
   const known = [vals.kcal, ...parts.flatMap((p) => [p.vals.kcal, ...(p.under || []).map((u) => u.vals.kcal)])].map((v) => Math.round(v || 0));
   const more = [];                                                            // ganze Zeilen, die nicht gezählt sind und Essen sein könnten
-  const left = text.split('\n').filter((l) => !ASIDE.test(l) && !PER100.test(l)).flatMap((l) => {
+  const left = text.split('\n').filter((l) => !PER100.test(l)).flatMap((l) => {
     const m = [...l.matchAll(/(\d+(?:[.,]\d+)*)\s*kcal/gi)].map((x) => parseKcal(x[1])).filter((v) => v !== null && !known.includes(Math.round(v)));
-    const hit = m.length && !known.includes(Math.round(parseKcal((/(\d+(?:[.,]\d+)*)\s*kcal/i.exec(l) || [])[1] || '') || 0)) && !PER.test(l) && (!ASIDE_START.test(l) || /^[^\p{L}]*(?:extra|dazu)(?!\p{L})/iu.test(l)) && !TOTAL.test(l) ? parseLabels(l, tokenize(l)) : null;
+    const hit = m.length && !known.includes(Math.round(parseKcal((/(\d+(?:[.,]\d+)*)\s*kcal/i.exec(l) || [])[1] || '') || 0)) && !PER.test(l) && !ASIDE.test(l) && (!ASIDE_START.test(l) || /^[^\p{L}]*(?:extra|dazu)(?!\p{L})/iu.test(l)) && !TOTAL.test(l) ? parseLabels(l, tokenize(l)) : null;
     if (hit && hit.vals.kcal) more.push(hit.vals);
     return m.length ? [`${short(l.slice(0, l.search(/\d[\d.,]*\s*kcal/i)))}\u00a0${n(m[0])}`] : [];
   });
@@ -427,7 +428,7 @@ export function parseNutriText(input) {
 
 /** Wie parseNutriText, dazu im Klartext, wie gerechnet wurde: { note, alt? } mit alt = alles zusammengezählt. */
 export function readNutriText(input) {
-  const text = tidyLines(midRange(expandShort(String(input || '').replace(/\s+(?:je|à)\s+\d[^=\n]*=\s*(?=\d[^\n]*kcal)/gi, ': ').replace(/gesamt-?(?=(?:fett|eiweiß|eiweiss|protein|kohlenhydrate|ballaststoffe)(?!\p{L}))/giu, '').replace(/(?:\d[\d.,]*\s*(?:kcal|g)?\s*\+\s*)+\d[\d.,]*\s*(?:kcal|g)?\s*=\s*(?=\d)/gi, '').normalize('NFC').replace(/(^|[^\d.,])([1-9])[ \u00a0](?=\d{3}\s*kcal)/gi, '$1$2').replace(/\r\n?/g, '\n').replace(/(\d)[\u202f\u2009](?=\d{3}(?!\d))/g, '$1').trim())));
+  const text = tidyLines(midRange(expandShort(String(input || '').replace(/\s*\([^()\n]*\d\s*%[^()\n]*(?:ziel|bedarf|tag|RDA|NRV|empf)[^()\n]*\)/gi, '').replace(/\s+(?:je|à)\s+\d[^=\n]*=\s*(?=\d[^\n]*kcal)/gi, ': ').replace(/gesamt-?(?=(?:fett|eiweiß|eiweiss|protein|kohlenhydrate|ballaststoffe)(?!\p{L}))/giu, '').replace(/(?:\d[\d.,]*\s*(?:kcal|g)?\s*\+\s*)+\d[\d.,]*\s*(?:kcal|g)?\s*=\s*(?=\d)/gi, '').normalize('NFC').replace(/(^|[^\d.,])([1-9])[ \u00a0](?=\d{3}\s*kcal)/gi, '$1$2').replace(/\r\n?/g, '\n').replace(/(\d)[\u202f\u2009](?=\d{3}(?!\d))/g, '$1').trim())));
   if (!text) return null;
   const twoCols = pickPortion(text);
   if (twoCols) return { ...twoCols, ...explain(twoCols, text) };
@@ -445,8 +446,13 @@ export function readNutriText(input) {
     if (vals && vals.kcal > 0) return { name: '', vals, ...explain({ vals, how: 'sum', parts }, text) };
   }
   // „Du hast heute noch 650 kcal übrig“ neben dem Essen: nur das Essen lesen
-  const food = lines.filter((l) => !BUDGET.test(l));
-  if (food.length < lines.length && food.some((l) => /\d\s*kcal/i.test(l))) return readNutriText(food.join('\n'));
+  const talk = lines.filter((l) => BUDGET.test(l) && !tokenize(l).some((x) => x.t === 'label' && x.key !== 'kcal'));
+  const food = lines.filter((l) => !talk.includes(l));
+  if (talk.length && food.some((l) => /\d\s*kcal/i.test(l))) {
+    const hit = readNutriText(food.join('\n'));
+    const seen = talk.flatMap((l) => /\d[\d.]*(?=\s*kcal)/i.exec(l) || []);
+    return hit && { ...hit, note: [hit.note, seen.length ? `Nicht mitgezählt: ${seen.map((v) => `${v}\u00a0kcal`).join(', ')} (Ziel oder Rest).` : ''].filter(Boolean).join('\n') };
+  }
   const read = (t, minWithName) => {
     const tokens = tokenize(t);
     return parseHeader(t, tokens) || parseCompact(t, minWithName) || parseLabels(t, tokens) || parseCompact(t, 1);

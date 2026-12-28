@@ -1,0 +1,427 @@
+# pass 189
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+====
+Hier ist die Schätzung für dein Frühstück:
+
+- 2 Scheiben Vollkornbrot: 220 kcal | 8 g Eiweiß | 40 g KH | 3 g Fett
+- 2 Eier: 155 kcal | 13 g Eiweiß | 1 g KH | 11 g Fett
+- 20 g Butter: 150 kcal | 0 g Eiweiß | 0 g KH | 16 g Fett
+
+**Gesamt: ca. 525 kcal | 21 g Eiweiß | 41 g KH | 30 g Fett**
+
+Wenn du mehr Eiweiß willst, nimm Magerquark dazu (100 g haben 67 kcal).
+====
+Protein-Pancakes
+Kalorien: 410 kcal
+Kohlenhydrate: 45 g
+Eiweiß: 35 g
+Fett: 9 g
+Ballaststoffe: 5 g
+Zutaten: 50 g Haferflocken, 2 Eier, 30 g Whey
+====
+Spaghetti Bolognese (1 Portion)
+kcal: 680
+Protein: 35 g
+KH: 78 g
+Fett: 24 g
+====
+Zutaten:
+100 g Reis (trocken): 350 kcal
+150 g Lachs: 310 kcal
+1 EL Olivenöl: 120 kcal
+Zubereitung:
+Reis 12 Minuten kochen, Lachs bei 180 Grad 15 Minuten backen.
+====
+Snickers 50 g: 245 kcal, 4 g Eiweiß, 30 g Kohlenhydrate, 12 g Fett, 1 g Ballaststoffe
+====
+Nährwertangaben je 100 g:
+Brennwert 1046 kJ / 250 kcal
+Fett 10,0 g
+davon gesättigte Fettsäuren 4,0 g
+Kohlenhydrate 30 g
+davon Zucker 5 g
+Ballaststoffe 3 g
+Eiweiß 9 g
+Salz 1,2 g
+====
+Gemüsecurry mit Tofu
+Insgesamt:
+- 520 kcal
+- 28 g Eiweiß
+- 48 g Kohlenhydrate
+- 22 g Fett
+====
+Wrap
+Tortilla: 180 kcal, 5 g E, 30 g KH, 4 g F
+Hähnchen (120 g): 132 kcal, 27 g E, 0 g KH, 2 g F
+Soße: 90 kcal, 0 g E, 3 g KH, 9 g F
+Gesamt: 402 kcal
+====
+Frühstück 450 kcal, 30 g Eiweiß
+Mittag 700 kcal, 45 g Eiweiß
+Abend 600 kcal, 50 g Eiweiß
+Gesamt 1.750 kcal, 125 g Eiweiß
+Dein Tagesziel: 2.600 kcal
+====
+Mittagessen
+Kalorien: 720 kcal (28 % vom Tagesbedarf)
+Eiweiß: 40 g (24 %)
+Kohlenhydrate: 80 g
+Fett: 25 g
+====
+Kartoffelsalat | 300 g | 410 kcal | 7 g Eiweiß | 45 g Kohlenhydrate | 22 g Fett
+====
+Zutat;Menge;kcal;Eiweiß;Kohlenhydrate;Fett;Ballaststoffe
+Linsen;80 g;270;19;40;1;9
+Möhre;100 g;41;1;7;0,2;2,8
+Summe;;311;20;47;1,2;11,8
+====
+1. Haferflocken 80 g – 298 kcal
+2. Milch 200 ml – 128 kcal
+3. Banane – 107 kcal
+Gesamt – 533 kcal, 20 g Eiweiß
+====
+Burrito Bowl 750 kcal
+Eiweiß 42 g
+Kohlenhydrate 80 g
+Fett 26 g
+Extra Käse 80 kcal
+====
+Pizza: 900 kcal oder 1.000 kcal mit extra Käse
+Eiweiß 35 g
+====
+1250, 110, 45, 55, 8
+====
+Weihnachtsessen
+Kalorien: 1250
+Kohlenhydrate: 110
+Eiweiß: 45
+Fett: 55
+Ballaststoffe: 8
+====
+Eiweißshake: 230 kcal, 40 g Eiweiß
+Fettarme Milch: 95 kcal, 7 g Eiweiß
+Gesamteiweiß: 47 g
+====
+Burrito Bowl 750 kcal
+Eiweiß 42 g
+Kohlenhydrate 80 g
+Extra Käse 80 kcal
+====
+Döner: 850 kcal
+35 g Eiweiß, 80 g KH, 40 g Fett
+Cola: 140 kcal
+0 g Eiweiß, 35 g KH, 0 g Fett
+====
+Reis: 260 kcal
+Huhn: 165 kcal
+Eiweiß gesamt: 36 g
+====
+Klar! Hier die Aufschlüsselung:
+1. Reis (200 g, gekocht)
+- Kalorien: 260 kcal
+- Eiweiß: 5 g
+- Kohlenhydrate: 56 g
+- Fett: 1 g
+2. Hähnchenbrust (150 g)
+- Kalorien: 165 kcal
+- Eiweiß: 31 g
+- Kohlenhydrate: 0 g
+- Fett: 4 g
+Gesamt
+- Kalorien: 425 kcal
+- Eiweiß: 36 g
+- Kohlenhydrate: 56 g
+- Fett: 5 g
+====
+Bowl
+
+**Reis (200 g)**
+Kalorien: 260 kcal
+Eiweiß: 5 g
+
+**Hähnchen (150 g)**
+Kalorien: 165 kcal
+Eiweiß: 31 g
+
+**Gesamtwerte:**
+Kalorien: 425 kcal
+Eiweiß: 36 g
+====
+Reis (200 g):
+260 kcal, 5 g Eiweiß, 56 g KH, 1 g Fett
+Hähnchen (150 g):
+165 kcal, 31 g Eiweiß, 0 g KH, 4 g Fett
+Gesamt:
+425 kcal, 36 g Eiweiß, 56 g KH, 5 g Fett
+====
+Reis (200 g):
+260 kcal, 5 g Eiweiß, 56 g KH, 1 g Fett
+Hähnchen (150 g):
+165 kcal, 31 g Eiweiß, 0 g KH, 4 g Fett
+====
+Haferflocken 80 g: 293 kcal
+Fage Total 0 % (200 g): 108 kcal
+Gesamt: 401 kcal
+====
+Toast: 160 kcal
+Extra Schinken (50 g): 60 kcal
+Dazu 1 Scheibe Brot: 110 kcal
+====
+Omelett: 610 kcal
+P: ~46g | KH: ~48g | F: ~36g
+====
+Reis: 260 kcal
+Huhn: 165 kcal
+
+Makros: 36 g Eiweiß, 56 g Kohlenhydrate, 5 g Fett
+====
+Reis mit Huhn
+Kalorien: 260 + 165 + 90 = 515 kcal
+Eiweiß: 5 g + 31 g = 36 g
+====
+Reis: 485 kcal
+Huhn: 365 kcal
+Gesamtaufnahme: 850 kcal
+====
+Hähnchen-Bowl
+Nährwerte:
+Kalorien: 650 kcal
+Eiweiß: 45 g
+Tipp: Mit Joghurt wird es cremiger.
+====
+100 g enthalten:
+Brennwert 370 kcal
+Eiweiß 13 g
+Eine Portion (40 g) enthält:
+Brennwert 148 kcal
+Eiweiß 5,2 g
+====
+Protein Riegel Schoko
+Kalorien: 200 kcal
+Eiweiß: 20 g
+Zutaten: Milcheiweiß, Süßungsmittel
+====
+Normale Version
+Kalorien: 650 kcal
+Eiweiß: 40 g
+Leichte Version
+Kalorien: 450 kcal
+Eiweiß: 42 g
+====
+Frühstück
+Haferflocken mit Milch
+Kalorien: 420 kcal
+Eiweiß: 18 g
+Mittagessen
+Nudeln mit Thunfisch
+Kalorien: 680 kcal
+Eiweiß: 42 g
+====
+Chicken Bowl
+Kalorien: ca. 620 kcal
+Protein: ca. 45 g
+
+Aufschlüsselung:
+- Reis (150 g): 195 kcal
+- Hähnchen (150 g): 165 kcal
+- Soße: 230 kcal
+====
+Kalorien: 1 050 kcal
+Eiweiß: 42 g
+====
+Nährwerte pro Portion
+kcal 685
+Eiweiß 38g
+Kohlenhydr. 55g
+====
+Deine Mahlzeit hat ca. 480 kcal, 35 g Eiweiß, 55 g Kohlenhydrate und 12 g Fett.
+
+- Haferflocken: 222 kcal
+- Skyr: 126 kcal
+- Whey: 116 kcal
+====
+**Overnight Oats** – ca. 480 kcal, 35 g Eiweiß, 55 g Kohlenhydrate, 12 g Fett
+
+Aufschlüsselung:
+- Haferflocken: 222 kcal, 8 g Eiweiß
+- Skyr: 126 kcal, 22 g Eiweiß
+- Whey: 116 kcal, 23 g Eiweiß
+====
+Overnight Oats: ca. 480 kcal, 35 g Eiweiß
+Haferflocken: 222 kcal
+Skyr: 126 kcal
+Whey: 116 kcal
+====
+Overnight Oats: ca. 480 kcal
+
+Haferflocken: 222 kcal
+Skyr: 126 kcal
+Whey: 116 kcal
+====
+Deine Mahlzeit kommt auf ungefähr 480 kcal.
+- Haferflocken: 222 kcal
+- Skyr: 126 kcal
+- Whey: 116 kcal
+====
+Das Gericht hat etwa 480 kcal, 35 g Eiweiß.
+- Haferflocken: 222 kcal
+- Skyr: 126 kcal
+- Whey: 116 kcal
+====
+Frühstück: 450 kcal
+- Skyr: 126 kcal
+- Müsli: 324 kcal
+Mittagessen: 700 kcal
+- Reis: 300 kcal
+- Huhn: 400 kcal
+====
+Lasagne
+Pro Portion: 485 kcal, 30 g Eiweiß, 40 g KH, 20 g Fett
+Zutaten für 4 Portionen:
+- Hack 500 g: 1.050 kcal
+- Nudeln 250 g: 760 kcal
+====
+Lasagne
+Hack 500 g: 1.050 kcal
+Nudeln 250 g: 760 kcal
+Pro Portion: 485 kcal
+====
+Reis (200 g)
+260 kcal, 5 g Eiweiß
+Hähnchen (150 g)
+165 kcal, 31 g Eiweiß
+Gesamt für die Mahlzeit:
+425 kcal, 36 g Eiweiß
+====
+Reis (200 g)
+260 kcal, 5 g Eiweiß
+Hähnchen (150 g)
+165 kcal, 31 g Eiweiß
+Deine Mahlzeit gesamt
+425 kcal, 36 g Eiweiß
+====
+Reis (200 g)
+260 kcal, 5 g Eiweiß
+Hähnchen (150 g)
+165 kcal, 31 g Eiweiß
+Zusammenfassung:
+425 kcal, 36 g Eiweiß
+====
+Frühstück: 420 kcal
+Mittag: 353 kcal
+Tagesgesamt: 773 kcal
+====
+1 Scheibe hat 285 kcal, 12 g Eiweiß
+3 Scheiben ergeben 855 kcal, 36 g Eiweiß
+====
+1 Scheibe Pizza hat 285 kcal.
+Das ergibt bei 3 Scheiben 855 kcal.
+====
+Döner: 850 kcal
+- extra Käse: 80 kcal
+- Cola: 140 kcal
+====
+Ei: 80 kcal
+Toast: 80 kcal
+Käse: 160 kcal
+====
+- Käse: 160 kcal
+- Ei: 80 kcal
+- Toast: 80 kcal
+====
+Portion Pommes: 400 kcal
+Burger: 500 kcal
+====
+Pizza: 1.250–1.450 kcal, 40–50 g Eiweiß, Fett: 50–60 g
+====
+Reis (150–200 g): 260 kcal
+Huhn (150 g): 165 kcal
+====
+1250-110-45-55
+====
+Döner 800 bis 900 kcal
+====
+Reis: 260 kcal
+Huhn: 165 kcal
+Mit Käse eher 480 kcal
+====
+Reis: 260 kcal
+Huhn: 165 kcal
+Damit bleiben dir heute noch 1.200 kcal
+====
+Reis: 260 kcal
+Huhn: 165 kcal
+Damit hast du heute insgesamt 1.900 kcal gegessen
+====
+Salat mit Hähnchen (ca. 350 g) – 420 kcal
+  - Hähnchen: 200 kcal
+  - Salat: 30 kcal
+  - Dressing: 190 kcal
+Eiweiß: 38 g
+====
+**Geschätzte Nährwerte: ca. 850 kcal**
+- Reis (200 g): 260 kcal
+- Hähnchen (150 g): 250 kcal
+- Soße: 330 kcal
+====
+Hier ist deine Schätzung für die Bowl:
+
+🍚 Reis (200 g): 260 kcal
+🍗 Huhn (150 g): 165 kcal
+
+👉 Insgesamt: ca. 430 kcal
+💪 Protein: 36 g
+====
+Burger mit Pommes: ca. 900–1.000 kcal
+
+* Burger: ca. 550 kcal
+* Pommes: ca. 400 kcal
+
+Protein ca. 30 g
+====
+1. Frühstück: 450 kcal
+   - Skyr: 126 kcal
+   - Müsli: 324 kcal
+2. Mittag: 700 kcal
+   - Reis: 300 kcal
+   - Huhn: 400 kcal
+Gesamt: 1.150 kcal
+====
+Döner 850 kcal
+Cola 140 kcal
+Eis 200 kcal
+====
+Das macht zusammen 425 kcal, 36 g Eiweiß.
+Reis: 260 kcal
+Huhn: 165 kcal
+====
+Reis: 260 kcal
+Huhn: 165 kcal
+Das macht zusammen 425 kcal und 36 g Eiweiß.
+====
+Pro 100 g: 150 kcal, 8 g Eiweiß
+Pro Portion (350 g): 525 kcal, 28 g Eiweiß
+====
+Pro Portion: 525 kcal, 28 g Eiweiß
+Pro 100 g: 150 kcal, 8 g Eiweiß
+====
+Chili (4 Portionen)
+Hack: 1.050 kcal
+Bohnen: 350 kcal
+Pro 100 g: 120 kcal
+====
+Nudeln mit Pesto
+
+Kalorien: ca. 650–750 kcal
+Eiweiß: ca. 20–25 g
+Kohlenhydrate: ca. 80–90 g
+Fett: ca. 25–30 g
+====
+Menü: 1.100 kcal
+Burger: 550 kcal
+Pommes: 400 kcal
+Cola: 150 kcal

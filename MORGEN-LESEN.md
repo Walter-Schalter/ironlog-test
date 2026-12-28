@@ -1,6 +1,6 @@
 # Guten Morgen, Leon
 
-**Stand: 4.29.0 ist online, 5.0.0 folgt.** Deine alte Optik ist zurück, auf dem neuen Aufbau.
+**Stand: 4.30.0 ist online, 5.0.0 folgt.** Verläufe, Schein und Tönungen aus der alten App fehlen noch, daran wird gerade gearbeitet.
 https://walter-schalter.github.io/ironlog-test/
 App öffnen, bei „Neue Version“ auf **Neu starten** tippen. Deine Daten bleiben, wie sie sind.
 

@@ -300,6 +300,12 @@ export const Nutri = {
     this.weightGoals = apply(this.weightGoals);
     this._persist('weightGoals', apply);
   },
+  /** Ganzen Zielstand zurücksetzen (Rückgängig). */
+  restoreWeightGoals(goals) {
+    const apply = () => normWeightGoals(goals);
+    this.weightGoals = apply();
+    this._persist('weightGoals', apply);
+  },
   /** Zwischenziel anlegen oder ändern ({ id?, kg }). */
   saveMilestone(m) {
     const id = m.id || uid('wg');

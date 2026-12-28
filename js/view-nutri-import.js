@@ -146,7 +146,7 @@ Actions['nutri-clear'] = async () => {
     title: 'Ernährung und Körper löschen?',
     iconName: 'trash',
     danger: true,
-    message: `${plural(Nutri.log.length, 'Eintrag', 'Einträge')}, ${plural(Nutri.foods.length, 'Lebensmittel', 'Lebensmittel')}, ${plural(Nutri.weights.length, 'Gewichtseintrag', 'Gewichtseinträge')}, dazu Ziele, Maße, Größe und Daily-Haken werden gelöscht. Das Training bleibt. Das lässt sich nicht rückgängig machen.`,
+    message: `${plural(Nutri.log.length, 'Eintrag', 'Einträge')}, ${plural(Nutri.foods.length, 'Lebensmittel', 'Lebensmittel')}, ${plural(Nutri.weights.length, 'Gewichtseintrag', 'Gewichtseinträge')}, dazu Ziele, Maße, Größe und Haken werden gelöscht. Das Training bleibt. Das lässt sich nicht rückgängig machen.`,
     options: [
       { value: 'backup', label: 'Zuerst Backup erstellen', kind: 'soft' },
       { value: 'delete', label: 'Ernährung und Körper löschen', kind: 'danger' },

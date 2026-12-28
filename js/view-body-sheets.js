@@ -3,7 +3,7 @@
 import {
   raw, html, cls, icon, todayIso, isValidIso, fmtDate, relativeDay, fmtNum, numToInput, parseNum, clamp, plural, uid, haptic, patch
 } from './utils.js';
-import { toast, Sheets, confirmDialog, formSheet, renderView } from './ui.js';
+import { toast, toastUnsaved, Sheets, confirmDialog, formSheet, renderView } from './ui.js';
 import {
   WEIGHT_MIN, WEIGHT_MAX, CM_MIN, CM_MAX, BODY_SINGLE, BODY_PAIRS, BODY_KEYS, hasSidedMeasures, prevBodyValue,
   weightGoalStatus, weightTrend, weightForecast, fmtKg, fmtForecastSpan, fmtApproxDate, fmtKgRate, forecastHint
@@ -127,7 +127,7 @@ export function openWeightGoals() {
 
   const kgError = (kg) => (kg === null || kg < WEIGHT_MIN || kg > WEIGHT_MAX ? `Bitte ein Gewicht zwischen ${WEIGHT_MIN} und ${WEIGHT_MAX} kg eintragen.` : null);
 
-  const editTarget = async () => {
+  const editTarget = async (refresh) => {
     const s = weightGoalStatus(Nutri.weightGoals, Nutri.weights, today);
     const res = await formSheet({
       title: s.hasTarget ? 'Zielgewicht ändern' : 'Zielgewicht festlegen',
@@ -143,15 +143,18 @@ export function openWeightGoals() {
       }
     });
     if (!res) return;
+    const before = JSON.parse(JSON.stringify(Nutri.weightGoals));
+    const undo = { label: 'Rückgängig', run: () => { Nutri.restoreWeightGoals(before); refresh(); } };
     if (res.__extra === 'delete') {
       const ok = await confirmDialog({ title: 'Ziel löschen?', message: 'Zielgewicht und alle Zwischenziele werden entfernt. Deine Check-ins bleiben erhalten.', confirmLabel: 'Löschen', danger: true });
       if (!ok) return;
       Nutri.setWeightTarget(null);
-      toast('Ziel gelöscht');
+      toast('Ziel gelöscht', { action: undo });
       return;
     }
     Nutri.setWeightTarget(parseNum(res.kg), today);
     haptic('success');
+    if (s.hasTarget && Math.abs(parseNum(res.kg) - s.targetKg) > 1e-9) toast('Ziel geändert', { action: undo });
   };
 
   const editMilestone = async (id, refresh) => {
@@ -195,7 +198,7 @@ export function openWeightGoals() {
         if (!b) return;
         const k = b.dataset.n;
         if (k === 'info') { st.info = !st.info; handle.setBody(body()); return; }
-        if (k === 'target') await editTarget();
+        if (k === 'target') await editTarget(refresh);
         else if (k === 'add') await editMilestone(null, refresh);
         else if (k === 'ms') await editMilestone(b.dataset.id, refresh);
         else return;
@@ -210,11 +213,12 @@ export function openWeightGoals() {
  * Check-in-Formular: Datum (Standard heute), Gewicht, Umfänge – alles optional außer mindestens einem Wert.
  * Ein zweiter Check-in am selben Tag ergänzt den vorhandenen.
  */
-export function openCheckinSheet({ checkin = null, measures = false } = {}) {
+export function openCheckinSheet({ checkin = null, measures = false, resume = null } = {}) {
   const today = todayIso();
   const list = Nutri.weights;
   const lastSided = list.slice().reverse().find((c) => c.m && hasSidedMeasures(c.m));
-  const st = {
+  let unsaved = Boolean(resume);
+  const st = resume || {
     date: checkin ? checkin.date : today,
     kg: checkin && checkin.kg !== undefined ? numToInput(checkin.kg) : '',
     note: checkin ? checkin.note || '' : '',
@@ -300,6 +304,7 @@ export function openCheckinSheet({ checkin = null, measures = false } = {}) {
     subtitle: checkin ? fmtDate(checkin.date, 'full') : '',
     className: st.showMeasures ? 'layer--tall' : '',
     body: body(),
+    onClose() { if (unsaved) toastUnsaved(() => openCheckinSheet({ checkin, measures, resume: st })); },
     onMount(el, handle) {
       const rerender = () => handle.setBody(body());
       // Live-Differenz ohne komplettes Neuzeichnen (Fokus bleibt im Feld)
@@ -310,6 +315,7 @@ export function openCheckinSheet({ checkin = null, measures = false } = {}) {
       el.addEventListener('input', (e) => {
         const t = e.target;
         const k = t.dataset.nInput;
+        unsaved = true;
         if (k === 'kg') { st.kg = t.value; updDelta('kg', t.value, 'kg'); }
         else if (k === 'note') st.note = t.value;
         else if (k === 'm') { st.m[t.dataset.k] = t.value; updDelta(t.dataset.k, t.value, 'cm'); }
@@ -329,6 +335,7 @@ export function openCheckinSheet({ checkin = null, measures = false } = {}) {
           const f = el.querySelector('[data-k="neck"]') || el.querySelector('[data-k="waist_r"]');
           if (f) f.focus();
         } else if (b.dataset.n === 'delete' && checkin) {
+          unsaved = false;
           handle.close();
           Nutri.deleteWeight(checkin.id);
           renderView();
@@ -362,6 +369,7 @@ export function openCheckinSheet({ checkin = null, measures = false } = {}) {
           ? Object.fromEntries(Object.entries(checkin.m || {}).filter(([k]) => !visible.has(k))) : {};
         Nutri.saveWeight({ id: checkin ? checkin.id : uid('bw'), date, kg: kg === null ? undefined : kg, m: { ...keepM, ...m }, note: st.note, createdAt: Date.now() });
         haptic('success');
+        unsaved = false;
         handle.close();
         renderView();
         toast(checkin ? 'Check-in gespeichert' : `Check-in gespeichert${kg !== null ? ` · ${fmtKg(kg, 2)}` : ''}`, { type: 'success', duration: 1800 });

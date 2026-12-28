@@ -76,7 +76,7 @@ function openDailyEditor(existing, date, onChanged) {
 
         <div class="field">
           <label class="field-label" for="${fid}-start">Ab Datum</label>
-          <input class="input" id="${fid}-start" name="startDate" type="date" value="${startDate}">
+          <input class="input" id="${fid}-start" name="startDate" type="date" value="${startDate === '2000-01-01' ? '' : startDate}">
           <p class="field-hint">Ab diesem Tag zählt der Rhythmus. Der Haken erscheint nur an den passenden Tagen.</p>
         </div>
 
@@ -86,7 +86,7 @@ function openDailyEditor(existing, date, onChanged) {
     footer: html`
       <div class="ndaily-foot">
         <button type="submit" form="${fid}" class="btn btn--primary btn--lg btn--block">${existing ? 'Speichern' : 'Haken anlegen'}</button>
-        ${existing ? html`<button type="button" class="btn btn--danger-soft btn--lg btn--block" data-daily-delete>Haken löschen</button>` : ''}
+        ${existing ? html`<button type="button" class="btn btn--ghost btn--lg btn--block" style="color:var(--danger)" data-daily-delete>${icon('trash')}Haken löschen</button>` : ''}
       </div>`,
     onMount(el, handle) {
       const form = el.querySelector('form');
@@ -294,7 +294,7 @@ Actions['nutri-dailies'] = () => {
   };
 
   Sheets.open({
-    title: 'Daily',
+    title: 'Dailys',
     subtitle: subtitleFor(),
     body: renderDailyBody(),
     footer: html`<button type="button" class="btn btn--primary btn--lg btn--block" data-daily-add>${icon('plus')}Neuen Haken anlegen</button>`,

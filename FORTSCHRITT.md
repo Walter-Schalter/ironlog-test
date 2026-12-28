@@ -31,12 +31,16 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 11 nach 8b (4.27.0): Gestaltung ohne nennenswerten Fund. Funktionen: zwei nennenswerte Funde im Text-Import (100 g statt Portion, Werte in Klammern), beide schon länger drin. Der Prüfdialog zeigt jetzt, was gezählt wurde. Dazu 10 Kleinigkeiten behoben. Zählt nicht.
   - Prüfrunde 12 nach 8b (4.28.0): Gestaltung selbst ohne nennenswerten Fund. Zwei nennenswerte Funde: Wochenvergleich „stärker“ trotz weggelassenem Satz (schon in 4.7.2), Text-Import ließ lange Namen aus. Dazu 11 Kleinigkeiten behoben. Zählt nicht.
   - Prüfrunde 13 nach 8b (an 4.28.0): Gestaltung und Funktionen **ohne nennenswerten Fund**, zählt als erste von zwei. Kleinigkeiten in 4.29.0 behoben.
+  - Prüfrunde 14 nach 8b (4.30.0): Gestaltung ohne Fund, ein nennenswerter Fund im Text-Import (Rückschritt aus 4.29.0). Zählt nicht, die Zählung beginnt neu.
+- [ ] **8c Stil von 4.7.2 zurückholen** (Rückmeldung Leon): Meine Prüfrunden hatten das Fehlen von Schein, Verläufen und Tönungen zu Unrecht durchgewunken. Aufgeteilt auf die Chats 03 bis 06, siehe `docs/aufgaben/README.md`. Danach zwei neue Prüfrunden.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon
 - 28.12.2026: Der flache, bräunliche Look der „Strichliste“ (4.8 bis 4.15) wirkt billiger als 4.7.2. Nichts darf billig oder lieblos aussehen.
 - 28.12.2026: Echtes OLED-Schwarz wie früher. Alles clean, ruhig und nicht kantig. Gewählt: alte Optik, neuer Aufbau.
 - 28.12.2026: Arbeit darf auf mehrere Chats aufgeteilt werden, wenn die Aufgaben klar gegliedert sind.
+- 28.12.2026: „Die App sieht nicht aus wie vorher. Farbverläufe und das ganze stilistische fehlen komplett.“
+- 28.12.2026: Aufgaben nach Rollen auf eigene Chats aufteilen (Design, Bauen, Denken, Prüfen).
 
 ## Fehler aus 4.7.2, die mitbehoben werden
 1. Kalender zählt Pausentage als „offen“, nachgeholte Einheiten kennt er nicht (Bauplan 2.6).

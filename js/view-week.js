@@ -131,6 +131,7 @@ Actions['week-item'] = (el) => {
         ${it.base ? html`<div><dt>${it.baseSource.sourceKind === 'avg4' ? it.baseSource.sourceLabel : `${it.baseSource.sourceLabel.replace('KW', 'Woche')}${it.baseSource.sourceDate ? `, ${fmtDate(it.baseSource.sourceDate, 'short')}` : ''}`}<span>${vol(it.base.totalVolume)}</span></dt>
           <dd>${it.base.sets.length ? setsText(it.base.sets, it.unit) : `Im Schnitt ${fmtNum(it.base.setCount, 1)} Sätze mit zusammen ${fmtNum(it.base.totalEffReps, 1)} Wiederholungen`}</dd></div>` : ''}
       </dl>
+      ${it.badge === 'nach Pause' ? html`<p class="facts-in" style="padding-inline:0">In den vier Wochen davor nicht trainiert.</p>` : ''}
       ${it.cmp ? html`<p class="facts-in" style="padding-inline:0">Volumen <b>${signed(it.cmp.volPct, 1, ' %')}</b> (${signed(it.cmp.volDiff, 0, it.unit === 'pin' ? '' : ' kg')})</p>` : ''}`,
     footer: html`<button type="button" class="btn btn--soft btn--lg btn--block" data-go>${icon('chart')}Verlauf dieser Übung</button>`,
     onMount(box, handle) {

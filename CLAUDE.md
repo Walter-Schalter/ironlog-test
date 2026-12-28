@@ -31,7 +31,7 @@ Rendering: `html`-Template maskiert alle Werte (`raw()` nur bewusst), `patch()` 
 Ereignisse laufen über `data-act` → `Actions`, `data-change` → `Changes`, `data-input` → `Inputs`.
 
 **Gestaltung** (`docs/umbau/RICHTUNG.md`): die Optik von 4.7.2, so will Leon es: echtes OLED-Schwarz, clean, ruhig, nicht kantig. Runde Knöpfe, weiche Karten, Ringe,
-schwebende Leiste, Schrift des Handys. Eine eigene neue Optik hat er abgelehnt („billige Version“): Aussehen nicht ohne seinen Wunsch neu erfinden.
+schwebende Leiste, Schrift des Handys. Verläufe, farbiger Schein und Tönungen gehören dazu. Eine eigene neue Optik hat er abgelehnt („billige Version“): Aussehen nicht ohne seinen Wunsch neu erfinden.
 
 ## Feste Regeln
 1. **Datenbank:** IndexedDB `IronlogTestDB` Version 1 und localStorage-Schlüssel mit `ironlogtest_`. Die Hauptversion liegt unter derselben Adresse und nutzt

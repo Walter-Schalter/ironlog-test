@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.29.0');
-    assert.equal(APP_BUILD, '4.29.0-pulse');
+    assert.equal(APP_VERSION, '4.30.0');
+    assert.equal(APP_BUILD, '4.30.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -507,6 +507,10 @@ describe('Nährwert-Import aus Text', () => {
 
   // Text, Kalorien, Eiweiß, Kohlenhydrate, Fett (null = nicht geprüft)
   const more = [
+    ['Hähnchen mit Reis: 650 kcal\nEiweiß: 45 g (26 % vom Tagesziel)\nFett: 15 g', 650, 45, null, 15],
+    ['Döner: 650 kcal (28 % vom Tagesbedarf), 30 g Eiweiß\nAyran: 120 kcal', 770, 30, null, null],
+    ['Übrig gebliebene Pizza: 700 kcal\nCola: 140 kcal', 840, null, null, null],
+    ['Tagesziel: 2.600 kcal\nMittagessen: 720 kcal, 40 g Eiweiß', 720, 40, null, null],
     ['Du hast heute noch 650 kcal übrig.\nHähnchen mit Reis: 480 kcal, 40 g Eiweiß', 480, 40, null, null],
     ['Mittagessen\nKalorien: 720 kcal (28 % vom Tagesbedarf)\nEiweiß: 40 g', 720, 40, null, null],
     ['Nudeln mit Tomatensoße und Käse 650 kcal\nSalat 80 kcal\nCola 140 kcal', 870, null, null, null],
@@ -656,6 +660,7 @@ describe('Nährwert-Import aus Text', () => {
     assert.deepEqual([c.vals.kcal, c.alt.vals.kcal], [650, 1300], '„ca.“ nur oben reicht nicht, um sicher zu sein');
     const d = readNutriText('Burrito Bowl 750 kcal\nEiweiß 42 g\nExtra Käse 80 kcal');
     assert.deepEqual([d.vals.kcal, d.alt.vals.kcal], [750, 830], 'was nicht gezählt ist, lässt sich dazunehmen');
+    assert.match(readNutriText('Du hast heute noch 650 kcal übrig.\nReis: 480 kcal').note, /Nicht mitgezählt: 650\skcal/, 'Übergangenes steht immer da');
     assert.match(readNutriText('Whey je 100 g: 386 kcal, 76 g Eiweiß').note, /Werte für 100 g/);
     assert.equal(readNutriText('Döner: 850 kcal, 35 g Eiweiß').note, '');
   });

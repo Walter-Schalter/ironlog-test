@@ -6,7 +6,7 @@ import {
 } from './utils.js';
 import { readNutriText } from './nutri-paste.js';
 import { S } from './state.js';
-import { toast, Sheets, actionSheet, renderView } from './ui.js';
+import { toast, toastUnsaved, Sheets, actionSheet, renderView } from './ui.js';
 import { Actions } from './registry.js';
 import {
   NUTRI_KEYS, NUTRI_META, NUTRI_MAX_GRAMS, TIME_RE, r1, nowHHMM, fmtN, fmtG, nonNeg, typedAmount, normFood, entryValues,
@@ -939,10 +939,11 @@ Actions['nutri-copy'] = (el, ev, forDate) => {
  * then: 'track' (danach Menge eintragen) | 'pick' (an Netto-Analyse zurückgeben) | 'none'
  * saveToDb=false: nur Werte erfassen (Zutat einer Netto-Analyse), nichts dauerhaft speichern.
  */
-export function openFoodEditor({ food = null, prefill = {}, source = '', then = 'none', date = nutriDate(), onPick = null, saveToDb = true, editTitle = '', submitLabel = '' }) {
+export function openFoodEditor({ food = null, prefill = {}, source = '', then = 'none', date = nutriDate(), onPick = null, saveToDb = true, editTitle = '', submitLabel = '', resume = null }) {
   const base = food || {};
   const p100 = base.per100 || prefill.per100 || {};
-  const st = {
+  let unsaved = Boolean(resume);
+  const st = resume || {
     name: base.name || prefill.name || '',
     brand: base.brand || prefill.brand || '',
     barcode: base.barcode || prefill.barcode || '',
@@ -1028,12 +1029,14 @@ export function openFoodEditor({ food = null, prefill = {}, source = '', then = 
     subtitle: food ? 'Frühere Einträge behalten ihre Werte' : '',
     className: 'layer--tall',
     body: body(),
+    onClose() { if (unsaved && !onPick) toastUnsaved(() => openFoodEditor({ food, prefill, source, then, date, saveToDb, editTitle, submitLabel, resume: st })); },
     onMount(el, handle) {
       const rerender = () => handle.setBody(body());
       el.addEventListener('input', (e) => {
         const t = e.target;
         const k = t.dataset.nInput;
         if (!k) return;
+        unsaved = true;
         if (k === 'name') st.name = t.value;
         else if (k === 'brand') st.brand = t.value;
         else if (k === 'barcode') st.barcode = t.value;
@@ -1103,6 +1106,7 @@ export function openFoodEditor({ food = null, prefill = {}, source = '', then = 
           createdAt: food ? food.createdAt : Date.now()
         });
         if (saveToDb) Nutri.saveFood(next);
+        unsaved = false;
         handle.close();
         if (then === 'track') openAmountSheet({ food: next, date });
         else if (then === 'pick') { if (onPick) onPick(next); }

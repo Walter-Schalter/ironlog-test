@@ -5,9 +5,8 @@ Aussehen kommt aus 4.7.2, Aufbau, Funktionen und Berechnungen kommen aus dem Umb
 
 **Farbe** (`css/farben.css`, von Hand, Originalwerte aus 4.7.2)
 - Dunkle Schemata: Grund `#000000`, Karten nur wenig heller (`s1` Karte → `s2` Einsatz → `s3` Bedienelement → `s4` gedrückt). Hell: grauer Grund, weiße Karten.
-- Verlauf im Akzent nur an der Hauptaktion, am heutigen Plantag und an kleinen „erledigt“-Haken; Balken und Ringe laufen sanft in die zweite Akzentfarbe.
 - Kohlenhydrate, Fett und Ballaststoffe haben eigene Farben, überall dieselben. Grün nur „besser als letztes Mal“, Gelb nur Aufwärmen/Skip/Hinweis, Rot nur Löschen/Fehler.
-- Kein Schein hinter dem Kopf, keine leuchtenden Kästchen, keine bräunlichen Flächen.
+- **Leon am 28.12.2026: „Farbverläufe und das ganze stilistische fehlen komplett.“** Es gilt das Original: farbiger Schein oben, getönte Knöpfe und Abzeichen, Verläufe, Lichtkanten, Nährstofffarben. Auftrag: `docs/aufgaben/03-design.md`.
 
 **Schrift**: die des Handys (Samsung/Roboto, SF Pro), keine Webschrift. Titel 34 px/800, Übung 21, Zeile 17, Nebentext 14 bis 15, nie unter 13; einzige Ausnahme 12 px für Tagesnamen in Woche und Kalender.
 

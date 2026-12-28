@@ -394,10 +394,13 @@ function initSheetDrag(handle) {
   }
 }
 
+/** Fenster mit Eingaben ohne Speichern geschlossen: ein Tipp holt alles zurück. */
+export const toastUnsaved = (reopen) => toast('Nicht gespeichert', { duration: 7000, action: { label: 'Weiter eintragen', run: reopen } });
+
 /* ---- Bestätigung -----------------------------------------------------------
    Ersetzt confirm(): klare Überschrift, Folgen im Text, benannte Buttons.
    Rückgabe: Promise<boolean> */
-export function confirmDialog({ title, message = '', details = null, confirmLabel = 'OK', cancelLabel = 'Abbrechen', danger = false, iconName = null }) {
+export function confirmDialog({ title, message = '', details = null, confirmLabel = 'OK', cancelLabel = 'Abbrechen', danger = false, final = false, iconName = null }) {
   return new Promise((resolve) => {
     Sheets.open({
       title,
@@ -408,7 +411,7 @@ export function confirmDialog({ title, message = '', details = null, confirmLabe
         ${message ? html`<p class="confirm-msg">${message}</p>` : ''}
         ${details || ''}
         <div class="btn-stack">
-          <button type="button" class="btn ${danger ? 'btn--danger-soft' : 'btn--primary'} btn--lg btn--wrap" data-confirm="yes">${confirmLabel}</button>
+          <button type="button" class="btn ${final ? 'btn--danger' : danger ? 'btn--danger-soft' : 'btn--primary'} btn--lg btn--wrap" data-confirm="yes">${confirmLabel}</button>
           <button type="button" class="btn ${danger ? 'btn--soft' : 'btn--ghost'} btn--lg" data-confirm="no">${cancelLabel}</button>
         </div>`,
       onMount(el, handle) {

@@ -1034,6 +1034,16 @@ describe('Skip & Krank', () => {
     const count = (id) => a.weeklyVolume().rows.find((r) => r.id === id).count;
     assert.equal(count('Brust'), 1); assert.equal(count('Schultern'), 0.5);
   });
+  test('Körpergewicht-Übung mitten im Training gelöscht: Das Körpergewicht zählt im gespeicherten Satz weiter', () => {
+    const a = loadApp({ now: NOW });
+    a.Nutri.weights = a.normWeightList([{ id: 'w', date: TODAY, kg: 80 }]);
+    const ex = a.createExercise({ name: 'Dips eng', category: 'Brust', machineName: 'Barren', unit: 'kg', bodyweight: true, bwPct: '100', bwClothingKg: '0', bwBelt: false });
+    a.S.sessions = []; a.S.drafts = {}; a.Idx.touch();
+    a.S.draft = { splitId: '', splitName: 'Training', isRest: false, date: TODAY, touched: true, entries: [{ entryId: 'e', exerciseId: ex.id, machineId: a.Idx.machinesOf(ex.id)[0].id, sets: [{ sid: 'a', type: 'normal', weight: '5', reps: '9', partials: 0, drops: [], completed: true }] }] };
+    a.deleteExercise(ex.id);
+    a.S.draft = a.normDraft(JSON.parse(JSON.stringify(a.S.draft)));
+    assert.equal(a.finishDraft('all').entries[0].sets[0].weight, 85);
+  });
   test('Freies Training an einem Pausentag heißt „Training“, nicht „Pause“', () => {
     mitPlan(() => {
       setSessions([]);

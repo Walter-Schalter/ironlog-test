@@ -774,6 +774,7 @@ Actions['factory-reset'] = async () => {
     title: 'Wirklich alles löschen?',
     iconName: 'trash',
     danger: true,
+    final: true,
     message: 'Dieser Schritt lässt sich nicht rückgängig machen.',
     confirmLabel: 'Ja, alles zurücksetzen'
   });
