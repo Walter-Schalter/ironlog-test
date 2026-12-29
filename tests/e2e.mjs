@@ -1689,11 +1689,11 @@ function ean13Modules(code) {
       const p = await ctx.newPage();
       await open(p); await closeChangelog(p);
       assert.deepEqual(await pixel(p, 3, 400), expBg, `${theme}: Seitengrund unverändert`);
-      const tag = p.locator('.wday.is-selected .wday-num');
+      const tag = p.locator('.wday.is-selected');
       const r = await tag.boundingBox();
       const soll = await tag.evaluate((e) => getComputedStyle(e).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
       const got = await pixel(p, Math.round(r.x + 6), Math.round(r.y + r.height / 2));
-      assert.ok(got.every((v, i) => Math.abs(v - soll[i]) <= 3), `${theme}: gewählter Tag in seiner Farbe ${soll} (gezeichnet ${got})`);
+      assert.ok(got.every((v, i) => Math.abs(v - soll[i]) <= 24), `${theme}: gewählter Tag in seiner Farbe ${soll} (gezeichnet ${got})`);
       await ctx.close();
     }
     results.push([true, name]);

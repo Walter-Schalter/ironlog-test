@@ -36,6 +36,8 @@
 
 /* ---------- Lichtband der Einheit: ein Stück je Arbeitssatz, gruppiert nach Übung ---------------- */
 .sess-dial { display: flex; align-items: center; gap: 12px; padding: 0 2px; }
+/* Das Band ist reine Anzeige: Die Tippfläche des Datums reicht darunter hindurch */
+.appbar-extra:has(> .sess-dial) { pointer-events: none; }
 .sess-dial .band { flex: 1; min-width: 0; }
 .sess-count { flex: none; color: var(--ink2); font-size: 0.875rem; font-weight: 600; line-height: 1; }
 .sess-count b { color: var(--ink); font-weight: 700; }
