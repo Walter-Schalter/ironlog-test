@@ -102,7 +102,7 @@
 .fig { display: block; width: 100%; height: auto; overflow: visible; }
 /* Füllung und Kante wie .ana-base im Fortschritt: beide Seiten zeigen dieselbe Figur */
 .fig-base path { fill: color-mix(in srgb, var(--s1) 78%, var(--bg)); }
-.fig-line, .fig-head path { stroke: color-mix(in srgb, var(--ink) 21%, var(--bg)); stroke-width: 0.8; }
+.fig-line, .fig-head path { stroke: color-mix(in srgb, var(--ink) 38%, var(--bg)); stroke-width: 0.8; }
 .fig-line { fill: none; stroke-width: 1.6; }
 .fig-near { fill: none; stroke: #000; stroke-width: 1.8; }
 .fig :is([id$="-body"], [id$="-arms"]) stop { stop-color: var(--acc); }

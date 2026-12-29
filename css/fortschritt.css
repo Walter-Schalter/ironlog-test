@@ -46,7 +46,7 @@
 .ana-two { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: min(100%, 332px); margin: 0 auto; }
 .ana-two--lg { width: min(100%, 372px); }
 .ana { display: block; width: 100%; height: auto; overflow: visible; }
-.ana-base path { fill: color-mix(in srgb, var(--s1) 78%, var(--bg)); stroke: color-mix(in srgb, var(--ink) 21%, var(--bg)); stroke-width: 0.8; }
+.ana-base path { fill: color-mix(in srgb, var(--s1) 78%, var(--bg)); stroke: color-mix(in srgb, var(--ink) 28%, var(--bg)); stroke-width: 0.8; }
 .ana-lines path { fill: none; stroke: color-mix(in srgb, var(--ink) 15%, var(--bg)); stroke-width: 0.7; }
 .ana-m { outline: none; transition: opacity var(--t2) ease; }
 .ana-m[role] { cursor: pointer; }
