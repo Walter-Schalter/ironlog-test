@@ -18,8 +18,8 @@ Fünf Reiter: Training · Ernährung · Körper · Fortschritt · Plan. Einstell
 | Pfad | Inhalt |
 | --- | --- |
 | `index.html` | Gerüst, SVG-Symbole, Tab-Leiste, Start-Skript fürs Farbschema (kein Aufblitzen) |
-| `css/farben.css` | die 9 Farbschemata mit den Originalwerten aus 4.7.2 |
-| `css/basis.css` | Maße, alle gemeinsamen Bausteine; dazu je Bereich `training`, `ernaehrung`, `fortschritt` (auch Körper), `plan` |
+| `css/farben.css` | die 9 Farbschemata; Maßstab ist Orange auf Schwarz |
+| `css/basis.css` | Maße, alle gemeinsamen Bausteine; `glut.css` Lichtband, Skala, Karten, Liniendiagramm; dazu je Bereich `training`, `ernaehrung`, `koerper`, `fortschritt`, `plan`. Schrift Figtree in `fonts/` |
 | `js/view-*.js` | Ansichten und Dialoge; `ui.js`, `dialogs.js`, `stats-parts.js`, `nutri-parts.js` gemeinsame Bausteine |
 | `js/*-logic.js`, `workout-math.js`, `trend.js`, `week-review.js`, `heatmap.js`, `goal-plan.js` | Rechnen ohne Oberfläche. Formeln mit Grund und Quelle: `docs/umbau/RECHNUNGEN.md` |
 | `js/state.js`, `storage.js`, `nutrition-store.js`, `backup.js` | Zustand `S`, Speicher, Ernährung `Nutri`, Backup |
@@ -30,8 +30,8 @@ Fünf Reiter: Training · Ernährung · Körper · Fortschritt · Plan. Einstell
 Rendering: `html`-Template maskiert alle Werte (`raw()` nur bewusst), `patch()` gleicht das DOM per `data-key` ab und erhält Fokus und Eingaben,
 Ereignisse laufen über `data-act` → `Actions`, `data-change` → `Changes`, `data-input` → `Inputs`.
 
-**Gestaltung** (`docs/umbau/RICHTUNG.md`): die Optik von 4.7.2, so will Leon es: echtes OLED-Schwarz, clean, ruhig, nicht kantig. Runde Knöpfe, weiche Karten, Ringe,
-schwebende Leiste, Schrift des Handys. Verläufe, farbiger Schein und Tönungen gehören dazu. Eine eigene neue Optik hat er abgelehnt („billige Version“): Aussehen nicht ohne seinen Wunsch neu erfinden.
+**Gestaltung „Glut“** (`docs/umbau/RICHTUNG.md`, vor jeder Änderung am Aussehen lesen): Leon wollte am 29.12.2026 ausdrücklich ein neues, stimmiges, modernes Design mit freier Hand: Orange auf echtem #000000.
+Leitsatz: Alles ist schwarz, Licht heißt geschafft, ein Blickfang je Seite. Bausteine Lichtband und Skala in `js/glut.js`. Alter Stand: Zweig `sicherung-5.0.0`.
 
 ## Feste Regeln
 1. **Datenbank:** IndexedDB `IronlogTestDB` Version 1 und localStorage-Schlüssel mit `ironlogtest_`. Die Hauptversion liegt unter derselben Adresse und nutzt

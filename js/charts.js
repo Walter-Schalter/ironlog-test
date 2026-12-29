@@ -75,6 +75,22 @@ export function renderLineChart(host, cfg) {
   drawLineChart(host);
 }
 
+/** Weiche Linie durch alle Punkte, ohne über sie hinauszuschwingen (monoton, Fritsch-Carlson): Sie zeigt nie Werte, die es nicht gab. */
+export function smoothPath(p) {
+  const n = p.length;
+  if (n < 3) return p.map((q, i) => `${i ? 'L' : 'M'}${q[0]} ${q[1]}`).join('');
+  const s = [];
+  for (let i = 0; i < n - 1; i++) s.push((p[i + 1][1] - p[i][1]) / ((p[i + 1][0] - p[i][0]) || 1e-6));
+  const m = p.map((_, i) => (i === 0 ? s[0] : i === n - 1 ? s[n - 2] : s[i - 1] * s[i] <= 0 ? 0 : (2 * s[i - 1] * s[i]) / (s[i - 1] + s[i])));
+  const r = (v) => Math.round(v * 10) / 10;
+  let d = `M${p[0][0]} ${p[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = (p[i + 1][0] - p[i][0]) / 3;
+    d += `C${r(p[i][0] + h)} ${r(p[i][1] + m[i] * h)} ${r(p[i + 1][0] - h)} ${r(p[i + 1][1] - m[i + 1] * h)} ${p[i + 1][0]} ${p[i + 1][1]}`;
+  }
+  return d;
+}
+
 function drawLineChart(host) {
   const cfg = host._cfg;
   const series = cfg.series.filter((s) => s.points.length > 0);
@@ -136,10 +152,10 @@ function drawLineChart(host) {
   series.forEach((s) => {
     const pts = s.points.map((p) => [r1(sx(p.t)), r1(sy(p.y))]);
     if (s.kind === 'dots') { pts.forEach((p) => { svg += `<circle class="chart-raw" cx="${p[0]}" cy="${p[1]}" r="2.2"/>`; }); return; }
-    if (pts.length > 1 && s === main) svg += `<path class="chart-area" d="${pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('')}V${H - mB}H${pts[0][0]}Z"/>`;
-    if (pts.length > 1) svg += `<path class="chart-line" d="${pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('')}"/>`;
+    if (pts.length > 1 && s === main) svg += `<path class="chart-area" d="${smoothPath(pts)}V${H - mB}H${pts[0][0]}Z"/>`;
+    if (pts.length > 1) svg += `<path class="chart-line" d="${smoothPath(pts)}"/>`;
     const few = pts.length <= 26 && series.length === 1;
-    pts.forEach((p, i) => { if (few || i === pts.length - 1) svg += `<circle class="chart-dot" cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 4.5 : 3}"/>`; });
+    pts.forEach((p, i) => { if (few || i === pts.length - 1) svg += `<circle class="chart-dot${i === pts.length - 1 ? ' is-end' : ''}" cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 4.5 : 3}"/>`; });
   });
 
   const last = main.points[main.points.length - 1];

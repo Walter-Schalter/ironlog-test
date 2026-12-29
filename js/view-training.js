@@ -4,8 +4,9 @@ import { DAY_MS, MAX_TIMER_SEC, WEEKDAYS_SHORT, SET_TYPE_NAMES, SKIP_KINDS, SKIP
 import {
   $, raw, html, cls, icon, todayIso, parseIso, isValidIso, addDays, mondayOf, isoWeek, fmtDate, isLongAgo, relativeDay,
   fmtWeekRange, fmtNum, numToInput, parseNum, clamp, plural, uid, debounce, prefersReducedMotion, haptic,
-  patch, ringSvg
+  patch
 } from './utils.js';
+import { bandMarkup } from './glut.js';
 import { Storage } from './storage.js';
 import {
   isWorkoutSession, unitLabel, readBwFields, calcBodyweightTotal, fmtTimer, fmtDurationShort, fmtDurationText,
@@ -83,7 +84,8 @@ Views.workout = {
       subMarkup: html`<button type="button" class="bar-date" data-act="open-calendar" aria-label="${fmtDate(d.date, 'full')}. Kalender öffnen">${icon('calendar')}<span class="bar-day">${d.editDirty ? html`<em class="is-warn">${state}</em>` : html`<span>${dayParts(fmtDate(d.date, 'day'))}</span>${state ? html`<em>· ${state}</em>` : ''}`}</span></button>`,
       actions: html`
         ${d.date !== today ? html`<button type="button" class="pill-btn" data-act="go-today">Heute</button>` : ''}
-        ${rest ? '' : clockMarkup(d)}${rest ? '' : dialMarkup(d)}`
+        ${rest ? '' : clockMarkup(d)}`,
+      extra: rest ? '' : sessionBand(d)
     };
   },
 
@@ -95,7 +97,7 @@ Views.workout = {
 
 const renderWorkoutSoon = debounce(() => { if (S.ui.tab === 'workout') renderView('workout'); }, 140);
 
-/* ---------- Kopf: Zeit und Ring ------------------------------------------------ */
+/* ---------- Kopf: Zeit und Lichtband ------------------------------------------------ */
 /** „Mo., 14. Dez.“: der Wochentag fällt auf sehr schmalen Handys weg. */
 const dayParts = (text) => { const i = text.indexOf(' ') + 1; return html`<i class="bar-wd">${text.slice(0, i)}</i>${text.slice(i)}`; };
 
@@ -117,11 +119,12 @@ function clockMarkup(d) {
     </button>`;
 }
 
-/** Ring: erledigte von allen Arbeitssätzen dieser Einheit. */
-function dialMarkup(d) {
+/** Lichtband: ein Stück je Arbeitssatz, gruppiert nach Übung. */
+function sessionBand(d) {
   const { checked, total } = draftSetCounts(d);
-  if (!total || (d.editingSessionId && checked === total)) return '';   // gespeichert und vollständig: der Platz gehört dem Namen
-  return html`<span class="${cls('dial sess-dial', checked > 9 && 'is-long')}" role="img" aria-label="${checked} von ${total} Sätzen erledigt">${raw(ringSvg(checked / total, 56, 5))}<span class="dial-text" aria-hidden="true">${checked}<small>/${total}</small></span></span>`;
+  if (!total) return '';
+  const groups = d.entries.map((e) => { const w = e.sets.filter(isWork); return { total: w.length, done: w.filter((s) => s.completed).length }; });
+  return html`<div class="sess-dial" role="img" aria-label="${checked} von ${total} Sätzen erledigt">${bandMarkup(groups, { next: !d.editingSessionId })}<span class="sess-count" aria-hidden="true"><b>${checked}</b>/${total}</span></div>`;
 }
 
 /* ---------- Markup ------------------------------------------------------------ */

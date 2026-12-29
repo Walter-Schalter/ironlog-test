@@ -1,14 +1,14 @@
 /* ==========================================================================
-   IRONLOG · Grundgestaltung: die Optik von 4.7.2 auf dem neuen Aufbau
-   Echtes Schwarz, weiche Karten, runde Knöpfe, Ringe, schwebende Leiste.
+   IRONLOG · Grundgestaltung „Glut“
+   Echtes Schwarz, neutrale Flächen, eine Lichtfarbe. Bausteine in css/glut.css.
    Farben stehen in css/farben.css, Regeln in docs/umbau/RICHTUNG.md.
    ========================================================================== */
 
 :root {
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, "Google Sans Text", "Helvetica Neue", Arial, sans-serif;
-  --font-num: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI Variable Display", Roboto, "Google Sans", "Helvetica Neue", Arial, sans-serif;
-  --r-box: 24px;      /* Karten, Listen */
-  --r-ctl: 14px;      /* Felder, Kacheln */
+  --font: "Figtree", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI Variable Text", "Segoe UI", Roboto, "Google Sans Text", "Helvetica Neue", Arial, sans-serif;
+  --font-num: "Figtree", ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI Variable Display", Roboto, "Google Sans", "Helvetica Neue", Arial, sans-serif;
+  --r-box: 26px;      /* Karten, Listen */
+  --r-ctl: 16px;      /* Felder, Kacheln */
   --r-full: 999px;    /* Knöpfe, Auswahl, Balken */
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-pop: cubic-bezier(0.24, 1.22, 0.38, 1);
@@ -26,14 +26,14 @@
 /* Aus den Farben des Schemas gemischt. Steht auch an [data-theme], damit die Vorschau-Kacheln ihre eigenen Farben zeigen */
 [data-theme], :root {
   --hot-key: var(--sheen), var(--glow);
-  --pill-line: color-mix(in srgb, var(--acc) 18%, transparent);              /* feiner Rand um getönte Knöpfe und Abzeichen */
+  --pill-line: transparent;              /* feiner Rand um getönte Knöpfe und Abzeichen */
   --grad-prot: linear-gradient(90deg, var(--prot), var(--acc));
-  --done-card: linear-gradient(160deg, color-mix(in srgb, var(--acc) 8%, transparent) 0%, color-mix(in srgb, var(--acc2) 4.5%, transparent) 55%, transparent 100%);
-  --hero: radial-gradient(120% 150% at 100% 0%, var(--acc-soft2) 0%, color-mix(in srgb, var(--acc2) 10%, transparent) 44%, transparent 72%);
+  --done-card: none;
+  --hero: radial-gradient(90% 120% at 50% -20%, var(--acc-soft2) 0%, transparent 70%);   /* Glut von oben: nur für die eine wichtigste Karte einer Seite */
   --heat-0: var(--s3);
-  --heat-1: color-mix(in srgb, var(--acc2) 30%, var(--s2));
-  --heat-2: color-mix(in srgb, var(--acc2) 34%, color-mix(in srgb, var(--acc) 30%, var(--s2)));
-  --heat-3: color-mix(in srgb, var(--acc) 78%, var(--s2));
+  --heat-1: color-mix(in srgb, var(--acc) 26%, var(--s2));
+  --heat-2: color-mix(in srgb, var(--acc) 48%, var(--s2));
+  --heat-3: color-mix(in srgb, var(--acc) 72%, var(--s2));
   --heat-4: var(--acc);
 }
 [data-kind="light"] {
@@ -108,11 +108,11 @@ html:not(.is-ready) .app { visibility: hidden; }
 
 /* ---------- Kopf ------------------------------------------------------------ */
 .appbar { position: sticky; top: 0; z-index: 30; padding-top: var(--sat); }
-.appbar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--bar-bg); -webkit-backdrop-filter: saturate(190%) blur(24px); backdrop-filter: saturate(190%) blur(24px); box-shadow: 0 1px 0 color-mix(in srgb, var(--acc) 14%, var(--line2)); opacity: 0; transition: opacity var(--t2) ease; }
+.appbar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--bar-bg); -webkit-backdrop-filter: saturate(190%) blur(24px); backdrop-filter: saturate(190%) blur(24px); box-shadow: 0 1px 0 var(--line); opacity: 0; transition: opacity var(--t2) ease; }
 .appbar.is-scrolled::before { opacity: 1; }
 .appbar-row { display: flex; align-items: center; gap: 8px; min-height: 64px; max-width: var(--page-max); margin: 0 auto; padding: 10px max(12px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left)); }
 .appbar-titles { flex: 1; min-width: 0; }
-.appbar-title { font-size: 2.125rem; font-weight: 800; line-height: 1.12; letter-spacing: -0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 0.14em; margin-top: -0.14em; }   /* Platz für die Punkte auf dem Ü */
+.appbar-title { font-size: 2rem; font-weight: 700; line-height: 1.12; letter-spacing: -0.035em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 0.14em; margin-top: -0.14em; }   /* Platz für die Punkte auf dem Ü */
 /* „Donnerstag“ neben „Heute“ und zwei Knöpfen: so groß wie möglich, nie abgeschnitten */
 .bar-weekday { font-size: min(2.125rem, calc((100vw - 128px - 4.8rem) / (var(--len) * 0.67))); }
 .appbar-title .is-long { font-size: min(1.75rem, 7vw); }
@@ -143,14 +143,14 @@ body:has(.view:not([hidden]) .foot)::after { display: none; }   /* dort deckt di
 .tab .icon { position: relative; width: 22px; height: 22px; stroke-width: 1.85; transition: transform var(--t2) var(--ease); }
 .tab:active .icon { transform: scale(0.88); }
 .tab-label { position: relative; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tabbar::after { content: ""; position: absolute; top: 4px; bottom: 4px; left: calc(4px + var(--tab-u) * var(--tab-x, 0)); z-index: -1; width: calc(var(--tab-u) * var(--tab-w, 1)); border-radius: var(--r-full); background: var(--pill); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--acc) 30%, transparent), inset 0 0 0 1px var(--pill-line); transition: left 360ms var(--ease-spring), width 360ms var(--ease-spring); pointer-events: none; }
+.tabbar::after { content: ""; position: absolute; top: 4px; bottom: 4px; left: calc(4px + var(--tab-u) * var(--tab-x, 0)); z-index: -1; width: calc(var(--tab-u) * var(--tab-w, 1)); border-radius: var(--r-full); background: linear-gradient(var(--acc), var(--acc)) 50% 100% / 22px 3px no-repeat, radial-gradient(58% 78% at 50% 108%, color-mix(in srgb, var(--acc) 46%, transparent), transparent); transition: left 360ms var(--ease-spring), width 360ms var(--ease-spring); pointer-events: none; }
 .tabbar:has(> .tab:nth-child(2).is-active) { --tab-x: 1; --tab-w: 1.22; }
 .tabbar:has(> .tab:nth-child(3).is-active) { --tab-x: 2.22; --tab-w: 0.92; }
 .tabbar:has(> .tab:nth-child(4).is-active) { --tab-x: 3.14; --tab-w: 1.22; }
 .tabbar:has(> .tab:nth-child(5).is-active) { --tab-x: 4.36; --tab-w: 0.78; }
-.tab.is-active { color: var(--acc-ink); font-weight: 650; }
+.tab.is-active { color: var(--ink); font-weight: 650; }
 
-.tab.is-active .icon { stroke-width: 2.2; transform: translateY(-1px); }
+.tab.is-active .icon { color: var(--acc-ink); stroke-width: 2.1; transform: translateY(-1px); }
 .tab:focus-visible { outline-offset: -4px; }
 html.kb-open .tabbar, html.kb-open body::after { visibility: hidden; }
 
@@ -205,16 +205,16 @@ html.kb-open .tabbar, html.kb-open body::after { visibility: hidden; }
 /* ---------- Flächen, Überschriften, Listen ---------------------------------- */
 .box, .card, .group { background: var(--s1) var(--card-sheen); border-radius: var(--r-box); box-shadow: var(--card-sh); }
 .group { overflow: hidden; }
-.section-title { padding: 10px 4px 0; font-size: 1.25rem; font-weight: 750; letter-spacing: -0.025em; line-height: 1.25; }
-.overline { color: var(--ink2); font-size: 0.75rem; font-weight: 650; letter-spacing: 0.07em; line-height: 1.4; text-transform: uppercase; }
+.section-title { padding: 14px 4px 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.overline { color: var(--ink2); font-size: 0.875rem; font-weight: 600; line-height: 1.4; }
 
 .row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 10px 16px; text-align: left; transition: background-color var(--t1) ease; }
 button.row:active, label.row:active { background: var(--s2); }
 button.row:disabled { opacity: 0.45; }
 .row + .row { border-top: 1px solid var(--line); }
-.row-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 12px; background: var(--s3); color: var(--ink); }
+.row-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 13px; background: var(--s2); color: var(--ink); }
 .row-icon .icon { width: 20px; height: 20px; }
-.row-icon--accent { background: var(--acc) var(--hot); box-shadow: var(--sheen); color: var(--on-acc); }
+.row-icon--accent { background: var(--acc-soft); color: var(--acc-ink); }
 .row-icon--warn { background: var(--warn-soft); color: var(--warn); }
 .row-icon--danger { background: var(--danger-soft); color: var(--danger); }
 .row-icon--skip { background: var(--warn-soft); color: var(--warn); }
