@@ -4,7 +4,7 @@ import { MONTHS, SKIP_META, WEEKDAYS_SHORT } from './constants.js';
 import {
   raw, html, cls, icon, pad2, parseIso, todayIso, weekdayOf, fmtDate, relativeDay, fmtNum, plural, haptic
 } from './utils.js';
-import { realSets, isWorkoutSession, fmtDurationShort, shortSplitName } from './workout-math.js';
+import { realSets, isWorkingSet, isWorkoutSession, fmtDurationShort, shortSplitName } from './workout-math.js';
 import {
   splitForDate, plannedSplitOn, exerciseName, machineName, unitOf, usesPin, sessionSummary, buildDraftForSplit, draftFromSession, startedDraftFor,
   openDay, removeSession, quickLogSplit, calendarMonth, dayStatus
@@ -14,6 +14,7 @@ import { toast, Sheets, renderView, switchTab, actionSheet } from './ui.js';
 import { Actions } from './registry.js';
 import { calendarGrid, calendarKey, guardUnsaved, deleteSessionWithUndo } from './view-training.js';
 import { setsText } from './stats-parts.js';
+import { bandMarkup } from './glut.js';
 import { weightOn, sessionEnergy } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 
@@ -57,32 +58,32 @@ export const SessionsPage = {
     const list = S.sessions.filter((s) => s.date.startsWith(key));
     const facts = [cal.rate === null ? plural(cal.workouts, 'Training', 'Trainings') : '', cal.skipped ? `${cal.skipped} geskippt` : '', cal.sick ? `${cal.sick} krank` : ''].filter(Boolean).map((x) => x.replace(" ", "\u00a0")).join(' · ');
     return html`
-      <section class="box pad" aria-label="Kalender">
-        <div class="box-nav box-nav--in">
+      <section class="fcal" aria-label="Kalender">
+        <div class="fnav">
           <button type="button" class="icon-btn" data-act="cal-shift" data-dir="-1" aria-label="Ein Monat zurück">${icon('chevron-left')}</button>
-          <button type="button" class="box-title box-title--pick" data-act="cal-pick" aria-label="${MONTHS[m]} ${y}. Monat wählen">${MONTHS[m]} ${y}${facts ? html`<small>${facts}</small>` : ''}</button>
+          <button type="button" class="week-choose" data-act="cal-pick" aria-label="${MONTHS[m]} ${y}. Monat wählen"><span>${MONTHS[m]} ${y}${icon('chevron-down')}</span>${facts ? html`<small>${facts}</small>` : ''}</button>
           <button type="button" class="icon-btn" data-act="cal-shift" data-dir="1" aria-label="Ein Monat weiter" ${isNowMonth() ? raw('disabled') : ''}>${icon('chevron-right')}</button>
         </div>
         ${calendarGrid(y, m, { act: 'cal-day' })}
         ${calendarKey(cal)}
         ${cal.rate === null ? '' : html`
-          <dl class="month-sum">
+          <dl class="figs month-sum">
             <div><dt>Erledigt</dt><dd>${cal.workouts}</dd></div>
             <div><dt>Offen</dt><dd class="${cls(cal.open && 'is-warn')}">${cal.open}</dd></div>
-            <div><dt>Quote</dt><dd class="is-acc">${cal.rate}<small> %</small></dd></div>
+            <div><dt>Quote</dt><dd>${cal.rate}<small> %</small></dd></div>
           </dl>
           ${cal.missed.length ? html`<p class="hint month-hint">${cal.missed.length === 1 ? 'Offen ist' : 'Offen sind'} auch ${cal.missed.map((x) => `${x.name} vom ${fmtDate(x.date, 'dayMonth')}`).join(', ')}, da hast du etwas anderes trainiert.</p>` : ''}
           ${cal.sick ? html`<p class="hint month-hint">Krank und Pausen zählen nicht gegen die Quote.</p>` : ''}`}
       </section>
       ${list.length ? html`
-        <section class="box list" aria-label="Einträge im ${MONTHS[m]}">
+        <section class="flist srecs" aria-label="Einträge im ${MONTHS[m]}">
           ${list.map((s) => html`
             <button type="button" class="${cls('row srec', s.skipKind && `is-${s.skipKind}`)}" data-act="cal-day" data-date="${s.date}" data-key="r-${s.id}" aria-label="${fmtDate(s.date, 'full')}: ${sessionTitle(s)}, ${sessionFacts(s)}">
               <span class="srec-day"><b>${parseIso(s.date).getDate()}</b>${WEEKDAYS_SHORT[weekdayOf(s.date) - 1]}</span>
               <span class="row-text"><span class="row-title">${sessionTitle(s)}${s.demo ? html` <span class="badge">Demo</span>` : ''}</span><span class="row-sub">${sessionFacts(s)}</span></span>
               <span class="row-end">${icon('chevron-right')}</span>
             </button>`)}
-        </section>` : html`<p class="hint" style="padding:2px 6px">In diesem Monat ist nichts eingetragen. Tippe auf einen Tag, um etwas nachzutragen.</p>`}`;
+        </section>` : html`<p class="hint">In diesem Monat ist nichts eingetragen. Tippe auf einen Tag, um etwas nachzutragen.</p>`}`;
   }
 };
 
@@ -125,6 +126,7 @@ function sessionMarkup(sess) {
     <section class="day-rec" data-key="d-${sess.id}">
       <h3>${sessionTitle(sess)}</h3>
       <p class="day-rec-sub">${sessionFacts(sess, { long: true })}</p>
+      ${recap ? bandMarkup(sess.entries.map((e) => { const n = realSets(e).filter(isWorkingSet).length; return { total: n, done: n }; }), { className: 'fband' }) : ''}
       ${sess.entries.length ? html`<div class="day-rec-list">${sess.entries.map((e) => {
         const real = realSets(e);
         return html`<p><b>${exerciseName(e.exerciseId, e)}</b><small>${machineName(e.machineId, e)}</small>${real.length ? setsText(real, unitOf(e.machineId, e)) : html`<span class="sets">ohne Werte abgehakt</span>`}</p>`;
@@ -151,7 +153,7 @@ export function openDaySheet(date) {
       ${logs.map(sessionMarkup)}
       ${!logs.length && !future ? html`
         <p class="form-intro">Nichts eingetragen. Trainiert? Dann übernimm die letzten Werte mit einem Tipp und ändere, was anders war.</p>
-        <div class="pick-group" style="margin-top:8px">
+        <div class="quick">
           ${splits.map((sp) => html`
             <button type="button" class="pick-item" data-day-quick="${sp.id}">
               <span class="pick-main">${shortSplitName(sp.name)}${sp === planned ? html`<small>An diesem Tag geplant</small>` : ''}</span><span class="pick-end">${icon('plus')}</span>
