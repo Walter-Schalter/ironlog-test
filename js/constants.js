@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.51.0';
-export const APP_BUILD = '4.51.0-pulse';
+export const APP_VERSION = '4.52.0';
+export const APP_BUILD = '4.52.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,14 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.52.0',
+    date: '2026-12-29',
+    items: [
+      'Training: Eine Übung, bei der du alle Sätze entfernt hast, konnte die Trainingsseite leer lassen. Behoben, und ein einzelner Fehler macht nie mehr die ganze Seite leer.',
+      'Nährwerte aus Text: fett gesetzte Zahlen und Sätze wie „68 g an Kohlenhydraten“ oder „655 kcal: 52 g Eiweiß“ werden richtig gelesen.'
+    ]
+  },
   {
     v: '4.51.0',
     date: '2026-12-28',

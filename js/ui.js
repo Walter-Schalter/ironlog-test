@@ -668,6 +668,10 @@ export function renderView(tab = S.ui.tab) {
     animateNumbers(viewEl);
   } catch (e) {
     reportError(e, `render:${tab}`);
+    // Nie eine leere Seite: Kopfzeile trotzdem zeigen und sagen, wie es weitergeht
+    try { renderAppBar(); } catch (_) { /* bleibt, wie sie war */ }
+    const el = $(`#view-${tab}`);
+    if (el && !el.firstElementChild) patch(el, html`<section class="box pad" data-key="render-error"><p class="box-text"><b>Diese Seite lässt sich gerade nicht anzeigen.</b> Deine Daten sind gespeichert. Starte IRONLOG neu und sichere im Plan über das Zahnrad ein Backup.</p><button type="button" class="btn btn--block" style="margin-top:14px" data-act="app-reload">Neu starten</button></section>`);
   }
 }
 

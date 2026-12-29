@@ -32,7 +32,7 @@
 /* Läuft die Uhr, leuchtet sie. Die Zeit seit dem letzten Satz links daneben bleibt klein und blass */
 .clock.is-running { background: var(--pill); box-shadow: inset 0 0 0 1px var(--pill-line); }
 .clock.is-running b { color: var(--acc-ink); font-weight: 720; }
-.clock.is-running i { color: color-mix(in srgb, var(--ink2) 55%, var(--ink3)); }   /* blass, aber auf der Tönung noch lesbar */
+.clock.is-running i { color: color-mix(in srgb, var(--ink2) 64%, var(--ink3)); }   /* blass, aber auf der Tönung noch lesbar */
 /* Farbiger Schein hinter Uhr und Ring, wie auf der alten Trainingskarte. Er gehört zur Seite und scrollt mit */
 body:has(#view-workout:not([hidden])) { background-image: radial-gradient(74% 230px at 100% 34px, var(--acc-soft2) 0%, color-mix(in srgb, var(--acc2) 9%, transparent) 46%, transparent 100%), var(--ambient); }
 

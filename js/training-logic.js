@@ -842,7 +842,7 @@ export function cleanDraftSet(s, bwBase = null) {
 /** Hat der Nutzer in dieser Zeile etwas getippt (Last, Wdh. oder eine Drop-Stufe)? */
 const setHasTypedValue = (s) =>
   String(s.weight ?? '').trim() !== '' || String(s.reps ?? '').trim() !== '' ||
-  (s.drops || []).some((d) => String(d.weight ?? '').trim() !== '' || String(d.reps ?? '').trim() !== '');
+  (s.type === 'dropset' ? s.drops || [] : []).some((d) => String(d.weight ?? '').trim() !== '' || String(d.reps ?? '').trim() !== '');
 
 /** Zählt die Arbeitssätze des Entwurfs (Aufwärmsätze werden für 0/X ignoriert, aber fürs Speichern erfasst). */
 export function draftSetCounts(draft) {
@@ -1227,7 +1227,7 @@ export function progressionGroups(exerciseId) {
       for (const s of working) {
         const w = Number(s.weight) || 0;
         const e = calcE1RM(w, s.reps, s.partials);
-        if (e > e1rm) { e1rm = e; bestSet = s; }
+        if (e > e1rm || (e === 0 && e1rm === 0 && effectiveReps(s.reps, s.partials) > effectiveReps(bestSet.reps, bestSet.partials))) { e1rm = e; bestSet = s; }
         maxWeight = Math.max(maxWeight, w);
         volume += calcSetVolume(s);
         const tw = Number(topSet.weight) || 0;

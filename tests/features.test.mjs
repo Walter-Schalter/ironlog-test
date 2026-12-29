@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.51.0');
-    assert.equal(APP_BUILD, '4.51.0-pulse');
+    assert.equal(APP_VERSION, '4.52.0');
+    assert.equal(APP_BUILD, '4.52.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -759,6 +759,12 @@ describe('Nährwert-Import aus Text', () => {
     assert.deepEqual(readNutriText('Ein Döner enthält etwa 700 kcal mit 65 g Kohlenhydraten, 35 g Eiweiß und 30 g Fett.').vals, { kcal: 700, carbs: 65, protein: 35, fat: 30 });
     assert.deepEqual(readNutriText('820 kcal mit 45 g Proteinen, 90 g Kohlenhydraten, 28 Gramm Fetten und 9 g Ballaststoffen').vals, { kcal: 820, protein: 45, carbs: 90, fat: 28, fiber: 9 });
     assert.equal(readNutriText('Gericht reich an Proteinen: 400 kcal').vals.kcal, 400);
+    for (const t of ['700 kcal mit **65 g** Kohlenhydraten', '700 kcal, 65 g an Kohlenhydraten', '700 kcal, 65 g aus Kohlenhydraten', '700 kcal mit 65 g komplexen Kohlenhydraten', '700 kcal, 65 g (davon 8 g Zucker) Kohlenhydraten', '700 kcal. Der Anteil an Kohlenhydraten beträgt 65 g.']) {
+      assert.deepEqual(readNutriText(t).vals, { kcal: 700, carbs: 65 }, t);
+    }
+    // Der Doppelpunkt nach den Kalorien leitet nur die Aufzählung ein; eine Rückfrage am Ende ist keine Angabe
+    assert.deepEqual(readNutriText('Das sind 655 kcal: 52 g Eiweiß, 61 g Kohlenhydrate und 21 g Fett.').vals, { kcal: 655, protein: 52, carbs: 61, fat: 21 });
+    assert.equal(readNutriText('Reis: 640 kcal, 45 g Eiweiß. Möchtest du, dass ich die Werte pro 100 g berechne?').note, '');
     assert.equal(readNutriText('3 Bier à 0,5 l, je 215 kcal').name, '3 Bier à 0,5 l');
     for (const t of ['Rezept für 12 Muffins\n1 Muffin: 180 kcal', '2 Eier 150 kcal', '200 g Reis 260 kcal', 'Kekse 5 Stück 250 kcal', '1/2 Pizza 650 kcal', '2 Portionen\n520 kcal', 'Für 2 Portionen\nPro Portion: 520 kcal', 'Wrap 600 kcal\nIch hatte 1 Portion', 'Kalorien: 700 kcal\nDie Hälfte der Zwiebeln anbraten und mit Wasser ablöschen', '2 x Döner je 525 kcal = 1.050 kcal']) assert.doesNotMatch(readNutriText(t).note, /Menge im Text/, t);
   });

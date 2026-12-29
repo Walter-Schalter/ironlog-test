@@ -515,15 +515,20 @@ const KEYS_NUMS = new RegExp(`(^|[^\\p{L}/])(${KEYS})\\s*[:=]\\s*(${NUMS})(?![\\
 /** Andere Schreibweisen derselben Zahl: „1'250 kcal“, „1,250 kcal“, „540 cal“, „25gE“, „Protein: 38 g (152 kcal)“. */
 function unify(input) {
   let t = input.replace(/(\d)['’](?=\d{3}(?!\d))/g, '$1')
-    // „mit 65 g Kohlenhydraten und 9 g Ballaststoffen“: Nach „mit“ und „aus“ stehen die Wörter gebeugt
-    .replace(/(\d\s*(?:g|gramm)\s+)(Kohlenhydrat|Ballaststoff|Protein)en(?!\p{L})/giu, '$1$2e')
-    .replace(/(\d\s*(?:g|[Gg]ramm)\s+)(Fett|Eiweiß|Eiweiss)en(?!\p{L})/gu, '$1$2')
+    // Rückfragen am Ende einer KI-Antwort („Möchtest du die Werte pro 100 g?“) sind keine Angaben zum Essen
+    .replace(/(^|[.!?:)*\s])(?:möchtest|willst|brauchst|soll|sollen)\s+(?:du|ich|wir)(?!\p{L})[^\n?]*\?/giu, '$1')
     .replace(/(\d\s*)k?cals?(?!\p{L})/giu, '$1kcal')
     .replace(/(^|[^\d.,])(\d{1,2}),(\d{3})(?=\s*(?:kcal|kalorien|calories)(?!\p{L}))/giu, '$1$2$3')
     .replace(/((?:calories|kalorien|kcal)[\s:=*~≈]*)(\d),(\d{3})(?![\d.,])/giu, '$1$2$3')
     .replace(/(\d\s*g)(?=(?:KH|EW|[EPFKC])(?!\p{L}))/gu, '$1 ')
     .replace(/[ \t]*\((?:davon|of which)(?!\p{L})(?![^)]*(?:kcal|eiwei|protein))[^()\n]*\)/giu, '')
     .replace(/,?[ \t]*(?:davon|of which)\s+(?:zucker|sugars?|ges(?:ättigte?)?\.?(?:\s+fettsäuren)?)\s*:?\s*\d[\d.,]*\s*g(?!\p{L})/giu, '')
+    // „mit **65 g** Kohlenhydraten“, „68 g an Kohlenhydraten“, „Der Anteil an Kohlenhydraten beträgt 110 g“: gebeugte Wörter
+    .replace(/(\d[ \t]*(?:g|gramm)(?!\p{L})[\s*_]*(?:(?:an|aus|von)\s+)?(?:\p{L}+en\s+)?[*_]*)(Kohlenhydrat|Ballaststoff|Protein)en(?!\p{L})/giu, '$1$2e')
+    .replace(/(Kohlenhydrat|Ballaststoff|Protein)en(?=[\s*_]*(?:beträgt|liegt|sind|von|bei|:)[^\n.,;:\d]{0,20}\d[\d.,]*\s*(?:g|gramm)(?!\p{L}))/giu, '$1e')
+    .replace(/(\d[ \t]*(?:g|[Gg]ramm)(?!\p{L})[\s*_]*(?:(?:an|aus|von)\s+)?[*_]*)(Fett|Eiweiß|Eiweiss)en(?!\p{L})/gu, '$1$2')
+    // „Das sind 655 kcal: 52 g Eiweiß, …“: Der Doppelpunkt leitet nur die Aufzählung ein
+    .replace(/(\d\s*kcal[*_]*)\s*:(?=[\s*_]*\d[\d.,]*\s*(?:g|gramm)[\s*_]*(?:kh|ew|fett|eiwei(?:ß|ss)|protein|kohlenhydrate|ballaststoffe)(?!\p{L}))/giu, '$1,')
     .replace(NUMS_KEYS, zip).replace(KEYS_NUMS, (all, before, keys, nums) => zip(all, before, nums, keys));
   // Kalorien eines einzelnen Nährwerts („Protein: 38 g (152 kcal)“) sind nicht die des Essens, wenn die auch dastehen
   const lines = t.split('\n');

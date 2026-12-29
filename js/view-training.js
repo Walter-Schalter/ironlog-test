@@ -60,10 +60,12 @@ const isWork = (s) => s.type !== 'warmup';
 /** Sätze einer früheren Einheit in einer Zeile; umbrochen wird nur zwischen den Sätzen. */
 const setList = (sets) => sets.map((s, i) => html`${i ? '  ' : ''}<span class="one">${fmtSetShort(s)}${i < sets.length - 1 ? '  ·' : ''}</span>`);
 const entryDone = (e) => { const w = e.sets.filter(isWork); return w.length > 0 && w.every((s) => s.completed); };
+/** Noch etwas zu tun? Ohne Sätze oder nur mit abgehaktem Aufwärmsatz nicht. */
+const entryOpen = (e) => !entryDone(e) && e.sets.some((s) => !s.completed);
 function openIndex(d) {
   if (typeof d.openId === 'string') return d.entries.findIndex((e) => e.entryId === d.openId);
   if (d.editingSessionId) return -1;
-  return d.entries.findIndex((e) => !entryDone(e));
+  return d.entries.findIndex(entryOpen);
 }
 function openEntry(entry) { S.draft.openId = entry ? entry.entryId : ''; }
 
@@ -188,7 +190,7 @@ function workoutMarkup() {
     ${saved && !rest ? resultMarkup(d) : ''}
     ${rest ? restMarkup(d, saved) : (d.entries.length === 0
       ? html`<div class="box">${emptyState({ iconName: 'dumbbell', title: 'Noch keine Übungen', text: d.free ? 'Füge unten hinzu, was du machst. Dein Plan bleibt, wie er ist.' : 'Füge unten Übungen für heute hinzu. Dauerhaft geht das im Reiter Plan.' })}</div>`
-      : html`<div class="ex-list" data-key="ex-list">${d.entries.map((e, i) => exerciseItem(e, i, d, i === open))}</div>`)}
+      : html`<div class="ex-list" data-key="ex-list">${d.entries.map((e, i) => safeItem(e, i, d, i === open))}</div>`)}
     <div class="workout-actions" data-key="workout-actions">${actionsMarkup(d, counts, rest)}</div>`;
 }
 
@@ -368,6 +370,20 @@ function nextValues(entry, j, unit, bwBase) {
   return setsLine([{ weight: w, reps: r, partials: s.partials ?? 0 }], unit, bwBase);
 }
 
+/** Ein Fehler in einer Übung darf nie das ganze Training unerreichbar machen: Dann fehlt nur diese Karte. */
+function safeItem(entry, i, d, open) {
+  try { return exerciseItem(entry, i, d, open); } catch (err) {
+    console.error('[IRONLOG]', 'Übung anzeigen', err);
+    return html`
+      <article class="ex" data-key="${entry.entryId}" data-entry="${i}" id="entry-${entry.entryId}">
+        <div class="ex-row">
+          <span class="ex-toggle"><span class="ex-name">${exerciseName(entry.exerciseId, entry)}</span><span class="ex-sub">Anzeigefehler, Werte sind gespeichert</span></span>
+          <button type="button" class="icon-btn" data-act="entry-menu" aria-label="Aktionen für ${exerciseName(entry.exerciseId, entry)}">${icon('more')}</button>
+        </div>
+      </article>`;
+  }
+}
+
 function exerciseItem(entry, i, d, open) {
   const name = exerciseName(entry.exerciseId, entry);
   const unit = unitOf(entry.machineId, entry);
@@ -381,6 +397,7 @@ function exerciseItem(entry, i, d, open) {
   const nextJ = entry.sets.findIndex((s) => !s.completed);
   let sub;
   if (done || d.editingSessionId) sub = setsLine(work.filter((s) => s.completed), unit, bwBase) || (work.length ? `${plural(work.length, 'Satz', 'Sätze')} ohne Werte` : 'nur aufgewärmt');
+  else if (nextJ < 0) sub = entry.sets.length ? 'nur aufgewärmt' : 'keine Sätze';
   else {
     const v = nextValues(entry, nextJ, unit, bwBase);
     const warm = entry.sets[nextJ].type === 'warmup';
@@ -396,7 +413,7 @@ function exerciseItem(entry, i, d, open) {
         </button>
         ${best ? html`<span class="ex-best" role="img" aria-label="Bestwert">${icon('trophy')}</span>` : ''}
         ${done ? html`<span class="ex-state" role="img" aria-label="erledigt">${icon('check')}</span>`
-          : (d.editingSessionId ? '' : html`<button type="button" class="ex-quick" data-act="quick-set" aria-label="Nächsten Satz von ${name} abhaken">${icon('check')}</button>`)}
+          : (d.editingSessionId || nextJ < 0 ? '' : html`<button type="button" class="ex-quick" data-act="quick-set" aria-label="Nächsten Satz von ${name} abhaken">${icon('check')}</button>`)}
       </div>
     </article>`;
 }
@@ -1175,7 +1192,7 @@ function toggleSet(el, quickJ = null) {
   const nowAllDone = workSetsOf(entry).length > 0 && workSetsOf(entry).every((s) => s.completed);
   const advance = !wasAllDone && nowAllDone && !d.editingSessionId;
   // Fertig: die nächste Übung mit offenen Sätzen aufklappen (erst dahinter suchen, dann von vorn)
-  const target = advance ? [...d.entries.slice(i + 1), ...d.entries.slice(0, i)].find((e) => !entryDone(e)) || null : null;
+  const target = advance ? [...d.entries.slice(i + 1), ...d.entries.slice(0, i)].find(entryOpen) || null : null;
   if (advance) { if (quickJ === null || !target) openEntry(target); haptic('success'); }
 
   touchDraft();
@@ -1303,6 +1320,7 @@ Actions['drop-add'] = (el) => {
 Actions['drop-remove'] = (el) => {
   const { set, k } = entryCtx(el);
   if (!set || !Array.isArray(set.drops)) return;
+  blurActive();                                                             // sonst behält das Feld seinen Text und zeigt ihn an der nachgerückten Stufe
   const removed = set.drops.splice(k, 1)[0];
   const d = S.draft;
   touchDraft();

@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.52.0 – 29.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 34)
+- **Training, Absturz (aus dem Umbau, 4.7.2 konnte es):** Alle Sätze einer Übung entfernt oder nur noch ein abgehakter Aufwärmsatz, dann zugeklappt: leere Trainingsseite, auch nach Neustart. Jetzt steht dort „keine Sätze“ oder „nur aufgewärmt“.
+- **Absicherung:** Kann eine Übung nicht angezeigt werden, fehlt nur ihre Karte. Kann eine Seite nicht angezeigt werden, steht dort ein Hinweis mit „Neu starten“ statt nichts. Die Browser-Tests schlagen jetzt auch bei abgefangenen Fehlern an.
+- **Kleines:** Drop-Stufe entfernen, während ihr Feld noch offen ist; eine alte, unsichtbare Drop-Zahl zählt nach dem Wechsel zum Arbeitssatz nicht mehr als Eingabe; „zusammen“ steht auch bei Teilwiederholungen; bester Satz ohne Gewicht ist der mit den meisten Wiederholungen.
+- **Ernährung, Nährwerte aus Text:** „mit **65 g** Kohlenhydraten“ (Zahl fett), „68 g an Kohlenhydraten“, „aus Kohlenhydraten“, „65 g komplexen Kohlenhydraten“ und „Der Anteil an Kohlenhydraten beträgt 110 g“ fielen ohne Hinweis weg. „Das sind 655 kcal: 52 g Eiweiß“ wurde als 52 kcal gelesen. Fragt die KI am Ende nach Werten je 100 g, kommt keine falsche Warnung mehr.
+- **Training:** Die blasse Pausenzeit ist in Limette etwas kräftiger (Kontrast über 4,5 : 1).
+
 ## 4.51.0 – 28.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 33)
 - **Training, Absturz (seit 4.49.0):** Körpergewicht-Übung zum ersten Mal, noch nichts gewogen, im Dropsatz nur das Gewicht der Stufe eingetragen: Fehlermeldung, nach einem Neustart leere Trainingsseite. Jetzt meldet das Abschließen die unvollständige Zeile.
 - **Training:** Die Bestwert-Zeile bei Körpergewicht-Übungen („Stärkster Satz bisher · Maximum ≈ 127,5 kg · zusammen 86,9 kg“) lief aus dem Bild. Sie bricht jetzt um.

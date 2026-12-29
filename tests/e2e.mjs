@@ -62,8 +62,9 @@ async function run(name, fn, ctxOptions) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && m.text().startsWith('[IRONLOG]')) errors.push(m.text().slice(0, 300)); });   // abgefangene Fehler zählen auch
   try {
-    await fn(page, ctx);
+    await fn(page, ctx, errors);
     assert.deepEqual(errors, [], 'keine Skriptfehler');
     results.push([true, name]);
   } catch (err) {
@@ -330,6 +331,52 @@ check('Bestwert mit Körpergewicht: die Zeile unter dem Satz bricht um, statt au
   assert.match(await note.innerText(), /Stärkster Satz bisher.*zusammen/s);
   assert.ok(await note.evaluate((e) => e.getBoundingClientRect().right <= innerWidth), 'nichts abgeschnitten');
   if (process.env.BILD) await p.screenshot({ path: process.env.BILD });
+});
+check('Training: Übung ohne Sätze oder nur mit abgehaktem Aufwärmsatz bleibt zugeklappt stehen, auch nach Neustart', async (p) => {
+  await openDemo(p);
+  const ex = (name) => p.locator('.ex', { hasText: name }).first();
+  const removeSets = async (name) => {
+    if (!(await ex(name).evaluate((e) => e.classList.contains('is-open')))) { await ex(name).locator('[data-act="toggle-entry"]').click(); await p.waitForTimeout(250); }
+    for (;;) {
+      const chip = ex(name).locator('.set-chip').filter({ hasNotText: 'W' }).first();
+      if (!(await chip.count())) break;
+      await chip.click(); await p.waitForTimeout(250);
+      await top(p).locator('button', { hasText: 'Satz entfernen' }).click(); await p.waitForTimeout(350);
+    }
+  };
+  await removeSets('Trizeps Pushdowns');
+  await ex('Trizeps Pushdowns').locator('[data-act="toggle-entry"]').click(); await p.waitForTimeout(250);
+  assert.match(await ex('Trizeps Pushdowns').innerText(), /keine Sätze/);
+  assert.equal(await ex('Trizeps Pushdowns').locator('[data-act="quick-set"]').count(), 0);
+  await removeSets('Brustpresse');
+  await ex('Brustpresse').locator('.set-chip').first().click(); await p.waitForTimeout(250); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+  await ex('Brustpresse').locator('.set-check').first().click(); await p.waitForTimeout(250);
+  await ex('Brustpresse').locator('[data-act="toggle-entry"]').click(); await p.waitForTimeout(250);
+  assert.match(await ex('Brustpresse').innerText(), /nur aufgewärmt/);
+  const n = await p.locator('.ex').count();
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.ex').count(), n);
+});
+check('Ein Fehler in einer Übung oder Seite macht nie die ganze Seite leer', async (p, ctx, errors) => {
+  await openDemo(p);
+  const n = await p.locator('.ex').count();
+  await p.evaluate(async () => {
+    const { S } = await import('/js/state.js'); const { renderView } = await import('/js/ui.js');
+    Object.defineProperty(S.draft.entries[1].sets[0], 'partials', { get() { throw new Error('Probe'); } });
+    S.draft.openId = S.draft.entries[1].entryId; renderView('workout');
+  });
+  assert.equal(await p.locator('.ex').count(), n, 'die anderen Übungen bleiben');
+  assert.match(await p.locator('.ex').nth(1).innerText(), /Werte sind gespeichert/);
+  if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}-1.png` });
+  await p.evaluate(async () => {
+    const { Views } = await import('/js/registry.js'); const { renderView } = await import('/js/ui.js');
+    document.querySelector('#view-workout').replaceChildren(); Views.workout.render = () => { throw new Error('Probe'); }; renderView('workout');
+  });
+  assert.match(await p.locator('#view-workout').innerText(), /Daten sind gespeichert[\s\S]*Neu starten/);
+  if (process.env.BILD) { await p.waitForTimeout(300); await p.screenshot({ path: `${process.env.BILD}-2.png` }); }
+  await p.locator('#view-workout [data-act="app-reload"]').click(); await p.waitForTimeout(1200); await p.waitForSelector('html.is-ready');
+  assert.equal(await p.locator('.ex').count(), n, 'nach dem Neustart ist alles wieder da');
+  assert.ok(errors.length && errors.every((e) => /Probe/.test(e))); errors.length = 0;
 });
 check('Training über Mitternacht: bleibt nachts offen, am Morgen gilt der neue Tag und nichts ist verloren', async (p) => {
   await openDemo(p);
@@ -788,7 +835,7 @@ check('Kleines iPhone (375 × 667): nichts abgeschnitten, Tippflächen ≥ 44 pt
   assert.ok(last.inputBottom <= last.btnTop, 'letztes Feld liegt über dem Knopf');
 }, { viewport: { width: 375, height: 667 }, hasTouch: true });
 
-check('Speicher defekt: Der Fehler steht auch nach „Abgeschlossen“ da', async (p) => {
+check('Speicher defekt: Der Fehler steht auch nach „Abgeschlossen“ da', async (p, ctx, errors) => {
   await p.clock.setFixedTime(DEMO_NOW);
   await open(p);
   await putDemo(p);
@@ -798,6 +845,7 @@ check('Speicher defekt: Der Fehler steht auch nach „Abgeschlossen“ da', asyn
   assert.match(await p.locator('#toast-root').innerText(), /Speichern fehlgeschlagen/);
   await p.evaluate(async () => { const { toast } = await import('./js/ui.js'); const { Storage } = await import('./js/storage.js'); toast('Abgeschlossen', { type: 'success' }); await Storage.bg(Storage.setMeta('x', 1)); });
   assert.match(await p.locator('#toast-root').innerText(), /Speichern fehlgeschlagen/);
+  assert.ok(errors.length && errors.every((e) => /kaputt/.test(e)), 'nur der absichtliche Speicherfehler'); errors.length = 0;
 });
 
 check('Nachgeholte Trainings: Name bleibt in einer Zeile, Angabe steht darunter; ohne Gewicht steht der wahre Grund', async (p) => {

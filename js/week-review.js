@@ -57,7 +57,7 @@ export function summarizeExerciseSets(sets) {
 
   for (const s of working) {
     const e1 = calcE1RM(s.weight, s.reps, s.partials);
-    if (e1 > bestE1rm) { bestE1rm = e1; bestSet = s; }
+    if (e1 > bestE1rm || (e1 === 0 && bestE1rm === 0 && effectiveReps(s.reps, s.partials) > effectiveReps(bestSet.reps, bestSet.partials))) { bestE1rm = e1; bestSet = s; }
     const w = Number(s.weight) || 0;
     const eff = effectiveReps(s.reps, s.partials);
     if (w > maxWeight) maxWeight = w;
