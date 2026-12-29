@@ -29,7 +29,7 @@
 .cal--food .cal-day:disabled { opacity: 0.4; }
 .cal--food .bar { width: 54%; height: 3px; }
 .cal--food .cal-day.is-selected { background: var(--acc) var(--hot) padding-box; box-shadow: none; color: var(--on-acc); }
-.cal--food .cal-day.is-selected b { color: inherit; }
+.cal--food .cal-day.is-selected b { color: inherit; box-shadow: none; outline: none; }
 .cal--food .cal-day.is-selected .bar { background: color-mix(in srgb, var(--on-acc) 24%, transparent); }
 .cal--food .cal-day.is-selected .bar i { background: var(--on-acc); }
 .bar--none { visibility: hidden; }
