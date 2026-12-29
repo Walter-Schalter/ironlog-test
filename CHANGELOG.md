@@ -2,6 +2,14 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.62.0 – 29.12.2026 (Umbau, Etappe 8c: Prüfrunde 44)
+- **Muskelgruppe neuer Übungen (Fehler aus 4.61.0):** „Beinbizeps“ kam als Bizeps. Rund 580 übliche Namen aus den Prüfrunden stehen jetzt fest in `tests/uebungsnamen.mjs`, jeder wird bei jedem Push geprüft.
+- **Partials (alt, schon in 4.7.2):** Wer nur das Gewicht neu eintippte, verlor beim Abhaken die grauen Partials. Jetzt gilt, was in der Zeile steht. Eigene Wiederholungen beginnen sichtbar bei +0.
+- **Kalender:** Blieb die App über den Monatswechsel offen, zeigte er weiter den alten Monat.
+- **„Ansehen“ am nachgeholten Tag** öffnet bei zwei Einheiten am selben Tag die richtige.
+- **Import-Fenster:** nur noch so hoch wie nötig, die Hilfe bleibt beim Tippen offen.
+- **Tests:** Der Verlauf-Test tippte auf GitHub schneller als der Schutz vor Doppeltipps und war deshalb einmal rot.
+
 ## 4.61.0 – 29.12.2026 (Umbau, Etappe 8c: Prüfrunde 43)
 - **Muskelgruppe neuer Übungen (Fehler aus 4.60.0):** „Trizepsdrücken über Kopf“ kam als Schultern. Steht der Muskel ausdrücklich im Namen, gewinnt er jetzt immer. Dazu Reverse Fly am Kabel, Butterfly rückwärts, Back Extension, Ab Roller.
 - **Nachgeholter Skip- oder Kranktag:** Der alte Tag zeigte weiter „Holst du es nach, gilt es als erledigt“. Jetzt steht dort, wann nachgeholt wurde, mit „Ansehen“.

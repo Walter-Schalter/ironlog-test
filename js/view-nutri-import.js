@@ -12,7 +12,7 @@ import { Nutri } from './nutrition-store.js';
 Actions['nutri-import'] = () => openNutritionImport();
 
 export function openNutritionImport({ presetText = '', presetName = '' } = {}) {
-  const st = { text: presetText, files: presetName ? [presetName] : [], result: null, busy: false };
+  const st = { text: presetText, files: presetName ? [presetName] : [], result: null, busy: false, help: false };
   const analyse = () => {
     if (!st.text.trim()) { st.result = null; return; }
     // mehrere Dateien: einzeln lesen und zusammenfassen
@@ -58,7 +58,7 @@ export function openNutritionImport({ presetText = '', presetName = '' } = {}) {
         <label class="field-label" for="ni-text">… oder Text einfügen</label>
         <textarea class="input backup-area ni-text" id="ni-text" rows="4" placeholder='[{"date":"2026-11-30","time":"08:00","name":"Haferflocken","kcal":372,"protein":13.5}]' data-n-input="text">${st.files.length ? '' : st.text}</textarea>
       </div>
-      <details class="ni-help">
+      <details class="ni-help" ${st.help ? raw('open') : ''}>
         <summary class="text-btn text-btn--muted">Welche Formate gehen?</summary>
         <ul class="ni-list">
           <li><b>Samsung Health:</b> In Samsung Health › Einstellungen › „Persönliche Daten herunterladen“. Danach aus dem Ordner die Dateien <code>…nutrition….csv</code> (Mahlzeiten mit Makros) bzw. <code>…food_intake….csv</code> und <code>…weight….csv</code> auswählen, mehrere auf einmal gehen.</li>
@@ -95,11 +95,11 @@ export function openNutritionImport({ presetText = '', presetName = '' } = {}) {
   Sheets.open({
     title: 'Ernährung und Gewicht übernehmen',
     subtitle: 'Zusammenführen statt ersetzen',
-    className: 'layer--tall',
     body: body(),
     onMount(el, handle) {
       const rerender = () => { if (!handle.closed) handle.setBody(body()); };
       const onText = debounce(() => { analyse(); rerender(); }, 350);
+      el.addEventListener('toggle', (e) => { if (e.target.matches('.ni-help')) st.help = e.target.open; }, true);   // bleibt beim Tippen offen
       el.addEventListener('input', (e) => {
         if (e.target.dataset.nInput === 'text') { st.text = e.target.value; st.files = []; onText(); }
       });

@@ -14,6 +14,7 @@ export function openStatsPage(page, back = null) {
   if (S.ui.tab !== 'stats') switchTab('stats');
   trail.push({ page: S.ui.statsTab, y: window.scrollY, back });
   S.ui.statsTab = page;
+  if (page === 'sessions') { const n = new Date(); S.ui.calYear = n.getFullYear(); S.ui.calMonth = n.getMonth(); }      // auch wenn die App über den Monatswechsel offen war
   enterSub(goBack);
   haptic();
   renderView('stats');

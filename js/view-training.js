@@ -15,7 +15,7 @@ import {
   splitById, splitForDate, splitChipLabels, exerciseName, machineName, unitOf, usesPin, fmtLoad, entryBwState,
   effectiveDraftSet, fmtSetShort, sessionSummary, lastPerformance, recentPerformances, dayStatus, calendarMonth, draftKey, newDraftSet, buildSetRows,
   newDraftEntry, buildDraftForSplit, draftFromSession, startedDraftFor, openDay, openFreeDay, forgottenDraft, touchDraftOf, draftElapsedSec,
-  syncTimerInterval, pauseSec, reconcileTimerAfterUncheck, touchDraft, hasUnsavedEdits, ghostSet, completeSet, uncompleteSet,
+  syncTimerInterval, pauseSec, reconcileTimerAfterUncheck, touchDraft, hasUnsavedEdits, ghostSet, ghostPartials, completeSet, uncompleteSet,
   cleanDraftSet, draftSetCounts, pendingRows, upsertSession, removeSession, finishDraft
 } from './training-logic.js';
 import { S, Idx, setHasInput, entryHasInput, inferCategory, Persist } from './state.js';
@@ -186,7 +186,7 @@ function workoutMarkup() {
     ${iosTabNotice}
     ${weekMarkup(d.date)}
     ${left ? html`<div class="box madeup-note" data-key="left"><div><h2 class="box-title">Noch nicht abgeschlossen</h2><p class="box-text">${shortSplitName(left.entries.length && left.isRest ? 'Freies Training' : left.splitName)} vom ${fmtDate(left.date, 'day')}</p></div><button type="button" class="btn btn--sm" data-act="open-left" data-date="${left.date}" data-id="${left.splitId}">Öffnen</button></div>` : ''}
-    ${madeUpBy ? html`<div class="box madeup-note" data-key="madeup"><div><h2 class="box-title">Schon erledigt</h2><p class="box-text">Gemacht am ${fmtDate(madeUpBy, 'day')}</p></div><button type="button" class="btn btn--sm" data-act="cal-go" data-date="${madeUpBy}">Ansehen</button></div>` : ''}
+    ${madeUpBy ? html`<div class="box madeup-note" data-key="madeup"><div><h2 class="box-title">Schon erledigt</h2><p class="box-text">Gemacht am ${fmtDate(madeUpBy, 'day')}</p></div><button type="button" class="btn btn--sm" data-act="cal-go" data-date="${madeUpBy}" data-id="${d.splitId}">Ansehen</button></div>` : ''}
     ${saved && !rest ? resultMarkup(d) : ''}
     ${rest ? restMarkup(d, saved) : (d.entries.length === 0
       ? html`<div class="box">${emptyState({ iconName: 'dumbbell', title: 'Noch keine Übungen', text: d.free ? 'Füge unten hinzu, was du machst. Dein Plan bleibt, wie er ist.' : 'Füge unten Übungen für heute hinzu. Dauerhaft geht das im Reiter Plan.' })}</div>`
@@ -311,7 +311,7 @@ function restMarkup(d, saved) {
         <p>${by ? html`${shortSplitName(sess.splitName)} hast du am ${fmtDate(by, 'day')} nachgeholt, der Tag gilt als erledigt.` : sess.skipKind === 'skip'
           ? html`${shortSplitName(sess.splitName)} steht als Skip im Kalender. Holst du es an einem anderen Tag nach, gilt es als erledigt.`
           : 'Gute Besserung. Der Tag zählt nicht als verpasst.'}</p>
-        ${by ? html`<button type="button" class="btn" data-act="cal-go" data-date="${by}">Ansehen</button>` : html`<button type="button" class="btn" data-act="rest-unlog">Doch trainiert</button>`}
+        ${by ? html`<button type="button" class="btn" data-act="cal-go" data-date="${by}" data-id="${d.splitId}">Ansehen</button>` : html`<button type="button" class="btn" data-act="rest-unlog">Doch trainiert</button>`}
       </div>`;
   }
   if (sess && d.splitName && !/pause|rest/i.test(d.splitName)) {
@@ -535,7 +535,7 @@ function setRow(entry, s, j, chipText, unit, bw = null, isNext = false) {
   const ghostExtra = bwBase !== null && ghost && Number.isFinite(Number(ghost.bwExtra)) ? Number(ghost.bwExtra) : null;
   const placeholderW = bwBase !== null ? (ghostExtra !== null ? numToInput(ghostExtra) : '0') : (ghost ? numToInput(ghost.weight) : '');
   const explicitP = s.partials !== null && s.partials !== undefined;
-  const ghostP = ghost ? (Number(ghost.partials) || 0) : 0;
+  const ghostP = ghostPartials(s, ghost);
   const shownP = explicitP ? Number(s.partials) : ghostP;
   const pState = explicitP ? (shownP > 0 ? 'is-on' : 'is-zero') : (ghostP > 0 ? 'is-ghost' : 'is-zero');
   const n = j + 1;
@@ -803,7 +803,7 @@ Actions['open-calendar'] = () => {
     }
   });
 };
-Actions['cal-go'] = (el) => { Sheets.closeAll(); haptic(); return goToDay(el.dataset.date); };
+Actions['cal-go'] = (el) => { Sheets.closeAll(); haptic(); const { date, id } = el.dataset; return goToDay(date, id && Idx.sessionsOn(date).some((s) => s.splitId === id) ? id : null); };
 
 /** Tagesname für schmale Spalten: „Schultern & Arme“ → „Schult.“ (nie mitten im Buchstaben abgeschnitten). */
 function shortTag(name) {
@@ -1227,7 +1227,7 @@ Actions['set-partials'] = (el) => {
   const { j, entry, set } = entryCtx(el);
   if (!entry || !set) return;
   const ghost = ghostSet(entry, j);
-  const ghostP = ghost ? (Number(ghost.partials) || 0) : 0;
+  const ghostP = ghostPartials(set, ghost);
   // Erster Tipp auf die graue Vorschau übernimmt genau den Vorwert, danach wird hochgezählt
   if (set.partials === null || set.partials === undefined) set.partials = ghostP > 0 ? clamp(ghostP, 0, 5) : 1;
   else set.partials = (Number(set.partials) + 1) % 6;
@@ -1280,7 +1280,7 @@ function copySetDown(entry, j) {
   const load = (g) => (!g ? '' : !bodyweight ? numToInput(g.weight) : Number.isFinite(Number(g.bwExtra)) ? numToInput(g.bwExtra) : '');
   const weight = cur.weight !== '' ? cur.weight : load(ghost);
   const reps = cur.reps !== '' ? cur.reps : (ghost ? numToInput(ghost.reps) : '');
-  const partials = cur.partials !== null && cur.partials !== undefined ? cur.partials : (ghost ? (Number(ghost.partials) || 0) : null);
+  const partials = cur.partials !== null && cur.partials !== undefined ? cur.partials : (ghost ? ghostPartials(cur, ghost) : null);
   const drops = cur.type === 'dropset' ? (cur.drops || []).map((x, k) => {
     const g = ghost && ghost.drops && ghost.drops[k];
     return { ...x, weight: x.weight !== '' ? x.weight : load(g), reps: x.reps !== '' ? x.reps : (g ? numToInput(g.reps) : '') };

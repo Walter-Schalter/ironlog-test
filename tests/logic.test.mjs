@@ -11,6 +11,7 @@ import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { loadApp } from './harness.mjs';
+import UEBUNGSNAMEN from './uebungsnamen.mjs';
 
 const NOW = Date.UTC(2026, 10, 30, 11, 0, 0);          // 30.11.2026 12:00 MEZ (Montag)
 const TODAY = '2026-11-30';
@@ -211,17 +212,10 @@ describe('Ernährung: Summen und Normalisierung', () => {
   });
 });
 
-test('Neue Übung: Muskelgruppe nach dem Namen, „drücken“ ist nicht „Rücken“', () => {
-  const soll = {
-    Trizeps: ['Trizepsdrücken', 'Trizepsdrücken über Kopf', 'Trizeps Überkopfdrücken', 'Tricep Cable Kickback', 'Trizepsstrecken', 'Stirndrücken', 'Overhead Trizeps Extensions', 'Single-Arm Trizeps Pushdowns', 'Dips', 'Enges Bankdrücken', 'Bankdrücken eng', 'Close Grip Bench Press', 'Tricep Extension', 'Kickbacks', 'Pressdown', 'French Press'],
-    Schultern: ['Überkopfdrücken', 'Drücken über Kopf', 'Nackendrücken', 'Schulterdrücken Maschine', 'Seitheben', 'Frontheben', 'Front Raise', 'Side Raises', 'Lateral Raise', 'Facepulls am Kabel', 'Face-Pulls', 'Reverse Pec Deck', 'Reverse Flys', 'Rear Delt Fly', 'Reverse Cable Fly', 'Butterfly rückwärts', 'Aufrechtes Rudern', 'Overhead Press', 'OHP', 'Push Press', 'Arnold Press'],
-    Beine: ['Beindrücken', 'Beinpresse', 'Kniebeuge', 'Leg Curl', 'Legcurl', 'Legextension', 'Legpress', 'Nordic Curls', 'Beinbeuger sitzend', 'Romanian Deadlift', 'Gestrecktes Kreuzheben', 'Kreuzheben gestreckt', 'Rumänisches Kreuzheben mit Langhantel', 'Wadenheben', 'Adduktoren-Maschine', 'Squats (oder Beinpresse)', 'Leg Press', 'Step Ups', 'Good Mornings', 'Ausfallschritte'],
-    Brust: ['Bankdrücken', 'Flachbankdrücken', 'Schrägbankdrücken Kurzhantel', 'Flat Bench', 'Kurzhanteldrücken', 'Incline Press', 'Brustpresse', 'Butterfly', 'Fliegende', 'Cable Crossover', 'Liegestütze', 'Push Ups', 'Push-Ups', 'Brust Dips'],
-    Rücken: ['Rücken Maschine', 'Rückenstrecker', 'Back Extension', 'Latzug', 'Latziehen', 'Latmaschine', 'Latissimuszug', 'Latdrücken', 'Lat ziehen', 'Lat Pulldown', 'Brustgestütztes Rudern', 'Klimmzüge', 'Pull Ups', 'Chin Ups', 'Überzüge', 'T-Bar Row', 'Rowing Maschine', 'Latissimus Zug', 'Kreuzheben', 'Ziehen zum Bauch'],
-    Bizeps: ['Hammer Curls', 'Preacher Curls', 'Bizeps Maschine'], Po: ['Hip Thrust', 'Beckenheben', 'Glute Kickbacks', 'Cable Pull Through', 'Abduktoren-Maschine'],
-    Bauch: ['Plank', 'Crunches', 'Sit Ups', 'Unterarmstütz', 'Russian Twist', 'Ab Roller', 'Mountain Climbers', 'Legraise', 'Coretraining', 'Hängendes Beinheben'], Sonstiges: ['Farmers Walk', '']
-  };
-  for (const [gruppe, namen] of Object.entries(soll)) for (const n of namen) assert.equal(app.inferCategory(n), gruppe, n);
+test('Neue Übung: Die Muskelgruppe stimmt für alle üblichen Namen', () => {
+  const falsch = Object.entries(UEBUNGSNAMEN).flatMap(([gruppe, namen]) => namen.filter((n) => app.inferCategory(n) !== gruppe).map((n) => `${n}: ${app.inferCategory(n)} statt ${gruppe}`));
+  assert.deepEqual(falsch, []);
+  assert.equal(app.inferCategory(''), 'Sonstiges');
 });
 
 test('Vorgezogenes Training: der Plan-Tag selbst ist dann ein Ruhetag', () => {
@@ -1304,6 +1298,21 @@ describe('Skip & Krank', () => {
     assert.equal(app.completeSet(e, 0).ok, true);
     assert.equal(app.completeSet(e, 1).ok, true);
     same([e.sets[1].weight, e.sets[1].reps], ['40', '10']);
+  });
+  test('Graue Partials gelten wie die grauen Wiederholungen, eigene Wiederholungen beginnen ohne', () => {
+    setSessions([app.normSession({ id: 'v', date: '2026-11-23', splitId: 'x', splitName: 'x', entries: [{ exerciseId: 'neu', machineId: 'neu', sets: [{ weight: 6, reps: 10, partials: 1 }] }] })]);
+    const satz = (weight, reps) => {
+      const e = { entryId: 'e', exerciseId: 'neu', machineId: 'neu', sets: [{ sid: 'a', type: 'normal', weight, reps, partials: null, drops: [], completed: false }] };
+      app.S.draft = { date: TODAY, entries: [e], splitId: 'x', splitName: 'x' };
+      assert.equal(app.completeSet(e, 0).ok, true);
+      return e.sets[0];
+    };
+    const wert = (s) => [s.weight, s.reps, s.partials];
+    same(wert(satz('', '')), ['6', '10', 1]);
+    same(wert(satz('7', '')), ['7', '10', 1], 'nur das Gewicht neu');
+    same(wert(satz('', '12')), ['6', '12', 0]);
+    const s = satz('7', ''); app.uncompleteSet(s);
+    same(wert(s), ['7', '', null], 'Haken weg: wieder nur das Getippte');
   });
   test('Unmögliche Werte lassen sich nicht abhaken', () => {
     setSessions([]);

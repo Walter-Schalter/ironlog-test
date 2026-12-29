@@ -139,24 +139,26 @@ export const str = (v, fallback = '') => (typeof v === 'string' ? v : (v === nul
 
 /** Muskelgruppe nach dem Namen, das Erste gilt. „Drücken“ enthält „rücken“, „Flat“ enthält „lat“: deshalb die genauen Grenzen. */
 const NAME_HINTS = [
-  // Zusammengesetzte Namen, bei denen ein einzelnes Wort in die falsche Gruppe führt
   // Steht der Muskel selbst im Namen, gilt er: „Trizepsdrücken über Kopf“
+  ['Beine', /bein-?bi[zc]eps|oberschenkel|\bleg bi[zc]ep|femoris/],
   ['Trizeps', /trizeps|tricep/],
   ['Bizeps', /bizeps|bicep/],
-  ['Rücken', /zum bauch|latdrück|straight.?arm|back extension/],
-  ['Po', /pull[- ]?through|(?:glute|cable) kickback/],
-  ['Trizeps', /\beng(?:es|er)? bank|bankdrücken,? (?:sehr )?\(?eng|close[- ]?grip bench|bench.*close[- ]?grip|stirndrück/],
-  ['Brust', /(?:brust|chest)[- ]?dips?|svend/],
+  ['Po', /glute|gesäß|\bpo\b|\bpo-?maschine/],
+  // Zusammengesetzte Namen, bei denen ein einzelnes Wort in die falsche Gruppe führt
+  ['Rücken', /zum bauch|latdrück|straight.?arm|back extension|schulterheben/],
+  ['Po', /pull[- ]?through|cable kickback|hip[- ]?thrust|hüftheb|hüftstoß|hüftstreck|beckenheb|abdu[kc]t/],
+  ['Trizeps', /\beng(?:es|er)? bank|bankdrücken,? .*\beng|close[- ]?grip bench|bench.*close[- ]?grip|stirndrück|overhead ext|\bjm press/],
+  ['Brust', /(?:brust|chest)[- ]?dips?|dips? (?:brust|chest)|svend|über kreuz/],
   ['Beine', /nordic|hip adduct|kreuzheben,? gestreckt|gestrecktes kreuz/],
-  ['Schultern', /rear delt|(?:reverse|hintere).*(?:fly|flies|pec|flieg|schulter)|(?:fly|flies|butterfly|fliegende),? (?:reverse|rückw|vorgebeugt)|(?:über|over) ?(?:kopf|head) ?(?:drück|press)|drücken über ?kopf|push[- ]press/],
-  ['Bauch', /bauch|crunch|\bcore|\babs\b|plank|unterarmstütz|russian[- ]twist|\bab[- ]?(?:wheel|roll)|mountain[- ]?climb|sit[- ]?ups?|beinheben|knieheben|(?:leg|knee)[- ]?raise|woodchop|dead ?bug|hollow/],
-  ['Po', /glute|gluteus|gesäß|hip[- ]?thrust|hüftheb|hüftstoß|beckenheb|abdu[kc]t|\bpo\b/],
-  ['Beine', /bein|squat|kniebeug|\bleg|quad|hamstring|wade|\bcal(?:f|ves)|addu[kc]t|\bhack|ausfallschritt|lunge|rumänisch|romanian|\brdl\b|step[- ]?ups?|good[- ]?morning/],
-  ['Trizeps', /push[- ]?down|press[- ]?down|\bdip|french|skull|kickback/],
+  ['Schultern', /rear delt|(?:reverse|hintere|umgekehrte?).*(?:fly|flies|pec|flieg|schulter)|(?:fly|flies|butterfly|fliegende),? (?:reverse|rückw|vorgebeugt)|(?:über|over) ?(?:kopf|head) ?(?:drück|press)|drücken über ?kopf|push[- ]press|seated dumbbell press/],
+  ['Bauch', /bauch|crunch|\bcore|\babs?\b|plank|unterarmstütz|seitstütz|russian[- ]twist|mountain[- ]?climb|sit[- ]?ups?|v-ups?|beinheben|knieheben|(?:leg|knee)[- ]?raise|wood ?chop|holzhack|dead ?bug|käfer|klappmesser|hollow|toes to bar|captain|pallof|seitbeug|side bend|rumpf/],
+  // Bewegungen und Geräte
+  ['Beine', /bein|squat|kniebeug|\bleg|quad|hamstring|wade|\bcal(?:f|ves)|addu[kc]t|\bhack|ausfallschritt|lunge|bulgari|rumänisch|romanian|\brdl\b|step[- ]?ups?|box jump|good[- ]?morning/],
+  ['Trizeps', /push[- ]?down|press[- ]?down|dips?\b|french|skull|kickback/],
   ['Bizeps', /curl/],
-  ['Schultern', /schulter|shoulder|seitheb|frontheb|(?:lateral|lat|front|side)[- ]raise|face[- ]?pull|military|overhead|\bohp\b|überkopf|nackendrück|arnold|aufrechtes rudern|upright/],
-  ['Rücken', /ruder|\brow|klimm|pull|chin[- ]?ups?|\blat(?!eral)|überz[uü]g|(?:^|[^d])rücken|kreuzheb|deadlift|hyperext|shrug/],
-  ['Brust', /brust|chest|bankdrück|schrägbank|bench|fly|flies|fliegend|cross[- ]?over|\bpec|liegest|push[- ]?ups?|drücken|\bpress\b/]
+  ['Schultern', /schulter|shoulder|seite?n?heb|frontheb|(?:lateral|lat|front|side|y|lu)[- ]raise|face[- ]?pull|military|overhead|\bohp\b|überkopf|nackendrück|arnold|aufrechtes rudern|upright/],
+  ['Rücken', /ruder|\brow|klimm|pull|chin[- ]?ups?|\blat(?!eral)|überz[uü]g|überzieh|(?:^|[^d])rücken|kreuzheb|deadlift|hyperext|shrug/],
+  ['Brust', /brust|chest|bankdrück|schrägbank|flachbank|bench|fly|flies|fliegend|cross[- ]?over|\bpec|liegest|push[- ]?ups?|drücken|\bpress\b/]
 ];
 export function inferCategory(name) {
   const n = String(name || '').toLowerCase();

@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.61.0';
-export const APP_BUILD = '4.61.0-pulse';
+export const APP_VERSION = '4.62.0';
+export const APP_BUILD = '4.62.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,15 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.62.0',
+    date: '2026-12-29',
+    items: [
+      'Tippst du nur ein neues Gewicht ein, gelten beim Abhaken auch die grauen Partials vom letzten Mal. Tippst du eigene Wiederholungen, stehen sie gleich auf +0.',
+      'Der Kalender unter Fortschritt beginnt immer im laufenden Monat.',
+      'Neue Übung: Der Vorschlag der Muskelgruppe stimmt jetzt für rund 580 übliche Namen, auch „Beinbizeps“.'
+    ]
+  },
   {
     v: '4.61.0',
     date: '2026-12-29',

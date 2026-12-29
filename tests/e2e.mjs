@@ -165,6 +165,26 @@ check('Fortschritt mit Demo-Daten: Unterseiten, Woche, Vergleich, Übung, Muskel
   assert.match(await p.locator('.mbox').first().innerText(), /\/12/);
 });
 
+check('Kalender beginnt im laufenden Monat, auch wenn die App über den Monatswechsel offen war', async (p) => {
+  await openDemo(p);
+  await p.clock.setFixedTime(new Date(new Date(DEMO_NOW).getTime() + 27 * 86400000));                   // 10. Januar, ohne Neustart
+  await openStats(p, 'sessions');
+  assert.match(await p.locator('#view-stats').innerText(), /Januar 2027/);
+});
+check('Partials: Wer eigene Wiederholungen tippt, sieht keine grauen Partials mehr', async (p) => {
+  await openDemo(p);
+  const zeile = p.locator('.set-row:has(.set-partial.is-ghost)').first();
+  for (let i = 0; i < 6 && !(await zeile.count()); i++) { await p.locator('.ex:not(.is-open) [data-act="toggle-entry"]').nth(i).click(); await p.waitForTimeout(350); }
+  const satz = p.locator(`.set[data-key="${await zeile.evaluate((e) => e.closest('.set').dataset.key)}"]`);
+  const grau = await satz.locator('.set-partial').innerText();
+  await satz.locator('[data-field="weight"]').fill('9'); await p.waitForTimeout(250);
+  assert.equal(await satz.locator('.set-partial').innerText(), grau, 'nur das Gewicht neu: der Vorwert gilt weiter');
+  await satz.locator('[data-field="reps"]').fill('4'); await p.waitForTimeout(250);
+  assert.equal(await satz.locator('.set-partial').innerText(), '+0');
+  await satz.locator('[data-field="reps"]').fill(''); await p.waitForTimeout(250);
+  await satz.locator('.set-check').click(); await p.waitForTimeout(300);
+  assert.equal(await satz.locator('.set-partial').innerText(), grau, 'abgehakt steht da, was vorher zu sehen war');
+});
 check('Einheiten: Kalender und Liste, Tag öffnen, löschen mit Rückgängig, Training nachtragen', async (p) => {
   await openDemo(p);
   await openStats(p, 'sessions');
@@ -2265,7 +2285,7 @@ check('Ernährung › Verlauf: heute zählt im Durchschnitt noch nicht, Tag anse
   await p.click('.tab[data-tab="nutrition"]'); await p.waitForTimeout(300);
   await p.click('[data-act="nutri-page"][data-v="overview"]'); await p.waitForTimeout(300);
   assert.match(await p.locator('.avgs-head').innerText(), /6 Tage, heute zählt noch nicht/);
-  await p.click('.avg[data-v="protein"]'); await p.waitForTimeout(200);
+  await p.click('.avg[data-v="protein"]'); await p.waitForTimeout(350);                  // länger als der Schutz vor Doppeltipps: der nächste Tipp trifft nach dem Scrollen dieselbe Stelle
   assert.equal(await p.locator('#nchart-title').innerText(), 'Eiweiß');
   const day = p.locator('.dval').nth(2);
   const date = await day.getAttribute('data-date');

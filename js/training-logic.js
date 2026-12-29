@@ -687,6 +687,12 @@ export function refreshPristineDraft() {
 
 /* ---------- Sätze ----------------------------------------------------------- */
 /**
+ * Graue Partials des Vorsatzes: gelten wie die grauen Wiederholungen, auch wenn nur die Last neu ist. Eigene Wiederholungen
+ * beginnen ohne Partials, dann zeigt die Zeile auch keine an.
+ */
+export const ghostPartials = (set, ghost) => (ghost && String(set.reps ?? '').trim() === '' ? clamp(Number(ghost.partials) || 0, 0, 5) : 0);
+
+/**
  * Vorwert eines Satzes: derselbe Satz der letzten Einheit. Gab es ihn dort nicht (Satz dazugenommen, Übung oder Gerät
  * neu), dient der zuletzt abgehakte Arbeitssatz von heute als Vorwert – erkennbar an `today: true`.
  */
@@ -751,15 +757,12 @@ export function completeSet(entry, setIdx) {
   if (w === null || !Number.isFinite(w)) return { ok: false, missing: 'weight' };
   if (r === null || !Number.isFinite(r) || r <= 0) return { ok: false, missing: 'reps' };
 
-  const adoptedAll = !typedW && !typedR;
   const before = !typedW || !typedR || set.type === 'dropset'
     ? { weight: set.weight, reps: set.reps, partials: set.partials, drops: (set.drops || []).map((d) => ({ ...d })) }
     : null;
+  if (set.partials === null || set.partials === undefined) set.partials = ghostPartials(set, ghost);
   set.weight = numToInput(w);
   set.reps = numToInput(r);
-  if (set.partials === null || set.partials === undefined) {
-    set.partials = adoptedAll && ghost ? clamp(Number(ghost.partials) || 0, 0, 5) : 0;
-  }
   // Graue Drop-Stufen stehen sichtbar in der Zeile, also gelten sie auch, wenn Last oder Wiederholungen neu eingetippt sind
   if (set.type === 'dropset' && ghost && Array.isArray(ghost.drops)) {
     set.drops.forEach((d, k) => {
