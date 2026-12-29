@@ -48,18 +48,21 @@ export function planGoals({ tdee, rest, train = null, kg, rate = 0, own = null, 
   return { base, train: hard, pace, floored, over: over > 50 ? over : 0, low: base.kcal < (bmr ?? kg * 20) || base.kcal <= MIN_KCAL };
 }
 
+/** Gewogen in den letzten 90 Tagen? Aus einem uralten Gewicht wird kein Kalorienziel gerechnet. */
+const recentWeight = () => Nutri.weights.some((w) => w.kg && w.date >= addDays(todayIso(), -90));
+
 /** Was für die erste Rechnung noch fehlt, in einem Fenster. Danach geht es gleich mit dem Ergebnis weiter. */
 function openBasics() {
   const p = Nutri.profile;
-  const need = { kg: !Nutri.weights.some((w) => w.kg), cm: p.heightCm === null, sex: !p.sex };
-  const word = [need.kg && 'dein Gewicht', need.cm && 'deine Größe', need.sex && 'dein Geschlecht'].filter(Boolean);
+  const need = { kg: !recentWeight(), cm: p.heightCm === null, sex: !p.sex };
+  const word = [need.kg && (Nutri.weights.some((w) => w.kg) ? 'dein aktuelles Gewicht' : 'dein Gewicht'), need.cm && 'deine Größe', need.sex && 'dein Geschlecht'].filter(Boolean);
   if (!word.length) { openCheckinSheet(); return; }                       // nur alte Wiegungen: ein frisches Gewicht fehlt
   const list = word.length > 1 ? `${word.slice(0, -1).join(', ')} und ${word[word.length - 1]}` : word[0];
   Sheets.open({
     title: 'Ziel ausrechnen',
     body: html`
       <form class="form" novalidate>
-        <p class="form-intro">Für den ersten Startwert braucht IRONLOG noch ${list}. Später zählt, was du wirklich isst und wiegst.</p>
+        <p class="form-intro">Dafür braucht IRONLOG noch ${list}. Später zählt, was du wirklich isst und wiegst.</p>
         ${need.kg ? html`<div class="field"><label class="field-label" for="gb-kg">Gewicht heute</label><div class="input-unit"><input class="input" id="gb-kg" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off"><span>kg</span></div></div>` : ''}
         ${need.cm || need.sex ? html`<div class="bw-two">
           ${need.cm ? html`<div class="field"><label class="field-label" for="gb-cm">Größe</label><div class="input-unit"><input class="input" id="gb-cm" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off"><span>cm</span></div></div>` : ''}
@@ -93,7 +96,7 @@ function openBasics() {
 
 export function openGoalPlan() {
   const t = tdeeNow();
-  if (!t.ok) { openBasics(); return; }
+  if (!t.ok || !recentWeight()) { openBasics(); return; }
   const today = todayIso();
   const goal = weightGoalView(today);
   const kg = goal.trend.ok ? goal.trend.trendKg : goal.status.currentKg ?? Nutri.weights.filter((w) => w.kg).slice(-1)[0].kg;

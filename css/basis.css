@@ -415,6 +415,8 @@ html.is-locked.toast-top .toast-root { bottom: auto; top: calc(var(--sat) + 10px
 .sec-chip { position: relative; display: inline-flex; cursor: pointer; }
 .sec-chip input { position: absolute; inset: -4px 0; width: 100%; height: calc(100% + 8px); margin: 0; opacity: 0; cursor: pointer; }
 .sec-chip span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--r-full); background: var(--s2); color: var(--ink2); font-size: 0.9375rem; }
+.sec-chip input:not(:checked) + span { box-shadow: inset 0 0 0 1px var(--line2); }
+.sec-chip:has(input:disabled) { display: none; }                              /* die Hauptgruppe selbst arbeitet nicht „auch mit“ */
 .sec-chip input:checked + span { background: var(--acc); color: var(--on-acc); font-weight: 650; }
 .sec-chip input:focus-visible + span { outline: 2px solid var(--acc-ink); outline-offset: 2px; }
 

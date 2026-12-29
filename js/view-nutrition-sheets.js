@@ -10,7 +10,7 @@ import { toast, toastUnsaved, Sheets, actionSheet, renderView } from './ui.js';
 import { Actions } from './registry.js';
 import {
   NUTRI_KEYS, NUTRI_META, NUTRI_MAX_GRAMS, TIME_RE, r1, nowHHMM, fmtN, fmtG, nonNeg, typedAmount, normFood, entryValues,
-  sumEntries, valuesFor, maxAmountForKcal, amountText, entryAsNow, kcalFromMacros, foldText, splitAmount, amountFor, namesPortion
+  sumEntries, valuesFor, maxAmountForKcal, amountText, entryAsNow, portionOf, kcalFromMacros, foldText, splitAmount, amountFor, namesPortion
 } from './nutrition-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { nutriDate, logLike } from './view-nutrition.js';
@@ -97,7 +97,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
     if (found.length) return { found, amount };
     // „haferflocken 3 el“, aber ohne Portion „EL“: das Lebensmittel trotzdem zeigen, die Menge nicht raten
     const bare = amount.text.replace(UNIT_WORDS, ' ').replace(/\s+/g, ' ').trim();
-    return { found: bare && bare !== amount.text ? searchFoods(bare).filter(fits) : [], amount: null };
+    return { found: bare && bare !== amount.text ? searchFoods(bare).filter(fits) : [], amount: null, vague: true };
   };
   /** Suchwort ohne Mengenangabe, für die Online-Suche und neue Einträge. */
   const nameOnly = () => { const a = splitAmount(query); return a && (a.sure || a.grams) ? a.text : qTrim(); };
@@ -131,7 +131,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
 
   const listMarkup = () => {
     const f = filterOf();
-    const { found, amount } = lookup();
+    const { found, amount, vague } = lookup();
     const shown = found.slice(0, limit);
     let local;
     if (!Nutri.foods.length) {
@@ -140,7 +140,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
       local = html`<p class="pick-empty">${qTrim() ? `Nichts Gespeichertes für „${nameOnly()}“.` : (f === 'recipe' ? 'Noch keine Netto-Analysen.' : 'Noch keine Produkte.')}</p>`;
     } else {
       const last = mode === 'track' ? lastEntries() : new Map();
-      local = html`${shown.map((x) => { const typed = amountFor(x, amount); return foodRow(x, amount && !typed ? null : last.get(x.id), mode === 'track', typed); })}${found.length > shown.length
+      local = html`${shown.map((x) => { const typed = amountFor(x, amount); return foodRow(x, vague || (amount && !typed) ? null : last.get(x.id), mode === 'track', typed); })}${found.length > shown.length
         ? html`<button type="button" class="btn btn--ghost btn--block pick-more" data-n="more">Weitere anzeigen (${fmtNum(found.length - shown.length, 0)})</button>` : ''}`;
     }
     return html`${local}${onlineMarkup()}`;
@@ -342,7 +342,7 @@ function suggestedAmount(food) {
     if (e.foodId === food.id && (!last || e.createdAt > last.createdAt)) last = e;
   }
   last = entryAsNow(last, food);
-  if (last) return { grams: last.grams, portion: last.portion ? food.portions.find((p) => p.label === last.portion.label) || null : null, count: last.portion ? last.portion.count : 1 };
+  if (last) return { grams: last.grams, portion: last.portion ? portionOf(food, last) : null, count: last.portion ? last.portion.count : 1 };
   // Portionen über der Eintragsgrenze (z. B. „Ganzes Gericht“ mit 6 kg) nicht vorschlagen
   const fit = food.portions.find((p) => p.grams <= NUTRI_MAX_GRAMS);
   if (fit) return { grams: fit.grams, portion: fit, count: 1 };
@@ -435,10 +435,11 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
   const per100 = entry ? entry.per100 : food.per100;
   // Alter Eintrag: Seine Portion wiegt, was sie damals wog, auch wenn das Gericht heute ein anderes Gewicht hat
   const then = entry && entry.portion && entry.portion.count > 0 ? r1(entry.grams / entry.portion.count) : 0;
-  const portions = (food ? food.portions : []).map((p) => (then && p.label === entry.portion.label && Math.abs(then - p.grams) > p.grams * 0.02 ? { ...p, grams: then } : p));
+  const own = then && food ? portionOf(food, entry) : null;
+  const portions = (food ? food.portions : []).map((p) => (own && p.id === own.id && Math.abs(then - p.grams) > p.grams * 0.02 ? { ...p, grams: then } : p));
   const name = entry ? entry.name : food.name;
   const start = entry
-    ? { grams: entry.grams, portion: entry.portion ? portions.find((p) => p.label === entry.portion.label) || null : null, count: entry.portion ? entry.portion.count : 1 }
+    ? { grams: entry.grams, portion: entry.portion ? portionOf({ portions }, entry) : null, count: entry.portion ? entry.portion.count : 1 }
     : amount ? { grams: amount.grams, portion: amount.portion ? portions.find((p) => p.label === amount.portion.label) || null : null, count: amount.portion ? amount.portion.count : 1 }
     : suggestedAmount(food);
   const st = {

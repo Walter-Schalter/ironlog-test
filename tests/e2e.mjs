@@ -836,9 +836,24 @@ check('Übungsliste: Die Suche findet auch die Muskelgruppe, die Lebensmittelsuc
   await p.fill('#lib-search', 'Beine'); await p.waitForTimeout(200);
   assert.ok(await p.locator('[data-find]:visible').count() >= 4);
   assert.ok(await p.locator('[data-lib-none]').isHidden());
+  // Beim Hinzufügen und Tauschen gilt dieselbe Suche
+  await p.fill('#lib-search', 'trizeps'); await p.waitForTimeout(150);
+  const inList = await p.locator('[data-find]:visible').count();
+  await p.evaluate(async () => { const { pickExercise } = await import('/js/dialogs.js'); pickExercise({ title: 'Test' }); }); await p.waitForTimeout(400);
+  await p.fill('#pick-search', 'trizeps'); await p.waitForTimeout(150);
+  assert.equal(await top(p).locator('[data-pick]:visible').count(), inList);
+  await p.fill('#pick-search', 'gym80 schulter'); await p.waitForTimeout(150);
+  assert.ok(await top(p).locator('[data-pick]:visible').count() >= 1);
+  await top(p).locator('[data-act="layer-close"]').first().click(); await p.waitForTimeout(300);
   await toTab(p, 'nutrition'); await p.click('[data-act="nutri-add"]'); await p.waitForTimeout(400);
   await top(p).locator('input[type="search"], input').first().fill('haferflocken 3 el'); await p.waitForTimeout(300);
   assert.ok(await top(p).locator('.pick-row', { hasText: 'Haferflocken' }).count() >= 1);
+  // Eine Menge, die es hier nicht gibt, wird nicht geraten: kein „+“ mit der letzten oder einer anderen Portion
+  for (const q of ['haferflocken 3 el', 'haferflocken 3el', 'mandeln 2 el']) {
+    await top(p).locator('input[type="search"], input').first().fill(q); await p.waitForTimeout(300);
+    assert.ok(await top(p).locator('.pick-row').count() >= 1, q);
+    assert.equal(await top(p).locator('.pick-row [data-n="log"]').count(), 0, q);
+  }
 });
 
 check('Ziel ausrechnen ohne Gewicht, Größe und Geschlecht: alles in einem Fenster, dann gleich das Ergebnis', async (p) => {
@@ -875,6 +890,15 @@ check('Tagesliste: Beim Runterscrollen machen die Vorschläge Platz, oben sind s
   assert.ok(await p.locator('[data-act="nutri-add"]').isVisible());
   await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(500);
   assert.ok(await usual.isVisible());
+  // Kurzer Tag: Unten etwas ändern, während die Vorschläge weg sind. Der letzte Eintrag kommt trotzdem ganz hervor
+  await p.evaluate(async () => { const { Nutri } = await import('/js/nutrition-store.js'); const { renderView } = await import('/js/ui.js'); const { todayIso } = await import('/js/utils.js'); Nutri.deleteEntries(Nutri.entriesOn(todayIso()).slice(3).map((e) => e.id)); renderView('nutrition'); });
+  for (let i = 0; i < 2; i++) {
+    await p.evaluate(() => window.scrollTo(0, 9999)); await p.waitForTimeout(500);
+    await p.evaluate(async () => { const { renderView } = await import('/js/ui.js'); renderView('nutrition'); }); await p.waitForTimeout(400);
+    await p.evaluate(() => window.scrollTo(0, 9999)); await p.waitForTimeout(500);
+    const gap = await p.evaluate(() => { const rows = document.querySelectorAll('#view-nutrition [data-act="nutri-entry"]'); const last = rows[rows.length - 1].getBoundingClientRect().bottom; const u = document.querySelector('.usual'); const hidden = getComputedStyle(u).visibility === 'hidden'; return (hidden ? document.querySelector('.foot-row') : u).getBoundingClientRect().top - last; });
+    assert.ok(gap >= 0, `letzter Eintrag ${gap} px über der Leiste`);
+  }
 });
 
 check('Vom Vortag übernehmen: der Knopf ist auch bei vielen Einträgen ohne Scrollen da', async (p) => {
@@ -1247,8 +1271,7 @@ check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansi
   assert.match(await tile.innerText(), /Zielgewicht festlegen/);
 
   // Zielgewicht festlegen
-  await tile.click(); await p.waitForTimeout(350);
-  await top(p).locator('[data-n="target"]').click(); await p.waitForTimeout(350);
+  await tile.click(); await p.waitForTimeout(350);                          // ohne Ziel gleich das Eingabefeld
   assert.equal(await top(p).locator('input[name="kg"]').getAttribute('inputmode'), 'decimal');
   await fillKg('82');
   let sheet = await top(p).innerText();

@@ -61,6 +61,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 37 (an 4.54.0): Zwei-Fenster-Lücken in Ernährung, Körper und bei kg/Pin, Kopf bei Training über Mitternacht abgeschnitten. Jahreswechsel durchgespielt (13 Trainings, 86 Zahlen richtig), 4.384 Zufallsschritte ohne falschen Hinweis, Unterbrechungen in 11 Dialogen. Behoben in 4.55.0. Zählung bei 0.
   - **Prüfrunde 38 (an 4.55.0): alle drei Prüfer ohne nennenswerten Fund. Zählung bei 1 von 2.** 693 Sätze über zwölf Wochen mit 2.647 Vergleichen richtig, 21.520 Zufallsschritte über alle Reiter, 28.079 Schritte am Speicher ohne Abweichung. Kleinigkeiten in 4.56.0 aufgeräumt.
   - **Prüfrunde 39 (an 4.56.0): nicht sauber, Zählung zurück auf 0.** Vier Prüfer, einer davon ganz neu. Nennenswert: altes Gewicht nach geänderter Portion, Extra-Training hakt den nächsten Montag ab, „Donner…“ im Kopf, Suche ohne Muskelgruppe. Dazu die drei schwächsten Stellen des frischen Prüfers. Alles in 4.57.0 behoben.
+  - **Prüfrunde 40 (an 4.57.0): nicht sauber, Zählung bleibt bei 0.** Zwei Fehler, beide neu durch 4.57.0: letzter Eintrag hinter den Vorschlägen, Skip wird nach einem Extra zu „erledigt“. Alles andere aus Runde 39 bestätigt behoben. Behoben in 4.58.0.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

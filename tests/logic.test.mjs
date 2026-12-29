@@ -811,6 +811,10 @@ describe('Skip & Krank', () => {
       assert.equal(art('2026-11-16'), 'open', 'dieselbe Einheit gilt nicht auch für die nächste Woche');
       setSessions([...von, einheit('2026-11-08', 'push')]);                               // Sonntag vorgezogen
       assert.equal(art('2026-11-09'), 'madeup');
+      for (const kind of ['skip', 'sick']) for (const heute of ['2026-11-09', '2026-11-10', '2026-11-20']) {
+        setSessions([...von, einheit('2026-11-08', 'push'), marke('2026-11-09', 'push', kind)]);
+        assert.equal(app.dayStatus('2026-11-09', heute).kind, kind, `Extra am Sonntag: ${kind} am Montag bleibt auch am ${heute} stehen`);
+      }
       setSessions([...von, marke('2026-11-09', 'push', 'skip'), einheit('2026-11-13', 'push')]);
       assert.equal(art('2026-11-09'), 'madeup', 'nachgeholt schlägt Skip');
     });

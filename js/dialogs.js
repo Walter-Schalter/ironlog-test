@@ -78,7 +78,7 @@ export function pickExercise({ title, intro = '', currentId = null, allowCreate 
                 const n = Idx.machinesOf(ex.id).length;
                 const current = ex.id === currentId;
                 return html`
-                  <button type="button" class="${cls('pick-item', current && 'is-current')}" data-pick="${ex.id}" data-name="${`${ex.name} ${g.cat.name}`.toLowerCase()}">
+                  <button type="button" class="${cls('pick-item', current && 'is-current')}" data-pick="${ex.id}" data-name="${[ex.name, g.cat.name, ...Idx.machinesOf(ex.id).map((m) => m.name), ...(ex.secondaryCategories || [])].join(' ').toLowerCase()}">
                     <span class="pick-main">${ex.name}</span>
                     <span class="pick-end">${current ? html`${icon('check')}` : (endLabel || plural(n, 'Gerät', 'Geräte'))}</span>
                   </button>`;
@@ -100,12 +100,12 @@ export function pickExercise({ title, intro = '', currentId = null, allowCreate 
         const search = el.querySelector('#pick-search');
         if (search) {
           search.addEventListener('input', () => {
-            const q = search.value.trim().toLowerCase();
+            const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
             let any = false;
             el.querySelectorAll('[data-pick-group]').forEach((group) => {
               let visible = 0;
               group.querySelectorAll('[data-pick]').forEach((b) => {
-                const show = !q || b.dataset.name.includes(q);
+                const show = words.every((w) => b.dataset.name.includes(w));
                 b.hidden = !show;
                 if (show) visible++;
               });

@@ -42,6 +42,7 @@
 .wdays-opt { position: relative; cursor: pointer; }
 .wdays-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .wdays-opt span { display: grid; place-items: center; min-height: 48px; border-radius: 15px; background: var(--s2); color: var(--ink2); font-size: 1rem; font-weight: 600; }
+.wdays-opt input:not(:checked) + span { box-shadow: inset 0 0 0 1px var(--line2); }
 .wdays-opt input:checked + span { background: var(--acc) var(--hot); color: var(--on-acc); font-weight: 700; }
 .wdays-opt input:focus-visible + span { outline: 2px solid var(--acc-ink); outline-offset: 2px; }
 .stepper-out { color: var(--ink2); font-size: 1rem; text-align: center; }

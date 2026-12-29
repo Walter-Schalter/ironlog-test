@@ -325,7 +325,7 @@ const BARE_RE = new RegExp(`(?:^|\\s)${NUM}(?=\\s|$)(?!\\s*%)`, 'g');           
  * → { text, grams | count, unit?, sure } oder null. sure = Einheit steht dabei, sonst könnte die Zahl zum Namen gehören.
  */
 export function splitAmount(query) {
-  const q = String(query || '').trim();
+  const q = String(query || '').trim().replace(/(\d)(el|tl)(?=\s|$)/gi, '$1 $2');
   const cut = (m) => `${q.slice(0, m.index)} ${q.slice(m.index + m[0].length)}`.replace(/\s+/g, ' ').trim();
   const make = (m, key, n, rest = {}) => {
     const text = cut(m);
@@ -358,14 +358,23 @@ export function amountFor(food, amount) {
     return n ? { grams: r1(n * 100), portion: { label: 'Portion', count: n } } : null;
   }
   const hay = foldText(`${food.name} ${food.brand || ''}`);
-  const words = [amount.unit, ...foldText(amount.text).split(/\s+/).filter((w) => !hay.includes(w))].filter(Boolean);
+  const parts = hay.split(/[^a-z0-9]+/);
+  // Kurze Wörter nur als ganzes Wort: „el“ steckt sonst in „Mandeln“
+  const words = [amount.unit, ...foldText(amount.text).split(/\s+/).filter((w) => (w.length > 2 ? !hay.includes(w) : !parts.includes(w)))].filter(Boolean);
   const named = food.portions.find((p) => words.some((w) => namesPortion(p, w)));
   const count = amount.count || (named && !amount.sure ? amount.grams : null);     // „12 el“
   if (!count) return { grams: r1(amount.grams) };
   const fits = food.portions.filter((p) => p.grams <= NUTRI_MAX_GRAMS);
-  const p = named || (!words.length || fits.length === 1 ? fits[0] : null);        // „2 stück“ ohne passende Portion: nicht raten
+  const spoon = words.some((w) => w === 'el' || w === 'tl');                      // ein Löffel ist keine Handvoll
+  const p = named || (!words.length || (fits.length === 1 && !spoon) ? fits[0] : null);        // „2 stück“ ohne passende Portion: nicht raten
   if (!p || p.grams * count > NUTRI_MAX_GRAMS) return null;
   return { grams: r1(p.grams * count), portion: { label: p.label, count } };
+}
+
+/** Portion eines Eintrags im Lebensmittel. Heißen zwei gleich, zählt die mit dem Gewicht von damals. */
+export function portionOf(food, e) {
+  const same = e.portion ? food.portions.filter((x) => x.label === e.portion.label) : [];
+  return same.find((x) => Math.abs(x.grams * e.portion.count - e.grams) <= x.grams * 0.006 + 0.1) || same[0] || null;
 }
 
 /**
@@ -375,7 +384,7 @@ export function amountFor(food, amount) {
 export function entryAsNow(e, food) {
   if (!e || !food) return e;
   const out = { ...e, name: food.name, per100: { ...food.per100 } };
-  const p = e.portion && !food.quick && food.portions.find((x) => x.label === e.portion.label);
+  const p = e.portion && !food.quick && portionOf(food, e);
   if (p) {
     const grams = r1(p.grams * e.portion.count);
     // Die Anzahl ist auf 2 Stellen gerundet: kleine Abweichungen sind keine Änderung der Portion

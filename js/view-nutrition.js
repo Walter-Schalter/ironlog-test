@@ -258,7 +258,7 @@ export function openDayInfo(date, { full = false } = {}) {
   const done = Nutri.doneDailiesOn(date);
   Sheets.open({
     title: relativeDay(date) || fmtDate(date, 'weekday'),
-    subtitle: `${fmtDate(date, 'dayMonth')}${goal && goal.trainDay ? ' · Trainingstag-Ziel' : ''}`,
+    subtitle: `${fmtDate(date, 'dayMonth')} · ${plural(entries.length, 'Eintrag', 'Einträge')}${goal && goal.trainDay ? ' · Trainingstag-Ziel' : ''}`,
     className: 'layer--day',
     body: html`
       ${valueTable(sumEntries(entries), goal, { kg: weightOn(Nutri.weights, date) })}

@@ -55,7 +55,7 @@ export function valueTable(tot, goal, { kg = null } = {}) {
       <tbody>${NUTRI_KEYS.map((k) => {
         const gap = goalGap(k, tot[k], g[k]);
         const u = k === 'kcal' ? '' : ' g';
-        return html`<tr data-k="${k}"><th scope="row">${NUTRI_META[k].label}</th><td><b>${fmtN(k, tot[k])}${u}</b></td>${any ? html`
+        return html`<tr data-k="${k}"><th scope="row">${NUTRI_META[k].label}</th><td><b>${fmtN(k, tot[k])}${u}</b>${g[k] ? html`<small>${fmtNum(Math.round(tot[k] / g[k] * 100), 0)}${'\u00a0'}%</small>` : ''}</td>${any ? html`
           <td>${g[k] ? `${fmtN(k, g[k])}${u}` : '–'}</td>
           <td class="${cls(gap.state === 'over' && (k === 'protein' || k === 'fiber' ? 'is-good' : 'is-over'))}">${gap.state === 'nogoal' ? '–' : gap.state === 'over' ? html`${fmtN(k, gap.value)}${u}<small>drüber</small>` : gap.state === 'exact' ? '0' : `${fmtN(k, gap.value)}${u}`}</td>` : ''}</tr>`;
       })}</tbody>

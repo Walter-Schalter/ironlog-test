@@ -312,8 +312,8 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
    * An welchem anderen Tag wurden die Plan-Tage dieses Trainings nachgeholt oder vorgezogen? Jede Einheit gilt nur für einen
    * Plan-Tag, höchstens sieben Tage entfernt. Zuerst zählt sie in der Woche, in der sie gemacht wurde: nachgeholt (das Älteste
    * zuerst), dann vorgezogen, sobald der eigene Plan-Tag ohne Training vorbei ist. Danach über die Wochengrenze nachgeholt.
-   * Was übrig bleibt, war für den nächsten Plan-Tag vorgezogen, aber auch das erst, wenn der leer geblieben ist: Ein Extra am
-   * Samstag hakt sonst den Montag ab, bevor er da ist.
+   * Was übrig bleibt, war für den nächsten Plan-Tag vorgezogen, aber auch das erst, wenn der leer geblieben ist (ohne Skip und
+   * Krank): Ein Extra am Samstag hakt sonst den Montag ab, bevor er da ist.
    */
   const madeMemo = new Map();
   function madeUp(split) {
@@ -336,7 +336,7 @@ export function planCalendar({ splits, sessions, today, sessionsOn = null }) {
       (d, p) => d > p && sameWeek(d, p),
       (d, p) => d < p && sameWeek(d, p) && p < today && !on(p).some((x) => x.skipKind) && !isLoose(split, d),
       (d, p) => d > p && d <= addDays(p, 7) && !between(p, d, (x) => didIt(x, split) || out.has(x)),
-      (d, p) => d < p && d >= addDays(p, -7) && p < today && !isLoose(split, d) && !between(d, p, () => true)
+      (d, p) => d < p && d >= addDays(p, -7) && p < today && !on(p).some((x) => x.skipKind) && !isLoose(split, d) && !between(d, p, () => true)
     ];
     for (const fits of steps) for (const p of missed) {
       if (out.has(p)) continue;

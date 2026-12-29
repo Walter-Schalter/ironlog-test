@@ -190,7 +190,8 @@ function energyBox() {
     return html`
       <section class="box" aria-label="Tagesverbrauch">
         <div class="box-head"><h2 class="box-title">Tagesverbrauch</h2><p class="box-sub">${t.reason}</p></div>
-        ${calcRow()}
+        ${goalPlanRow('Mit Gewicht, Größe und Geschlecht geht es los')}
+        ${calcRow('Was hinter der Schätzung steckt')}
       </section>`;
   }
   const w = weekGoal(t);
@@ -208,7 +209,7 @@ function energyBox() {
       ${calcRow(basisText(t))}
     </section>`;
 }
-const calcRow = (sub = 'Größe und Geschlecht machen die Schätzung genauer') => html`
+const calcRow = (sub) => html`
   <button type="button" class="row" data-act="body-info"><span class="row-icon">${icon('info')}</span><span class="row-text"><span class="row-title">So wird gerechnet</span><span class="row-sub">${sub}</span></span><span class="row-end">${icon('chevron-right')}</span></button>`;
 
 /** Spanne in Fünfzigern, etwa 1,5 Standardabweichungen: „2.550 und 2.850“. */

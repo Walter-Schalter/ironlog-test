@@ -126,7 +126,10 @@ function setupLifecycle() {
     // Nach langer Pause auch dann prüfen, wenn der Tageswechsel schon bemerkt war: Ein Training über Mitternacht bleibt
     // nachts offen, am Morgen gilt der neue Tag (wie nach einem Neustart, siehe restoreView)
     const longAway = hiddenAt > 0 && Date.now() - hiddenAt > RESUME_WINDOW_MS;
-    if (today === lastActiveDay && !longAway) return;
+    if (today === lastActiveDay && !longAway) {
+      if (hiddenAt && S.ui.tab === 'nutrition') renderView();                  // die Vorschläge hängen an der Uhrzeit
+      return;
+    }
     lastActiveDay = today;
     const d = S.draft;
     const nothingOpen = !d || (!d.touched && !hasUnsavedEdits());

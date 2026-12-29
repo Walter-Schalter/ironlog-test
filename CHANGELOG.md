@@ -2,6 +2,16 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.58.0 – 29.12.2026 (Umbau, Etappe 8c: Prüfrunde 40)
+- **Tagesliste (Fehler aus 4.57.0):** An kurzen Tagen blieb der letzte Eintrag hinter den Vorschlägen, wenn man unten etwas änderte oder den Reiter wechselte. Der Platz unten rechnet jetzt immer mit der vollen Leiste.
+- **Skip und Krank (Fehler aus 4.57.0):** Nach einem Extra davor wurde aus einem Skip über Nacht „erledigt“. Skip und Krank bleiben stehen.
+- **Fortschritt:** Zählt ein Training aus der Vorwoche für diese Woche, steht „davon vorgezogen“ dabei.
+- **Körper:** „Zielgewicht festlegen“ öffnet gleich das Eingabefeld. „Ziel ausrechnen“ steht auch am ersten Tag da. Aus einem Gewicht, das älter als 90 Tage ist, wird kein Kalorienziel mehr gerechnet.
+- **Suche nach Lebensmitteln:** „mandeln 2 el“ schlägt keine zwei Handvoll mehr vor. Passt keine Portion, wird keine Menge geraten. „3el“ ohne Leerzeichen geht auch.
+- **Übungssuche:** Hinzufügen und Tauschen finden jetzt auch Geräte und mitarbeitende Muskeln, wie die Übungsliste.
+- **Tagesstand-Fenster:** Prozent erreicht für alle fünf Werte und die Zahl der Einträge, wie in 4.7.2.
+- **Muskelgruppen und Wochentage** in Fenstern haben dieselbe feine Linie wie die Felder.
+
 ## 4.57.0 – 29.12.2026 (Umbau, Etappe 8c: Prüfrunde 39 mit frischem Prüfer)
 - **Falsche Menge behoben:** Wog ein Gericht oder eine Portion inzwischen anders, trug „1 × Ganzes Gericht“ mit einem Tipp das alte Gewicht ein. Suche, Vorschläge und Mengenfenster rechnen jetzt mit dem heutigen Gewicht. Alte Einträge behalten ihre Werte und ihre Portion.
 - **Extra-Training:** Nach einer vollen Woche hakte ein Zusatz-Training am Samstag den nächsten Montag ab („1 von 4 Trainings, 0 Sätze“). Jetzt gilt es erst als vorgezogen, wenn der Montag leer geblieben ist. Offen wird er dann weiterhin nicht.

@@ -60,6 +60,7 @@ function weekBox() {
   const review = weekReview(monday);
   const p = review.plan;
   const more = p.items.filter((x) => x.status === 'extra').length;            // extra, vorgezogen oder für die Vorwoche nachgeholt
+  const before = p.items.filter((x) => x.status === 'catchup' && x.date < monday).length;    // in der Vorwoche vorgezogen: keine Sätze in dieser Woche
   return html`
     <section class="box" aria-labelledby="week-title">
       <div class="box-nav">
@@ -69,6 +70,7 @@ function weekBox() {
       </div>
       <p class="week-sum"><span>${!p.plannedCount || p.loose ? html`<b>${plural(review.totals.workouts, 'Training', 'Trainings')}</b>`
         : more ? html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings, ${more} ${more === 1 ? 'weiteres' : 'weitere'}`
+        : before ? html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings, ${before} davon vorgezogen`
         : html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings`}</span>
         <span>${plural(vol.total, 'Satz', 'Sätze')}</span></p>
       <button type="button" class="mrows" data-act="stats-page" data-v="muscles" aria-label="Sätze je Muskel ansehen">
