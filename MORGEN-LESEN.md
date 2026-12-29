@@ -5,7 +5,7 @@ https://walter-schalter.github.io/ironlog-test/
 App öffnen, bei „Neue Version“ auf **Neu starten** tippen. Deine Daten bleiben, wie sie sind.
 
 ## Neu
-- **Aussehen wie früher:** echtes Schwarz, rund und ruhig, mit Ringen und schwebender Leiste. Alle 9 Farbschemata sind noch da.
+- **Neues Design:** tiefes Schwarz, ein Orange, Licht heißt geschafft. Alle 9 Farbschemata sind noch da, fein abgestimmt ist bisher Orange.
 - **Training:** Nur die aktuelle Übung ist offen, die nächste klappt von selbst auf. Ein Tipp je Satz. Die Pause läuft blass neben der Zeit mit.
 - **Ernährung:** Gewohntes mit einem Tipp, Suche mit Menge („skyr 250“, „2 stück banane“).
 - **Ziel ausrechnen:** Abnehmen, Halten oder Zunehmen aus deinem echten Verbrauch.

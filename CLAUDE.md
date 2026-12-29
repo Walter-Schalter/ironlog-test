@@ -4,7 +4,7 @@ Gym- und Ernährungs-Tracker als **Offline-Web-App (PWA)** ohne Build-Schritt.
 Online: https://walter-schalter.github.io/ironlog-test/ (GitHub Pages, Branch `main`, Wurzelordner).
 Besitzer: Leon (Android, Galaxy S25 Ultra). Die App muss auch auf dem iPhone laufen.
 Das ist der **Teststand**. Die Hauptversion `Walter-Schalter/Gym-Tracker` ist auf dem Stand vor dem Umbau (4.7.x); nie ganze Dateien hinüberkopieren.
-Der Umbau auf 5.0.0 ist fertig, beschrieben in `BAUPLAN.md` (Auftrag; **Abschnitt 2 „Was fest ist“ gilt weiter**) und `FORTSCHRITT.md`. Alter Stand: Branch `sicherung-4.7.2` (nie verändern).
+Der Umbau auf 5.0.0 ist fertig, beschrieben in `BAUPLAN.md` (Auftrag; **Abschnitt 2 „Was fest ist“ gilt weiter**) und `FORTSCHRITT.md`. Seit 6.0.0 gilt das Design „Glut“, fein abgestimmt nur für Orange. Alter Stand: Branch `sicherung-4.7.2` (nie verändern).
 
 ## Sprache und Zusammenarbeit
 - Antworten, Commit-Texte, CHANGELOG und Texte in der App auf **Deutsch** (du-Form, Zahlen deutsch: 62,5 · 2.500, in der App keine Gedankenstriche).

@@ -76,6 +76,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 - 28.12.2026: Arbeit darf auf mehrere Chats aufgeteilt werden, wenn die Aufgaben klar gegliedert sind.
 - 28.12.2026: „Die App sieht nicht aus wie vorher. Farbverläufe und das ganze stilistische fehlen komplett.“
 - 28.12.2026: Aufgaben nach Rollen auf eigene Chats aufteilen (Design, Bauen, Denken, Prüfen).
+- 29.12.2026: **Neues Design (6.0.0, „Glut“)** mit freier Hand: stimmig, modern, Orange auf #000000. Die anderen Farben sind erst einmal nicht wichtig. Gym Tracker behält sein Aussehen und bleibt die Grundlage.
 - 29.12.2026: Nicht mehr so viel prüfen, etwas schneller, aber trotzdem genau. **Neue Regel statt „zwei saubere Runden hintereinander“:** Runde 46 ist die letzte große Runde. Funde werden mit Test behoben und nur an der geänderten Stelle nachgeprüft, danach Abnahme und 5.0.0.
 
 ## Fehler aus 4.7.2, die mitbehoben werden
