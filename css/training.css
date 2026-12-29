@@ -276,4 +276,4 @@
 }
 
 /* Schmale Handys: Die Woche reicht näher an den Rand, damit jeder Tag 44 px breit bleibt */
-@media (max-width: 350px) { .week { margin-inline: -10px; padding-inline: 0; } }
+@media (max-width: 350px) { .week { gap: 0; margin-inline: -10px; padding-inline: 0; } }
