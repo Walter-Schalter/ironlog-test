@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.55.0 – 29.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 37)
+- **Zwei Fenster, Ernährung und Körper:** Gespeichert wird nur, was in diesem Fenster wirklich geändert wurde. Taille, Menge, Portionen oder Ziele aus einem anderen Fenster bleiben. Beim Wechsel kg/Pin im Training kommt derselbe Hinweis wie im Plan.
+- **Training über Mitternacht und alte Einheit ändern:** Bei 390 und 412 px stand oben nur „P…“. Die Pause liegt dann unter der Uhr, Name und Datum sind ganz lesbar.
+- **Schnell eintragen, Import prüfen, Nährwerte aus Text:** Aus Versehen geschlossen, holt „Weiter eintragen“ alles zurück.
+- **Nährwerte aus Text:** „Kohlenhydratanteil von 55 g und Fettanteil von 17 g“ verlor das Fett.
+- **Texte:** „Alles zurücksetzen“ nennt auch Gewicht und Maße. Beim Tagesverbrauch steht dabei, dass auch Essen eingetragen sein muss.
+
 ## 4.54.0 – 29.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 36)
 - **Ernährung, Nährwerte aus Text:** „52 g Eiweiß von 170 g“ übernahm seit 4.53.0 das Tagesziel. Jetzt zählt wieder die gegessene Menge. Mit 40.000 gebauten Texten gegen 4.52.0 verglichen: keiner liest sich schlechter.
 - **Zwei Fenster:** Hat ein anderes Fenster gespeichert, während hier am Plan, an Übungen oder Geräten etwas offen war, sagt die App das und lädt neu, statt die fremde Änderung zu überschreiben.

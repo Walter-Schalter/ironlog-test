@@ -20,7 +20,7 @@ import {
 } from './training-logic.js';
 import { S, Idx, setHasInput, entryHasInput, inferCategory, Persist } from './state.js';
 import { updateMachine } from './plan-logic.js';
-import { toast, confirmDialog, actionSheet, formSheet, renderView, emptyState, Sheets } from './ui.js';
+import { toast, confirmDialog, actionSheet, formSheet, renderView, changedInOtherWindow, emptyState, Sheets } from './ui.js';
 import { Actions, Changes, Inputs, Views } from './registry.js';
 import {
   choiceDialog, pickExercise, openEditExercise, openCreateMachine, openEditMachine
@@ -1054,11 +1054,12 @@ Actions['toggle-unit'] = async (el) => {
       { value: 'pin', label: 'Pin-Stufen', hint: 'Stufe am Gewichtsblock ohne Kilo-Angabe', selected: prev === 'pin' }
     ]
   });
-  if (!next || next === prev) return;
+  if (!next || next === prev || changedInOtherWindow()) return;
   updateMachine(m.id, { unit: next });
   haptic();
   renderView('workout');
   toast(`${m.name}: jetzt in ${unitLabel(next)}`, { type: 'success', action: { label: 'Rückgängig', run: () => {
+    if (changedInOtherWindow()) return;
     updateMachine(m.id, prevBw ? { unit: prev, bodyweight: prevBw.enabled, bwPct: prevBw.pct, bwClothingKg: prevBw.clothingKg, bwBelt: prevBw.belt } : { unit: prev });
     renderView();
   } } });

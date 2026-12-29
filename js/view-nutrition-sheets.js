@@ -634,17 +634,19 @@ Actions['nutri-entry'] = (el) => {
  * Suche und wird mit einem Tipp (Anzahl Portionen) erneut eingetragen.
  * Modi: neuer Eintrag (prefill = erkannte Werte aus dem Text-Import) | entry = Schnell-Eintrag bearbeiten | food = gemerktes Gericht bearbeiten.
  */
-function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null, prefill = null, read = null } = {}) {
+function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null, prefill = null, read = null, resume = null } = {}) {
   const src = entry ? entry.per100 : (food ? food.per100 : prefill);
   const count0 = entry ? Math.round(Number(entry.grams) || 100) / 100 || 1 : 1;
   const multi = Boolean(entry && (entry.portion || count0 !== 1));   // Eintrag in Portionen: Werte je Portion und Anzahl zeigen
-  const st = {
+  const st = resume || {
     name: entry ? entry.name : (food ? food.name : name),
     vals: Object.fromEntries(NUTRI_KEYS.map((k) => [k, src && !(prefill && src[k] === undefined) ? numToInput(r1(src[k] || 0)) : ''])),
     count: numToInput(count0),
     time: entry ? entry.time : nowHHMM(),
     remember: Boolean(food)
   };
+  let unsaved = Boolean(resume || prefill);                        // ohne Speichern geschlossen? Dann lässt sich alles zurückholen
+  const close = (handle) => { unsaved = false; handle.close(); };
   const quickVals = () => {
     const out = {};
     for (const k of NUTRI_KEYS) out[k] = nonNeg(k === 'kcal' ? parseKcal(st.vals[k]) : st.vals[k], k === 'kcal' ? 9000 : 1000) || 0;
@@ -724,8 +726,10 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
     title: food ? 'Gericht bearbeiten' : (entry ? 'Schnell-Eintrag' : (prefill ? 'Import prüfen' : 'Schnell eintragen')),
     subtitle: food ? 'Frühere Einträge behalten ihre Werte' : (date !== todayIso() && !entry ? fmtDate(date, 'full') : ''),
     body: body(),
+    onClose() { if (unsaved) toastUnsaved(() => openQuickAdd({ date, name, entry, food, prefill, read, resume: st })); },
     onMount(el, handle) {
       el.addEventListener('input', (e) => {
+        unsaved = true;
         const t = e.target;
         const k = t.dataset.nInput;
         if (k === 'name') st.name = t.value;
@@ -745,7 +749,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
       el.addEventListener('change', (e) => { if (e.target.dataset.nInput === 'remember') st.remember = e.target.checked; });
       el.addEventListener('click', (e) => {
         if (e.target.closest('[data-n="src"]')) { st.srcOpen = !st.srcOpen; handle.setBody(body()); return; }
-        if (e.target.closest('[data-n="src-edit"]')) { handle.close(); openPaste({ text: read.source, date }); return; }
+        if (e.target.closest('[data-n="src-edit"]')) { close(handle); openPaste({ text: read.source, date }); return; }
         const g = e.target.closest('[data-n="guess"]');
         if (g) {
           e.preventDefault();
@@ -772,8 +776,8 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
           return;
         }
         const b = e.target.closest('[data-n="delete"]');
-        if (b && entry) { handle.close(); deleteNutriEntryWithUndo(entry); return; }
-        if (e.target.closest('[data-n="repeat"]') && entry) { handle.close(); repeatNutriEntry(entry); }
+        if (b && entry) { close(handle); deleteNutriEntryWithUndo(entry); return; }
+        if (e.target.closest('[data-n="repeat"]') && entry) { close(handle); repeatNutriEntry(entry); }
       });
       el.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -795,7 +799,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
         // Gespeichert wird je Portion (1 Portion = 100 Recheneinheiten) – so passen die bestehenden Summen ohne Sonderfall.
         if (food) {
           Nutri.saveFood(normFood({ ...food, name: label, per100: vals }));
-          handle.close();
+          close(handle);
           toast('Gericht gespeichert · frühere Einträge unverändert', { type: 'success' });
           if (S.ui.tab === 'nutrition') renderView('nutrition');
           return;
@@ -806,7 +810,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
           const next = { ...entry, name: label, time, grams: r1(n * 100), per100: vals };
           if (multi) next.portion = { label: 'Portion', count: Math.round(n * 100) / 100 }; else delete next.portion;
           Nutri.saveEntries([next]);
-          handle.close();
+          close(handle);
           renderView('nutrition');
           return;
         }
@@ -820,7 +824,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
         if (foodId) next.portion = { label: 'Portion', count: 1 };
         Nutri.saveEntries([next]);
         haptic('success');
-        handle.close();
+        close(handle);
         if (S.ui.tab === 'nutrition') renderView('nutrition');
         toast(`${st.name.trim() ? `${label} · ` : ''}${fmtN('kcal', vals.kcal)} kcal ${auto ? 'aus den Makros ' : ''}eingetragen`, { type: 'success', action: undoEntry(next.id) });
       });
@@ -838,6 +842,7 @@ export function openSharedText(text) {
   else openPaste({ text, failed: true });
 }
 function openPaste({ text = '', date = nutriDate(), failed = false } = {}) {
+  let draft = '';
   Sheets.open({
     title: 'Nährwerte aus Text',
     subtitle: date !== todayIso() ? fmtDate(date, 'full') : '',
@@ -852,6 +857,7 @@ function openPaste({ text = '', date = nutriDate(), failed = false } = {}) {
         <p class="form-error" role="alert" hidden></p>
         <button type="submit" class="btn btn--primary btn--lg btn--block">Werte prüfen</button>
       </form>`,
+    onClose() { if (draft.trim()) toastUnsaved(() => openPaste({ text: draft, date })); },
     onMount(el, handle) {
       const area = el.querySelector('#np-text');
       const errEl = el.querySelector('.form-error');
@@ -860,10 +866,11 @@ function openPaste({ text = '', date = nutriDate(), failed = false } = {}) {
         if (!area.value.trim()) return fail('Füge zuerst einen Text mit Nährwerten ein.');
         const hit = readNutriText(area.value);
         if (!hit) return fail('Keine Nährwerte erkannt. Nutze z. B. „Kalorien: 1250“ oder „1250, 110, 45, 55, 8“.');
+        draft = '';
         handle.close();
         openQuickAdd({ date, name: hit.name, prefill: hit.vals, read: { ...hit, source: area.value } });
       };
-      area.addEventListener('input', () => { errEl.hidden = true; });
+      area.addEventListener('input', () => { errEl.hidden = true; draft = area.value; });
       if (failed) { errEl.textContent = 'In diesem Text habe ich keine Nährwerte erkannt. Du kannst ihn hier ändern.'; errEl.hidden = false; }
       el.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); review(); });
       el.querySelector('[data-n="clip"]').addEventListener('click', async () => {

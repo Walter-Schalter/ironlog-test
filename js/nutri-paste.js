@@ -529,7 +529,7 @@ function unify(input) {
     .replace(/(\d[ \t]*(?:g|[Gg]ramm)(?!\p{L})[\s*_]*(?:(?:an|aus|von)\s+)?[*_]*)(Fett|Eiweiß|Eiweiss)en(?!\p{L})/gu, '$1$2')
     // „Eiweißgehalt von 35 g“, „Kohlenhydraten von 55 g“: Hier steht die Zahl hinter dem Namen.
     // Nicht bei „52 g Eiweiß von 170 g“: Da steht die Menge schon davor, dahinter das Tagesziel
-    .replace(/(^|[^\p{L}])(Kohlenhydrat|Ballaststoff|Protein|Eiweiß|Eiweiss|Fett)(?:e|en)?(?:-?(?:gehalt|anteil|menge)e?s?)?\s+(?:von|beträgt|liegt\s+bei)\s+(?:etwa\s+|ca\.?\s*|rund\s+)?(?=\d[\d.,]*\s*(?:g|gramm)(?!\p{L}))/giu, (all, before, k, at, text) => (/\d\s*(?:g|gramm)(?!\p{L})(?:(?!\s(?:und|sowie|plus|dazu|bei)\s)[^,;.:\n(])*$/iu.test(text.slice(Math.max(0, at - 60), at)) ? all : `${before}${/^(?:kohlen|ballast)/i.test(k) ? `${k}e` : k}: `))
+    .replace(/(^|[^\p{L}])(Kohlenhydrat|Ballaststoff|Protein|Eiweiß|Eiweiss|Fett)(?:e|en)?(?:-?(?:gehalt|anteil|menge)e?s?)?\s+(?:von|beträgt|liegt\s+bei)\s+(?:etwa\s+|ca\.?\s*|rund\s+)?(?=\d[\d.,]*\s*(?:g|gramm)(?!\p{L}))/giu, (all, before, k, at, text) => (/\d\s*(?:g|gramm)(?!\p{L})(?:(?!\s(?:und|sowie|plus|dazu|bei|-|–)\s)[^,;.:\n(|·])*$/iu.test(text.slice(Math.max(0, at - 60), at + before.length)) ? all : `${before}${/^(?:kohlen|ballast)/i.test(k) ? `${k}e` : k}: `))
     // „Das sind 655 kcal: 52 g Eiweiß, …“: Der Doppelpunkt leitet nur die Aufzählung ein
     .replace(/(\d\s*kcal[*_]*)\s*:(?=[\s*_]*\d[\d.,]*\s*(?:g|gramm)[\s*_]*(?:kh|ew|fett|eiwei(?:ß|ss)|protein|kohlenhydrate|ballaststoffe)(?!\p{L}))/giu, '$1,')
     .replace(/(\d\s*kcal[*_]*)\s*:(?=[\s*_]*(?:kh|ew|fett|eiwei(?:ß|ss)|protein|kohlenhydrate|ballaststoffe)[\s*_:=]*\d[\d.,]*\s*(?:g|gramm)(?!\p{L}))/giu, '$1,')

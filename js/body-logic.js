@@ -973,7 +973,7 @@ export function estimateTdee(all, kcalByDate, today, sessions = [], profile = nu
     if (priorRest !== null) return finish(priorRest, 400, 0, intakeAvg, 'prior');
     result.reason = tooFewWeights
       ? (kgNow === null && bodyAnchor(profile, 75)) ? 'Trag dein Gewicht ein, dann klappt die Schätzung.'
-        : 'Trag Größe und Geschlecht ein. Oder wiege dich dreimal, verteilt auf mindestens sieben Tage.'
+        : 'Trag Größe und Geschlecht ein. Oder wiege dich dreimal in mindestens sieben Tagen und trag so lange auch dein Essen ein.'
       : (result.trackedDays >= 7
         ? 'Kalorien sind genug erfasst, es fehlen aktuelle Wiegungen'
         : `Noch ${plural(7 - result.trackedDays, 'Tag', 'Tage')} Essen eintragen, dann klappt die Schätzung.`);

@@ -675,11 +675,109 @@ check('Plan in zwei Fenstern: Was das andere Fenster gespeichert hat, wird nie �
     assert.deepEqual(await names(b), now, `${way}: Übung aus dem anderen Fenster ist noch da`);
     await a.reload(); await a.waitForSelector('html.is-ready'); await a.waitForTimeout(300);
   }
+  // Dasselbe bei der Einheit eines Geräts mitten im Training
+  await toTab(b, 'workout'); await b.waitForTimeout(300);
+  const unit = b.locator('[data-act="toggle-unit"]').first();
+  await unit.click(); await b.waitForTimeout(400);
+  await a.evaluate(async () => { const { S } = await import('/js/state.js'); const { updateMachine } = await import('/js/plan-logic.js'); updateMachine(S.machines[0].id, { setupNote: 'Sitz 9' }); });
+  await a.waitForTimeout(300);
+  await top(b).locator('[data-value]:not(.is-selected)').first().click(); await b.waitForTimeout(500);
+  assert.match(await top(b).innerText(), /In einem anderen Fenster geändert/, 'Einheit');
+  await Promise.all([b.waitForEvent('load'), top(b).locator('[data-confirm="yes"]').click()]);
+  await b.waitForSelector('html.is-ready'); await b.waitForTimeout(400); await day(b);
+
   // Nach dem Neuladen speichert B wieder ganz normal
   await b.locator('[data-act="plan-item"]').first().click(); await b.waitForTimeout(400);
   const sets = await top(b).locator('.stepper-out b').innerText();
   await top(b).locator('[data-sets="1"]').click(); await b.waitForTimeout(300);
   assert.equal(Number(await top(b).locator('.stepper-out b').innerText()), Number(sets) + 1);
+});
+
+check('Ernährung und Körper in zwei Fenstern: Es wird nur geschrieben, was hier geändert wurde', async (a, ctx) => {
+  await openDemo(a);
+  const b = await ctx.newPage();
+  await b.clock.setFixedTime(DEMO_NOW); await b.goto(a.url()); await b.waitForSelector('html.is-ready'); await b.waitForTimeout(300);
+  const store = (p, fn, arg) => p.evaluate(`(async (arg) => { const { Nutri } = await import('/js/nutrition-store.js'); return (${fn})(Nutri, arg); })(${JSON.stringify(arg ?? null)})`);
+  // Fenster B hat einen Dialog offen und kennt deshalb nur den alten Stand, A ändert dazwischen, dann speichert B
+  await toTab(b, 'nutrition'); await b.click('[data-act="nutri-quick"]'); await b.waitForTimeout(350);
+  const seen = await store(b, `(N) => ({ w: N.weights.find((x) => x.date === '2026-12-14'), e: N.log.find((x) => /Lachs/.test(x.name) && x.date === '2026-12-14'), f: N.foods.find((x) => /Skyr/.test(x.name)), g: N.goalRecord('2026-12-14') })`);
+  await store(a, `(N, s) => {
+    N.saveWeight({ ...s.w, m: { ...(s.w.m || {}), waist_r: 84.2 } });
+    N.saveEntries([{ ...s.e, grams: 300 }]);
+    N.saveFood({ ...s.f, portions: [...(s.f.portions || []), { label: 'Becher groß', grams: 450 }] });
+    N.setGoal({ ...s.g, fiber: 41 });
+  }`, seen);
+  await store(b, `(N, s) => {
+    N.saveWeight({ ...s.w, kg: 80.5 });
+    N.saveEntries([{ ...s.e, time: '13:15' }]);
+    N.saveFood({ ...s.f, per100: { ...s.f.per100, kcal: 65 } });
+    N.setGoal({ ...s.g, protein: 181 });
+  }`, seen);
+  await b.waitForTimeout(400); await b.reload(); await b.waitForSelector('html.is-ready');
+  const now = await store(b, `(N, s) => ({ w: N.weights.find((x) => x.date === s.w.date), e: N.log.find((x) => x.id === s.e.id), f: N.food(s.f.id), g: N.goalRecord('2026-12-14') })`, seen);
+  assert.equal(now.w.kg, 80.5); assert.equal(now.w.m.waist_r, 84.2, 'Taille aus dem anderen Fenster bleibt');
+  assert.equal(now.e.time, '13:15'); assert.equal(now.e.grams, 300, 'Menge aus dem anderen Fenster bleibt');
+  assert.equal(now.f.per100.kcal, 65); assert.ok(now.f.portions.some((x) => x.label === 'Becher groß'), 'Portion bleibt');
+  assert.equal(now.g.protein, 181); assert.equal(now.g.fiber, 41, 'Ballaststoff-Ziel bleibt');
+  // Ein Fenster: Leeren und Ändern wirken wie immer
+  await store(b, `(N, s) => { const w = { ...N.weights.find((x) => x.date === s.w.date) }; delete w.kg; N.saveWeight(w); }`, seen);
+  await b.waitForTimeout(300); await b.reload(); await b.waitForSelector('html.is-ready');
+  const w2 = await store(b, `(N, s) => N.weights.find((x) => x.date === s.w.date)`, seen);
+  assert.ok(!w2.kg); assert.equal(w2.m.waist_r, 84.2);
+});
+
+check('Schnell eintragen und Text aus Versehen geschlossen: „Weiter eintragen“ holt alles zurück', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'nutrition');
+  await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(350);
+  await top(p).locator('[data-n-input="name"]').fill('Döner'); await top(p).locator('[data-k="protein"]').fill('38');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  assert.match(await p.locator('.toast').innerText(), /Nicht gespeichert/);
+  await p.locator('.toast button').click(); await p.waitForTimeout(400);
+  assert.equal(await top(p).locator('[data-n-input="name"]').inputValue(), 'Döner');
+  assert.equal(await top(p).locator('[data-k="protein"]').inputValue(), '38');
+  await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(500);
+  assert.match(await p.locator('.toast').innerText(), /Döner · 152 kcal aus den Makros eingetragen/);
+  // Leer geschlossen: keine Meldung
+  await p.locator('.toast button').click(); await p.waitForTimeout(400);
+  await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(350); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.toast', { hasText: 'Nicht gespeichert' }).count(), 0);
+});
+
+check('Training über Mitternacht: Name und Datum bleiben im Kopf ganz lesbar', async (p) => {
+  await openDemo(p);
+  const at = (iso) => p.clock.setFixedTime(new Date(iso));
+  await at('2026-12-14T23:05:00+01:00'); await p.reload(); await p.waitForSelector('html.is-ready'); await toTab(p, 'workout');
+  const tick = () => p.locator('#view-workout [data-act="set-toggle"][aria-pressed="false"]').first().click();
+  await tick(); await at('2026-12-14T23:50:00+01:00'); await tick();
+  await at('2026-12-15T00:20:00+01:00'); await p.waitForTimeout(1200); await tick(); await p.waitForTimeout(400);
+  await p.evaluate(() => scrollTo(0, 0));
+  assert.match(await p.locator('#appbar').innerText(), /Heute/);
+  for (const width of [320, 360, 390, 412, 440]) {
+    await p.setViewportSize({ width, height: 844 }); await p.waitForTimeout(250);
+    const cut = await p.evaluate(() => [...document.querySelectorAll('.bar-pick span, .bar-day')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => `${e.className} ${e.scrollWidth}/${e.clientWidth}`));
+    assert.deepEqual(cut, [], `${width}px`);
+    assert.match((await p.locator('.bar-day').innerText()).replace(/\s+/g, ' '), /14\. Dez/, `${width}px`);
+    if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}-${width}.png`, clip: { x: 0, y: 0, width, height: 200 } });
+  }
+});
+
+check('Alte Einheit ändern: Name und „geändert“ bleiben im Kopf ganz lesbar, auch mit offenem Satz', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'workout');
+  // Der Tag mit dem längsten Kopf: abgeschlossene Einheit der letzten Woche öffnen und einen Satz ergänzen
+  await p.evaluate(async () => { const { openDay } = await import('/js/training-logic.js'); const { renderView } = await import('/js/ui.js'); openDay('2026-12-08'); renderView('workout'); });
+  await p.waitForTimeout(300);
+  if (!await p.locator('#view-workout [data-act="add-set"]').count()) { await p.locator('#view-workout [data-act="toggle-entry"], #view-workout .entry button').first().click(); await p.waitForTimeout(300); }
+  await p.locator('#view-workout [data-act="add-set"]').first().click(); await p.waitForTimeout(500);
+  assert.match(await p.locator('#appbar').innerText(), /geändert[\s\S]*Heute/);
+  await p.evaluate(() => scrollTo(0, 0));
+  for (const width of [360, 390, 412, 440]) {
+    await p.setViewportSize({ width, height: 844 }); await p.waitForTimeout(250);
+    if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}-${width}.png`, clip: { x: 0, y: 0, width, height: 200 } });
+    const cut = await p.evaluate(() => [...document.querySelectorAll('.bar-pick span, .bar-day')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => `${e.innerText} ${e.scrollWidth}/${e.clientWidth}`));
+    assert.deepEqual(cut, [], `${width}px`);
+  }
 });
 
 check('Vom Vortag übernehmen: der Knopf ist auch bei vielen Einträgen ohne Scrollen da', async (p) => {

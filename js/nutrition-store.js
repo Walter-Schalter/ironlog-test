@@ -22,6 +22,34 @@ const upsertById = (list, items) => {
   }
   return arr;
 };
+const plain = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+/**
+ * Zwei Fenster: Nur was dieses Fenster geändert hat (Unterschied zwischen base und next), kommt in den gespeicherten
+ * Stand cur. Alles andere bleibt, wie es ein anderes Fenster inzwischen gespeichert hat.
+ */
+export function mergeEdit(base, next, cur) {
+  if (!base || !cur || base === next) return next;
+  const out = { ...cur };
+  for (const k of new Set([...Object.keys(base), ...Object.keys(next)])) {
+    if (JSON.stringify(base[k]) === JSON.stringify(next[k])) continue;
+    if (next[k] === undefined) delete out[k];
+    else out[k] = plain(base[k]) && plain(next[k]) && plain(cur[k]) ? mergeEdit(base[k], next[k], cur[k]) : next[k];
+  }
+  return out;
+}
+/** Essen: Uhrzeit für sich, Menge und Nährwerte gehören zusammen (sonst passten Gramm und Portion nicht zueinander). */
+export function mergeEntryEdit(base, next, cur) {
+  if (!base || !cur || base === next) return next;
+  const { time, ...rest } = next;
+  const { time: was, ...before } = base;
+  const kept = JSON.stringify(rest) === JSON.stringify(before) ? { ...cur } : { ...next, time: cur.time };
+  return time === was ? kept : { ...kept, time };
+}
+const mergeInto = (stored, items, before, merge) => {
+  const byId = new Map((Array.isArray(stored) ? stored : []).filter(Boolean).map((x) => [x.id, x]));
+  return upsertById(stored, items.map((it) => merge(before.get(it.id), it, byId.get(it.id))));
+};
+const knownById = (list, items) => new Map(items.map((it) => [it.id, list.find((x) => x.id === it.id)]));
 const removeIds = (list, ids) => {
   const drop = new Set(ids);
   return (Array.isArray(list) ? list : []).filter((x) => x && typeof x === 'object' && !drop.has(x.id));
@@ -240,9 +268,10 @@ export const Nutri = {
 
   saveEntries(entries) {
     if (!entries.length) return;
+    const before = knownById(this.log, entries);
     this.log = upsertById(this.log, entries);
     this.touch();
-    this._persist('nutriLog', (stored) => upsertById(stored, entries));
+    this._persist('nutriLog', (stored) => mergeInto(stored, entries, before, mergeEntryEdit));
   },
   deleteEntries(ids) {
     if (!ids.length) return;
@@ -252,8 +281,9 @@ export const Nutri = {
   },
   saveFood(food) {
     food.updatedAt = Date.now();
+    const before = knownById(this.foods, [food]);
     this.foods = upsertById(this.foods, [food]);
-    this._persist('nutriFoods', (stored) => upsertById(stored, [food]));
+    this._persist('nutriFoods', (stored) => mergeInto(stored, [food], before, mergeEdit));
   },
   deleteFood(id) {
     this.foods = removeIds(this.foods, [id]);
@@ -272,7 +302,9 @@ export const Nutri = {
   setGoal(goal) {
     const g = normGoal(goal);
     if (!g) return;
-    const apply = (list) => normGoalList([...(Array.isArray(list) ? list : []).filter((x) => !x || x.from !== g.from), g]);
+    const same = (list) => (Array.isArray(list) ? list : []).find((x) => x && x.from === g.from);
+    const before = same(this.goals);
+    const apply = (list) => normGoalList([...(Array.isArray(list) ? list : []).filter((x) => !x || x.from !== g.from), mergeEdit(before, g, same(list))]);
     this.goals = apply(this.goals);
     this._persist('nutriGoals', apply);
   },
@@ -322,11 +354,14 @@ export const Nutri = {
   saveWeight(w) {
     const next = normWeight(w);
     if (!next) return;
+    const before = this.weights.find((x) => x.id === next.id);
     const apply = (list) => {
-      const arr = (Array.isArray(list) ? list : []).filter((x) => x && x.id !== next.id);
-      const sameDay = normWeightList(arr).find((x) => x.date === next.date);
-      const merged = sameDay ? mergeCheckins(sameDay, next) : next;
-      return normWeightList([...arr.filter((x) => x.date !== next.date), merged]);
+      const all = (Array.isArray(list) ? list : []).filter(Boolean);
+      const arr = all.filter((x) => x.id !== next.id);
+      const mine = mergeEdit(before, next, all.find((x) => x.id === next.id));
+      const sameDay = normWeightList(arr).find((x) => x.date === mine.date);
+      const merged = sameDay ? mergeCheckins(sameDay, mine) : mine;
+      return normWeightList([...arr.filter((x) => x.date !== mine.date), merged]);
     };
     this.weights = apply(this.weights);
     this._persist('bodyWeights', apply);

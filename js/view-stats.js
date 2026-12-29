@@ -5,6 +5,7 @@ import {
   $, raw, html, cls, icon, todayIso, addDays, mondayOf, isoWeek, fmtWeekRange, fmtNum, clamp, plural, haptic, patch
 } from './utils.js';
 import { Storage } from './storage.js';
+import { mergeEdit } from './nutrition-store.js';
 import { calcConsistencyTelemetry, isWorkoutSession } from './workout-math.js';
 import { getCategoryTarget, weeklyVolume } from './training-logic.js';
 import { plannedPerWeek } from './progress-logic.js';
@@ -175,8 +176,9 @@ Actions['volume-targets'] = (el) => {
             const v = parseInt(inp.value, 10);
             next[inp.dataset.cat] = Number.isFinite(v) && v >= 0 ? clamp(v, 0, 60) : DEFAULT_VOLUME_TARGETS[inp.dataset.cat];
           });
+          const before = S.volumeTargets;
           S.volumeTargets = next;
-          Storage.bg(Storage.setMeta('volumeTargets', next));
+          Storage.bg(Storage.updateMeta('volumeTargets', (cur) => mergeEdit(before, next, cur)));
           handle.close();
           renderView();
           toast('Wochenziele gespeichert', { type: 'success' });

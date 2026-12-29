@@ -761,7 +761,7 @@ Actions['factory-reset'] = async () => {
     title: 'Alles zurücksetzen?',
     iconName: 'alert',
     danger: true,
-    message: 'Verlauf, Trainingsplan, Übungen, Geräte, Wochenziele und alle Ernährungsdaten werden gelöscht; der mitgelieferte Start-Plan wird wiederhergestellt.',
+    message: 'Verlauf, Trainingsplan, Übungen, Geräte, Wochenziele, Ernährung, Gewicht und Maße werden gelöscht. Der mitgelieferte Start-Plan wird wiederhergestellt.',
     options: [
       { value: 'backup', label: 'Zuerst Backup erstellen', kind: 'soft' },
       { value: 'next', label: 'Weiter zum Zurücksetzen', kind: 'danger-soft' },

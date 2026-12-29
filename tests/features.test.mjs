@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.54.0');
-    assert.equal(APP_BUILD, '4.54.0-pulse');
+    assert.equal(APP_VERSION, '4.55.0');
+    assert.equal(APP_BUILD, '4.55.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -764,6 +764,7 @@ describe('Nährwert-Import aus Text', () => {
     }
     assert.deepEqual(readNutriText('Mit einem Eiweißgehalt von 35 g, einem Fettgehalt von 12 g und Kohlenhydraten von 55 g kommt das Essen auf 470 kcal.').vals, { kcal: 470, protein: 35, fat: 12, carbs: 55 });
     assert.deepEqual(readNutriText('Skyr-Bowl 420 kcal: Eiweiß 30 g, Kohlenhydrate 45 g, Fett 11 g').vals, { kcal: 420, protein: 30, carbs: 45, fat: 11 });
+    assert.deepEqual(readNutriText('540 kcal, Eiweißgehalt von 40 g, Kohlenhydratanteil von 55 g und Fettanteil von 17 g').vals, { kcal: 540, protein: 40, carbs: 55, fat: 17 });
     // „von 170 g“ ist hier das Tagesziel bzw. die Menge vom Hähnchen, nicht das Eiweiß
     assert.deepEqual(readNutriText('Mittagessen: 655 kcal, 52 g Eiweiß von 170 g, 61 g Kohlenhydrate von 300 g, 21 g Fett von 70 g').vals, { kcal: 655, protein: 52, carbs: 61, fat: 21 });
     assert.equal(readNutriText('Das sind 300 kcal, 31 g hochwertiges Protein von 100 g Hähnchen und 3,6 g Fett.').vals.protein, 31);
