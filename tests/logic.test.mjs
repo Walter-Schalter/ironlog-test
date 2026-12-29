@@ -211,6 +211,18 @@ describe('Ernährung: Summen und Normalisierung', () => {
   });
 });
 
+test('Neue Übung: Muskelgruppe nach dem Namen, „drücken“ ist nicht „Rücken“', () => {
+  const soll = {
+    Trizeps: ['Trizepsdrücken', 'Trizepsstrecken', 'Overhead Trizeps Extensions', 'Single-Arm Trizeps Pushdowns', 'Dips', 'Enges Bankdrücken'],
+    Schultern: ['Überkopfdrücken', 'Nackendrücken', 'Schulterdrücken Maschine', 'Seitheben', 'Facepulls am Kabel', 'Reverse Pec Deck', 'Aufrechtes Rudern', 'Overhead Press'],
+    Beine: ['Beindrücken', 'Kniebeuge', 'Leg Curl', 'Beinbeuger sitzend', 'Romanian Deadlift', 'Wadenheben', 'Adduktoren-Maschine', 'Squats (oder Beinpresse)'],
+    Brust: ['Bankdrücken', 'Flachbankdrücken', 'Flat Bench', 'Kurzhanteldrücken', 'Incline Press', 'Brustpresse', 'Butterfly', 'Liegestütze'],
+    Rücken: ['Rücken Maschine', 'Rückenstrecker', 'Latzug', 'Lat Pulldown', 'Brustgestütztes Rudern', 'Klimmzüge', 'T-Bar Row', 'Kreuzheben'],
+    Bizeps: ['Hammer Curls', 'Bizeps Maschine'], Po: ['Hip Thrust', 'Abduktoren-Maschine'], Bauch: ['Plank', 'Crunches', 'Hängendes Beinheben'], Sonstiges: ['Farmers Walk', '']
+  };
+  for (const [gruppe, namen] of Object.entries(soll)) for (const n of namen) assert.equal(app.inferCategory(n), gruppe, n);
+});
+
 test('Vorgezogenes Training: der Plan-Tag selbst ist dann ein Ruhetag', () => {
   app.S.splits = [app.normSplit({ id: 'sp1', order: 1, name: 'Montag – Push', items: [] }), app.normSplit({ id: 'sp2', order: 2, name: 'Donnerstag – Beine', items: [] })];
   app.S.draft = null;
@@ -2964,6 +2976,11 @@ test('Menge in der Suche mittippen: Gramm, Stück, Portion, Zahl ohne Einheit', 
     ['milch 3,5 % 200', { name: 'Milch 3,5 %', portions: [] }, 200]
   ]) assert.equal(app.amountFor(f, app.splitAmount(q)).grams, g, q);
   assert.equal(app.amountFor({ name: 'Skyr', portions: [{ label: 'Becher', grams: 450 }, { label: 'Löffel', grams: 30 }] }, app.splitAmount('skyr 2 stück')), null, 'nicht raten');
+  const mandeln = { name: 'Mandeln', portions: [{ label: 'Handvoll', grams: 25 }] };
+  for (const q of ['mandeln 10 stück', '5 mandeln stück', 'mandeln 2 el', 'mandeln 10 el']) assert.equal(app.amountFor(mandeln, app.splitAmount(q)), null, q);
+  assert.equal(app.amountFor(mandeln, app.splitAmount('2 handvoll mandeln')).grams, 50);
+  assert.equal(app.amountFor({ name: 'Mandeln', portions: [{ label: 'Esslöffel', grams: 9 }] }, app.splitAmount('mandeln 2 el')).grams, 18);
+  assert.equal(app.amountFor({ name: 'Eier Bio', portions: [{ label: 'Stück', grams: 60 }, { label: 'Packung', grams: 600 }] }, app.splitAmount('2 ei')).grams, 120);
   assert.equal(app.splitAmount('Quark 20 %'), null);
   assert.equal(app.amountFor({ portions: [] }, app.splitAmount('2x reis')), null);
   assert.equal(app.amountFor(skyr, app.splitAmount('20x skyr')), null);                 // über 5 kg

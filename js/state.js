@@ -137,17 +137,21 @@ export function legacySortSplits(list) {
    Objekte – oder null, wenn ein Datensatz nicht zu retten ist. */
 export const str = (v, fallback = '') => (typeof v === 'string' ? v : (v === null || v === undefined ? fallback : String(v)));
 
+/** Muskelgruppe nach dem Namen, das Erste gilt. „Drücken“ enthält „rücken“, „Flat“ enthält „lat“: deshalb die genauen Grenzen. */
+const NAME_HINTS = [
+  ['Bauch', /bauch|crunch|\bcore\b|\babs\b|plank|sit-?ups?|beinheben|knieheben|leg raise|knee raise/],
+  ['Po', /glute|hip thrust|abdu[kc]t|\bpo\b/],
+  ['Beine', /bein|squat|kniebeug|\blegs?\b|legpress|quad|hamstring|wade|\bcal(?:f|ves)|addu[kc]t|\bhack|ausfallschritt|lunge|rumänisch|romanian|\brdl\b/],
+  ['Trizeps', /trizeps|triceps|pushdown|\bdips?\b|french|skull|enges bank/],
+  ['Bizeps', /bizeps|biceps|curl/],
+  ['Schultern', /schulter|shoulder|seitheb|frontheb|lateral raise|lat raise|face ?pull|military|overhead press|überkopf|nackendrück|arnold|aufrechtes rudern|upright|reverse (?:fly|pec|butterfly)|butterfly reverse/],
+  ['Rücken', /ruder|\brows?\b|klimm|pull|chin-?up|latzug|\blats?\b|(?:^|[^d])rücken|kreuzheb|deadlift|hyperext|shrug/],
+  ['Brust', /brust|chest|bankdrück|schrägbank|bench|fly|flies|\bpec|liegest|push-?up|drücken|\bpress\b/]
+];
 export function inferCategory(name) {
   const n = String(name || '').toLowerCase();
-  if (n.includes('schulter') || n.includes('seitheben') || n.includes('facepull') || n.includes('overhead press') || n.includes('military')) return 'Schultern';
-  if (n.includes('brust') || n.includes('chest') || n.includes('bankdrück') || n.includes('fly') || n.includes('pec')) return 'Brust';
-  if (n.includes('lat') || n.includes('ruder') || n.includes('row') || n.includes('pull') || n.includes('klimm') || n.includes('rücken')) return 'Rücken';
-  if (n.includes('trizeps') || n.includes('triceps') || n.includes('pushdown') || n.includes('dip') || n.includes('french')) return 'Trizeps';
-  if (n.includes('bizeps') || n.includes('biceps') || n.includes('curl')) return 'Bizeps';
-  if (n.includes('glute') || n.includes('hip thrust') || n.includes('abdukt') || /\bpo\b/.test(n)) return 'Po';
-  if (n.includes('bauch') || n.includes('crunch') || n.includes('core') || /\babs\b/.test(n)) return 'Bauch';
-  if (n.includes('squat') || n.includes('bein') || n.includes('leg') || n.includes('quad') || n.includes('hamstring') || n.includes('wade') || n.includes('calf') || n.includes('addukt') || n.includes('hack')) return 'Beine';
-  return 'Sonstiges';
+  const hit = NAME_HINTS.find(([, re]) => re.test(n));
+  return hit ? hit[0] : 'Sonstiges';
 }
 
 const TARGET_CATEGORY_IDS = TARGET_CATEGORIES.map((c) => c.id);

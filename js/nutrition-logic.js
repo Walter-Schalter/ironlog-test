@@ -350,6 +350,8 @@ export function splitAmount(query) {
 /** Nennt das (gefaltete) Wort diese Portion? Jeder Wortanfang zählt, auch Mehrzahl: „becher“ → „Großer Becher“, „scheiben“ → „Scheibe“. */
 export const namesPortion = (p, word) => word.length > 1 && foldText(p.label).split(/[^a-z0-9]+/).some((l) => l && (l.startsWith(word) || (l.length > 3 && word.startsWith(l))));
 
+const SPOONS = { el: 'essl', tl: 'teel' };
+
 /** Die mitgetippte Menge für ein bestimmtes Lebensmittel → { grams, portion? } wie im Tagebuch, null = nicht eindeutig. */
 export function amountFor(food, amount) {
   if (!amount) return null;
@@ -359,15 +361,17 @@ export function amountFor(food, amount) {
   }
   const hay = foldText(`${food.name} ${food.brand || ''}`);
   const parts = hay.split(/[^a-z0-9]+/);
-  // Kurze Wörter nur als ganzes Wort: „el“ steckt sonst in „Mandeln“
-  const words = [amount.unit, ...foldText(amount.text).split(/\s+/).filter((w) => (w.length > 2 ? !hay.includes(w) : !parts.includes(w)))].filter(Boolean);
-  const named = food.portions.find((p) => words.some((w) => namesPortion(p, w)));
+  // Kurze Wörter nur am Wortanfang („ei“ in „Eier“): „el“ steckt sonst in „Mandeln“
+  const words = [amount.unit, ...foldText(amount.text).split(/\s+/).filter((w) => (w.length > 2 ? !hay.includes(w) : !parts.some((x) => x.startsWith(w))))].filter(Boolean);
+  const named = food.portions.find((p) => words.some((w) => namesPortion(p, w) || (SPOONS[w] && foldText(p.label).startsWith(SPOONS[w]))));
+  const spoon = words.some((w) => SPOONS[w]);                                       // ein Löffel ist keine Handvoll
+  if (spoon && !named) return null;
   const count = amount.count || (named && !amount.sure ? amount.grams : null);     // „12 el“
   if (!count) return { grams: r1(amount.grams) };
   const fits = food.portions.filter((p) => p.grams <= NUTRI_MAX_GRAMS);
-  const spoon = words.some((w) => w === 'el' || w === 'tl');                      // ein Löffel ist keine Handvoll
-  const p = named || (!words.length || (fits.length === 1 && !spoon) ? fits[0] : null);        // „2 stück“ ohne passende Portion: nicht raten
+  const p = named || (!words.length || fits.length === 1 ? fits[0] : null);        // „2 stück“ ohne passende Portion: nicht raten
   if (!p || p.grams * count > NUTRI_MAX_GRAMS) return null;
+  if (!named && /handvoll|prise|schuss/.test(foldText(p.label))) return null;       // „10 stück mandeln“ sind keine zehn Handvoll
   return { grams: r1(p.grams * count), portion: { label: p.label, count } };
 }
 

@@ -69,7 +69,7 @@ function weekBox() {
         <button type="button" class="icon-btn" data-act="stats-week" data-dir="1" aria-label="Eine Woche weiter" ${monday === cur ? raw('disabled') : ''}>${icon('chevron-right')}</button>
       </div>
       <p class="week-sum"><span>${!p.plannedCount || p.loose ? html`<b>${plural(review.totals.workouts, 'Training', 'Trainings')}</b>`
-        : more ? html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings, ${more} ${more === 1 ? 'weiteres' : 'weitere'}`
+        : more ? html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings, ${before ? `${before} davon vorgezogen, ` : ''}${more} ${more === 1 ? 'weiteres' : 'weitere'}`
         : before ? html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings, ${before} davon vorgezogen`
         : html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings`}</span>
         <span>${plural(vol.total, 'Satz', 'Sätze')}</span></p>

@@ -23,7 +23,7 @@ import {
   upsertSession, finishDraft, weeklyVolume, calendarMonth, dayStatus, splitForDate, uncompleteSet, pendingRows, restoreView, pauseSec, progressionGroups
 } from './training-logic.js';
 import {
-  S, Idx, normExercise, normMachine, normSplit, normSet, normEntry, normSession, normDraft, loadState, Persist
+  S, Idx, normExercise, normMachine, normSplit, normSet, normEntry, normSession, normDraft, inferCategory, loadState, Persist
 } from './state.js';
 import { createExercise, updateExercise, deleteExercise, createMachine, updateMachine, deleteMachine, setSplitDays, createSplit, deleteSplit, plannedMuscleSets, suggestSets } from './plan-logic.js';
 import { buildBackupPayload, parseJsonLenient, parseBackup, applyBackup, factoryReset } from './backup.js';
@@ -399,7 +399,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     effectiveReps, calcE1RM, calcSetVolume, lastPerformance,
     capForgottenTimer, draftElapsedSec, fmtTimer,
     buildBackupPayload, parseBackup,
-    normFood, normNutriEntry, normGoal, normGoalList, isTrainingDay, entryValues, sumEntries, valuesFor,
+    normFood, normNutriEntry, normGoal, normGoalList, inferCategory, isTrainingDay, entryValues, sumEntries, valuesFor,
     maxAmountForKcal, netAnalysisCalc,
     normWeight, normWeightList, weightOn, weightStats, estimateTdee, proteinPerKg, linSlope,
     prevBodyValue, checkinDeltas, latestBodyValues, mergeCheckins, BODY_KEYS,
