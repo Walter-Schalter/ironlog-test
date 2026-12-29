@@ -41,8 +41,9 @@ export function weightGoalView(today = todayIso()) {
 }
 
 /** Spanne und ungefähres Datum; ist sie noch unsicher, wäre ein Datum geraten. */
-const forecastText = (fc, today) => {
-  const span = fmtForecastSpan(fc.days);
+const forecastText = (fc, today, restKg) => {
+  const span = fmtForecastSpan(fc.days, restKg);
+  if (span.startsWith('laut Trend')) return span;
   return [span, span.endsWith('unsicher') ? '' : fmtApproxDate(fc.date, today)].filter(Boolean).join(', ');
 };
 
@@ -107,7 +108,7 @@ export function openWeightGoals() {
       const fc = !x.reachedAt && !x.off && !s.reached ? v.fc(x) : null;
       const sub = x.off ? 'liegt nicht zwischen Start und Ziel'
         : x.reachedAt ? `erreicht am ${fmtDate(x.reachedAt, 'numeric')}`
-        : [x.restKg !== null && !(x.touchedAt && !x.restKg) ? `noch ${fmtKg(x.restKg)}` : '', fc && fc.status === 'ok' ? forecastText(fc, today) : '', x.touchedAt ? touchedText(x) : ''].filter(Boolean).join(' · ') || 'offen';
+        : [x.restKg !== null && !(x.touchedAt && !x.restKg) ? `noch ${fmtKg(x.restKg)}` : '', fc && fc.status === 'ok' ? forecastText(fc, today, x.restKg) : '', x.touchedAt ? touchedText(x) : ''].filter(Boolean).join(' · ') || 'offen';
       const far = fc && fc.status === 'plateau' ? forecastHint(fc, v.trend, x.kg).long : '';
       return html`
         <button type="button" class="${cls('row wg-row', x.reachedAt && 'is-done', x.off && 'is-off')}" data-n="${x.kind === 'target' ? 'target' : 'ms'}" data-id="${x.id}" data-key="wg-${x.id}">

@@ -125,7 +125,7 @@ export function openGoalPlan() {
       ${t.source === 'prior' || !t.confidence || t.confidence.days < 18 ? html`<p class="hint">Noch ein grober Startwert. Nach vier Wochen Essen und Wiegen wird er genau.</p>` : ''}
       ${p.floored ? html`<p class="hint gp-low">Weniger als ${fmtNum(MIN_KCAL, 0)} kcal schlägt IRONLOG nicht vor. Damit ${pace >= 0.07 ? `verlierst du etwa ${fmtNum(pace, 1)} kg pro Woche` : 'hältst du dein Gewicht etwa'}.</p>` : ''}
       ${p.over ? html`<p class="hint gp-low">Dein Eiweiß und Fett ergeben schon ${fmtNum(p.over, 0)} kcal mehr als das Ziel.</p>` : ''}
-      ${p.low ? html`<p class="hint gp-low">Das ist sehr wenig, etwa so viel, wie dein Körper im Liegen braucht. Nimm lieber ein ruhigeres Tempo.</p>` : ''}
+      ${p.low ? html`<p class="hint gp-low">Das ist sehr wenig, etwa so viel, wie dein Körper im Liegen braucht.${st.dir === 'lose' && st.pace > 0 ? ' Nimm lieber ein ruhigeres Tempo.' : ''}</p>` : ''}
       ${t.train !== null ? html`
         <label class="switch-row"><span class="switch-text"><b>An Trainingstagen mehr essen</b><small>Im Schnitt der Woche bleibt es gleich viel.</small></span>
           <input type="checkbox" class="switch" data-gp-split ${st.split ? raw('checked') : ''}></label>` : ''}

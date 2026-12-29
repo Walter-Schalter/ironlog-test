@@ -412,7 +412,7 @@ export function confirmDialog({ title, message = '', details = null, confirmLabe
         ${details || ''}
         <div class="btn-stack">
           <button type="button" class="btn ${final ? 'btn--danger' : danger ? 'btn--danger-soft' : 'btn--primary'} btn--lg btn--wrap" data-confirm="yes">${confirmLabel}</button>
-          <button type="button" class="btn ${danger ? 'btn--soft' : 'btn--ghost'} btn--lg" data-confirm="no">${cancelLabel}</button>
+          ${cancelLabel ? html`<button type="button" class="btn ${danger ? 'btn--soft' : 'btn--ghost'} btn--lg" data-confirm="no">${cancelLabel}</button>` : ''}
         </div>`,
       onMount(el, handle) {
         el.addEventListener('click', (e) => {
@@ -423,6 +423,29 @@ export function confirmDialog({ title, message = '', details = null, confirmLabe
       onClose(result) { resolve(result === true); }
     });
   });
+}
+
+/**
+ * Vor Änderungen an Plan, Übungen und Geräten: Hat ein anderes Fenster gespeichert, während hier ein Dialog offen war,
+ * sind die Kopien hier alt und würden dessen Änderungen überschreiben. Dann sagt die App das und lädt neu, statt zu speichern.
+ */
+let staleOpen = false;
+export function changedInOtherWindow() {
+  if (!Storage.changedElsewhere()) return false;
+  if (staleOpen) return true;
+  staleOpen = true;
+  Sheets.closeAll();
+  confirmDialog({
+    title: 'In einem anderen Fenster geändert',
+    iconName: 'refresh',
+    message: 'IRONLOG ist zweimal offen, und dort wurde gerade gespeichert. Damit davon nichts verloren geht, lädt dieses Fenster neu. Deine letzte Änderung hier bitte danach noch einmal machen.',
+    confirmLabel: 'Neu laden',
+    cancelLabel: null
+  }).then(async () => {
+    await Promise.resolve(Persist.pending ? Persist.draftNow() : null).catch(() => {});
+    window.location.reload();
+  });
+  return true;
 }
 
 /* ---- Auswahl-Menü (ersetzt die Reihen winziger Icon-Buttons) ---------------

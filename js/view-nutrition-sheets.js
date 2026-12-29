@@ -908,7 +908,7 @@ Actions['nutri-copy'] = (el, ev, forDate) => {
             </button>`;
         })}
       </div>
-      <button type="button" class="btn btn--primary btn--lg btn--block" data-n="apply" ${picked.size ? '' : raw('disabled')}>
+      <button type="button" class="btn btn--primary btn--lg btn--block btn--stick" data-n="apply" ${picked.size ? '' : raw('disabled')}>
         ${picked.size ? `${plural(picked.size, 'Eintrag', 'Einträge')} übernehmen` : 'Einträge auswählen'}
       </button>
     </div>`;

@@ -642,22 +642,56 @@ check('Plan: Woche, Tag bearbeiten, Wochentag wechselt den Besitzer, Übungen hi
   assert.deepEqual(await p.evaluate(() => window.IRONLOG.state.splits.filter((s) => /Pu(sh|ll)/.test(s.name)).map((s) => [s.name, s.items.length])), [['Mo & Di – Push', 6], ['Pull', 5]]);
 });
 
-check('Plan in zwei Fenstern: Übung aus dem anderen Fenster bleibt, wenn hier gerade der Tag bearbeitet wird', async (a, ctx) => {
+check('Plan in zwei Fenstern: Was das andere Fenster gespeichert hat, wird nie überschrieben', async (a, ctx) => {
   await openDemo(a);
   const b = await ctx.newPage();
   await b.clock.setFixedTime(DEMO_NOW); await b.goto(a.url()); await b.waitForSelector('html.is-ready'); await b.waitForTimeout(300);
   const names = (p) => p.locator('.plan-item .row-title').allInnerTexts();
-  const day = async (p) => { await toTab(p, 'plan'); await p.locator('.pday', { hasText: 'Push' }).first().click(); await p.waitForTimeout(300); };
-  await day(b); await b.click('[data-act="plan-day-menu"]'); await b.waitForTimeout(350); await top(b).locator('[data-value="edit"]').click(); await b.waitForTimeout(400);
-  const before = (await names(b)).length;
-  await day(a); await a.click('[data-act="plan-add-item"]'); await a.waitForTimeout(400);
-  await top(a).locator('[data-ex], [data-pick]').filter({ hasText: 'Latzug' }).first().click(); await a.waitForTimeout(500);
-  assert.equal((await names(a)).length, before + 1);
-  await top(b).locator('input[name="name"]').fill('Druck'); await top(b).locator('button[type="submit"]').click(); await b.waitForTimeout(600);
-  await b.reload(); await b.waitForSelector('html.is-ready'); await b.waitForTimeout(300);
-  await toTab(b, 'plan'); await b.locator('.pday', { hasText: 'Druck' }).first().click(); await b.waitForTimeout(300);
-  assert.equal((await names(b)).length, before + 1, 'Latzug ist noch da');
-  assert.ok((await names(b)).some((n) => /Latzug/.test(n)));
+  const day = async (p) => { await toTab(p, 'plan'); await p.waitForTimeout(200); if (!await p.locator('.plan-item').count()) await p.locator('.pday', { hasText: 'Push' }).first().click(); await p.waitForTimeout(300); };
+  const add = async (ex) => { await a.click('[data-act="plan-add-item"]'); await a.waitForTimeout(400); await top(a).locator('[data-pick]').filter({ hasText: ex }).first().click(); await a.waitForTimeout(500); };
+  // Jeder Weg: B hat etwas offen, A fügt eine Übung hinzu, B will speichern
+  const ways = {
+    'Tag bearbeiten': [async () => { await b.click('[data-act="plan-day-menu"]'); await b.waitForTimeout(350); await top(b).locator('[data-value="edit"]').click(); await b.waitForTimeout(400); },
+      async () => { await top(b).locator('input[name="name"]').fill('Druck'); await top(b).locator('button[type="submit"]').click(); }],
+    'Ein Satz mehr': [() => b.locator('[data-act="plan-item"]').first().click(), () => top(b).locator('[data-sets="1"]').click()],
+    'Nach unten': [() => b.locator('[data-act="plan-item"]').first().click(), () => top(b).locator('[data-item="down"]').click()],
+    'Tag verschieben': [() => b.click('[data-act="plan-day-menu"]'), () => top(b).locator('[data-value="down"]').click()]
+  };
+  const extra = ['Latzug', 'Beinpresse', 'Beinstrecker', 'Beinbeuger'];
+  let k = 0;
+  for (const [way, [open1, save]] of Object.entries(ways)) {
+    await day(a); await day(b);
+    const before = await names(b);
+    await open1(); await b.waitForTimeout(400);
+    await add(extra[k++]);
+    const now = await names(a);
+    assert.equal(now.length, before.length + 1, way);
+    await save(); await b.waitForTimeout(500);
+    assert.match(await top(b).innerText(), /In einem anderen Fenster geändert/, way);
+    if (process.env.BILD) await b.screenshot({ path: process.env.BILD });
+    await Promise.all([b.waitForEvent('load'), top(b).locator('[data-confirm="yes"]').click()]);
+    await b.waitForSelector('html.is-ready'); await b.waitForTimeout(400);
+    await day(b);
+    assert.deepEqual(await names(b), now, `${way}: Übung aus dem anderen Fenster ist noch da`);
+    await a.reload(); await a.waitForSelector('html.is-ready'); await a.waitForTimeout(300);
+  }
+  // Nach dem Neuladen speichert B wieder ganz normal
+  await b.locator('[data-act="plan-item"]').first().click(); await b.waitForTimeout(400);
+  const sets = await top(b).locator('.stepper-out b').innerText();
+  await top(b).locator('[data-sets="1"]').click(); await b.waitForTimeout(300);
+  assert.equal(Number(await top(b).locator('.stepper-out b').innerText()), Number(sets) + 1);
+});
+
+check('Vom Vortag übernehmen: der Knopf ist auch bei vielen Einträgen ohne Scrollen da', async (p) => {
+  await openDemo(p);
+  await p.setViewportSize({ width: 360, height: 640 });
+  await toTab(p, 'nutrition');
+  await p.locator('[data-act="nutri-more"]').click(); await p.waitForTimeout(350);
+  await top(p).locator('[data-value="copy"]').click(); await p.waitForTimeout(600);
+  assert.ok(await top(p).locator('[data-n="toggle"]').count() >= 4);
+  const box = await top(p).locator('[data-n="apply"]').boundingBox();
+  assert.ok(box.y + box.height <= 640, `Knopf endet bei ${Math.round(box.y + box.height)}`);
+  if (process.env.BILD) await p.screenshot({ path: process.env.BILD });
 });
 
 check('Gewicht nach langer Pause: die Achse zeigt verschiedene, runde Werte', async (p) => {

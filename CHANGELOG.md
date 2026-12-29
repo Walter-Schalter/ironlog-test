@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.54.0 – 29.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 36)
+- **Ernährung, Nährwerte aus Text:** „52 g Eiweiß von 170 g“ übernahm seit 4.53.0 das Tagesziel. Jetzt zählt wieder die gegessene Menge. Mit 40.000 gebauten Texten gegen 4.52.0 verglichen: keiner liest sich schlechter.
+- **Zwei Fenster:** Hat ein anderes Fenster gespeichert, während hier am Plan, an Übungen oder Geräten etwas offen war, sagt die App das und lädt neu, statt die fremde Änderung zu überschreiben.
+- **Vom Vortag übernehmen:** Der Knopf bleibt auch bei vielen Einträgen sichtbar.
+- **Körper, Ziel:** Der Satz „laut Trend fast geschafft“ steht auch im Fenster der Gewichtsziele. Bei „Halten“ rät „Ziel ausrechnen“ nicht mehr zu einem ruhigeren Tempo.
+- **Alte Einheit ändern:** Oben steht kurz „geändert“, vorher war „nicht gespeichert“ neben „Heute“ und Zeit abgeschnitten.
+
 ## 4.53.0 – 29.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 35)
 - **Körper, Gewichts-Diagramm:** Nach zwei Monaten ohne Wiegen stand an der Achse sechsmal „80,4“. Sie reicht jetzt immer über mindestens 2 kg (bei Maßen 2 cm).
 - **Körper, Ziel:** Nach einer einzelnen Ausreißer-Wiegung stand „noch 11 kg, in den nächsten Tagen“. Jetzt „laut Trend fast geschafft“.

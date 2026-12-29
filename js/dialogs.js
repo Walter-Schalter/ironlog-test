@@ -12,7 +12,7 @@ import { S, Idx, inferCategory, normSecondaryCategories } from './state.js';
 import {
   countHistoryRefs, createExercise, updateExercise, deleteExercise, createMachine, updateMachine, deleteMachine
 } from './plan-logic.js';
-import { toast, Sheets, confirmDialog, formSheet, renderView, emptyState } from './ui.js';
+import { toast, Sheets, confirmDialog, formSheet, renderView, changedInOtherWindow, emptyState } from './ui.js';
 import { weightOn } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 
@@ -326,7 +326,7 @@ export async function openEditExercise(exerciseId) {
     validate: bw.validate,
     onMount(form) { sec.mount(form); bw.mount(form); }
   });
-  if (!values) return false;
+  if (!values || changedInOtherWindow()) return false;
   updateExercise(exerciseId, values);
   toast('Übung aktualisiert', { type: 'success' });
   renderView();
@@ -352,7 +352,7 @@ export async function confirmDeleteExercise(exerciseId) {
       </ul>`,
     confirmLabel: 'Übung löschen'
   });
-  if (!ok) return false;
+  if (!ok || changedInOtherWindow()) return false;
   deleteExercise(exerciseId);
   toast('Übung gelöscht');
   renderView();
@@ -414,6 +414,7 @@ export async function openEditMachine(machineId, { focusNote = false, allowDelet
   if (!values) return false;
   if (values.__extra === 'delete') { await confirmDeleteMachine(machineId); return false; }
 
+  if (changedInOtherWindow()) return false;
   updateMachine(machineId, values);
   toast('Gerät gespeichert', { type: 'success' });
   renderView();
@@ -436,6 +437,7 @@ async function confirmDeleteMachine(machineId) {
     confirmLabel: 'Gerät löschen'
   });
   if (!ok) return false;
+  if (changedInOtherWindow()) return false;
   deleteMachine(machineId);
   toast('Gerät gelöscht');
   renderView();

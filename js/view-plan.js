@@ -4,12 +4,11 @@ import { WEEKDAYS_SHORT, TARGET_CATEGORIES } from './constants.js';
 import { $, raw, html, cls, icon, todayIso, weekdayOf, mondayOf, addDays, fmtNum, clamp, plural, haptic, patch } from './utils.js';
 import { splitParts } from './workout-math.js';
 import { splitById, exerciseName, machineName, pickMachineId, ensureMachine, refreshPristineDraft, openDay, splitForDate, plannedSplitOn, getCategoryTarget } from './training-logic.js';
-import { S, Idx, inferCategory, Persist, normSplit } from './state.js';
-import { Storage } from './storage.js';
+import { S, Idx, inferCategory, Persist } from './state.js';
 import {
   saveSplit, createSplit, moveSplit, deleteSplit, addSplitItem, syncDraftWithTemplate, setSplitDays, plannedMuscleSets, suggestSets
 } from './plan-logic.js';
-import { toast, Sheets, confirmDialog, actionSheet, formSheet, renderView, switchTab, enterSub, leaveSub, emptyState } from './ui.js';
+import { toast, Sheets, confirmDialog, actionSheet, formSheet, renderView, changedInOtherWindow, switchTab, enterSub, leaveSub, emptyState } from './ui.js';
 import { Actions, Views } from './registry.js';
 import { pickExercise } from './dialogs.js';
 import { linkRow } from './stats-parts.js';
@@ -248,7 +247,7 @@ function changePlan(change) {
 
 Actions['plan-add-day'] = async () => {
   const values = await editSplitForm();
-  if (!values) return;
+  if (!values || changedInOtherWindow()) return;
   let split;
   changePlan(() => {
     split = createSplit(values);
@@ -258,18 +257,10 @@ Actions['plan-add-day'] = async () => {
   openPlanPage('day', { splitId: split.id });
 };
 
-/** Hat ein anderes Fenster der App gespeichert, während hier ein Dialog offen war, gelten dessen Übungen: sonst würden sie überschrieben. */
-async function freshItems(split) {
-  if (!Storage.changedElsewhere()) return;
-  const row = normSplit((await Storage.getAll('splits').catch(() => [])).find((x) => x && x.id === split.id));
-  if (row) split.items = row.items;
-}
-
 /** Name, Wochentage und Pausentag ändern: über die Zeile unter dem Titel oder über ⋯. */
 async function editDay(split) {
   const values = await editSplitForm(split);
-  if (!values) return;
-  await freshItems(split);
+  if (!values || changedInOtherWindow()) return;
   // Tippt jemand den Wochentag wie früher in den Namen, gilt er – außer es sind Knöpfe gewählt
   const typed = splitParts({ name: values.name });
   const before = splitParts(split).days;
@@ -305,6 +296,7 @@ Actions['plan-day-menu'] = async (el) => {
   });
   if (choice === 'edit') await editDay(split);
   else if (choice === 'up' || choice === 'down') {
+    if (changedInOtherWindow()) return;
     moveSplit(i, choice === 'up' ? -1 : 1);
     renderView('plan');
     toast(`Jetzt Platz ${S.splits.indexOf(split) + 1} von ${S.splits.length}`);
@@ -317,7 +309,7 @@ Actions['plan-day-menu'] = async (el) => {
       message: `Der Tag verschwindet aus dem Plan.${refs ? ` ${plural(refs, 'gespeicherte Einheit bleibt', 'gespeicherte Einheiten bleiben')} erhalten.` : ''}`,
       confirmLabel: 'Tag löschen'
     });
-    if (!ok) return;
+    if (!ok || changedInOtherWindow()) return;
     deleteSplit(split.id);
     leavePlanPage();
     toast('Tag gelöscht');
@@ -329,8 +321,7 @@ Actions['plan-add-item'] = async (el) => {
   const split = splitById(el.dataset.id);
   if (!split) return;
   const exId = await pickExercise({ title: 'Übung hinzufügen', allowCreate: true });
-  if (!exId || !Idx.ex(exId)) return;
-  await freshItems(split);
+  if (!exId || !Idx.ex(exId) || changedInOtherWindow()) return;
   const item = addSplitItem(split.id, exId, suggestSets(exId));
   renderView('plan');
   if (!item) return;
@@ -369,6 +360,7 @@ function openItem(split, k) {
       el.addEventListener('click', async (e) => {
         const step = e.target.closest('[data-sets]');
         if (step) {
+          if (changedInOtherWindow()) return;
           item.targetSets = clamp(item.targetSets + Number(step.dataset.sets), 1, 12);
           item.targetRepRange = `${item.targetSets} WS`;
           haptic();
@@ -386,11 +378,12 @@ function openItem(split, k) {
         if (what === 'open') openPlanPage('exercise', { exId: item.exerciseId });
         if (what === 'swap') swapItem(split, item, name);
         if (what === 'remove') {
+          if (changedInOtherWindow()) return;
           split.items.splice(at, 1);
           saveSplit(split);
           afterPlanChange(split);
           toast(`${name} entfernt`, {
-            action: { label: 'Rückgängig', run: () => { split.items.splice(Math.min(at, split.items.length), 0, item); saveSplit(split); afterPlanChange(split); } }
+            action: { label: 'Rückgängig', run: () => { if (changedInOtherWindow()) return; split.items.splice(Math.min(at, split.items.length), 0, item); saveSplit(split); afterPlanChange(split); } }
           });
         }
       });
@@ -401,7 +394,7 @@ function openItem(split, k) {
 async function swapItem(split, item, name) {
   const newId = await pickExercise({ title: 'Übung tauschen', intro: `Ersetzt „${name}“ dauerhaft in „${splitParts(split).title}“.`, currentId: item.exerciseId, allowCreate: true });
   const ex = newId ? Idx.ex(newId) : null;
-  if (!ex || newId === item.exerciseId) return;
+  if (!ex || newId === item.exerciseId || changedInOtherWindow()) return;
   item.exerciseId = newId;
   item.labelOverride = ex.name;
   item.defaultMachineId = ensureMachine(newId).id;
@@ -411,7 +404,7 @@ async function swapItem(split, item, name) {
 }
 
 function reorderSplitItem(split, from, to) {
-  if (to < 0 || to >= split.items.length || from === to) return;
+  if (to < 0 || to >= split.items.length || from === to || changedInOtherWindow()) return;
   const [it] = split.items.splice(from, 1);
   split.items.splice(to, 0, it);
   saveSplit(split);

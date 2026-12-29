@@ -359,7 +359,8 @@ html.kb-open .panel { padding-bottom: 0; }
 .pick-item.is-current .pick-end { color: var(--acc-ink); }
 
 /* Hauptaktion langer Formulare bleibt sichtbar, auch bei offener Tastatur; darunter deckt der Dialog-Rand ab */
-.panel-body form > button[type="submit"].btn--block, .panel-body > .btn--stick { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 0 0 100vmax var(--sheet); clip-path: inset(-10px -100vmax -20px); }
+.panel-body form > button[type="submit"].btn--block, .panel-body > .btn--stick, .ncopy > .btn--stick { position: sticky; bottom: 0; z-index: 3; box-shadow: 0 0 0 100vmax var(--sheet); clip-path: inset(-10px -100vmax -20px); }
+.btn--stick:disabled { opacity: 1; background: var(--s3); color: var(--ink2); }                 /* durchsichtig schienen die Zeilen dahinter durch */
 .panel-body form > button[type="submit"].btn--block ~ .btn, .panel-body form > button[type="submit"].btn--block ~ .btn-row { position: relative; z-index: 4; }
 .panel-body form > .form-error:not([hidden]) { position: sticky; bottom: 58px; z-index: 3; margin: 0 -16px -6px; padding: 8px 16px; background: var(--sheet); }
 @supports selector(:has(a)) { .panel-body:has(form > button[type="submit"].btn--block) { scroll-padding-bottom: 96px; } }

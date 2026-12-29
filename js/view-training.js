@@ -76,7 +76,7 @@ Views.workout = {
     const rest = isRestView(d);
     const name = rest && !dayMark(d) ? 'Pausentag' : splitTitle(d);          // Skip und Krank gehören zu ihrem Trainingstag
     const today = todayIso();
-    const state = d.editingSessionId ? (d.editDirty ? 'nicht gespeichert' : (rest ? '' : 'gespeichert')) : (d.date === today ? '' : (relativeDay(d.date) || '').toLowerCase());
+    const state = d.editingSessionId ? (d.editDirty ? 'geändert' : (rest ? '' : 'gespeichert')) : (d.date === today ? '' : (relativeDay(d.date) || '').toLowerCase());
     return {
       title: 'Training',
       titleMarkup: html`<button type="button" class="${cls('bar-pick', name.length > 9 && 'is-long', longestWord(name) > 10 && 'is-wordy')}" data-act="choose-split" aria-label="Trainingstag: ${name}. Tippen zum Wechseln">${name.length > 9 && name.length < 27 ? html`<span>${name}${icon('chevron-down')}</span>` : html`<span>${name}</span>${icon('chevron-down')}`}</button>`,

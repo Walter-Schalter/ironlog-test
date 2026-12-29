@@ -448,8 +448,10 @@ export function weightForecast(trend, targetKg, today, dir = 0) {
 }
 
 /** Spanne in Worten: „ca. 9–11 Wochen“, „ca. 7–9 Monate“, „ca. 5 Wochen, noch unsicher“, „in den nächsten Tagen“. */
-export function fmtForecastSpan(days) {
+export function fmtForecastSpan(days, restKg = 0) {
   if (!days) return '';
+  // Der Rest kommt aus der letzten Wiegung, die Dauer aus dem Trend: Nach einem Ausreißer widersprächen sich „noch 11 kg“ und „in den nächsten Tagen“
+  if (days.mid < 4 && days.since <= 14 && restKg > 1.5) return 'laut Trend fast geschafft';
   if (days.mid < 4) return days.since > 14 ? 'vielleicht schon da, wieg dich neu' : 'in den nächsten Tagen';
   const months = days.mid > 26 * 7;
   const unit = months ? 30.44 : 7;
