@@ -1883,7 +1883,7 @@ check('Workout-Recap: Karte in drei Stilen, Export als PNG, im Verlauf erreichba
   await closeChangelog(p);
   await finishUnit(p);
   const banner = p.locator('#view-workout .result');
-  assert.match(await banner.innerText(), /1 Übung · 1 Satz/);
+  assert.match(await banner.innerText(), /1\s*Übung\s+1\s*Satz/);
   await banner.locator('[data-act="open-recap"]').click(); await p.waitForTimeout(600);
   const sheet = top(p);
   assert.deepEqual(await sheet.locator('[data-recap-style]').allInnerTexts(), ['Dunkel', 'Hell', 'Für Fotos']);

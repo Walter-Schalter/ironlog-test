@@ -212,11 +212,15 @@ function resultMarkup(d) {
   const names = [...new Set(prs.map((p) => p.exerciseName || exerciseName(p.exerciseId, sess.entries.find((e) => e.exerciseId === p.exerciseId))))];
   return html`
     <div class="result" data-key="result">
-      <div class="result-text">
-        <p><b>${plural(sum.exercises, 'Übung', 'Übungen')}</b> · <b>${plural(sum.sets, 'Satz', 'Sätze')}</b>${sum.volumeKg > 0 ? html` · <b>${fmtNum(sum.volumeKg, 0)} kg</b> bewegt${usesPin(sess) ? ' (ohne Pin-Geräte)' : ''}` : ''}</p>
-        ${names.length ? html`<p class="result-pr">${icon('trophy')}<span>${names.length === 1 ? 'Bestwert' : `${names.length} Bestwerte`}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' …' : ''}</span></p>` : ''}
+      <div class="result-sum">
+        <span><b>${sum.exercises}</b>${sum.exercises === 1 ? 'Übung' : 'Übungen'}</span>
+        <span><b>${sum.sets}</b>${sum.sets === 1 ? 'Satz' : 'Sätze'}</span>
+        ${sum.volumeKg > 0 ? html`<span><b>${fmtNum(sum.volumeKg, 0)}<small> kg</small></b>bewegt${usesPin(sess) ? ', ohne Pin-Geräte' : ''}</span>` : ''}
       </div>
-      <button type="button" class="btn btn--sm" data-act="open-recap" ${d.editDirty ? raw('disabled') : ''}>${icon('share')}Teilen</button>
+      <div class="result-foot">
+        ${names.length ? html`<p class="result-pr">${icon('trophy')}<span><b>${names.length === 1 ? 'Bestwert' : `${names.length} Bestwerte`}:</b> ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' …' : ''}</span></p>` : ''}
+        <button type="button" class="btn btn--sm" data-act="open-recap" ${d.editDirty ? raw('disabled') : ''}>${icon('share')}Teilen</button>
+      </div>
     </div>`;
 }
 
