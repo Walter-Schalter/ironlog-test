@@ -2894,6 +2894,19 @@ check('Umfänge: einzeln gemessene Seite steht neben dem jüngeren gemeinsamen W
   assert.match((await p.locator('.mline[data-k="arm"] b').innerText()).replace(/\s+/g, ' '), /L 37,2 R 38/);
 });
 
+check('Übung unten aufklappen: Sie rückt ganz ins Bild, die letzte Satzzeile liegt nicht hinter der Leiste', async (p) => {
+  await openDemo(p);
+  for (const [width, height] of [[360, 740], [412, 860]]) {
+    await p.setViewportSize({ width, height });
+    for (const name of ['Brustpresse', 'Seitheben']) {
+      const ex = p.locator('.ex', { hasText: name });
+      await ex.evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().bottom - document.querySelector('.tabbar').getBoundingClientRect().top + 4)); await p.waitForTimeout(350);
+      await ex.locator('[data-act="toggle-entry"]').click(); await p.waitForTimeout(400);
+      const r = await ex.evaluate((e) => { const b = e.getBoundingClientRect(); return [Math.round(b.top - document.querySelector('#appbar').getBoundingClientRect().bottom), Math.round(document.querySelector('.tabbar').getBoundingClientRect().top - b.bottom)]; });
+      assert.equal(r[0] >= 0 && r[1] >= 0, true, `${name} bei ${width} px: oben ${r[0]}, unten ${r[1]}`);
+    }
+  }
+});
 check('Zugeklappte Übung: Vor dem Haken steht alles da, was er speichert, auch Partials und Drop-Stufen', async (p) => {
   await openDemo(p);
   await p.evaluate(async () => {
@@ -2917,7 +2930,20 @@ check('Zugeklappte Übung: Vor dem Haken steht alles da, was er speichert, auch 
   const satz = await p.evaluate(async () => { const e = (await import('./js/state.js')).S.draft.entries.find((x) => x.exerciseId === 'ex_chest_press'); return e.sets[e.sets.length - 1]; });
   assert.deepEqual([satz.weight, satz.reps, satz.partials, satz.drops.map((d) => `${d.weight}×${d.reps}`)], ['67,5', '9', 2, ['52,5×8', '37,5×10']]);
   assert.match(await ex.locator('.ex-sub').innerText(), /9\+2 ↓\s52,5\s×\s8 ↓\s37,5\s×\s10$/, 'auch danach zu sehen');
-  const r = await ex.locator('.ex-sub').evaluate((e) => e.scrollWidth - e.clientWidth); assert.equal(r <= 0, true, 'nichts abgeschnitten');
+  // Körpergewicht: abgelegt bis zum reinen Körpergewicht, das Feld bleibt leer
+  await p.evaluate(async () => { const e = (await import('./js/state.js')).S.draft.entries.find((x) => x.exerciseId === 'ex_dips'); Object.assign(e.sets[0], { type: 'dropset', weight: '20', reps: '8', partials: 0, drops: [{ weight: '', reps: '6' }] }); });
+  await toTab(p, 'plan'); await toTab(p, 'workout');
+  assert.match(await p.locator('.ex', { hasText: 'Dips' }).locator('.ex-sub').innerText(), /\+20 kg × 8 ↓\sKörper\s×\s6/);
+  await p.evaluate(async () => { const e = (await import('./js/state.js')).S.draft.entries.find((x) => x.exerciseId === 'ex_dips'); e.sets[0].drops[0].weight = '5x'; });
+  await toTab(p, 'plan'); await toTab(p, 'workout');
+  assert.doesNotMatch(await p.locator('.ex', { hasText: 'Dips' }).locator('.ex-sub').innerText(), /↓/, 'Unlesbares wird nicht gespeichert, also auch nicht gezeigt');
+  // schmal: auch lange Lasten ganz zu sehen
+  await p.evaluate(async () => { const e = (await import('./js/state.js')).S.draft.entries.find((x) => x.exerciseId === 'ex_dips'); Object.assign(e.sets[0], { type: 'normal', weight: '-112,5', reps: '10', partials: 1, drops: [] }); });
+  for (const width of [320, 360]) {
+    await p.setViewportSize({ width, height: 800 }); await toTab(p, 'plan'); await toTab(p, 'workout');
+    const cut = await p.locator('.ex-sub > span').evaluateAll((l) => l.filter((e) => e.getBoundingClientRect().right > e.closest('.ex-toggle').getBoundingClientRect().right + 1).map((e) => e.textContent));
+    assert.deepEqual(cut, [], `bei ${width} px abgeschnitten`);
+  }
 });
 
 check('Dropsatz mit drei Stufen: im Verlauf der Übung bleibt jede Zahl ganz im Bild', async (p) => {

@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.63.0';
-export const APP_BUILD = '4.63.0-pulse';
+export const APP_VERSION = '5.0.0';
+export const APP_BUILD = '5.0.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,17 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '5.0.0',
+    date: '2026-12-29',
+    items: [
+      'Der große Umbau ist fertig: der Look, den du kennst, mit neuem Aufbau. Fünf Reiter: Training, Ernährung, Körper, Fortschritt und Plan.',
+      'Training: Offen ist nur die Übung, an der du bist. Ein Tipp je Satz, auch bei zugeklappten Übungen.',
+      'Ernährung: Gewohntes mit einem Tipp und Suche mit Menge, zum Beispiel „skyr 250“.',
+      'Körper: IRONLOG rechnet deinen echten Tagesverbrauch aus und daraus dein Kalorienziel.',
+      'Zuletzt noch: Eine aufgeklappte Übung rückt ganz ins Bild, lange Sätze werden nicht mehr abgeschnitten, und „eiweissriegel“ findet auch „Eiweißriegel“.'
+    ]
+  },
   {
     v: '4.63.0',
     date: '2026-12-29',

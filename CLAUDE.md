@@ -4,7 +4,7 @@ Gym- und Ernährungs-Tracker als **Offline-Web-App (PWA)** ohne Build-Schritt.
 Online: https://walter-schalter.github.io/ironlog-test/ (GitHub Pages, Branch `main`, Wurzelordner).
 Besitzer: Leon (Android, Galaxy S25 Ultra). Die App muss auch auf dem iPhone laufen.
 Das ist der **Teststand**. Die Hauptversion `Walter-Schalter/Gym-Tracker` ist auf dem Stand vor dem Umbau (4.7.x); nie ganze Dateien hinüberkopieren.
-Der Umbau auf 5.0.0 ist in `BAUPLAN.md` (Auftrag; **Abschnitt 2 „Was fest ist“ gilt weiter**) und `FORTSCHRITT.md` beschrieben. Alter Stand: Branch `sicherung-4.7.2` (nie verändern).
+Der Umbau auf 5.0.0 ist fertig, beschrieben in `BAUPLAN.md` (Auftrag; **Abschnitt 2 „Was fest ist“ gilt weiter**) und `FORTSCHRITT.md`. Alter Stand: Branch `sicherung-4.7.2` (nie verändern).
 
 ## Sprache und Zusammenarbeit
 - Antworten, Commit-Texte, CHANGELOG und Texte in der App auf **Deutsch** (du-Form, Zahlen deutsch: 62,5 · 2.500, in der App keine Gedankenstriche).
@@ -25,7 +25,7 @@ Fünf Reiter: Training · Ernährung · Körper · Fortschritt · Plan. Einstell
 | `js/state.js`, `storage.js`, `nutrition-store.js`, `backup.js` | Zustand `S`, Speicher, Ernährung `Nutri`, Backup |
 | `js/constants.js` | `APP_VERSION`, `APP_BUILD`, `THEMES`, `CHANGELOG` („Was ist neu?“ in der App) |
 | `sw.js` | Service Worker: `BUILD` und vollständige `ASSETS`-Liste (Offline-Cache) |
-| `tests/` | `logic`, `features` (node --test, mit `harness.mjs`), `e2e.mjs` (echtes Chromium), `rundgang.mjs` (Bilder aller Seiten), `demo-daten.mjs`. Eigene Prüfskripte als `tests/_*` (nicht im Git) |
+| `tests/` | `logic`, `features` (node --test, mit `harness.mjs`), `e2e.mjs` (echtes Chromium), `rundgang.mjs` (Bilder aller Seiten), `demo-daten.mjs`, `uebungsnamen.mjs` (Name → Muskelgruppe, bei Änderungen an `NAME_HINTS` ergänzen), `werkzeug/abnahme.mjs` (Update und Backup von 4.7.2). Eigene Prüfskripte als `tests/_*` (nicht im Git) |
 
 Rendering: `html`-Template maskiert alle Werte (`raw()` nur bewusst), `patch()` gleicht das DOM per `data-key` ab und erhält Fokus und Eingaben,
 Ereignisse laufen über `data-act` → `Actions`, `data-change` → `Changes`, `data-input` → `Inputs`.
@@ -55,7 +55,7 @@ schwebende Leiste, Schrift des Handys. Verläufe, farbiger Schein und Tönungen 
 npm test                                   # Logik-Tests, ca. 1 s
 npm i --no-save playwright@1 && npx playwright install chromium   # einmalig, nur wenn kein Chromium da ist
 E2E_ONLY="Gewichtsziele" npm run test:e2e   # nur Browser-Tests mit diesem Text im Namen
-npm run test:e2e                           # alle Browser-Tests, ca. 3 min
+npm run test:e2e                           # alle Browser-Tests, ca. 4 min
 node tests/rundgang.mjs --aus ORDNER --seiten --nur plan   # Bilder von Seiten; --breite, --schema, --leer
 ```
 Beim Arbeiten nur die passenden Tests, alle Browser-Tests **einmal** am Ende. Änderungen nur an `*.md` brauchen weder Browser-Tests noch eine neue Version.

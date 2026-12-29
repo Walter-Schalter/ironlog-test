@@ -101,8 +101,8 @@ body:has(#view-workout:not([hidden])) { background-image: radial-gradient(74% 23
 .ex-row .ex-toggle { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; padding: 9px 4px 9px 16px; }
 .ex-row .ex-toggle:active { background: var(--s2); }
 .ex-name { display: block; font-size: 1.0625rem; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
-.ex-sub { display: block; color: var(--ink2); font-size: 0.875rem; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ex-sub.is-wrap { white-space: normal; }                    /* Drop-Stufen: alles zeigen, was der Haken speichert */
+.ex-sub { display: block; color: var(--ink2); font-size: 0.875rem; line-height: 1.35; overflow-wrap: anywhere; }     /* zeigt alles, was der Haken speichert */
+.ex-sub > span { white-space: nowrap; }
 .ex-row .ex-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .ex-quick { display: grid; place-items: center; flex: none; width: 70px; height: 66px; color: var(--ink2); }
 .ex-quick .icon { width: 46px; height: 46px; padding: 12.5px; border-radius: 50%; background: var(--s2); stroke-width: 2.5; transition: transform var(--t1) var(--ease), background-color var(--t1) ease; }

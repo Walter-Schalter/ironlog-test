@@ -13,7 +13,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 - [x] **5. Plan, Einstellungen, Rest** (4.11.0): Wochenliste, Tagesseiten, Übungen und Geräte, Einstellungen, Bild zum Teilen, `css/plan.css`; alte CSS-Dateien entfernt
 - [x] **6. Berechnungen** (4.12.0): alle geprüft, `docs/umbau/RECHNUNGEN.md`, neuer Gewichtstrend `js/trend.js`
 - [x] **7. Eigene Ideen** (4.13.0): Suche mit Menge, Ziel ausrechnen, Schnellstart am Symbol und Text teilen. Verworfen: Bildschirm beim Training anlassen (kostet Akku, Handy-Einstellung reicht), Vorschläge für mehr Gewicht (hatte Leon schon entfernt)
-- [ ] **8. Runden bis es sitzt**
+- [x] **8. Runden bis es sitzt** (Abschluss mit Runde 46, Regel von Leon am 29.12.2026 verkürzt)
   - Runde 1 (4.14.0): Bildprüfer, Codeprüfer, Trainingswoche als neuer Nutzer. Nennenswert: Kalorienziel an Pausentagen, falsche Portion bei „3 el“, Trend bei Tippfehler, Untergrenze beim Ziel, widersprüchliche Fortschrittszahlen, versteckte Einstellungen. Alles behoben.
   - Runde 2 (4.15.0): Bildprüfer, Codeprüfer, Vielnutzer. Nennenswert: abgebrochenes Update konnte den Start zerstören, Körpergewicht beim Kopieren und Tauschen, verlorene Drop-Stufen, Doppeltipp, Woche und Kalender widersprachen sich. Alles behoben, mit Tests.
   - **Rückmeldung von Leon (28.12.): „wirkt wie eine billige Version von dem, was ich schon habe.“** Das ging vor (Etappe 8b). Die Zählung der Prüfrunden beginnt danach von vorn.
@@ -67,7 +67,8 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - **Prüfrunde 43 (an 4.60.0): nicht sauber, Zählung bleibt bei 0.** Ein Fund: „Trizepsdrücken über Kopf“ als Schultern (neu durch 4.60.0). Ernährung/Körper und ganze App ohne nennenswerten Fund, der frische Prüfer nimmt ab. Behoben in 4.61.0. Belassen: Tagesstand mit drei Kommazielen bei großer Schrift 7 bis 34 px zu breit; Barcode im Feld bei 360 px um eine Ziffer zu lang (Wert vollständig).
   - **Prüfrunde 44 (an 4.61.0): nicht sauber, Zählung bleibt bei 0.** Ein Fund: „Beinbizeps“ als Bizeps (neu durch 4.61.0). Der frische Prüfer nimmt ab und hat zwei Wochen am Stück nachgerechnet. Behoben in 4.62.0, dazu graue Partials, Kalendermonat, Import-Fenster.
   - **Prüfrunde 45 (an 4.62.0): nicht sauber, Zählung bleibt bei 0.** Drei von vier Prüfern ohne Fund (sechs Wochen gelebt und nachgerechnet, 6.230 Speicher-Schritte, Backup wortgleich, T1 bis T55 bedient). Ein Fund: Zugeklappte Übung zeigte Partials und Drop-Stufen nicht, die der Haken speichert. Behoben in 4.63.0. Bewusst belassen: Wird ein Tag im Plan verlegt, fehlt der frei gewordene Wochentag in der Liste (Tage ohne Training sind von selbst Pause).
-- [ ] **Abnahme und Version 5.0.0**
+  - **Prüfrunde 46 (an 4.63.0): sauber.** Alle Prüfer ohne nennenswerten Fund. Sechs Kleinigkeiten in 5.0.0 behoben und nachgeprüft. Bewusst belassen: gleicher Übungsname lässt sich doppelt anlegen.
+- [x] **Abnahme und Version 5.0.0** (29.12.2026): Update und Backup von 4.7.2 geprüft, offline, Breiten 320 bis 440, große Schrift, alle 9 Farbschemata, alle Tests grün. Vorher/Nachher-Bilder in `docs/umbau/bilder/`
 
 ## Rückmeldungen von Leon
 - 28.12.2026: Der flache, bräunliche Look der „Strichliste“ (4.8 bis 4.15) wirkt billiger als 4.7.2. Nichts darf billig oder lieblos aussehen.
@@ -75,6 +76,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 - 28.12.2026: Arbeit darf auf mehrere Chats aufgeteilt werden, wenn die Aufgaben klar gegliedert sind.
 - 28.12.2026: „Die App sieht nicht aus wie vorher. Farbverläufe und das ganze stilistische fehlen komplett.“
 - 28.12.2026: Aufgaben nach Rollen auf eigene Chats aufteilen (Design, Bauen, Denken, Prüfen).
+- 29.12.2026: Nicht mehr so viel prüfen, etwas schneller, aber trotzdem genau. **Neue Regel statt „zwei saubere Runden hintereinander“:** Runde 46 ist die letzte große Runde. Funde werden mit Test behoben und nur an der geänderten Stelle nachgeprüft, danach Abnahme und 5.0.0.
 
 ## Fehler aus 4.7.2, die mitbehoben werden
 1. Kalender zählt Pausentage als „offen“, nachgeholte Einheiten kennt er nicht (Bauplan 2.6).

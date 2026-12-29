@@ -1,6 +1,6 @@
 # Prüfrunden (ab Runde 15)
 
-Eine Runde zählt nur, wenn **alle** Prüfer an derselben Version nichts Nennenswertes finden. Zwei zählende Runden hintereinander braucht es für 5.0.0.
+Eine Runde zählt nur, wenn **alle** Prüfer an derselben Version nichts Nennenswertes finden. Zwei zählende Runden hintereinander braucht es für 5.0.0. (Von Leon am 29.12.2026 geändert: Runde 46 ist die letzte große, danach werden nur noch geänderte Stellen nachgeprüft.)
 
 **Nennenswert:** falsche Zahl, Datenverlust, fehlende oder nicht erreichbare Funktion, etwas Unlesbares oder Abgeschnittenes in einem üblichen Fall, oder eine Seite, die sichtbar nicht zum Stil von 4.7.2 gehört. Alles andere ist eine Kleinigkeit. Sei streng und ehrlich, beschönige nichts: Eine Runde ohne Fund ist kein Ziel.
 **Text-Import:** Freier Text ist nie zu 100 % lesbar, deshalb gibt es den Prüfdialog. Nennenswert ist eine falsche Zahl **ohne sichtbaren Hinweis** oder ein übliches Format, das 4.7.2 richtig las. Falsch, aber mit passendem Hinweis oder Knopf ist eine Kleinigkeit. Seit 4.36.0 steht der eingefügte Text beim Prüfen direkt über den Werten. Eine seltene Schreibweise, die falsch gelesen wird, ist deshalb eine Kleinigkeit; nennenswert bleiben übliche Formate (Nährwert-Etikett, Liste mit Summe, Tabelle, KI-Antwort mit Gesamtwert) und alles, was gegenüber 4.7.2 schlechter ist.

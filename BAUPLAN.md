@@ -97,7 +97,7 @@ Jede Änderung mit alt, neu, Grund und Quelle in `docs/umbau/RECHNUNGEN.md`. Uns
 **7. Eigene Ideen.** Was würde Leon beim Training oder Essen wirklich helfen? Ideen sammeln, streng aussortieren, wenige bauen und die richtig gut. Nichts, was nur neu ist.
 
 **8. Runden bis es sitzt.** Ganze App wie ein neuer Nutzer durchgehen: eine Trainingswoche mit Skip, Krank, Nachholen, Essen, Wiegen, Backup und Wiederherstellen.
-Frischen Prüfer die drei schwächsten Stellen nennen lassen, beheben, wieder von vorn. Fertig ist es, wenn zwei Runden hintereinander nichts Nennenswertes mehr bringen.
+Frischen Prüfer die drei schwächsten Stellen nennen lassen, beheben, wieder von vorn. Fertig ist es, wenn zwei Runden hintereinander nichts Nennenswertes mehr bringen. (Von Leon am 29.12.2026 geändert: Runde 46 ist die letzte große, danach werden nur noch geänderte Stellen nachgeprüft.)
 
 **Abnahme und Version 5.0.0**
 - Alle Pflichtfunktionen aus `FUNKTIONEN.md` in der laufenden App nachgeprüft.

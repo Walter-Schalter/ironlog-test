@@ -355,7 +355,7 @@ function restMarkup(d, saved) {
 /** Kurz und ohne Wiederholung der Last: „62,5 kg × 8 · 8 · 7“, sonst „60 × 8 · 62,5 × 6“. Drop-Stufen mit Pfeil. */
 function setsLine(sets, unit, bwBase = null) {
   const rows = sets.map((s) => ({ w: bwBase !== null && s.bwExtra === undefined ? (parseNum(s.weight) || 0) : (s.bwExtra !== undefined && s.bwExtra !== null ? Number(s.bwExtra) : parseNum(s.weight)), r: parseNum(s.reps), p: Number(s.partials) || 0, bw: bwBase !== null || Number(s.bwBase) > 0,
-      drops: s.type === 'dropset' ? (s.drops || []).map((d) => ({ w: parseNum(d.weight), r: parseNum(d.reps) })).filter((d) => d.w !== null && d.r > 0) : [] }))
+      drops: s.type === 'dropset' ? (s.drops || []).map((d) => ({ w: bwBase !== null && String(d.weight ?? '').trim() === '' ? 0 : parseNum(d.weight), r: parseNum(d.reps) })).filter((d) => d.w !== null && d.r > 0) : [] }))
     .filter((x) => x.w !== null && x.r !== null);
   if (!rows.length) return '';
   const load = (x) => (x.bw ? (x.w === 0 ? 'Körper' : `${x.w > 0 ? '+' : '−'}${fmtNum(Math.abs(x.w))} kg`) : fmtLoad(x.w, unit));
@@ -411,7 +411,7 @@ function exerciseItem(entry, i, d, open) {
       <div class="ex-row">
         <button type="button" class="ex-toggle" data-act="toggle-entry" aria-expanded="false">
           <span class="ex-name">${name}</span>
-          <span class="${cls('ex-sub', sub.includes('↓') && 'is-wrap')}">${sub}</span>
+          <span class="ex-sub">${sub.split(' · ').map((x, k, all) => `${x}${k < all.length - 1 ? ' ·' : ''}`).flatMap((x) => x.split(/ (?=↓)/)).map((x) => html`<span>${x}</span> `)}</span>
         </button>
         ${best ? html`<span class="ex-best" role="img" aria-label="Bestwert">${icon('trophy')}</span>` : ''}
         ${done ? html`<span class="ex-state" role="img" aria-label="erledigt">${icon('check')}</span>`
@@ -889,7 +889,9 @@ Actions['toggle-entry'] = (el) => {
   const node = document.getElementById(`entry-${entry.entryId}`);
   if (node && !wasOpen) {
     const bar = $('#appbar').getBoundingClientRect().bottom + 6;
-    window.scrollBy({ top: node.getBoundingClientRect().top - Math.max(bar, topBefore), behavior: 'auto' });
+    const box = node.getBoundingClientRect();
+    const floor = $('.tabbar').getBoundingClientRect().top - 8;                                    // ganz ins Bild, auch die letzte Satzzeile
+    window.scrollBy({ top: box.top - Math.max(bar, Math.min(topBefore, floor - box.height)), behavior: 'auto' });
   }
 };
 

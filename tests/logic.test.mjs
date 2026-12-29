@@ -1476,6 +1476,9 @@ describe('Ernährung: Suche', () => {
       app.normFood({ id: 'b', name: 'Müsli Crunchy', per100: { kcal: 420 } }),
       app.normFood({ id: 'c', name: 'Proteinshake', kind: 'recipe', per100: { kcal: 80 } })
     ];
+    app.Nutri.foods.push(app.normFood({ id: 'd', name: 'Eiweißriegel', per100: { kcal: 350 } }));
+    same(app.searchFoods('eiweissriegel').map((f) => f.id), ['d']);
+    app.Nutri.foods.pop();
     same(app.searchFoods('musli').map((f) => f.id), ['b']);
     same(app.searchFoods('ARLA skyr').map((f) => f.id), ['a']);
     same(app.searchFoods('34567').map((f) => f.id), ['a']);

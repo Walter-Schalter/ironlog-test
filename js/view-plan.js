@@ -224,7 +224,7 @@ async function editSplitForm(split = null) {
             return wd.length > 1 ? `${wd.slice(0, -1).join(', ')} und ${wd[wd.length - 1]} gehören zu „${name}“ und wechseln hierher.` : `${wd[0]} gehört zu „${name}“ und wechselt hierher.`;
           }).concat([...new Set(owner.values())].filter((name) => [...owner].every(([d, n]) => n !== name || days.includes(d)))
             .map((name) => `„${name}“ hat dann keinen festen Tag mehr.`)).join(' ')
-          : days.length ? 'An diesen Tagen steht das Training von selbst bereit.' : 'Ohne festen Tag wählst du das Training selbst aus.';
+          : form.querySelector('[name="isRest"]').checked ? '' : days.length ? 'An diesen Tagen steht das Training von selbst bereit.' : 'Ohne festen Tag wählst du das Training selbst aus.';
       };
       form.addEventListener('change', update);
       update();

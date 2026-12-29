@@ -2,6 +2,14 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 5.0.0 – 29.12.2026 (Umbau abgeschlossen)
+Der Umbau aus `BAUPLAN.md` ist fertig: Optik von 4.7.2, neuer Aufbau, neue Bedienung, geprüfte Berechnungen. Die Schritte stehen unter 4.8.0 bis 4.63.0. Letzte Änderungen aus Prüfrunde 46 (ohne nennenswerten Fund):
+- **Zugeklappte Übung:** Drop-Stufen ohne Zusatzgewicht („↓ Körper × 6“) stehen mit da, lange Sätze brechen um, statt abgeschnitten zu werden.
+- **Aufklappen:** Eine Übung weit unten rückt ganz ins Bild. Vorher konnte die letzte Satzzeile hinter der Leiste liegen.
+- **Suche:** „ss“ und „ß“ gelten als gleich.
+- **„In 28 Tagen bewegt“:** Der Vergleich beginnt erst, wenn die vier Wochen davor wirklich ganz erfasst sind.
+- **Hinweise:** „Vom Vortag übernehmen“ sagt, dass die jetzige Uhrzeit gilt. Beim Pausentag steht kein Satz mehr über ein Training.
+
 ## 4.63.0 – 29.12.2026 (Umbau, Etappe 8c: Prüfrunde 45)
 - **Zugeklappte Übung (seit 4.8.0):** Der Haken übernahm Partials und Drop-Stufen vom letzten Mal, ohne dass sie vorher zu sehen waren. Die Karte zeigt jetzt genau das, was der Haken speichert („67,5 kg × 9+2 ↓ 52,5 × 8“), weil beides über denselben Weg läuft. Neuer Browser-Test.
 - **„In 28 Tagen bewegt“:** kein „+320 %“ mehr nach den ersten fünf Wochen.

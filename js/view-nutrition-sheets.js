@@ -932,7 +932,7 @@ Actions['nutri-copy'] = (el, ev, forDate) => {
     </div>`;
   Sheets.open({
     title: 'Vom Vortag übernehmen',
-    subtitle: `${fmtDate(from, 'full')} → ${relativeDay(date) || fmtDate(date, 'day')}`,
+    subtitle: `${fmtDate(from, 'full')} → ${relativeDay(date) || fmtDate(date, 'day')}${date === todayIso() ? ', mit der jetzigen Uhrzeit' : ''}`,
     body: body(),
     onMount(el, handle) {
       el.addEventListener('click', (e) => {

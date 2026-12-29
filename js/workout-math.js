@@ -666,7 +666,7 @@ export function calcConsistencyTelemetry(sessions, machines, today, weeks = 12) 
 
   const maxWeekWorkouts = Math.max(1, ...weekCounts.map((w) => w.workouts));
   // Vergleichen lohnt erst, wenn die vier Wochen davor von Anfang an dabei sind (sonst „+320 %“ nach fünf Wochen)
-  const fullBefore = [...trained].some((mon) => mon <= addDays(d56Start, 6));
+  const fullBefore = (sessions || []).some((x) => isWorkoutSession(x) && x.date <= d56Start);
   const tonnageDeltaPct = fullBefore && prevTonnage28Kg > 100
     ? Math.round(((tonnage28Kg - prevTonnage28Kg) / prevTonnage28Kg) * 100)
     : null;
