@@ -200,7 +200,7 @@ function energyBox() {
     <section class="box" aria-label="Tagesverbrauch">
       <div class="energy">
         <span class="big"><span class="big-head">Du verbrauchst am Tag etwa</span><span class="big-val"><b>${fmtNum(t.tdee, 0)}</b> kcal</span></span>
-        <p class="burn"><span>An Ruhetagen <b>${fmtNum(t.rest, 0)}</b></span>${t.train !== null ? html`<span>an Trainingstagen <b>${fmtNum(t.train, 0)}</b></span>` : ''}</p>
+        <p class="burn"><span>An Ruhetagen <b>${fmtNum(t.rest, 0)}</b></span>${t.train !== null ? html`<span>An Trainingstagen <b>${fmtNum(t.train, 0)}</b></span>` : ''}</p>
         ${eff ? html`<p class="box-text">Dein Kalorienziel liegt im Schnitt bei <b>${fmtNum(w.goal, 0)} kcal</b>. ${w.how} ${eff.kgPerWeek === 0
           ? 'hältst du dein Gewicht etwa.'
           : html`${eff.kgPerWeek < 0 ? 'verlierst' : 'gewinnst'} du etwa <b>${fmtNum(Math.abs(eff.kgPerWeek), 1)} kg pro Woche</b>.`}</p>` : ''}

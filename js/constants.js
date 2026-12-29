@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.60.0';
-export const APP_BUILD = '4.60.0-pulse';
+export const APP_VERSION = '4.61.0';
+export const APP_BUILD = '4.61.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,15 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.61.0',
+    date: '2026-12-29',
+    items: [
+      'Neue Übung: Steht der Muskel im Namen, gilt er immer. „Trizepsdrücken über Kopf“ landet bei Trizeps.',
+      'Nachgeholte Skip- und Kranktage sagen jetzt auch selbst, wann du sie nachgeholt hast.',
+      'Sehr lange Notizen und Namen brechen überall um.'
+    ]
+  },
   {
     v: '4.60.0',
     date: '2026-12-29',

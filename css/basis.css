@@ -388,7 +388,8 @@ html.is-locked.toast-top .toast-root { bottom: auto; top: calc(var(--sat) + 10px
 
 /* Lange Namen umbrechen statt über den Rand laufen, sehr lange Wörter mit Trennstrich */
 .row-title, .pick-main, .ex-name, .bar-pick > span, .panel-title, .nrow-title, .ndaily-title, .nnet-item-name { hyphens: auto; hyphenate-limit-chars: 12 5 4; }
-.row-title, .row-sub, .panel-title, .panel-sub, .confirm-msg, .toast-msg, .menu-label, .pick-main, .notice-text, .empty-title, .empty-text, .hint, .field-label, .confirm-list { overflow-wrap: anywhere; }
+.row-title, .row-sub, .panel-title, .panel-sub, .confirm-msg, .toast-msg, .menu-label, .pick-main, .notice-text, .empty-title, .empty-text, .hint, .field-label, .confirm-list, .view p, .panel p, .panel h2, .panel h3, .box h2 { overflow-wrap: anywhere; }
+details:not([open]) > :not(summary) { display: none; }                      /* sonst hält der zugeklappte Text Platz frei */
 
 /* Helle Schemata: Knöpfe direkt auf dem Grund sind weiß wie die Karten */
 [data-kind="light"] :is(.daily:not(.is-done, .daily--edit), .usual-btn, .week-pick :is(.btn, .icon-btn), .appbar .pill-btn, .view > .btn:not(.btn--primary, .btn--tonal, .btn--ghost), .workout-actions .btn:not(.btn--primary, .btn--tonal, .btn--ghost), .view > .btn-row > .btn:not(.btn--primary, .btn--tonal, .btn--ghost), .view > .switch-row, .result > .btn, .view > .search-field .input, .on-bg) { background: var(--s1); box-shadow: var(--card-sh); }

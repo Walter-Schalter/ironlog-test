@@ -419,6 +419,7 @@ fieldset.field > legend { margin-bottom: 5px; }
 }
 .pick-filter { margin: 0 0 6px; }
 .pick-more { margin-top: 4px; }
+.pick-online-btn span { min-width: 0; overflow-wrap: anywhere; text-align: left; }
 .pick-online-btn .icon { flex: none; width: 18px; height: 18px; }
 .namount-factor[hidden] { display: none; }
 .namount-factor .field-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

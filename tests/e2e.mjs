@@ -303,6 +303,22 @@ async function openDemo(p) {
   await p.clock.setFixedTime(DEMO_NOW);
   await open(p); await putDemo(p); await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(400);
 }
+check('Skip nachgeholt: Auch der alte Tag sagt, dass er erledigt ist, und führt zum Training', async (p) => {
+  await openDemo(p);
+  await p.click('[data-act="mark-day"][data-kind="skip"]'); await p.waitForTimeout(400);
+  await p.clock.setFixedTime(new Date(new Date(DEMO_NOW).getTime() + 2 * 86400000));                    // Mittwoch, Pausentag
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(500);
+  await p.locator('#view-workout [data-act="pick-split"]', { hasText: 'Push' }).first().click(); await p.waitForTimeout(400);
+  await p.locator('[data-act="quick-set"], .ex.is-open .set-check').first().click(); await p.waitForTimeout(300);
+  await p.locator('#view-workout [data-act="finish"]').click(); await p.waitForTimeout(500);
+  if (await top(p).count()) { await top(p).locator('[data-confirm="yes"], [data-choice]').first().click(); await p.waitForTimeout(600); }
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  await p.locator('.wday').first().click(); await p.waitForTimeout(500);
+  assert.match(await p.locator('.rest').innerText(), /Geskippt[\s\S]*Push hast du am .*16\. Dez.* nachgeholt/);
+  if (process.env.BILD) await p.screenshot({ path: process.env.BILD });
+  await p.locator('.rest .btn').click(); await p.waitForTimeout(500);
+  assert.equal(await p.locator('.wday').nth(2).evaluate((e) => /is-sel|is-active|is-on/.test(e.className) || e.getAttribute('aria-current') !== null || e.getAttribute('aria-pressed') === 'true'), true, 'Ansehen öffnet den Mittwoch');
+});
 check('Training: unveränderter Satz = genau ein Tipp, nächste Übung klappt von selbst auf, Pause steht blass neben der Zeit', async (p) => {
   await openDemo(p);
   assert.equal(await p.locator('.ex.is-open').count(), 1, 'höchstens eine Übung offen');

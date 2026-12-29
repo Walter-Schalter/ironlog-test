@@ -304,13 +304,14 @@ const agoText = (iso, from) => {
 function restMarkup(d, saved) {
   const sess = saved ? S.sessions.find((x) => x.id === d.editingSessionId) : null;
   if (sess && sess.skipKind) {
+    const by = madeUp(d);
     return html`
       <div class="box rest">
         <h2>${sess.skipKind === 'skip' ? 'Geskippt' : 'Krank'}</h2>
-        <p>${sess.skipKind === 'skip'
+        <p>${by ? html`${shortSplitName(sess.splitName)} hast du am ${fmtDate(by, 'day')} nachgeholt, der Tag gilt als erledigt.` : sess.skipKind === 'skip'
           ? html`${shortSplitName(sess.splitName)} steht als Skip im Kalender. Holst du es an einem anderen Tag nach, gilt es als erledigt.`
           : 'Gute Besserung. Der Tag zählt nicht als verpasst.'}</p>
-        <button type="button" class="btn" data-act="rest-unlog">Doch trainiert</button>
+        ${by ? html`<button type="button" class="btn" data-act="cal-go" data-date="${by}">Ansehen</button>` : html`<button type="button" class="btn" data-act="rest-unlog">Doch trainiert</button>`}
       </div>`;
   }
   if (sess && d.splitName && !/pause|rest/i.test(d.splitName)) {
@@ -807,7 +808,7 @@ Actions['cal-go'] = (el) => { Sheets.closeAll(); haptic(); return goToDay(el.dat
 /** Tagesname für schmale Spalten: „Schultern & Arme“ → „Schult.“ (nie mitten im Buchstaben abgeschnitten). */
 function shortTag(name) {
   const first = String(name || '').split(/ & |\/| und |, /)[0];
-  return first.length > 8 ? `${first.slice(0, 6)}.` : first;
+  return first.length > 8 ? `${first.slice(0, 6).trimEnd()}.` : first;
 }
 
 /** Monatsraster (Training-Kalender und Fortschritt › Kalender). */

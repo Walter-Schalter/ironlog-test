@@ -64,6 +64,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - **Prüfrunde 40 (an 4.57.0): nicht sauber, Zählung bleibt bei 0.** Zwei Fehler, beide neu durch 4.57.0: letzter Eintrag hinter den Vorschlägen, Skip wird nach einem Extra zu „erledigt“. Alles andere aus Runde 39 bestätigt behoben. Behoben in 4.58.0.
   - **Prüfrunde 41 (an 4.58.0): nicht sauber, Zählung bleibt bei 0.** Drei von vier Prüfern ohne Fund (der frische Prüfer würde abnehmen). Ein Fund: neue Übung „…drücken“ wird als Rücken vorgeschlagen. Behoben in 4.59.0. Belassen: Haken eines Dailys an Tagen, an denen es nach einer Umstellung nicht mehr dran ist; Nachholtag, der am selben Abend selbst Plan-Tag wird.
   - **Prüfrunde 42 (an 4.59.0): nicht sauber, Zählung bleibt bei 0.** Drei Funde: letzte Zeile unter „Übungen und Geräte“ hinter dem Knopf (alt, erst jetzt gesehen), „Latziehen“ als „Sonstiges“ (neu durch 4.59.0), langer Name im Knopf „neu anlegen“ abgeschnitten. Behoben in 4.60.0.
+  - **Prüfrunde 43 (an 4.60.0): nicht sauber, Zählung bleibt bei 0.** Ein Fund: „Trizepsdrücken über Kopf“ als Schultern (neu durch 4.60.0). Ernährung/Körper und ganze App ohne nennenswerten Fund, der frische Prüfer nimmt ab. Behoben in 4.61.0. Belassen: Tagesstand mit drei Kommazielen bei großer Schrift 7 bis 34 px zu breit; Barcode im Feld bei 360 px um eine Ziffer zu lang (Wert vollständig).
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.61.0 – 29.12.2026 (Umbau, Etappe 8c: Prüfrunde 43)
+- **Muskelgruppe neuer Übungen (Fehler aus 4.60.0):** „Trizepsdrücken über Kopf“ kam als Schultern. Steht der Muskel ausdrücklich im Namen, gewinnt er jetzt immer. Dazu Reverse Fly am Kabel, Butterfly rückwärts, Back Extension, Ab Roller.
+- **Nachgeholter Skip- oder Kranktag:** Der alte Tag zeigte weiter „Holst du es nach, gilt es als erledigt“. Jetzt steht dort, wann nachgeholt wurde, mit „Ansehen“.
+- **Lange Texte ohne Leerzeichen** (Gerätenotiz, Tagesname, Suchwort) brechen um, statt die Seite breiter zu machen.
+- **Import-Fenster:** kein leerer Bereich mehr unter „Hinzufügen“.
+- **Kleinigkeiten:** Kürzel „Beine.“ statt „Beine .“, „An Trainingstagen“ groß geschrieben.
+
 ## 4.60.0 – 29.12.2026 (Umbau, Etappe 8c: Prüfrunde 42)
 - **Letzter Eintrag hinter dem Knopf:** Unter „Übungen und Geräte“ und im Trainingstag blieb die letzte Zeile unter „Neue Übung“ und „Übung hinzufügen“ hängen. Der Freiraum gilt jetzt für jede Seite mit fester Leiste, ein Browser-Test misst das auf vier Seiten.
 - **Muskelgruppe neuer Übungen (Fehler aus 4.59.0):** „Latziehen“ kam als „Sonstiges“. Die Namensliste ist jetzt viel breiter und mit rund 85 üblichen Namen getestet.
