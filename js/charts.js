@@ -11,11 +11,13 @@ function niceStep(span, target) {
   return step * mag;
 }
 
-function niceScale(min, max, target = 4) {
+/** Runde Achse. minSpan: So weit reicht sie mindestens, damit fast gleiche Werte nicht wie ein Sprung aussehen (80,4 bis 80,41 kg). */
+function niceScale(min, max, target = 4, minSpan = 0) {
   if (!Number.isFinite(min) || !Number.isFinite(max)) return { lo: 0, hi: 1, ticks: [0, 1] };
   let lo = min;
   let hi = max;
   if (lo === hi) { const pad = Math.max(1, Math.abs(lo) * 0.1); lo -= pad; hi += pad; }
+  if (hi - lo < minSpan) { const mid = (lo + hi) / 2; lo = mid - minSpan / 2; hi = mid + minSpan / 2; }
   const pad = (hi - lo) * 0.08;
   const step = niceStep(hi - lo + 2 * pad, target);
   let a = Math.floor((lo - pad) / step) * step;
@@ -57,6 +59,7 @@ function timeTicks(xMin, xMax, maxTicks) {
 
 /**
  * series: [{ id, name?, kind?: 'line' | 'dots', points: [{ t, y, date, tip? }] }]
+ * minSpan: so weit reicht die Achse mindestens
  * goal:   { y, label } – waagerechte Ziellinie; liegt sie weit außerhalb der Werte, bleibt sie weg.
  */
 export function renderLineChart(host, cfg) {
@@ -98,7 +101,7 @@ function drawLineChart(host) {
   const reach = Math.max((hi - lo) * 1.2, Math.abs(hi) * 0.02);
   const goal = cfg.goal && cfg.goal.y >= lo - reach && cfg.goal.y <= hi + reach ? cfg.goal : null;
   if (goal) { lo = Math.min(lo, goal.y); hi = Math.max(hi, goal.y); }
-  const y = niceScale(lo, hi);
+  const y = niceScale(lo, hi, 4, cfg.minSpan);
   const yLabels = y.ticks.map(cfg.formatTick);
   const mL = Math.ceil(Math.max(...yLabels.map((l) => l.length)) * 7) + 10;
   const mR = 12;

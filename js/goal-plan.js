@@ -72,6 +72,9 @@ export function openGoalPlan() {
     tdee: t.tdee, rest: t.rest, train: t.train, kg, own: rec, split: st.split, bmr: t.anchor ? t.anchor.bmr : null, heightCm: Nutri.profile ? Nutri.profile.heightCm : null,
     rate: st.dir === 'keep' ? 0 : PACES[st.dir][st.pace] * (st.dir === 'lose' ? -1 : 1)
   });
+  /** Vorauswahl: mittleres Tempo, bei wenig Verbrauch das ruhige. Die App schlägt nichts vor, wovor sie gleich warnt. */
+  const presetPace = () => { st.pace = 1; if (st.dir === 'lose' && plan().low) st.pace = 0; };
+  presetPace();
   const seg = (name, value, options, label) => html`
     <div class="seg" role="group" aria-label="${label}" style="--seg-n:${options.length};--seg-i:${options.findIndex(([v]) => v === value)}">
       ${options.map(([v, l]) => html`<button type="button" class="${cls('seg-btn', v === value && 'is-active')}" data-gp="${name}" data-v="${v}" aria-pressed="${v === value ? 'true' : 'false'}">${l}</button>`)}
@@ -155,7 +158,7 @@ export function openGoalPlan() {
           });
           return;
         }
-        if (b.dataset.gp === 'dir') { st.dir = b.dataset.v; st.pace = 1; } else st.pace = Number(b.dataset.v);
+        if (b.dataset.gp === 'dir') { st.dir = b.dataset.v; presetPace(); } else st.pace = Number(b.dataset.v);
         haptic();
         handle.setBody(body());
       });

@@ -1121,6 +1121,7 @@ Inputs['drop-field'] = (el) => {
   if (!set || !set.drops || !set.drops[k]) return;
   set.drops[k][el.dataset.field] = el.value;
   touchDraft();
+  renderWorkoutSoon();
 };
 
 Actions['set-next'] = (el) => {
@@ -1157,10 +1158,11 @@ function toggleSet(el, quickJ = null) {
       if (quickJ !== null) focusSetField({ i, j, missing: res.missing });
       if (row) { row.classList.remove('is-shaking'); void row.offsetWidth; row.classList.add('is-shaking'); }
       if (field) field.focus();
-      const what = res.missing === 'weight' ? 'Last' : 'Wiederholungszahl';
+      const load = unitOf(entry.machineId, entry) === 'pin' ? 'die Pin-Stufe' : 'das Gewicht';
+      const what = res.missing === 'weight' ? load[0].toUpperCase() + load.slice(1) : 'Die Wiederholungszahl';
       toast(res.invalid
-        ? `Die ${what} kann so nicht stimmen. Bitte korrigieren.`
-        : (res.missing === 'weight' ? 'Bitte zuerst die Last eintragen.' : 'Bitte zuerst die Wiederholungen eintragen.'), { type: 'warn' });
+        ? `${what} kann so nicht stimmen. Bitte korrigieren.`
+        : `Bitte zuerst ${res.missing === 'weight' ? load : 'die Wiederholungen'} eintragen.`, { type: 'warn' });
       return;
     }
     if (d.date === todayIso() && !d.editingSessionId && !d.timerStartedAt && !(d.timerElapsed > 0) && !isRestView(d)) {

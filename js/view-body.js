@@ -96,7 +96,8 @@ function goalRow(v) {
   const s = v.status;
   if (!s.hasTarget) return html`<button type="button" class="row" data-act="weight-goals"><span class="row-icon">${icon('flag')}</span><span class="row-text"><span class="row-title">Zielgewicht festlegen</span><span class="row-sub">Mit geschätztem Datum aus deinem Trend</span></span><span class="row-end">${icon('chevron-right')}</span></button>`;
   const n = s.next;
-  const span = n ? (v.nextFc.status === 'ok' ? fmtForecastSpan(v.nextFc.days) : forecastHint(v.nextFc, v.trend).short) : '';
+  // Der Rest kommt aus der letzten Wiegung, die Dauer aus dem Trend: Nach einem Ausreißer widersprächen sich „noch 11 kg“ und „in den nächsten Tagen“
+  const span = n ? (v.nextFc.status === 'ok' ? (v.nextFc.days.mid < 4 && n.restKg > 1.5 ? 'laut Trend fast geschafft' : fmtForecastSpan(v.nextFc.days)) : forecastHint(v.nextFc, v.trend).short) : '';
   const kg = (v) => fmtKg(v).replace(' ', '\u00a0');
   const title = s.reached ? `${kg(s.targetKg)} erreicht` : n.kind === 'target' ? `Ziel ${kg(n.kg)}` : `Zwischenziel ${kg(n.kg)}`;
   // Der Balken gehört zum genannten Ziel: Weg vom Start bis dorthin
@@ -132,7 +133,7 @@ function drawWeightChart() {
     ],
     goal: goal.hasTarget ? { y: goal.targetKg, label: `Ziel ${fmtNum(goal.targetKg, 1)}` } : null,
     xMin: isoTs(from), xMax: Math.max(isoTs(today), isoTs(from) + 7 * DAY_MS),
-    label: 'Gewicht', formatValue: (v, p) => (!p.trend && Math.abs(Math.round(v * 10) / 10 - v) > 1e-6 ? fmtKg(v, 2) : `${fix1(v)} kg`), formatTick: (v) => fmtNum(v, 2),
+    label: 'Gewicht', minSpan: 2, formatValue: (v, p) => (!p.trend && Math.abs(Math.round(v * 10) / 10 - v) > 1e-6 ? fmtKg(v, 2) : `${fix1(v)} kg`), formatTick: (v) => fmtNum(v, 2),
     emptyText: 'In diesem Zeitraum nicht gewogen.'
   });
 }
@@ -381,7 +382,7 @@ Actions['body-part'] = (el) => {
       const host = box.querySelector('[data-part-chart]');
       if (host) {
         renderLineChart(host, {
-          height: 170, series: [{ id: base, points: pts }], xMin: pts[0].t, xMax: Math.max(isoTs(todayIso()), pts[0].t + 7 * DAY_MS), label: (single || pair)[1],
+          height: 170, series: [{ id: base, points: pts }], xMin: pts[0].t, xMax: Math.max(isoTs(todayIso()), pts[0].t + 7 * DAY_MS), label: (single || pair)[1], minSpan: 2,
           formatValue: (v) => `${fmtNum(v, 1)} cm`, formatTick: (v) => fmtNum(v, 2)
         });
       }

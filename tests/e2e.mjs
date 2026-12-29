@@ -642,6 +642,34 @@ check('Plan: Woche, Tag bearbeiten, Wochentag wechselt den Besitzer, Übungen hi
   assert.deepEqual(await p.evaluate(() => window.IRONLOG.state.splits.filter((s) => /Pu(sh|ll)/.test(s.name)).map((s) => [s.name, s.items.length])), [['Mo & Di – Push', 6], ['Pull', 5]]);
 });
 
+check('Plan in zwei Fenstern: Übung aus dem anderen Fenster bleibt, wenn hier gerade der Tag bearbeitet wird', async (a, ctx) => {
+  await openDemo(a);
+  const b = await ctx.newPage();
+  await b.clock.setFixedTime(DEMO_NOW); await b.goto(a.url()); await b.waitForSelector('html.is-ready'); await b.waitForTimeout(300);
+  const names = (p) => p.locator('.plan-item .row-title').allInnerTexts();
+  const day = async (p) => { await toTab(p, 'plan'); await p.locator('.pday', { hasText: 'Push' }).first().click(); await p.waitForTimeout(300); };
+  await day(b); await b.click('[data-act="plan-day-menu"]'); await b.waitForTimeout(350); await top(b).locator('[data-value="edit"]').click(); await b.waitForTimeout(400);
+  const before = (await names(b)).length;
+  await day(a); await a.click('[data-act="plan-add-item"]'); await a.waitForTimeout(400);
+  await top(a).locator('[data-ex], [data-pick]').filter({ hasText: 'Latzug' }).first().click(); await a.waitForTimeout(500);
+  assert.equal((await names(a)).length, before + 1);
+  await top(b).locator('input[name="name"]').fill('Druck'); await top(b).locator('button[type="submit"]').click(); await b.waitForTimeout(600);
+  await b.reload(); await b.waitForSelector('html.is-ready'); await b.waitForTimeout(300);
+  await toTab(b, 'plan'); await b.locator('.pday', { hasText: 'Druck' }).first().click(); await b.waitForTimeout(300);
+  assert.equal((await names(b)).length, before + 1, 'Latzug ist noch da');
+  assert.ok((await names(b)).some((n) => /Latzug/.test(n)));
+});
+
+check('Gewicht nach langer Pause: die Achse zeigt verschiedene, runde Werte', async (p) => {
+  await openDemo(p);
+  await putMeta(p, [['bodyWeights', [['2026-08-10', 80.6], ['2026-08-14', 80.2], ['2026-08-18', 80.5], ['2026-08-22', 80.1], ['2026-08-26', 80.4], ['2026-08-30', 80.3], ['2026-12-14', 80.4]].map(([date, kg], i) => ({ id: `p${i}`, date, kg }))]]);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await toTab(p, 'body'); await p.waitForTimeout(400);
+  const ticks = await p.evaluate(() => [...document.querySelectorAll('#weight-chart svg text[text-anchor="end"]')].map((t) => t.textContent).filter((t) => /^\d+(,\d+)?$/.test(t)).map((t) => Number(t.replace(',', '.'))));
+  assert.ok(ticks.length >= 3 && new Set(ticks).size === ticks.length, ticks.join(' · '));
+  assert.ok(Math.max(...ticks) - Math.min(...ticks) >= 2, ticks.join(' · '));
+  if (process.env.BILD) await p.screenshot({ path: process.env.BILD });
+});
+
 check('Übungen und Geräte: suchen, Übung öffnen, Gerät anlegen, Verlauf und zurück, löschen', async (p) => {
   await openDemo(p);
   await toTab(p, 'plan');

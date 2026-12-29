@@ -527,8 +527,11 @@ function unify(input) {
     .replace(/(\d[ \t]*(?:g|gramm)(?!\p{L})[\s*_]*(?:(?:an|aus|von)\s+)?(?:\p{L}+en\s+)?[*_]*)(Kohlenhydrat|Ballaststoff|Protein)en(?!\p{L})/giu, '$1$2e')
     .replace(/(Kohlenhydrat|Ballaststoff|Protein)en(?=[\s*_]*(?:beträgt|liegt|sind|von|bei|:)[^\n.,;:\d]{0,20}\d[\d.,]*\s*(?:g|gramm)(?!\p{L}))/giu, '$1e')
     .replace(/(\d[ \t]*(?:g|[Gg]ramm)(?!\p{L})[\s*_]*(?:(?:an|aus|von)\s+)?[*_]*)(Fett|Eiweiß|Eiweiss)en(?!\p{L})/gu, '$1$2')
+    // „Eiweißgehalt von 35 g“, „Kohlenhydraten von 55 g“: Hier steht die Zahl hinter dem Namen
+    .replace(/(^|[^\p{L}])(Kohlenhydrat|Ballaststoff|Protein|Eiweiß|Eiweiss|Fett)(?:e|en)?(?:-?(?:gehalt|anteil|menge)e?s?)?\s+(?:von|beträgt|liegt\s+bei)\s+(?:etwa\s+|ca\.?\s*|rund\s+)?(?=\d[\d.,]*\s*(?:g|gramm)(?!\p{L}))/giu, (all, before, k) => `${before}${/^(?:kohlen|ballast)/i.test(k) ? `${k}e` : k}: `)
     // „Das sind 655 kcal: 52 g Eiweiß, …“: Der Doppelpunkt leitet nur die Aufzählung ein
     .replace(/(\d\s*kcal[*_]*)\s*:(?=[\s*_]*\d[\d.,]*\s*(?:g|gramm)[\s*_]*(?:kh|ew|fett|eiwei(?:ß|ss)|protein|kohlenhydrate|ballaststoffe)(?!\p{L}))/giu, '$1,')
+    .replace(/(\d\s*kcal[*_]*)\s*:(?=[\s*_]*(?:kh|ew|fett|eiwei(?:ß|ss)|protein|kohlenhydrate|ballaststoffe)[\s*_:=]*\d[\d.,]*\s*(?:g|gramm)(?!\p{L}))/giu, '$1,')
     .replace(NUMS_KEYS, zip).replace(KEYS_NUMS, (all, before, keys, nums) => zip(all, before, nums, keys));
   // Kalorien eines einzelnen Nährwerts („Protein: 38 g (152 kcal)“) sind nicht die des Essens, wenn die auch dastehen
   const lines = t.split('\n');

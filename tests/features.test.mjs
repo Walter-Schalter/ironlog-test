@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '4.52.0');
-    assert.equal(APP_BUILD, '4.52.0-pulse');
+    assert.equal(APP_VERSION, '4.53.0');
+    assert.equal(APP_BUILD, '4.53.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -762,6 +762,8 @@ describe('Nährwert-Import aus Text', () => {
     for (const t of ['700 kcal mit **65 g** Kohlenhydraten', '700 kcal, 65 g an Kohlenhydraten', '700 kcal, 65 g aus Kohlenhydraten', '700 kcal mit 65 g komplexen Kohlenhydraten', '700 kcal, 65 g (davon 8 g Zucker) Kohlenhydraten', '700 kcal. Der Anteil an Kohlenhydraten beträgt 65 g.']) {
       assert.deepEqual(readNutriText(t).vals, { kcal: 700, carbs: 65 }, t);
     }
+    assert.deepEqual(readNutriText('Mit einem Eiweißgehalt von 35 g, einem Fettgehalt von 12 g und Kohlenhydraten von 55 g kommt das Essen auf 470 kcal.').vals, { kcal: 470, protein: 35, fat: 12, carbs: 55 });
+    assert.deepEqual(readNutriText('Skyr-Bowl 420 kcal: Eiweiß 30 g, Kohlenhydrate 45 g, Fett 11 g').vals, { kcal: 420, protein: 30, carbs: 45, fat: 11 });
     // Der Doppelpunkt nach den Kalorien leitet nur die Aufzählung ein; eine Rückfrage am Ende ist keine Angabe
     assert.deepEqual(readNutriText('Das sind 655 kcal: 52 g Eiweiß, 61 g Kohlenhydrate und 21 g Fett.').vals, { kcal: 655, protein: 52, carbs: 61, fat: 21 });
     assert.equal(readNutriText('Reis: 640 kcal, 45 g Eiweiß. Möchtest du, dass ich die Werte pro 100 g berechne?').note, '');

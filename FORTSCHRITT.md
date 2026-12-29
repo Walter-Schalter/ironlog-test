@@ -56,6 +56,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 32 (an 4.49.0): Training/Plan/Aussehen ohne Fund. Wochenvergleich zeigte bei „bester Satz“ andere Sätze als gezählt, Jahr im Datumsfeld bei 320 px verdeckt. Behoben in 4.50.0. Zählung bei 0.
   - Prüfrunde 33 (an 4.50.0): Absturz bei halber Drop-Stufe ohne Körpergewicht (aus 4.49.0), Bestwert-Zeile abgeschnitten, Wochenvergleich „gleich“ mit falschen Sätzen, „zusammen“ fehlte, Diagramm nannte den schwersten statt den besten Satz, Text-Import kannte „Kohlenhydraten“ nicht, ein Browser-Test hing am Datum. Behoben in 4.51.0. Zählung bei 0.
   - Prüfrunde 34 (an 4.51.0, mit rund 42.000 zufälligen Bedienschritten): Übung ohne Sätze ließ die Trainingsseite leer, Text-Import übersah gebeugte Wörter nach fetten Zahlen. Plan, Kalender, Update-Weg und Farbschemata ohne Fund. Behoben in 4.52.0, dazu Absicherung je Karte und Seite. Zählung bei 0.
+  - Prüfrunde 35 (an 4.52.0, mit rund 32.000 zufälligen Bedienschritten): Diagramm-Achse nach langer Wiegepause, ein Satztyp im Text-Import, Plan-Änderung in zwei Fenstern. Training und Fortschritt ohne Fund. Behoben in 4.53.0. Zählung bei 0.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

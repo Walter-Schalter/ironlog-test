@@ -145,7 +145,7 @@ Actions['week-item'] = (el) => {
       <dl class="cmp-two">
         <div><dt>${weekName(r.targetMonday)}<span>${vol(it.cur.totalVolume)}</span></dt><dd>${setsText(it.cur.sets, it.unit)}</dd></div>
         ${it.base ? html`<div><dt>${it.baseSource.sourceKind === 'avg4' ? it.baseSource.sourceLabel : `${it.baseSource.sourceLabel.replace('KW', 'Woche')}${it.baseSource.sourceDate ? `, ${fmtDate(it.baseSource.sourceDate, 'short')}` : ''}`}<span>${vol(it.base.totalVolume)}</span></dt>
-          <dd>${it.base.sets.length ? setsText(it.base.sets, it.unit) : `Im Schnitt ${fmtNum(it.base.setCount, 1)} Sätze mit zusammen ${fmtNum(it.base.totalEffReps, 1)} Wiederholungen`}</dd></div>` : ''}
+          <dd>${it.base.sets.length ? setsText(it.base.sets, it.unit) : `Im Schnitt ${fmtNum(it.base.setCount, 1)} ${it.base.setCount === 1 ? 'Satz' : 'Sätze'} mit zusammen ${fmtNum(it.base.totalEffReps, 1)} ${it.base.totalEffReps === 1 ? 'Wiederholung' : 'Wiederholungen'}`}</dd></div>` : ''}
       </dl>
       ${it.badge === 'nach Pause' ? html`<p class="facts-in" style="padding-inline:0">In den vier Wochen davor nicht trainiert.</p>` : ''}
       ${it.cmp ? html`<p class="facts-in" style="padding-inline:0">Volumen <b>${signed(it.cmp.volPct, 1, ' %')}</b> (${signed(it.cmp.volDiff, 0, it.unit === 'pin' ? '' : ' kg')})${sameBase ? ', auf dasselbe Körpergewicht gerechnet' : ''}</p>` : ''}`,

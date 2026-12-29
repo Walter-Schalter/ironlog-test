@@ -2,6 +2,14 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.53.0 – 29.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 35)
+- **Körper, Gewichts-Diagramm:** Nach zwei Monaten ohne Wiegen stand an der Achse sechsmal „80,4“. Sie reicht jetzt immer über mindestens 2 kg (bei Maßen 2 cm).
+- **Körper, Ziel:** Nach einer einzelnen Ausreißer-Wiegung stand „noch 11 kg, in den nächsten Tagen“. Jetzt „laut Trend fast geschafft“.
+- **Ernährung, Nährwerte aus Text:** „Eiweißgehalt von 35 g“, „Fettanteil beträgt 12 g“, „Kohlenhydraten von 55 g“ werden richtig zugeordnet, ebenso „420 kcal: Eiweiß 30 g“.
+- **Plan in zwei Fenstern:** Wer hier einen Tag bearbeitet, während ein anderes Fenster eine Übung hinzufügt, verliert sie nicht mehr.
+- **Verständlicher:** „Ziel ausrechnen“ wählt bei kleinem Verbrauch das ruhige Tempo vor, statt vor dem eigenen Vorschlag zu warnen. Fehlt ein Wert, heißt es „das Gewicht“ oder „die Pin-Stufe“ statt „die Last“. Einzahl stimmt („1 Satz“, „1 Ziel“).
+- **Training:** Wer nur eine Drop-Stufe eintippt, sieht sofort „Training abschließen“ statt weiter „Skip“.
+
 ## 4.52.0 – 29.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 34)
 - **Training, Absturz (aus dem Umbau, 4.7.2 konnte es):** Alle Sätze einer Übung entfernt oder nur noch ein abgehakter Aufwärmsatz, dann zugeklappt: leere Trainingsseite, auch nach Neustart. Jetzt steht dort „keine Sätze“ oder „nur aufgewärmt“.
 - **Absicherung:** Kann eine Übung nicht angezeigt werden, fehlt nur ihre Karte. Kann eine Seite nicht angezeigt werden, steht dort ein Hinweis mit „Neu starten“ statt nichts. Die Browser-Tests schlagen jetzt auch bei abgefangenen Fehlern an.

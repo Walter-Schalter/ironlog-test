@@ -4,7 +4,8 @@ import { WEEKDAYS_SHORT, TARGET_CATEGORIES } from './constants.js';
 import { $, raw, html, cls, icon, todayIso, weekdayOf, mondayOf, addDays, fmtNum, clamp, plural, haptic, patch } from './utils.js';
 import { splitParts } from './workout-math.js';
 import { splitById, exerciseName, machineName, pickMachineId, ensureMachine, refreshPristineDraft, openDay, splitForDate, plannedSplitOn, getCategoryTarget } from './training-logic.js';
-import { S, Idx, inferCategory, Persist } from './state.js';
+import { S, Idx, inferCategory, Persist, normSplit } from './state.js';
+import { Storage } from './storage.js';
 import {
   saveSplit, createSplit, moveSplit, deleteSplit, addSplitItem, syncDraftWithTemplate, setSplitDays, plannedMuscleSets, suggestSets
 } from './plan-logic.js';
@@ -126,7 +127,7 @@ function coverageBox() {
   return html`
     <section class="box" aria-labelledby="plan-woche">
       <div class="box-head">
-        <h2 class="box-title" id="plan-woche">${!aimed.length ? 'Sätze je Woche' : short.length ? `Plan reicht für ${aimed.length - short.length} von ${aimed.length} Zielen` : 'Plan reicht für alle Wochenziele'}</h2>
+        <h2 class="box-title" id="plan-woche">${!aimed.length ? 'Sätze je Woche' : short.length ? `Plan reicht für ${aimed.length - short.length} von ${aimed.length} ${aimed.length === 1 ? 'Ziel' : 'Zielen'}` : 'Plan reicht für alle Wochenziele'}</h2>
         <p class="box-sub">${short.length ? html`Am meisten fehlt ${short[0].name}: ${fmtNum(gap, 1)} ${gap === 1 ? 'Satz' : 'Sätze'} pro Woche.` : 'So viele Arbeitssätze macht eine Woche genau nach Plan.'}</p>
       </div>
       <div class="mrows mrows--still">
@@ -257,10 +258,18 @@ Actions['plan-add-day'] = async () => {
   openPlanPage('day', { splitId: split.id });
 };
 
+/** Hat ein anderes Fenster der App gespeichert, während hier ein Dialog offen war, gelten dessen Übungen: sonst würden sie überschrieben. */
+async function freshItems(split) {
+  if (!Storage.changedElsewhere()) return;
+  const row = normSplit((await Storage.getAll('splits').catch(() => [])).find((x) => x && x.id === split.id));
+  if (row) split.items = row.items;
+}
+
 /** Name, Wochentage und Pausentag ändern: über die Zeile unter dem Titel oder über ⋯. */
 async function editDay(split) {
   const values = await editSplitForm(split);
   if (!values) return;
+  await freshItems(split);
   // Tippt jemand den Wochentag wie früher in den Namen, gilt er – außer es sind Knöpfe gewählt
   const typed = splitParts({ name: values.name });
   const before = splitParts(split).days;
@@ -321,6 +330,7 @@ Actions['plan-add-item'] = async (el) => {
   if (!split) return;
   const exId = await pickExercise({ title: 'Übung hinzufügen', allowCreate: true });
   if (!exId || !Idx.ex(exId)) return;
+  await freshItems(split);
   const item = addSplitItem(split.id, exId, suggestSets(exId));
   renderView('plan');
   if (!item) return;

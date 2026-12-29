@@ -739,7 +739,7 @@ Actions['demo-toggle'] = async () => {
 
 Actions['clear-sessions'] = async () => {
   const choice = await choiceDialog({
-    title: `Alle ${S.sessions.length} Einträge löschen?`,
+    title: S.sessions.length === 1 ? 'Den einen Eintrag löschen?' : `Alle ${S.sessions.length} Einträge löschen?`,
     iconName: 'trash',
     danger: true,
     message: 'Der komplette Verlauf inklusive aller abgehakten Tage und angefangenen Entwürfe wird gelöscht. Plan, Übungen und Geräte bleiben erhalten. Das lässt sich nicht rückgängig machen.',
