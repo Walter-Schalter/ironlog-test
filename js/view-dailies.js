@@ -246,7 +246,7 @@ Actions['nutri-dailies'] = () => {
   const renderDailyBody = () => {
     const stat = Nutri.dailyStatusOn(date);
     if (!Nutri.dailies.length) {
-      return html`<div class="card">${emptyState({
+      return html`<div>${emptyState({
         iconName: 'check-circle',
         title: 'Noch keine Haken',
         text: 'Lege z. B. Creatine, Omega 3 oder Vitamin D mit deinem eigenen Rhythmus an.'

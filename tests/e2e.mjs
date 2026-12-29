@@ -945,7 +945,7 @@ check('Seiten mit fester Leiste unten: Der letzte Eintrag lässt sich immer herv
   }
 });
 
-check('Tagesliste: Beim Runterscrollen machen die Vorschläge Platz, oben sind sie wieder da', async (p) => {
+check('Tagesliste: Vorschläge sind oben ohne Scrollen da, beim Lesen verdecken sie nichts', async (p) => {
   await openDemo(p);
   await toTab(p, 'nutrition');
   const usual = p.locator('#view-nutrition .usual');
@@ -954,23 +954,25 @@ check('Tagesliste: Beim Runterscrollen machen die Vorschläge Platz, oben sind s
     const f = Nutri.foods.find((x) => /Banane/.test(x.name)); const { nowHHMM } = await import('/js/nutrition-logic.js'); const { addDays, todayIso } = await import('/js/utils.js');
     Nutri.saveEntries([1, 2, 3].map((n) => ({ id: `u${n}`, date: addDays(todayIso(), -n), time: nowHHMM(), foodId: f.id, name: f.name, grams: 100, per100: { ...f.per100 }, createdAt: Date.now() - n * 864e5 }))); renderView('nutrition');
   });
-  assert.ok(await usual.isVisible());
+  await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200);
+  const frei = () => p.evaluate(() => { const u = document.querySelector('.usual').getBoundingClientRect(); return u.top > 0 && u.bottom <= document.querySelector('.foot-row').getBoundingClientRect().top; });
+  assert.ok(await usual.isVisible()); assert.ok(await frei(), 'ganz oben zu sehen');
   const h0 = await p.evaluate(() => document.documentElement.scrollHeight);
   if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}-oben.png` });
   await p.evaluate(() => window.scrollTo(0, 200)); await p.waitForTimeout(500);
   if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}-lesen.png` });
-  assert.ok(await usual.isHidden());
+  assert.ok(await p.evaluate(() => document.querySelector('.foot').offsetHeight <= 110 && !document.querySelector('.foot .usual')), 'unten bleibt nur eine Knopfreihe');
   assert.equal(await p.evaluate(() => document.documentElement.scrollHeight), h0, 'die Seite springt nicht');
   assert.ok(await p.locator('[data-act="nutri-add"]').isVisible());
   await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(500);
-  assert.ok(await usual.isVisible());
+  assert.ok(await usual.isVisible() && await frei());
   // Kurzer Tag: Unten etwas ändern, während die Vorschläge weg sind. Der letzte Eintrag kommt trotzdem ganz hervor
   await p.evaluate(async () => { const { Nutri } = await import('/js/nutrition-store.js'); const { renderView } = await import('/js/ui.js'); const { todayIso } = await import('/js/utils.js'); Nutri.deleteEntries(Nutri.entriesOn(todayIso()).slice(3).map((e) => e.id)); renderView('nutrition'); });
   for (let i = 0; i < 2; i++) {
     await p.evaluate(() => window.scrollTo(0, 9999)); await p.waitForTimeout(500);
     await p.evaluate(async () => { const { renderView } = await import('/js/ui.js'); renderView('nutrition'); }); await p.waitForTimeout(400);
     await p.evaluate(() => window.scrollTo(0, 9999)); await p.waitForTimeout(500);
-    const gap = await p.evaluate(() => { const rows = document.querySelectorAll('#view-nutrition [data-act="nutri-entry"]'); const last = rows[rows.length - 1].getBoundingClientRect().bottom; const u = document.querySelector('.usual'); const hidden = getComputedStyle(u).visibility === 'hidden'; return (hidden ? document.querySelector('.foot-row') : u).getBoundingClientRect().top - last; });
+    const gap = await p.evaluate(() => { const rows = document.querySelectorAll('#view-nutrition [data-act="nutri-entry"]'); const last = rows[rows.length - 1].getBoundingClientRect().bottom; return document.querySelector('.foot-row').getBoundingClientRect().top - last; });
     assert.ok(gap >= 0, `letzter Eintrag ${gap} px über der Leiste`);
   }
 });
@@ -1431,16 +1433,18 @@ for (const [w, h] of [[320, 640], [390, 844], [1024, 768]]) {
 }
 
 for (const w of [320, 390, 412]) {
-  check(`Breite Handy-Schrift (${w} px): Reiter ungekürzt, Ringe überdecken keine Zahl`, async (p) => {
+  check(`Breite Handy-Schrift (${w} px): Reiter ungekürzt, die Skala überdeckt keine Zahl`, async (p) => {
     await openDemo(p);
     await p.addStyleTag({ content: ':root { --font: "DejaVu Sans", Verdana, sans-serif !important; --font-num: "DejaVu Sans", Verdana, sans-serif !important; }' });
     await toTab(p, 'nutrition'); await p.waitForTimeout(400);
     const bad = await p.evaluate(() => {
       const out = [...document.querySelectorAll('.tab-label')].filter((l) => l.scrollWidth > l.clientWidth + 1).map((l) => l.textContent);
-      document.querySelectorAll('.stand .big').forEach((b) => {
-        const r = document.createRange(); r.selectNodeContents(b.querySelector('.big-val b'));
-        const n = r.getBoundingClientRect(), d = b.querySelector('.big-dial').getBoundingClientRect(), k = b.getBoundingClientRect();
-        if (n.right > d.left || d.right > k.right || d.width < 30) out.push(`${b.textContent.trim().slice(0, 12)}: Zahl bis ${n.right}, Ring ${d.left} bis ${d.right}, Kachel bis ${k.right}`);
+      document.querySelectorAll('.stand .gauge').forEach((g) => {
+        const r = document.createRange(); r.selectNodeContents(g.querySelector('.kg-val b'));
+        const n = r.getBoundingClientRect(), y = n.top + n.height / 2;
+        const ticks = [...g.querySelectorAll('line')].map((l) => l.getBoundingClientRect()).filter((t) => t.bottom > n.top && t.top < n.bottom);
+        const left = Math.max(...ticks.filter((t) => t.right < innerWidth / 2).map((t) => t.right)), right = Math.min(...ticks.filter((t) => t.left > innerWidth / 2).map((t) => t.left));
+        if (!ticks.length || n.left < left || n.right > right) out.push(`Skala: Zahl ${n.left} bis ${n.right} (Höhe ${y}), frei ist ${left} bis ${right}`);
       });
       return out;
     });

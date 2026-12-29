@@ -20,6 +20,21 @@ function macroCheck(v) {
   return { sum, diff: sum - v.kcal };
 }
 
+/** Oben das Ziel von heute und wie es sich auf die drei Makros verteilt (nach Kalorien). */
+function splitMarkup(v, label) {
+  const parts = [['carbs', 4], ['protein', 4], ['fat', 9]].map(([k, f]) => ({ k, kcal: (v[k] || 0) * f })).filter((p) => p.kcal > 0);
+  const sum = parts.reduce((n, p) => n + p.kcal, 0);
+  if (!v.kcal && !sum) return '';
+  return html`
+    <section class="gsplit" aria-label="${label}">
+      <p class="gs-cap">${label}</p>
+      <p class="gs-big"><b>${v.kcal ? fmtN('kcal', v.kcal) : '–'}</b> kcal</p>
+      ${sum ? html`
+        <div class="gs-bar" aria-hidden="true">${parts.map((p) => html`<span data-k="${p.k}">${Array.from({ length: Math.max(1, Math.round(p.kcal / sum * 60)) }, () => html`<i></i>`)}</span>`)}</div>
+        <div class="gs-key">${parts.map((p) => html`<span data-k="${p.k}">${NUTRI_META[p.k].label} <b>${fmtNum(Math.round(p.kcal / sum * 100), 0)}${'\u00a0'}%</b></span>`)}</div>` : ''}
+    </section>`;
+}
+
 export function nutriGoalsMarkup() {
   const today = todayIso();
   const rec = Nutri.goalRecord(today);
@@ -46,12 +61,14 @@ export function nutriGoalsMarkup() {
   const hist = Nutri.goals.slice().reverse();
   const open = S.ui.nutri.goalHistOpen;
 
+  const isTrain = trainOn && isTrainingDay(today);
   return html`
-    <section class="box goals" aria-label="Tagesziele">
+    ${splitMarkup(isTrain ? eff : base, trainOn ? (isTrain ? 'Dein Ziel heute, Trainingstag' : 'Dein Ziel heute, Ruhetag') : 'Dein Ziel an jedem Tag')}
+    <section class="goals" aria-label="Tagesziele">
       <div class="${cls('goal-grid', trainOn && 'has-train')}">
         <span class="goal-cap"></span><span class="goal-cap">${trainOn ? 'Ruhetag' : 'Jeden Tag'}</span>${trainOn ? html`<span class="goal-cap">Trainingstag</span>` : ''}
         ${NUTRI_KEYS.map((k) => html`
-          <span class="goal-name" data-key="n-${k}" data-k="${k}">${NUTRI_META[k].label}<small>${NUTRI_META[k].unit}${k === 'protein' && kg && base.protein ? ` · ${fmtNum(base.protein / kg, 1)} je kg` : ''}</small></span>
+          <span class="goal-name" data-key="n-${k}" data-k="${k}">${NUTRI_META[k].label}${k === 'kcal' || (k === 'protein' && kg && base.protein) ? html`<small>${k === 'kcal' ? 'kcal' : `g, ${fmtNum(base.protein / kg, 1)} je Kilo`}</small>` : html`<small>g</small>`}</span>
           ${field('base', k)}${trainOn ? field('train', k) : ''}`)}
       </div>
       <div class="goal-notes">
@@ -60,7 +77,7 @@ export function nutriGoalsMarkup() {
       </div>
     </section>
 
-    <section class="box">${goalPlanRow('Aus deinem Verbrauch und dem Tempo, das du willst')}</section>
+    <section class="goal-plan">${goalPlanRow('Aus deinem Verbrauch und dem Tempo, das du willst')}</section>
 
     <label class="switch-row goal-switch">
       <span class="switch-text"><b>Eigenes Ziel an Trainingstagen</b>
@@ -71,7 +88,7 @@ export function nutriGoalsMarkup() {
     <p class="hint goal-since">${cur ? `Gültig seit ${cur.from === today ? 'heute' : fmtDate(cur.from, 'numeric')}. ` : (Nutri.goals.length ? '' : 'Noch keine Ziele festgelegt. ')}Änderungen gelten ab heute, frühere Tage behalten ihr damaliges Ziel.</p>
 
     ${hist.length ? html`
-      <section class="box fold">
+      <section class="fold">
         <button type="button" class="fold-head" data-act="nutri-goal-hist" aria-expanded="${open ? 'true' : 'false'}">
           <b>Frühere Ziele</b><span>${plural(hist.length, 'Zeitraum', 'Zeiträume')}</span>${icon('chevron-down')}
         </button>
