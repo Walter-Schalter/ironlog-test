@@ -1,6 +1,6 @@
 # Für Leon
 
-**Stand: 5.0.0 ist online, der Umbau ist fertig.** Der Look ist der alte, der Aufbau ist neu.
+**Stand: 6.0.0, neues Design „Glut“.** Alter Look: Zweig `sicherung-5.0.0`.
 https://walter-schalter.github.io/ironlog-test/
 App öffnen, bei „Neue Version“ auf **Neu starten** tippen. Deine Daten bleiben, wie sie sind.
 

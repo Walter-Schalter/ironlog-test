@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '5.0.0';
-export const APP_BUILD = '5.0.0-pulse';
+export const APP_VERSION = '6.0.0';
+export const APP_BUILD = '6.0.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,19 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '6.0.0',
+    date: '2026-12-30',
+    items: [
+      'Das neue Design ist da: tiefes Schwarz, ein Orange, und Licht heißt geschafft. Jeder erledigte Satz leuchtet auf.',
+      'Training: Ein Lichtband oben zeigt jeden Satz deiner Einheit. Offen ist nur die Übung, an der du bist.',
+      'Ernährung: Eine große Skala zeigt, was heute noch übrig ist, die Nährstoffe stehen ruhig darunter.',
+      'Körper: Dein Gewicht steht groß über der Trendlinie, der Weg zum Ziel leuchtet Stück für Stück.',
+      'Fortschritt: Trainierte Muskeln glühen, und jeder Satz ist ein Stück im Band. Auch das Bild zum Teilen ist neu.',
+      'Plan: Deine Woche als eine Linie. In den Einstellungen siehst du sofort, wie frisch dein Backup ist.',
+      'Dazu neue Schrift, neues App-Symbol und neues Startbild. Deine Daten bleiben, wie sie sind.'
+    ]
+  },
   {
     v: '5.0.0',
     date: '2026-12-29',

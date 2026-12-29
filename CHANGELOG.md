@@ -2,6 +2,17 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 6.0.0 – 30.12.2026 (Neues Design „Glut“)
+Alle fünf Reiter und ihre Dialoge neu gestaltet, Grundlage ist `docs/umbau/RICHTUNG.md`. Funktionen, Rechnungen, Datenbank und Backup sind unverändert.
+- **Gemeinsam:** #000000 mit neutralen Flächen, eine Lichtfarbe, Schrift Figtree (lokal, OFL), Lichtband und Skala (`js/glut.js`), geglättete Trendlinie, neues App-Symbol und Startbild.
+- **Training:** Lichtband statt Ring, Übungen als Zeilen, nur die offene Übung ist eine Karte, Ergebnis mit großen Zahlen, Kalender mit Lichtpunkten.
+- **Ernährung:** eine Skala mit den restlichen Kalorien statt zwei Kästen, Mahlzeiten als Listen.
+- **Körper:** Gewicht und Trendlinie als Blickfang, Weg zum Ziel als Strecke, neue Maßfigur, Eingabe auf Linien statt Kästchen.
+- **Fortschritt:** neu gezeichnete Muskelfigur auf der Übersicht, Sätze je Muskel als Band, ruhiger Wochenvergleich, neues Bild zum Teilen.
+- **Plan und Einstellungen:** Woche als durchgehende Linie, Backup-Stand groß oben, Farbschemata mit Vorschau.
+- **Behoben:** Die Wochentage sind auch bei 320 px mindestens 44 px breit.
+- Alter Stand: Zweig `sicherung-5.0.0`.
+
 ## 5.0.0 – 29.12.2026 (Umbau abgeschlossen)
 Der Umbau aus `BAUPLAN.md` ist fertig: Optik von 4.7.2, neuer Aufbau, neue Bedienung, geprüfte Berechnungen. Die Schritte stehen unter 4.8.0 bis 4.63.0. Letzte Änderungen aus Prüfrunde 46 (ohne nennenswerten Fund):
 - **Zugeklappte Übung:** Drop-Stufen ohne Zusatzgewicht („↓ Körper × 6“) stehen mit da, lange Sätze brechen um, statt abgeschnitten zu werden.

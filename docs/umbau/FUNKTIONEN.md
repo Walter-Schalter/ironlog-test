@@ -17,7 +17,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | T2 | Datum wählen | Beliebiges Datum, auch Zukunft (`pick-date`). | nein | geändert | Training › Datum › Kalender | – |
 | T3 | Zurück zu heute | „Heute“-Knopf, wenn ein anderer Tag offen ist (`go-today`). | nein | geändert | Training, „Heute“ im Kopf | – |
 | T4 | Trainingstag wählen | Chips der Plan-Tage, eindeutige Kurznamen, zeigen „schon gespeichert“, Mond für Pause (`pick-split`). | nein | geändert | Training, Tipp auf den Titel | – |
-| T5 | Kopf der Einheit | Datum relativ, Tagesname, Status Entwurf/Gespeichert/Ungespeichert, Dauer, Ring x von y Sätzen, Fortschrittsbalken oben. | nein | geändert | Training, Kopf mit Zeit und Strichliste | – |
+| T5 | Kopf der Einheit | Datum relativ, Tagesname, Status Entwurf/Gespeichert/Ungespeichert, Dauer, Ring x von y Sätzen, Fortschrittsbalken oben. | nein | geändert | Training, Kopf mit Zeit und Lichtband | – |
 | T6 | Automatisch richtiger Tag | Zeigt gespeicherte Einheit, sonst angefangenen Entwurf, sonst Plan-Tag nach Wochentag. | nein | bleibt | Training | – |
 | T7 | Entwurf je Datum und Tag | Eingaben werden sofort gesichert; auch nach Schließen oder Neuladen da. Leere Ansichten werden nicht gespeichert. | ja | bleibt | Training | 4.57.0 |
 | T8 | Wiedereinstieg | Beim Start heute; anderer Tag nur, wenn vor weniger als 3 Stunden verlassen. | nein | bleibt | Training | – |
@@ -75,7 +75,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
 | S1 | Unterbereiche | Übersicht, Fortschritt, Körper, Verlauf (`stats-tab`). | nein | neu | Reiter „Körper“ und „Fortschritt“ mit Unterseiten | – |
-| S2 | Diese Woche | Ring in %, x von y Arbeitssätzen, Muskelgruppen-Balken aufklappbar; Nebenmuskeln zählen 0,5. | nein | neu | Fortschritt, erste Karte (Striche je Muskel) | – |
+| S2 | Diese Woche | Ring in %, x von y Arbeitssätzen, Muskelgruppen-Balken aufklappbar; Nebenmuskeln zählen 0,5. | nein | neu | Fortschritt, Muskelfigur und Lichtband je Muskel | – |
 | S3 | Wochenziele je Muskel | 0–60 Sätze je Gruppe, „Sonstiges“ ohne Ziel (`volume-targets`). | nein | bleibt | Fortschritt › Muskeln › Wochenziele ändern | – |
 | S4 | Beständigkeit und Balance | Wochen-Serie mit Bestwert, Einheiten 28 Tage, Tonnage, 12-Wochen-Balken, Push/Pull, Ober-/Unterkörper. | nein | neu | Fortschritt „… Wochen in Folge trainiert“ mit längster Serie und bewegtem Gewicht, Verhältnis unter Muskeln | – |
 | S5 | Sprung zur Heatmap | `goto-heatmap`. | nein | neu | Tipp auf die Muskelzeilen | – |
@@ -140,7 +140,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | K14 | Check-in-Liste | Aufklappen, Einzelne öffnen, 20 weitere (`body-list-toggle`, `body-more`). | ja | neu | Körper › Alle Check-ins | 4.57.0 |
 | K15 | Figur | Silhouette nach Maßen, Beschriftung, L/R, Differenzen, gestrichelter Startumriss, Kennzahlen Gewicht/KFA/Bilanz. | nein | neu | Körper › Maße, Werte daneben statt an der Figur | – |
 | K16 | Farbzonen der Figur | Muskel/Fett-Zonen, ⓘ und Legende (`body-fig-info`, `body-legend-toggle`). | nein | weg | Schätzung aus dem Maßband ohne Aussagekraft | – |
-| K17 | Muskel-Heatmap | Umschalter Figur/Heatmap (`body-viz`); Muskel wählen; Woche oder 4 Wochen; auch ohne Check-in. | nein | neu | Fortschritt › Muskeln, neu gezeichnet | – |
+| K17 | Muskel-Heatmap | Umschalter Figur/Heatmap (`body-viz`); Muskel wählen; Woche oder 4 Wochen; auch ohne Check-in. | nein | neu | Fortschritt (Übersicht) und Fortschritt › Muskeln | – |
 | K18 | Gewichtsziel | Setzen, ändern (min. 0,05 kg Abstand), löschen mit Rückfrage; Start bleibt bei gleicher Richtung (`weight-goals`). | ja | bleibt | Körper › Zielzeile | 4.57.0 |
 | K19 | Zwischenziele | Anlegen, ändern, löschen (Rückgängig); müssen zwischen Start und Ziel liegen, keine Doppelten. | ja | bleibt | Körper › Zielzeile | 4.57.0 |
 | K20 | Ziel-Prognose | Balken, Trend kg/Woche, kcal/Tag, Datum ab 5 Check-ins über 10 Tage; Stillstand, falsche Richtung, erreicht. | ja | bleibt | Körper › Zielzeile | 4.57.0 |
@@ -155,7 +155,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | N3 | Datum blättern | Heute/Gestern mit Datum, vor/zurück; vorwärts an heute gesperrt (`nutri-day`). | ja | umgebaut | 7-Tage-Leiste, Wischen | 4.57.0 |
 | N4 | Datum wählen | Höchstens heute; Zukunft wird auf heute gesetzt (`nutri-pick-date`). | ja | besser | Tipp aufs Datum: Kalender | 4.57.0 |
 | N5 | Mahlzeiten-Serie | Flamme; Meldung mit Anzahl und Bestwert; läuft ab gestern weiter, solange heute offen (`nutri-streak`). | ja | bleibt | Ernährung | 4.57.0 |
-| N6 | Kalorien und Eiweiß | Große Anzeige mit Ring in %, Rest oder „drüber +“; Eiweiß darüber gilt als gut. | ja | umgebaut | Tagesstand „Noch …“ mit Balken | 4.57.0 |
+| N6 | Kalorien und Eiweiß | Große Anzeige mit Ring in %, Rest oder „drüber +“; Eiweiß darüber gilt als gut. | ja | umgebaut | Tagesstand, Skala mit dem Rest | 4.57.0 |
 | N7 | Eiweiß pro kg | Mit dem Gewicht, das an diesem Tag galt. | ja | verschoben | Tipp auf den Tagesstand | 4.57.0 |
 | N8 | Anzeige antippen | Gegessen, Ziel, Erreicht, Offen/Über, pro kg; nur eine offen (`nutri-meter`). | ja | umgebaut | Tagesstand-Fenster mit Tabelle | 4.58.0 |
 | N9 | KH, Fett, Ballaststoffe | Kleine Werte mit Balken. | ja | bleibt | Ernährung | 4.57.0 |
@@ -307,7 +307,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | B17 | Verlauf löschen | Erst Backup oder direkt löschen; kein Rückgängig (`clear-sessions`). | nein | geändert | Einstellungen › Daten löschen | – |
 | B18 | Ernährung & Körper löschen | Mit Rückfrage (`nutri-clear`). | ja | geändert | Einstellungen › Daten löschen | 4.57.0 |
 | B19 | Werkseinstellungen | Zwei Stufen, alles zurück auf Start-Plan (`factory-reset`). | nein | geändert | Einstellungen › Daten löschen | – |
-| B20 | Version und Neuigkeiten | „Was ist neu?“ und Datenzahlen (`changelog`). | nein | bleibt | Einstellungen, unten | – |
+| B20 | Version und Neuigkeiten | „Was ist neu?“ und Datenzahlen (`changelog`). | nein | bleibt | Einstellungen › App | – |
 
 
 ## App-weit
