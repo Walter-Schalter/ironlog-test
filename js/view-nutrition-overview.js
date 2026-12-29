@@ -81,7 +81,7 @@ export function nutriOverviewMarkup() {
 
   if (!Nutri.log.length) {
     return html`
-      <div class="card">${emptyState({
+      <div>${emptyState({
         iconName: 'chart', title: 'Noch keine Daten',
         text: 'Sobald du Lebensmittel einträgst, siehst du hier Durchschnitte, Verlauf und Tageswerte.',
         action: html`<button type="button" class="btn btn--primary" data-act="nutri-page" data-v="track">Zum Tag</button>`
@@ -114,9 +114,9 @@ export function nutriOverviewMarkup() {
 
   return html`
     ${rangeCtl}
-    ${nutriChartMarkup(days)}
+    ${nutriChartMarkup(days, avg, goalAvg, tracked.length)}
 
-    <section class="box avgs" aria-label="Durchschnitt je Tag">
+    <section class="avgs" aria-label="Durchschnitt je Tag">
       <p class="avgs-head"><b>Durchschnitt je Tag</b><span>${plural(tracked.length, 'Tag', 'Tage')}${skipsToday ? ', heute zählt noch nicht' : ' mit Einträgen'}</span></p>
       ${rows}
     </section>
@@ -151,8 +151,11 @@ Actions['nutri-metric-pick'] = async () => {
 };
 Actions['nutri-bar'] = (el) => { S.ui.nutri.bar = S.ui.nutri.bar === el.dataset.k ? null : el.dataset.k; renderView('nutrition'); };
 
-/** Säulendiagramm mit Ziellinie. Ab 63 Tagen werden Wochen zusammengefasst (Ø der erfassten Tage). */
-function nutriChartMarkup(days) {
+/**
+ * Der Blickfang des Verlaufs: Säulen aus feinen Strichen wie auf der Kalorien-Skala. Sie leuchten bis zum Gegessenen,
+ * dunkle Striche fehlen bis zum Ziel. Ab 63 Tagen werden Wochen zusammengefasst (Ø der erfassten Tage).
+ */
+function nutriChartMarkup(days, avg, goalAvg, count) {
   const metric = NUTRI_KEYS.includes(S.ui.nutri.metric) ? S.ui.nutri.metric : 'kcal';
   const m = NUTRI_META[metric];
   // Reicht der Zeitraum weit vor den ersten Eintrag zurück, beginnt das Diagramm dort statt mit leeren Monaten
@@ -181,11 +184,12 @@ function nutriChartMarkup(days) {
   }
 
   const W = 340;
-  const H = 170;
-  const padL = 34;
-  const padR = 6;
-  const padT = 10;
-  const padB = 22;
+  const H = 226;
+  const padL = 40;
+  const padR = 2;
+  const padT = 8;
+  const padB = 24;
+  const STEPS = 30;                                                      // Striche je Säule bis zum oberen Rand
   const maxVal = Math.max(1, ...buckets.map((b) => b.val || 0), ...buckets.map((b) => b.goal || 0));
   const nice = (() => {
     const raw0 = maxVal * 1.02;
@@ -195,30 +199,43 @@ function nutriChartMarkup(days) {
     return 10 * mag;
   })();
   const n = buckets.length;
-  const innerW = W - padL - padR;
   const innerH = H - padT - padB;
-  const slot = innerW / Math.max(1, n);
-  const barW = Math.max(2, Math.min(28, slot * 0.68));
-  const y = (v) => padT + innerH - (v / nice) * innerH;
+  const base = padT + innerH;
+  const slot = (W - padL - padR) / Math.max(1, n);
+  const barW = Math.max(1.6, Math.min(27, slot * 0.64));
+  const fine = barW < 3.4;                                               // sehr viele Wochen: durchgehende Linien statt Striche
+  const stepH = innerH / STEPS;
+  const thick = Math.min(3.3, barW);
+  const y = (v) => base - (v / nice) * innerH;
+  const steps = (v) => Math.max(v > 0 ? 1 : 0, Math.min(STEPS, Math.round((v / nice) * STEPS)));
   const ticks = [0, nice / 2, nice];
   const labelEvery = Math.max(1, Math.ceil(n / (weekly ? 5 : 7)));       // „KW 38“ ist breiter als „1.12.“
   const sel = S.ui.nutri.bar;
+  /** Striche from bis to (ab 1 gezählt) einer Säule als ein einziger Pfad. */
+  const strokes = (x, from, to) => {
+    if (to < from) return '';
+    if (fine) return `M${(x + barW / 2).toFixed(1)},${(base - (from - 1) * stepH).toFixed(1)}V${(base - to * stepH).toFixed(1)}`;
+    const w = Math.max(0.01, barW - thick).toFixed(1);
+    return Array.from({ length: to - from + 1 }, (_, k) => `M${(x + thick / 2).toFixed(1)},${(base - (from + k - 0.5) * stepH).toFixed(1)}h${w}`).join('');
+  };
 
   const bars = buckets.map((b, i) => {
     const x = padL + slot * i + (slot - barW) / 2;
-    const over = b.goal && b.val !== null && b.val > b.goal * 1.05;
-    return b.val === null ? '' : raw(`<rect class="${cls('nbar', over && 'is-over', sel === b.key && 'is-sel')}" x="${x.toFixed(1)}" y="${y(b.val).toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, padT + innerH - y(b.val)).toFixed(1)}" rx="${Math.min(4, barW / 2).toFixed(1)}"/>`);
+    const on = b.val === null ? 0 : steps(b.val);
+    const goal = b.goal ? steps(b.goal) : 0;
+    const over = metric === 'kcal' && b.goal && b.val > b.goal * 1.05;
+    const lit = over ? Math.min(on, goal) : on;
+    const path = (c, d) => (d ? `<path class="${c}" d="${d}"/>` : '');
+    return raw(`<g class="${cls('nbar', over && 'is-over', b.val === null && 'is-none', sel === b.key && 'is-sel')}" style="--i:${i}">${
+      path('nb-rest', strokes(x, on + 1, goal))}${path('nb-on', strokes(x, 1, lit))}${path('nb-over', strokes(x, lit + 1, on))}${on ? path('nb-head', fine ? `M${(x + barW / 2).toFixed(1)},${(base - on * stepH + 2).toFixed(1)}v-2` : strokes(x, on, on)) : ''}</g>`);
   });
   const hits = buckets.map((b, i) => raw(`<rect class="nbar-hit" data-act="nutri-bar" data-k="${esc(b.key)}" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${innerH + padB}"><title>${esc(b.sub)}</title></rect>`));
-  // Ziellinie als Stufenlinie (Ziele können sich im Zeitraum ändern)
+  // Zielstrich je Säule (Ziele können sich im Zeitraum ändern)
   let goalPath = '';
   buckets.forEach((b, i) => {
     if (!b.goal) return;
-    const x0 = padL + slot * i;
-    const x1 = x0 + slot;
-    const yy = y(b.goal).toFixed(1);
-    const prev = buckets[i - 1];
-    goalPath += (prev && prev.goal ? `L${x0.toFixed(1)},${yy}` : `M${x0.toFixed(1)},${yy}`) + `L${x1.toFixed(1)},${yy}`;
+    const over = Math.min(3.5, (slot - barW) / 2);
+    goalPath += `M${(padL + slot * i + (slot - barW) / 2 - over).toFixed(1)},${(base - steps(b.goal) * stepH).toFixed(1)}h${(barW + 2 * over).toFixed(1)}`;
   });
   const xLabels = buckets.map((b, i) => (i % labelEvery === 0
     ? raw(`<text class="chart-tick" x="${(padL + slot * i + slot / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(b.label)}</text>`)
@@ -228,24 +245,27 @@ function nutriChartMarkup(days) {
   const anyVal = buckets.some((b) => b.val !== null);
 
   return html`
-    <section class="box nchart-box" aria-labelledby="nchart-title">
+    <section class="nchart-box" aria-labelledby="nchart-title">
       <div class="nchart-head">
         <h2 id="nchart-title"><button type="button" class="nchart-pick" data-act="nutri-metric-pick" aria-label="${m.label}. Anderen Wert zeigen">${m.label}${icon('chevron-down')}</button></h2>
-        <p class="nchart-cap" aria-live="polite">${selB
-          ? html`${selB.sub}: <b>${selB.val === null ? 'keine Einträge' : `${fmtN(metric, selB.val)} ${m.unit}`}</b>${selB.goal ? `, Ziel ${fmtN(metric, selB.goal)}` : ''}`
-          : `${weekly ? 'Durchschnitt je Woche' : 'Je Tag'}${buckets.some((b) => b.goal) ? ', Linie = Ziel' : ''}`}</p>
+        <div aria-live="polite">
+          <p class="nchart-big">${selB ? (selB.val === null ? html`<span>nichts eingetragen</span>` : html`<b>${fmtN(metric, selB.val)}</b> ${m.unit}`) : count ? html`<b>${fmtN(metric, avg[metric])}</b> ${m.unit}` : html`<b>–</b>`}</p>
+          <p class="nchart-cap">${selB
+            ? `${selB.sub}${selB.goal ? ` · Ziel ${fmtN(metric, selB.goal)}` : ''}`
+            : `${weekly ? 'Schnitt je Tag, Säulen je Woche' : 'Im Schnitt je Tag'}${goalAvg[metric] ? ` · Ziel ${fmtN(metric, goalAvg[metric])}` : ''}`}</p>
+        </div>
       </div>
       ${anyVal ? html`
-        <div class="nchart" data-k="${metric}" role="img" aria-label="${m.label} ${weekly ? 'je Woche' : 'je Tag'} im gewählten Zeitraum">
-          <svg viewBox="0 0 ${W} ${H}">
-            ${ticks.map((t) => raw(`<line class="chart-grid" x1="${padL}" x2="${W - padR}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}"/><text class="chart-tick" x="${padL - 6}" y="${(y(t) + 4).toFixed(1)}" text-anchor="end">${esc(fmtNum(Math.round(t), 0))}</text>`))}
+        <div class="nchart" data-k="${metric}" role="img" aria-label="${m.label} ${weekly ? 'je Woche' : 'je Tag'} im gewählten Zeitraum. Die Linie ist das Ziel">
+          <svg viewBox="0 0 ${W} ${H}" style="--thick:${thick.toFixed(1)}">
+            <defs><linearGradient id="nb-fill" gradientUnits="userSpaceOnUse" x1="0" y1="${base}" x2="0" y2="${padT}"><stop class="nb-low" offset="0"/><stop class="nb-high" offset="0.85"/></linearGradient></defs>
+            ${ticks.map((t) => raw(`<text class="chart-tick" x="${padL - 8}" y="${(y(t) + (t ? 4 : 0)).toFixed(1)}" text-anchor="end">${esc(fmtNum(Math.round(t), 0))}</text>`))}
             ${bars}
-            ${goalPath ? raw(`<path class="ngoal-line" d="${goalPath}"/>`) : ''}
+            ${goalPath ? raw(`<path class="${cls('ngoal-line', n > 14 && 'is-soft')}" d="${goalPath}"/>`) : ''}
             ${xLabels}
             ${hits}
           </svg>
-        </div>
-` : html`<div class="chart-empty">Im gewählten Zeitraum gibt es keine Einträge.</div>`}
+        </div>` : html`<div class="chart-empty">Im gewählten Zeitraum gibt es keine Einträge.</div>`}
     </section>`;
 }
 
@@ -257,7 +277,7 @@ function nutriDayListMarkup(days) {
   const peak = Math.max(1, ...shown.map((d) => d.totals.kcal));
   return html`
     <h2 class="section-title">Tageswerte</h2>
-    <section class="box dvals" aria-label="Tageswerte">
+    <section class="dvals" aria-label="Tageswerte">
       ${shown.map((d) => html`
         <button type="button" class="${cls('dval', d.goal && d.goal.kcal && d.totals.kcal > d.goal.kcal * 1.05 && 'is-over')}" data-act="nutri-day-open" data-date="${d.date}" data-key="${d.date}">
           <span class="dval-day"><b>${relativeDay(d.date) || fmtDate(d.date, 'day', true)}</b>${isLongAgo(d.date) ? html`<small>${d.date.slice(0, 4)}</small>` : ''}</span>

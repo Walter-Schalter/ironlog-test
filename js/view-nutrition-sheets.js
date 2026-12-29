@@ -14,7 +14,7 @@ import {
 } from './nutrition-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { nutriDate, logLike } from './view-nutrition.js';
-import { bigMeter, fiveValues } from './nutri-parts.js';
+import { bigMeter, kcalGauge, fiveValues } from './nutri-parts.js';
 import { searchOpenFoodFacts, openScanner, enterMovesOn } from './view-scanner.js';
 import { openNetAnalysis } from './view-net-analysis.js';
 
@@ -363,13 +363,13 @@ const nutriDayWord = (date) => {
   return rel ? rel.toLowerCase() : `am ${fmtDate(date, 'numeric')}`;
 };
 
-/** Live-Vorschau: So steht der Tag danach da. Heller Teil des Balkens = dieser Eintrag. */
+/** Live-Vorschau: So steht der Tag danach da. Die glimmenden Striche und der helle Teil des Balkens sind dieser Eintrag. */
 export function nutriImpactMarkup({ date, base, add, lead = '' }) {
   const goal = Nutri.goalFor(date) || {};
   return html`
     <div class="after">
       <p class="after-head">Danach ${nutriDayWord(date)}${lead ? html`<span>${lead}</span>` : ''}</p>
-      <div class="stand-two">${bigMeter('kcal', base.kcal, goal.kcal, { add: add.kcal })}${bigMeter('protein', base.protein, goal.protein, { add: add.protein })}</div>
+      <div class="after-two">${kcalGauge(base.kcal, goal.kcal, { add: add.kcal })}${bigMeter('protein', base.protein, goal.protein, { add: add.protein })}</div>
     </div>`;
 }
 
@@ -510,8 +510,8 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
       <button type="submit" class="btn btn--primary btn--lg btn--block">${entry ? 'Speichern' : 'Eintragen'}</button>
       ${entry ? html`
         <div class="btn-row namount-more">
-          <button type="button" class="btn btn--lg btn--tonal" data-n="repeat">${icon('copy')}Nochmal</button>
-          <button type="button" class="btn btn--danger-soft btn--lg" data-n="delete">${icon('trash')}Löschen</button>
+          <button type="button" class="btn btn--lg" data-n="repeat">${icon('copy')}Nochmal</button>
+          <button type="button" class="btn btn--lg is-danger" data-n="delete">${icon('trash')}Löschen</button>
         </div>` : ''}
     </form>`;
 
@@ -683,16 +683,12 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
           <button type="button" class="nsource-text" data-n="src" aria-expanded="${st.srcOpen ? 'true' : 'false'}" aria-label="Dein Text, ${st.srcOpen ? 'kürzer' : 'ganz'} zeigen"><span>${source}</span></button>
           <button type="button" class="text-btn" data-n="src-edit">Text ändern</button>
         </div>` : ''}
-      <div class="field">
-        <label class="field-label" for="nq-name">Name <small>optional</small></label>
-        <input class="input" id="nq-name" type="text" value="${st.name}" maxlength="80" placeholder="z. B. Döner, Kantinenessen" autocomplete="off" autocapitalize="sentences" data-n-input="name">
-      </div>
       <fieldset class="field">
         <legend class="field-label">Nährwerte ${food || multi ? 'je Portion' : 'für das ganze Gericht'}</legend>
         <div class="nfood-grid">
           ${NUTRI_KEYS.map((k) => html`
-            <label class="nfood-val">
-              <span>${NUTRI_META[k].label}</span>
+            <label class="nfood-val" data-c="${k}">
+              <span class="nfood-name">${NUTRI_META[k].label}</span>
               <span class="input-unit">
                 <input class="input num" type="text" inputmode="decimal" autocomplete="off" value="${st.vals[k]}" placeholder="${k === 'kcal' && !entry && guess() ? guess() : 0}" data-n-input="val" data-k="${k}"
                        data-select-on-focus ${k === 'kcal' && !prefill ? raw('data-autofocus') : ''}>
@@ -706,8 +702,12 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
         ${other ? html`<button type="button" class="text-btn" data-n="other">${other.label}</button>` : ''}
         ${filled ? html`<p class="hint">Im Text standen keine Kalorien. Sie sind aus den Makros gerechnet.</p>` : ''}
       </fieldset>
-      ${food ? '' : html`
-        <div class="namount-row">
+      <div class="${cls('nquick-row', food && 'is-alone', multi && 'has-count')}">
+        <div class="field">
+          <label class="field-label" for="nq-name">Name <small>optional</small></label>
+          <input class="input" id="nq-name" type="text" value="${st.name}" maxlength="80" placeholder="z. B. Döner" autocomplete="off" autocapitalize="sentences" data-n-input="name">
+        </div>
+        ${food ? '' : html`
           ${multi ? html`
           <div class="field">
             <label class="field-label" for="nq-count">Portionen</label>
@@ -716,10 +716,11 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
           <div class="field namount-time">
             <label class="field-label" for="nq-time">Uhrzeit</label>
             <input class="input num" id="nq-time" type="time" data-act="open-picker" value="${st.time}" data-n-input="time">
-          </div>
-        </div>
+          </div>`}
+      </div>
+      ${food ? '' : html`
         ${entry ? '' : html`
-          <label class="switch-row">
+          <label class="switch-row nq-keep">
             <span class="switch-text"><b>Als Gericht merken</b><small>Steht danach in der Suche</small></span>
             <input type="checkbox" class="switch" data-n-input="remember" ${st.remember ? raw('checked') : ''}>
           </label>`}
@@ -728,8 +729,8 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
       <button type="submit" class="btn btn--primary btn--lg btn--block">${food || entry || prefill ? 'Speichern' : 'Eintragen'}</button>
       ${entry ? html`
         <div class="btn-row namount-more">
-          <button type="button" class="btn btn--lg btn--tonal" data-n="repeat">${icon('copy')}Nochmal</button>
-          <button type="button" class="btn btn--danger-soft btn--lg" data-n="delete">${icon('trash')}Löschen</button>
+          <button type="button" class="btn btn--lg" data-n="repeat">${icon('copy')}Nochmal</button>
+          <button type="button" class="btn btn--lg is-danger" data-n="delete">${icon('trash')}Löschen</button>
         </div>` : ''}
     </form>`;
 
@@ -859,7 +860,7 @@ function openPaste({ text = '', date = nutriDate(), failed = false } = {}) {
     subtitle: date !== todayIso() ? fmtDate(date, 'full') : '',
     body: html`
       <form class="form" novalidate>
-        <button type="button" class="btn btn--tonal btn--lg btn--block" data-n="clip">${icon('clipboard')}Aus Zwischenablage einfügen</button>
+        <button type="button" class="btn btn--lg btn--block" data-n="clip">${icon('clipboard')}Aus Zwischenablage einfügen</button>
         <div class="field">
           <label class="field-label" for="np-text">Oder Text hier einfügen</label>
           <textarea class="input input--area" id="np-text" rows="6" autocomplete="off" aria-describedby="np-hint" placeholder="Weihnachtsessen&#10;Kalorien: 1250&#10;Kohlenhydrate: 110&#10;Eiweiß: 45&#10;Fett: 55&#10;Ballaststoffe: 8">${text}</textarea>
@@ -1028,8 +1029,8 @@ export function openFoodEditor({ food = null, prefill = {}, source = '', then = 
           <legend class="field-label">Nährwerte pro 100 g</legend>
           <div class="nfood-grid">
             ${NUTRI_KEYS.map((k) => html`
-              <label class="nfood-val">
-                <span>${NUTRI_META[k].label}</span>
+              <label class="nfood-val" data-c="${k}">
+                <span class="nfood-name">${NUTRI_META[k].label}</span>
                 <span class="input-unit">
                   <input class="input num" type="text" inputmode="decimal" autocomplete="off" value="${st.per[k]}" data-n-input="per" data-k="${k}"
                          data-select-on-focus placeholder="0" ${st.name && k === 'kcal' && !st.per.kcal ? raw('data-autofocus') : ''}>

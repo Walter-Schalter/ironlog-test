@@ -1,6 +1,7 @@
 /* Ernährung: gemeinsame Bausteine (Tagesstand, Balken, Wertezeile) für Tag, Mengen-Dialog, Verlauf und Netto-Analyse. */
 
-import { raw, html, cls, clamp, fmtNum, ringSvg } from './utils.js';
+import { raw, html, cls, clamp, fmtNum, icon } from './utils.js';
+import { gaugeMarkup } from './glut.js';
 import { NUTRI_KEYS, NUTRI_META, fmtN, goalGap } from './nutrition-logic.js';
 
 const share = (v, goal) => (goal ? clamp((Number(v) || 0) / goal, 0, 1) : 0);
@@ -12,21 +13,55 @@ export function barMarkup(value, goal, { add = 0, tone = '' } = {}) {
     ? html`<i class="is-add" style="width:${pct(value + add)}%"></i>` : ''}<i style="width:${pct(value)}%"></i></span>`;
 }
 
-/** Große Angabe für Kalorien oder Eiweiß: was noch fehlt, Ring, „x von y“. Mit add (Dialoge) ein Balken, der zeigt, was dazukommt. */
-export function bigMeter(key, eaten, goal, { add = null } = {}) {
-  const unit = key === 'kcal' ? 'kcal' : 'g Eiweiß';
-  const total = eaten + (add || 0);
+/** Was steht da? Noch offen, erreicht oder drüber: Beschriftung, Zahl und „x von y“ für Kalorien und Eiweiß. */
+function reading(key, total, goal, live = false) {
   const gap = goalGap(key, total, goal);
   const good = key === 'protein';
-  const head = gap.state === 'nogoal' ? 'Gegessen' : gap.state === 'open' ? 'Noch' : gap.state === 'over' && !good ? (add === null ? 'Drüber' : 'Über dem Ziel') : 'Erreicht';
-  const val = gap.state === 'open' || (gap.state === 'over' && !good) ? gap.value : total;
-  const dial = goal ? html`<span class="dial big-dial" aria-hidden="true">${raw(ringSvg(total / goal, 52, 5.5))}<span class="dial-text">${Math.round(total / goal * 100)}${total / goal < 0.995 ? html`<small>%</small>` : ''}</span></span>` : '';
+  const over = gap.state === 'over' && !good;
+  const val = gap.state === 'open' || over ? gap.value : total;
+  return {
+    state: gap.state, over, val,
+    head: gap.state === 'nogoal' ? 'Gegessen' : gap.state === 'open' ? 'Noch' : over ? (live ? 'Über dem Ziel' : 'Drüber') : 'Erreicht',
+    foot: !goal ? 'kein Ziel festgelegt' : val === total && gap.state !== 'open' ? `Ziel ${fmtN(key, goal)}` : `${fmtN(key, total)} von ${fmtN(key, goal)}`
+  };
+}
+
+/** Angabe für Kalorien oder Eiweiß in Dialogen: was danach noch fehlt, darunter ein Balken, der zeigt, was dazukommt (add). */
+export function bigMeter(key, eaten, goal, { add = 0 } = {}) {
+  const r = reading(key, eaten + (add || 0), goal, true);
   return html`
-    <span class="${cls('big', `big--${key}`, gap.state === 'over' && !good && 'is-over')}" data-state="${gap.state}">
-      <span class="big-head">${head}</span>
-      <span class="big-val"><b>${fmtN(key, val)}</b> ${unit}</span>
-      ${goal ? (add === null ? dial : barMarkup(eaten, goal, { add })) : ''}
-      <span class="big-foot">${!goal ? 'kein Ziel festgelegt' : val === total && gap.state !== 'open' ? `Ziel ${fmtN(key, goal)}` : `${fmtN(key, total)} von ${fmtN(key, goal)}`}</span>
+    <span class="${cls('big', `big--${key}`, r.over && 'is-over')}" data-state="${r.state}" data-c="${key}">
+      <span class="big-head">${r.head}</span>
+      <span class="big-val"><b>${fmtN(key, r.val)}</b> ${key === 'kcal' ? 'kcal' : 'g Eiweiß'}</span>
+      ${goal ? barMarkup(eaten, goal, { add }) : ''}
+      <span class="big-foot">${r.foot}</span>
+    </span>`;
+}
+
+/** Kalorien als Skala: der Blickfang des Tages. Mit add (Dialoge) glimmen die Striche, die gerade dazukommen. */
+export function kcalGauge(eaten, goal, { add = null } = {}) {
+  const live = add !== null;
+  const total = eaten + (add || 0);
+  const r = reading('kcal', total, goal, live);
+  const f = goal ? eaten / goal : 0;
+  return html`
+    <span class="${cls('kgauge', live && 'kgauge--live', r.over && 'is-over')}" data-state="${r.state}" style="--lit:${clamp(goal ? total / goal : 0, 0, 1).toFixed(2)}">
+      ${gaugeMarkup(f, html`
+        <span class="kg-head">${r.head}</span>
+        <span class="kg-val"><b>${fmtN('kcal', r.val)}</b> kcal</span>
+        <span class="kg-foot">${r.foot}</span>`, { ticks: live ? 47 : 61, add: goal ? (add || 0) / goal : 0, over: Boolean(goal) && total > goal * 1.05 })}
+    </span>`;
+}
+
+/** Eiweiß des Tages: eigene Zeile über den anderen Nährstoffen, mit dem, was noch fehlt. */
+export function proteinRow(eaten, goal) {
+  const r = reading('protein', eaten, goal);
+  const done = r.state === 'over' || r.state === 'exact';
+  return html`
+    <span class="${cls('prot', done && 'is-done')}" data-c="protein">
+      <span class="prot-name">Eiweiß</span>
+      <span class="prot-val"><b>${fmtN('protein', eaten)}</b>${goal ? ` / ${fmtN('protein', goal)}` : ''} g</span>
+      ${goal ? html`<span class="prot-left">${done ? html`${icon('check')}erreicht` : html`noch <b>${fmtN('protein', r.val)} g</b>`}</span>${barMarkup(eaten, goal)}` : ''}
     </span>`;
 }
 
@@ -42,7 +77,7 @@ export function macroMeter(key, eaten, goal) {
 
 /** Fünf Werte nebeneinander, immer in derselben Reihenfolge. */
 export function fiveValues(v) {
-  return html`<div class="five">${NUTRI_KEYS.map((k) => html`<span><b>${fmtN(k, v[k])}</b><small>${k === 'kcal' ? 'kcal' : `g ${NUTRI_META[k].short === 'Ballaststoffe' ? 'Ballastst.' : NUTRI_META[k].short}`}</small></span>`)}</div>`;
+  return html`<div class="five">${NUTRI_KEYS.map((k) => html`<span data-c="${k}"><b>${fmtN(k, v[k])}</b><small>${k === 'kcal' ? 'kcal' : `g ${NUTRI_META[k].short === 'Ballaststoffe' ? 'Ballastst.' : NUTRI_META[k].short}`}</small></span>`)}</div>`;
 }
 
 /** Tabelle gegessen/Ziel/offen. */

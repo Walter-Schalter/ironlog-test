@@ -14,7 +14,7 @@ import {
 } from './nutrition-logic.js';
 import { weightOn } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
-import { bigMeter, macroMeter, barMarkup, valueTable } from './nutri-parts.js';
+import { kcalGauge, proteinRow, macroMeter, barMarkup, valueTable } from './nutri-parts.js';
 import { nutriOverviewMarkup } from './view-nutrition-overview.js';
 import { nutriGoalsMarkup } from './view-nutri-goals.js';
 
@@ -49,7 +49,7 @@ Views.nutrition = {
   render() {
     const host = $('#view-nutrition');
     if (!Nutri.loaded) {
-      patch(host, html`<div class="card">${emptyState({
+      patch(host, html`<div>${emptyState({
         iconName: 'alert', title: 'Ernährungsdaten nicht erreichbar',
         text: 'Die gespeicherten Einträge konnten gerade nicht gelesen werden. Deine Daten sind unverändert.',
         action: html`<button type="button" class="btn btn--primary" data-act="nutri-retry">Erneut versuchen</button>`
@@ -102,11 +102,12 @@ function weekStrip(date) {
     </div>`;
 }
 
-function entryRow(e) {
+/** again: dieselbe Uhrzeit wie in der Zeile darüber, sie steht dann nur einmal da (Antippen geht trotzdem). */
+function entryRow(e, again = false) {
   const v = entryValues(e);
   return html`
     <div class="nrow" data-key="${e.id}">
-      <span class="ntime">
+      <span class="${cls('ntime', again && 'is-again')}">
         <span class="ntime-text" aria-hidden="true">${e.time}</span>
         <input type="time" class="ntime-input" value="${e.time}" data-change="nutri-time" data-act="open-picker" data-id="${e.id}"
                aria-label="Uhrzeit von ${e.name}: ${e.time}. Tippen zum Ändern">
@@ -135,8 +136,9 @@ function dayMarkup() {
   return html`
     ${weekStrip(date)}
 
-    <button type="button" class="box stand" data-act="nutri-day-info" data-date="${date}" aria-label="Tagesstand, tippen für alle Werte">
-      <span class="stand-two">${bigMeter('kcal', tot.kcal, goal.kcal)}${bigMeter('protein', tot.protein, goal.protein)}</span>
+    <button type="button" class="stand" data-act="nutri-day-info" data-date="${date}" aria-label="Tagesstand, tippen für alle Werte">
+      ${kcalGauge(tot.kcal, goal.kcal)}
+      ${proteinRow(tot.protein, goal.protein)}
       <span class="stand-mac">${macroMeter('carbs', tot.carbs, goal.carbs)}${macroMeter('fat', tot.fat, goal.fat)}${macroMeter('fiber', tot.fiber, goal.fiber)}</span>
     </button>
     ${Nutri.hasGoals() ? '' : html`<button type="button" class="btn btn--tonal btn--block" data-act="nutri-page" data-v="goals">${icon('target')}Tagesziele festlegen</button>`}
@@ -150,32 +152,35 @@ function dayMarkup() {
         <button type="button" class="daily daily--edit" data-act="nutri-dailies" aria-label="Dailys verwalten">${icon('pencil')}</button>
       </div>` : ''}
 
+    ${usual.length ? html`
+      <section class="often" data-key="often">
+        <p class="often-cap" id="often-cap">Isst du sonst um diese Zeit</p>
+        <div class="usual" role="group" aria-labelledby="often-cap">
+          ${usual.map((e) => html`<button type="button" class="usual-btn" data-act="nutri-usual" data-id="${e.id}" data-key="u-${e.id}" aria-label="${e.name}, ${amountText(e)} eintragen">
+            <span><b>${e.name}</b><small>${fmtN('kcal', entryValues(e).kcal)} kcal · ${amountText(e)}</small></span>${icon('plus')}</button>`)}
+        </div>
+      </section>` : ''}
+
     ${meals.map((m) => html`
       <section class="meal" data-key="m-${m.id}">
         <button type="button" class="meal-head" data-act="nutri-meal" data-id="${m.id}" aria-label="${m.label}: ${fmtN('kcal', m.totals.kcal)} kcal. Aktionen für die ganze Mahlzeit">
           <b>${m.label}</b><span>${fmtN('kcal', m.totals.kcal)} kcal · ${fmtN('protein', m.totals.protein)} g Eiweiß</span>${icon('more')}
         </button>
-        <div class="box nlist">${m.entries.map(entryRow)}</div>
+        <div class="nlist">${m.entries.map((e, i) => entryRow(e, i > 0 && m.entries[i - 1].time === e.time))}</div>
       </section>`)}
 
     ${entries.length ? '' : html`
-      <div class="box empty">
-        <span class="empty-icon">${icon('apple')}</span>
+      <div class="day-empty">
         <p class="empty-title">${date === today ? 'Heute noch nichts eingetragen' : 'An diesem Tag ist nichts eingetragen'}</p>
         <p class="empty-text">${before ? 'Such ein Lebensmittel, scanne eine Packung oder hol dir Einträge vom Vortag.' : 'Such ein Lebensmittel, scanne eine Packung oder trag nur die Werte ein.'}</p>
         ${before ? html`<button type="button" class="btn" data-act="nutri-copy">${icon('copy')}Vom Vortag übernehmen</button>` : ''}
       </div>`}
 
     <div class="foot">
-      ${usual.length ? html`
-        <div class="usual" role="group" aria-label="Isst du sonst um diese Zeit. Ein Tipp trägt es ein">
-          ${usual.map((e) => html`<button type="button" class="usual-btn" data-act="nutri-usual" data-id="${e.id}" data-key="u-${e.id}" aria-label="${e.name}, ${amountText(e)} eintragen">
-            <span><b>${e.name}</b><small>${fmtN('kcal', entryValues(e).kcal)} kcal · ${amountText(e)}</small></span>${icon('plus')}</button>`)}
-        </div>` : ''}
-      <div class="foot-row">
+      <div class="foot-row foot-row--food">
+        <button type="button" class="btn btn--lg" data-act="nutri-quick" aria-label="Schnell: nur Nährwerte eingeben">${icon('bolt')}</button>
         <button type="button" class="btn btn--primary btn--lg" data-act="nutri-add">${icon('plus')}Eintragen</button>
-        <button type="button" class="btn btn--lg" data-act="nutri-quick" aria-label="Schnell: nur Nährwerte eingeben">${icon('bolt')}<span>Schnell</span></button>
-        <button type="button" class="btn btn--lg" data-act="nutri-scan" aria-label="Barcode scannen">${icon('scan')}<span>Scan</span></button>
+        <button type="button" class="btn btn--lg" data-act="nutri-scan" aria-label="Barcode scannen">${icon('scan')}</button>
       </div>
     </div>`;
 }
