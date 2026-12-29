@@ -213,12 +213,13 @@ describe('Ernährung: Summen und Normalisierung', () => {
 
 test('Neue Übung: Muskelgruppe nach dem Namen, „drücken“ ist nicht „Rücken“', () => {
   const soll = {
-    Trizeps: ['Trizepsdrücken', 'Trizepsstrecken', 'Overhead Trizeps Extensions', 'Single-Arm Trizeps Pushdowns', 'Dips', 'Enges Bankdrücken'],
-    Schultern: ['Überkopfdrücken', 'Nackendrücken', 'Schulterdrücken Maschine', 'Seitheben', 'Facepulls am Kabel', 'Reverse Pec Deck', 'Aufrechtes Rudern', 'Overhead Press'],
-    Beine: ['Beindrücken', 'Kniebeuge', 'Leg Curl', 'Beinbeuger sitzend', 'Romanian Deadlift', 'Wadenheben', 'Adduktoren-Maschine', 'Squats (oder Beinpresse)'],
-    Brust: ['Bankdrücken', 'Flachbankdrücken', 'Flat Bench', 'Kurzhanteldrücken', 'Incline Press', 'Brustpresse', 'Butterfly', 'Liegestütze'],
-    Rücken: ['Rücken Maschine', 'Rückenstrecker', 'Latzug', 'Lat Pulldown', 'Brustgestütztes Rudern', 'Klimmzüge', 'T-Bar Row', 'Kreuzheben'],
-    Bizeps: ['Hammer Curls', 'Bizeps Maschine'], Po: ['Hip Thrust', 'Abduktoren-Maschine'], Bauch: ['Plank', 'Crunches', 'Hängendes Beinheben'], Sonstiges: ['Farmers Walk', '']
+    Trizeps: ['Trizepsdrücken', 'Trizepsstrecken', 'Stirndrücken', 'Overhead Trizeps Extensions', 'Single-Arm Trizeps Pushdowns', 'Dips', 'Enges Bankdrücken', 'Bankdrücken eng', 'Close Grip Bench Press', 'Tricep Extension', 'Kickbacks', 'Pressdown', 'French Press'],
+    Schultern: ['Überkopfdrücken', 'Drücken über Kopf', 'Nackendrücken', 'Schulterdrücken Maschine', 'Seitheben', 'Frontheben', 'Front Raise', 'Side Raises', 'Lateral Raise', 'Facepulls am Kabel', 'Face-Pulls', 'Reverse Pec Deck', 'Reverse Flys', 'Rear Delt Fly', 'Aufrechtes Rudern', 'Overhead Press', 'OHP', 'Push Press', 'Arnold Press'],
+    Beine: ['Beindrücken', 'Beinpresse', 'Kniebeuge', 'Leg Curl', 'Legcurl', 'Legextension', 'Legpress', 'Nordic Curls', 'Beinbeuger sitzend', 'Romanian Deadlift', 'Gestrecktes Kreuzheben', 'Rumänisches Kreuzheben mit Langhantel', 'Wadenheben', 'Adduktoren-Maschine', 'Squats (oder Beinpresse)', 'Leg Press', 'Step Ups', 'Good Mornings', 'Ausfallschritte'],
+    Brust: ['Bankdrücken', 'Flachbankdrücken', 'Schrägbankdrücken Kurzhantel', 'Flat Bench', 'Kurzhanteldrücken', 'Incline Press', 'Brustpresse', 'Butterfly', 'Fliegende', 'Cable Crossover', 'Liegestütze', 'Push Ups', 'Push-Ups', 'Brust Dips'],
+    Rücken: ['Rücken Maschine', 'Rückenstrecker', 'Latzug', 'Latziehen', 'Latmaschine', 'Latissimuszug', 'Latdrücken', 'Lat ziehen', 'Lat Pulldown', 'Brustgestütztes Rudern', 'Klimmzüge', 'Pull Ups', 'Chin Ups', 'Überzüge', 'T-Bar Row', 'Rowing Maschine', 'Latissimus Zug', 'Kreuzheben', 'Ziehen zum Bauch'],
+    Bizeps: ['Hammer Curls', 'Preacher Curls', 'Bizeps Maschine'], Po: ['Hip Thrust', 'Beckenheben', 'Glute Kickbacks', 'Cable Pull Through', 'Abduktoren-Maschine'],
+    Bauch: ['Plank', 'Crunches', 'Sit Ups', 'Unterarmstütz', 'Russian Twist', 'Legraise', 'Coretraining', 'Hängendes Beinheben'], Sonstiges: ['Farmers Walk', '']
   };
   for (const [gruppe, namen] of Object.entries(soll)) for (const n of namen) assert.equal(app.inferCategory(n), gruppe, n);
 });
@@ -2980,6 +2981,8 @@ test('Menge in der Suche mittippen: Gramm, Stück, Portion, Zahl ohne Einheit', 
   for (const q of ['mandeln 10 stück', '5 mandeln stück', 'mandeln 2 el', 'mandeln 10 el']) assert.equal(app.amountFor(mandeln, app.splitAmount(q)), null, q);
   assert.equal(app.amountFor(mandeln, app.splitAmount('2 handvoll mandeln')).grams, 50);
   assert.equal(app.amountFor({ name: 'Mandeln', portions: [{ label: 'Esslöffel', grams: 9 }] }, app.splitAmount('mandeln 2 el')).grams, 18);
+  assert.equal(app.namesPortion({ label: 'Esslöffel' }, 'el'), true, 'die Suche erkennt den Löffel');
+  assert.equal(app.namesPortion({ label: 'TL' }, 'teeloffel'), true);
   assert.equal(app.amountFor({ name: 'Eier Bio', portions: [{ label: 'Stück', grams: 60 }, { label: 'Packung', grams: 600 }] }, app.splitAmount('2 ei')).grams, 120);
   assert.equal(app.splitAmount('Quark 20 %'), null);
   assert.equal(app.amountFor({ portions: [] }, app.splitAmount('2x reis')), null);

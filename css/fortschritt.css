@@ -211,7 +211,6 @@ span.sets span { white-space: pre; }
 
 /* ---------- Körper --------------------------------------------------------------------------------------- */
 .foot-row--two { grid-template-columns: minmax(0, 1fr) auto; }
-#view-body:has(.foot) { padding-bottom: calc(var(--foot-h, 70px) - 12px); }
 .goal-row { padding-top: 11px; padding-bottom: 11px; }
 .goal-line { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; }
 .goal-line b { font-size: 1.0625rem; font-weight: 600; }

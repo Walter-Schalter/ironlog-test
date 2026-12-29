@@ -348,7 +348,7 @@ export function splitAmount(query) {
 }
 
 /** Nennt das (gefaltete) Wort diese Portion? Jeder Wortanfang zählt, auch Mehrzahl: „becher“ → „Großer Becher“, „scheiben“ → „Scheibe“. */
-export const namesPortion = (p, word) => word.length > 1 && foldText(p.label).split(/[^a-z0-9]+/).some((l) => l && (l.startsWith(word) || (l.length > 3 && word.startsWith(l))));
+export const namesPortion = (p, word) => word.length > 1 && foldText(p.label).split(/[^a-z0-9]+/).some((l) => l && (l.startsWith(word) || (SPOONS[word] && l.startsWith(SPOONS[word])) || (SPOONS[l] && word.startsWith(SPOONS[l])) || (l.length > 3 && word.startsWith(l))));
 
 const SPOONS = { el: 'essl', tl: 'teel' };
 
@@ -363,7 +363,7 @@ export function amountFor(food, amount) {
   const parts = hay.split(/[^a-z0-9]+/);
   // Kurze Wörter nur am Wortanfang („ei“ in „Eier“): „el“ steckt sonst in „Mandeln“
   const words = [amount.unit, ...foldText(amount.text).split(/\s+/).filter((w) => (w.length > 2 ? !hay.includes(w) : !parts.some((x) => x.startsWith(w))))].filter(Boolean);
-  const named = food.portions.find((p) => words.some((w) => namesPortion(p, w) || (SPOONS[w] && foldText(p.label).startsWith(SPOONS[w]))));
+  const named = food.portions.find((p) => words.some((w) => namesPortion(p, w)));
   const spoon = words.some((w) => SPOONS[w]);                                       // ein Löffel ist keine Handvoll
   if (spoon && !named) return null;
   const count = amount.count || (named && !amount.sure ? amount.grams : null);     // „12 el“

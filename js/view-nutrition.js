@@ -43,8 +43,7 @@ Views.nutrition = {
         ${date !== today ? html`<button type="button" class="pill-btn" data-act="nutri-today">Heute</button>`
           : html`<button type="button" class="${cls('streak', streak.activeToday && 'is-today')}" data-act="nutri-streak" aria-label="Mahlzeiten-Serie: ${plural(streak.count, 'Tag', 'Tage')} in Folge">${icon('flame')}<b>${streak.count}</b></button>`}
         <button type="button" class="icon-btn" data-act="nutri-page" data-v="overview" aria-label="Verlauf und Durchschnitte">${icon('chart')}</button>
-        <button type="button" class="icon-btn" data-act="nutri-more" aria-label="Mehr: Ziele, Dailys, Import, Vortag">${icon('more')}</button>`,
-      foot: Nutri.loaded
+        <button type="button" class="icon-btn" data-act="nutri-more" aria-label="Mehr: Ziele, Dailys, Import, Vortag">${icon('more')}</button>`
     };
   },
   render() {

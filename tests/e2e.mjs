@@ -628,6 +628,10 @@ check('Plan: Woche, Tag bearbeiten, Wochentag wechselt den Besitzer, Übungen hi
   // Hinzufügen: Suche ohne Treffer bietet den getippten Namen an
   await p.click('[data-act="plan-add-item"]'); await p.waitForTimeout(400);
   await top(p).locator('#pick-search').fill('Butterfly'); await p.waitForTimeout(150);
+  const suche = top(p).locator('#pick-search');
+  await suche.fill('Rumänisches Kreuzheben mit Langhantel'); await p.waitForTimeout(150);
+  assert.ok(await top(p).locator('[data-pick-create]').evaluate((b) => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), k = b.getBoundingClientRect(); return t.left >= k.left && t.right <= k.right && t.bottom <= k.bottom; }), 'langer Name bleibt im Knopf');
+  await suche.fill('Butterfly'); await p.waitForTimeout(150);
   assert.match(await top(p).locator('[data-pick-create]').innerText(), /„Butterfly“ neu anlegen/);
   await top(p).locator('[data-pick-create]').click(); await p.waitForTimeout(400);
   assert.equal(await top(p).locator('input[name="name"]').inputValue(), 'Butterfly');
@@ -869,6 +873,29 @@ check('Ziel ausrechnen ohne Gewicht, Größe und Geschlecht: alles in einem Fens
   assert.match(await top(p).innerText(), /Du verbrauchst am Tag etwa/);
   const got = await p.evaluate(async () => { const { Nutri } = await import('/js/nutrition-store.js'); return { w: Nutri.weights.map((x) => x.kg), p: Nutri.profile }; });
   assert.deepEqual(got.w, [82.5]); assert.equal(got.p.heightCm, 183); assert.equal(got.p.sex, 'm');
+});
+
+check('Seiten mit fester Leiste unten: Der letzte Eintrag lässt sich immer hervorholen', async (p) => {
+  await openDemo(p);
+  const frei = async (wo) => {
+    await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(350);
+    const m = await p.evaluate(() => {
+      const foot = [...document.querySelectorAll('.view:not([hidden]) .foot')].pop();
+      const last = [...foot.parentElement.children].filter((el) => el !== foot && el.offsetHeight).pop();
+      return { ende: last.getBoundingClientRect().bottom, knopf: foot.querySelector('.foot-row').getBoundingClientRect().top };
+    });
+    assert.ok(m.ende <= m.knopf + 1, `${wo}: letzter Eintrag endet bei ${Math.round(m.ende)}, die Knöpfe beginnen bei ${Math.round(m.knopf)}`);
+  };
+  for (const size of [{ width: 412, height: 891 }, { width: 360, height: 780 }]) {
+    await p.setViewportSize(size);
+    await p.click('.tabbar [data-tab="nutrition"]'); await p.waitForTimeout(300); await frei('Ernährung');
+    await p.click('.tabbar [data-tab="body"]'); await p.waitForTimeout(300); await frei('Körper');
+    await p.click('.tabbar [data-tab="plan"]'); await p.waitForTimeout(300);
+    await p.locator('#view-plan .row', { hasText: 'Schultern & Arme' }).first().click(); await p.waitForTimeout(350); await frei('Plan-Tag');
+    await p.goBack(); await p.waitForTimeout(300);
+    await p.locator('#view-plan .row', { hasText: 'Übungen und Geräte' }).first().click(); await p.waitForTimeout(350); await frei('Übungen und Geräte');
+    await p.goBack(); await p.waitForTimeout(300);
+  }
 });
 
 check('Tagesliste: Beim Runterscrollen machen die Vorschläge Platz, oben sind sie wieder da', async (p) => {

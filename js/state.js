@@ -139,14 +139,21 @@ export const str = (v, fallback = '') => (typeof v === 'string' ? v : (v === nul
 
 /** Muskelgruppe nach dem Namen, das Erste gilt. „Drücken“ enthält „rücken“, „Flat“ enthält „lat“: deshalb die genauen Grenzen. */
 const NAME_HINTS = [
-  ['Bauch', /bauch|crunch|\bcore\b|\babs\b|plank|sit-?ups?|beinheben|knieheben|leg raise|knee raise/],
-  ['Po', /glute|hip thrust|abdu[kc]t|\bpo\b/],
-  ['Beine', /bein|squat|kniebeug|\blegs?\b|legpress|quad|hamstring|wade|\bcal(?:f|ves)|addu[kc]t|\bhack|ausfallschritt|lunge|rumänisch|romanian|\brdl\b/],
-  ['Trizeps', /trizeps|triceps|pushdown|\bdips?\b|french|skull|enges bank/],
-  ['Bizeps', /bizeps|biceps|curl/],
-  ['Schultern', /schulter|shoulder|seitheb|frontheb|lateral raise|lat raise|face ?pull|military|overhead press|überkopf|nackendrück|arnold|aufrechtes rudern|upright|reverse (?:fly|pec|butterfly)|butterfly reverse/],
-  ['Rücken', /ruder|\brows?\b|klimm|pull|chin-?up|latzug|\blats?\b|(?:^|[^d])rücken|kreuzheb|deadlift|hyperext|shrug/],
-  ['Brust', /brust|chest|bankdrück|schrägbank|bench|fly|flies|\bpec|liegest|push-?up|drücken|\bpress\b/]
+  // Zusammengesetzte Namen, bei denen ein einzelnes Wort in die falsche Gruppe führt
+  ['Rücken', /zum bauch|latdrück|straight.?arm/],
+  ['Po', /pull[- ]?through|(?:glute|cable) kickback/],
+  ['Trizeps', /\beng(?:es|er)? bank|bankdrücken,? (?:sehr )?\(?eng|close[- ]?grip bench|bench.*close[- ]?grip|stirndrück/],
+  ['Brust', /(?:brust|chest)[- ]?dips?|svend/],
+  ['Beine', /nordic|hip adduct/],
+  ['Schultern', /rear delt|(?:reverse|hintere)[- ]?(?:fly|flies|flys|pec|butterfly|flieg|schulter)|butterfly reverse|(?:über|over) ?(?:kopf|head) ?(?:drück|press)|drücken über ?kopf|push[- ]press/],
+  ['Bauch', /bauch|crunch|\bcore|\babs\b|plank|unterarmstütz|russian[- ]twist|\bab[- ]?wheel|sit[- ]?ups?|beinheben|knieheben|(?:leg|knee)[- ]?raise|woodchop|dead ?bug|hollow/],
+  ['Po', /glute|gluteus|gesäß|hip[- ]?thrust|hüftheb|hüftstoß|beckenheb|abdu[kc]t|\bpo\b/],
+  ['Beine', /bein|squat|kniebeug|\bleg|quad|hamstring|wade|\bcal(?:f|ves)|addu[kc]t|\bhack|ausfallschritt|lunge|rumänisch|gestrecktes kreuz|romanian|\brdl\b|step[- ]?ups?|good[- ]?morning/],
+  ['Trizeps', /trizeps|tricep|push[- ]?down|press[- ]?down|\bdip|french|skull|kickback/],
+  ['Bizeps', /bizeps|bicep|curl/],
+  ['Schultern', /schulter|shoulder|seitheb|frontheb|(?:lateral|lat|front|side)[- ]raise|face[- ]?pull|military|overhead|\bohp\b|überkopf|nackendrück|arnold|aufrechtes rudern|upright/],
+  ['Rücken', /ruder|\brow|klimm|pull|chin[- ]?ups?|\blat(?!eral)|überz[uü]g|(?:^|[^d])rücken|kreuzheb|deadlift|hyperext|shrug/],
+  ['Brust', /brust|chest|bankdrück|schrägbank|bench|fly|flies|fliegend|cross[- ]?over|\bpec|liegest|push[- ]?ups?|drücken|\bpress\b/]
 ];
 export function inferCategory(name) {
   const n = String(name || '').toLowerCase();

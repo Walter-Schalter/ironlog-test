@@ -711,7 +711,7 @@ function renderAppBar() {
   patch($('#bar-extra'), info.extra || '');
   $('#bar-extra').hidden = !info.extra;
   // Feste Leiste unten in der Ansicht (.foot): Meldungen erscheinen darüber
-  const foot = info.foot ? $(`#view-${tab} .foot`) : null;
+  const foot = $(`#view-${tab} .foot`);
   // Volle Höhe, auch wenn die Vorschläge beim Scrollen gerade Platz machen: Sonst käme der letzte Eintrag nicht mehr hervor
   const usual = foot && foot.querySelector('.usual');
   const away = usual ? 8 - (parseFloat(getComputedStyle(usual).marginBottom) || 0) : 0;

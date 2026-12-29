@@ -114,8 +114,8 @@
 .foot { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--tab-bottom)); z-index: 20; padding: 26px max(var(--gutter), calc((100% - var(--page-max)) / 2 + var(--gutter))) 12px; background: linear-gradient(to top, var(--bg) 80%, var(--scrim0)); pointer-events: none; }
 .foot::after { content: ""; position: absolute; top: 100%; right: 0; left: 0; height: calc(var(--tabbar-h) + var(--tab-bottom)); background: var(--bg); }
 .foot > * { pointer-events: auto; }
+.view:has(.foot) { padding-bottom: calc(var(--foot-h, 70px) - 12px); }             /* der letzte Eintrag jeder Seite bleibt erreichbar */
 html.kb-open .foot { visibility: hidden; }
-#view-nutrition:has(.foot) { padding-bottom: calc(var(--foot-h, 70px) - 12px); }
 .usual { display: flex; gap: 6px; margin: 0 calc(-1 * var(--gutter)) 8px; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
 .usual::-webkit-scrollbar { display: none; }
 /* Beim Lesen der Tagesliste machen die Vorschläge Platz, ganz oben sind sie wieder da */

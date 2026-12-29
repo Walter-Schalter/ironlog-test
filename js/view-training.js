@@ -329,6 +329,7 @@ function restMarkup(d, saved) {
   const left = d.date === todayIso() ? forgottenDraft() : null;                       // steht schon oben als „Noch nicht abgeschlossen“
   const missed = missedLately(d.date).filter((m) => !(left && left.date === m.iso && left.splitId === m.split.id));
   const missedIds = new Set(missed.map((m) => m.split.id));
+  const noPlan = !S.splits.some((s) => !s.isRest);
   const others = S.splits.filter((s) => !s.isRest && !missedIds.has(s.id));
   const rowOf = (split, sub) => html`
     <button type="button" class="row" data-act="pick-split" data-id="${split.id}" data-key="rs-${split.id}">
@@ -338,7 +339,8 @@ function restMarkup(d, saved) {
   return html`
     <div class="box rest">
       <h2>${d.date === todayIso() ? 'Heute ist Pause' : 'Pausentag'}</h2>
-      <p>${next ? html`Als Nächstes: <b>${shortSplitName(next.split.name)}</b> am ${fmtDate(next.iso, 'weekday')}. ` : ''}Pausentage zählen von selbst, du musst nichts abhaken.</p>
+      <p>${next ? html`Als Nächstes: <b>${shortSplitName(next.split.name)}</b> am ${fmtDate(next.iso, 'weekday')}. ` : ''}${noPlan ? 'Dein Plan hat noch keinen Trainingstag.' : 'Pausentage zählen von selbst, du musst nichts abhaken.'}</p>
+      ${noPlan ? html`<button type="button" class="btn btn--primary btn--block" data-act="tab" data-tab="plan" style="margin-top:14px">Zum Plan</button>` : ''}
     </div>
     ${missed.length ? html`
       <h3 class="section-title">Nachholen</h3>

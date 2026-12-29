@@ -2,6 +2,13 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.60.0 – 29.12.2026 (Umbau, Etappe 8c: Prüfrunde 42)
+- **Letzter Eintrag hinter dem Knopf:** Unter „Übungen und Geräte“ und im Trainingstag blieb die letzte Zeile unter „Neue Übung“ und „Übung hinzufügen“ hängen. Der Freiraum gilt jetzt für jede Seite mit fester Leiste, ein Browser-Test misst das auf vier Seiten.
+- **Muskelgruppe neuer Übungen (Fehler aus 4.59.0):** „Latziehen“ kam als „Sonstiges“. Die Namensliste ist jetzt viel breiter und mit rund 85 üblichen Namen getestet.
+- **Langer Name:** „„Rumänisches Kreuzheben mit Langhantel“ neu anlegen“ bricht um, statt am Rand abgeschnitten zu sein.
+- **Training ohne Plan:** Hat der Plan noch keinen Trainingstag, steht dort ein Knopf „Zum Plan“.
+- **Suche nach Lebensmitteln:** „2 el“ erkennt eine Portion namens „Esslöffel“ und umgekehrt.
+
 ## 4.59.0 – 29.12.2026 (Umbau, Etappe 8c: Prüfrunde 41)
 - **Muskelgruppe neuer Übungen:** Der Vorschlag nach dem Namen war bei „…drücken“ falsch, weil darin „rücken“ steckt: „Trizepsdrücken“ kam als Rücken und hätte dort die Wochensätze gezählt. „Flat Bench“ ebenso wegen „lat“. Jetzt stimmen auch Kniebeuge, Kreuzheben, Überkopfdrücken, Incline Press und Plank. Vorhandene Übungen bleiben, wie sie sind.
 - **Suche nach Lebensmitteln:** „10 stück mandeln“ wird nicht mehr zu zehn Handvoll, ein Löffel nie zu Gramm. „2 ei“ und die Portion „Esslöffel“ werden erkannt.

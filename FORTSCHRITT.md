@@ -63,6 +63,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - **Prüfrunde 39 (an 4.56.0): nicht sauber, Zählung zurück auf 0.** Vier Prüfer, einer davon ganz neu. Nennenswert: altes Gewicht nach geänderter Portion, Extra-Training hakt den nächsten Montag ab, „Donner…“ im Kopf, Suche ohne Muskelgruppe. Dazu die drei schwächsten Stellen des frischen Prüfers. Alles in 4.57.0 behoben.
   - **Prüfrunde 40 (an 4.57.0): nicht sauber, Zählung bleibt bei 0.** Zwei Fehler, beide neu durch 4.57.0: letzter Eintrag hinter den Vorschlägen, Skip wird nach einem Extra zu „erledigt“. Alles andere aus Runde 39 bestätigt behoben. Behoben in 4.58.0.
   - **Prüfrunde 41 (an 4.58.0): nicht sauber, Zählung bleibt bei 0.** Drei von vier Prüfern ohne Fund (der frische Prüfer würde abnehmen). Ein Fund: neue Übung „…drücken“ wird als Rücken vorgeschlagen. Behoben in 4.59.0. Belassen: Haken eines Dailys an Tagen, an denen es nach einer Umstellung nicht mehr dran ist; Nachholtag, der am selben Abend selbst Plan-Tag wird.
+  - **Prüfrunde 42 (an 4.59.0): nicht sauber, Zählung bleibt bei 0.** Drei Funde: letzte Zeile unter „Übungen und Geräte“ hinter dem Knopf (alt, erst jetzt gesehen), „Latziehen“ als „Sonstiges“ (neu durch 4.59.0), langer Name im Knopf „neu anlegen“ abgeschnitten. Behoben in 4.60.0.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

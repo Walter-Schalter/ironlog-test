@@ -18,7 +18,7 @@ const planDaysOf = (id) => S.splits.filter((sp) => !sp.isRest && sp.items.some((
 let query = '';
 
 export const LibraryPage = {
-  header: () => ({ title: 'Übungen und Geräte', foot: true }),
+  header: () => ({ title: 'Übungen und Geräte' }),
   markup() {
     const groups = CATEGORIES.map((c) => ({ c, items: S.exercises.filter((e) => catOf(e) === c.id).sort((a, b) => a.name.localeCompare(b.name, 'de')) })).filter((g) => g.items.length);
     return html`

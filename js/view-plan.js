@@ -147,8 +147,7 @@ function dayHeader() {
   return {
     title,
     subMarkup: html`<button type="button" class="bar-date" data-act="plan-day-edit" data-id="${sp.id}" aria-label="${daysText(days)}, ${dayFacts(sp)}. Name und Wochentage ändern"><span class="bar-day bar-day--all"><span>${daysText(days)}</span> <span>${dayFacts(sp)}</span></span>${icon('pencil')}</button>`,
-    actions: html`<button type="button" class="icon-btn" data-act="plan-day-menu" data-id="${sp.id}" aria-label="Aktionen für ${title}">${icon('more')}</button>`,
-    foot: true
+    actions: html`<button type="button" class="icon-btn" data-act="plan-day-menu" data-id="${sp.id}" aria-label="Aktionen für ${title}">${icon('more')}</button>`
   };
 }
 

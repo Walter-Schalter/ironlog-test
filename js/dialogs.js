@@ -86,7 +86,7 @@ export function pickExercise({ title, intro = '', currentId = null, allowCreate 
             </div>
           </div>`) : emptyState({ iconName: 'dumbbell', title: 'Noch keine Übungen', text: 'Lege deine erste Übung an.' })}
         <p class="hint" data-pick-none hidden style="padding:12px 4px">Keine Übung gefunden.</p>`,
-      footer: allowCreate ? html`<button type="button" class="btn btn--lg btn--block" data-pick-create>${icon('plus')}<span data-pick-new>Neue Übung</span></button>` : null,
+      footer: allowCreate ? html`<button type="button" class="btn btn--lg btn--block btn--wrap" data-pick-create>${icon('plus')}<span class="wrap-any" data-pick-new>Neue Übung</span></button>` : null,
       onMount(el, handle) {
         let newName = '';
         el.addEventListener('click', async (e) => {

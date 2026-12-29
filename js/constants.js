@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.59.0';
-export const APP_BUILD = '4.59.0-pulse';
+export const APP_VERSION = '4.60.0';
+export const APP_BUILD = '4.60.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,16 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.60.0',
+    date: '2026-12-29',
+    items: [
+      'Unter „Übungen und Geräte“ und im Trainingstag liegt der letzte Eintrag nicht mehr hinter dem Knopf.',
+      'Neue Übung: Die Muskelgruppe stimmt jetzt für viel mehr deutsche und englische Namen, zum Beispiel „Latziehen“.',
+      'Lange Übungsnamen passen in den Knopf „neu anlegen“.',
+      'Ohne Trainingstag im Plan führt der Reiter Training direkt zum Plan.'
+    ]
+  },
   {
     v: '4.59.0',
     date: '2026-12-29',

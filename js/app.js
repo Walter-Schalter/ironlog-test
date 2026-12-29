@@ -40,7 +40,7 @@ import { storedTheme, applyTheme, App, detectStandalone } from './view-data.js';
 import {
   RECIPE_MAX_GRAMS, normPortion, normFood, normNutriEntry, normGoal, isTrainingDay, normGoalList, entryValues,
   sumEntries, valuesFor, maxAmountForKcal, goalGap, normNetDraft, netAnalysisCalc, mealsOf, usualFoods, amountText,
-  splitAmount, amountFor
+  splitAmount, amountFor, namesPortion
 } from './nutrition-logic.js';
 import {
   hasSidedMeasures, BODY_KEYS, normWeight, prevBodyValue, checkinDeltas, latestBodyValues, mergeCheckins,
@@ -407,7 +407,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     parseCsv, importDateTime, parseNutritionImport, mergeNutritionImport, parseJsonLenient,
     CHANGELOG, THEMES, themeById, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit, weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint,
     finishDraft, calendarMonth, dayStatus, openDay, splitForDate, uncompleteSet, pendingRows, restoreView, pauseSec, upsertSession,
-    html, raw, esc, sessionSummary, searchFoods, splitAmount, amountFor, planGoals, numToInput, fmtNum, RECIPE_MAX_GRAMS, normPortion,
+    html, raw, esc, sessionSummary, searchFoods, splitAmount, amountFor, namesPortion, planGoals, numToInput, fmtNum, RECIPE_MAX_GRAMS, normPortion,
     normMealTemplate, normTemplateList, templateTotals, normCreatineList,
     DAILY_CREATINE_ID, defaultDailies, normDailyItem, normDailyList, normDailyLog, isDailyDue, nextDailyDue, upcomingDailyDates, dailyScheduleLabel, calcMealStreak, applyBackup,
     detectSetPR, computeMuscleHeatmap, hasSidedMeasures, draftSiblingSets, draftPrScope, prChipLabel, factoryReset, savedWorkSets,

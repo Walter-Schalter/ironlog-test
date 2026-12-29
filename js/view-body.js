@@ -37,7 +37,7 @@ Views.body = {
     if (S.ui.body.page === 'checkins') {
       return { title: 'Check-ins', titleMarkup: html`<button type="button" class="bar-back" data-act="sub-back" aria-label="Zurück">${icon('chevron-left')}<span>Check-ins</span></button>`, subtitle: plural(Nutri.weights.length, 'Eintrag', 'Einträge') };
     }
-    return { title: 'Körper', foot: Nutri.loaded };
+    return { title: 'Körper' };
   },
   render() {
     patch($('#view-body'), !Nutri.loaded

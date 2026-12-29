@@ -180,6 +180,7 @@ html.kb-open .tabbar, html.kb-open body::after { visibility: hidden; }
 .btn--sm::after { content: ""; position: absolute; inset: -4px 0; }
 .btn--block { display: flex; width: 100%; }
 .btn--wrap { white-space: normal; padding-top: 10px; padding-bottom: 10px; }
+.wrap-any { min-width: 0; overflow-wrap: anywhere; }
 .btn-stack { display: flex; flex-direction: column; gap: 8px; }
 .btn-row { display: flex; gap: 8px; }
 .btn-row > * { flex: 1; min-width: 0; }
