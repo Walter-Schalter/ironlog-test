@@ -111,7 +111,7 @@ function storageInfo() {
   if (App.persisted === true) return { text: 'Auf diesem Gerät, vor automatischem Löschen geschützt' };
   if (App.isStandalone || App.persisted === null) return { text: 'Auf diesem Gerät' };
   if (App.isIos) return { bad: true, text: 'Safari löscht die Daten nach 7 Tagen ohne Besuch. Auf dem Home-Bildschirm sind sie geschützt.' };
-  return { text: 'In diesem Browser. Als installierte App sind sie besser geschützt.' };
+  return { text: 'In diesem Browser. Als installierte App sind deine Daten besser geschützt.' };
 }
 
 function dataMarkup() {

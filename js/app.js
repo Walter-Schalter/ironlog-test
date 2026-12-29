@@ -144,7 +144,7 @@ function setupLifecycle() {
   window.addEventListener('scroll', () => {
     if (ticking) return;
     ticking = true;
-    requestAnimationFrame(() => { bar.classList.toggle('is-scrolled', window.scrollY > 4); ticking = false; });
+    requestAnimationFrame(() => { bar.classList.toggle('is-scrolled', window.scrollY > 4); document.documentElement.classList.toggle('is-reading', window.scrollY > 90); ticking = false; });
   }, { passive: true });
 
   let lastErrorToast = 0;

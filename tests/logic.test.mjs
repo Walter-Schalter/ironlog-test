@@ -217,7 +217,10 @@ test('Vorgezogenes Training: der Plan-Tag selbst ist dann ein Ruhetag', () => {
   setSessions([]);
   assert.equal(app.isTrainingDay('2026-12-03'), true);
   setSessions(['2026-11-26', '2026-11-28'].map((d) => app.normSession({ ...session(d), splitId: 'sp2', splitName: 'Beine' })));
-  assert.equal(app.isTrainingDay('2026-12-03'), false, 'Donnerstag am Samstag davor schon gemacht');
+  // Ein Extra am Samstag hakt den Donnerstag nicht vorab ab. Erst wenn der leer blieb, war es vorgezogen.
+  assert.equal(app.isTrainingDay('2026-12-03'), true, 'bleibt geplant, bis er vorbei ist');
+  assert.equal(app.dayStatus('2026-12-03', '2026-12-03').kind, 'planned');
+  assert.deepEqual([app.dayStatus('2026-12-03', '2026-12-04').kind, app.dayStatus('2026-12-03', '2026-12-04').by], ['madeup', '2026-11-28'], 'danach nicht offen');
   assert.equal(app.isTrainingDay(TODAY), true);
   setSessions([]);
 });
@@ -837,7 +840,7 @@ describe('Skip & Krank', () => {
     assert.equal(lauf(['Mo', 'Mi', 'Fr'], ['Di', 'Sa', 'So']), '3/3 planned');
     assert.equal(lauf(['Mo', 'Mi', 'Fr'], ['Do', 'Fr', 'Sa']), '3/3 planned');
     assert.equal(lauf(['Mo', 'Do'], ['Di', 'Fr']), '2/2 planned');
-    assert.equal(lauf(['Mo', 'Do'], ['Mo', 'Do', 'So']), '2/2 madeup', 'für Montag vorgezogen');
+    assert.equal(lauf(['Mo', 'Do'], ['Mo', 'Do', 'So']), '2/2 planned', 'Extra am Sonntag: Montag bleibt dran');
     assert.equal(lauf(['Mo', 'Do'], ['Fr']), '1/2 planned');
     // Do in der Vorwoche krank, Montag vergessen, Dienstag nachgeholt, Donnerstag normal: Die Einheit bleibt in ihrer Woche
     mitPlan(() => {

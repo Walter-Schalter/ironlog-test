@@ -113,6 +113,8 @@ html:not(.is-ready) .app { visibility: hidden; }
 .appbar-row { display: flex; align-items: center; gap: 8px; min-height: 64px; max-width: var(--page-max); margin: 0 auto; padding: 10px max(12px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left)); }
 .appbar-titles { flex: 1; min-width: 0; }
 .appbar-title { font-size: 2.125rem; font-weight: 800; line-height: 1.12; letter-spacing: -0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 0.14em; margin-top: -0.14em; }   /* Platz für die Punkte auf dem Ü */
+/* „Donnerstag“ neben „Heute“ und zwei Knöpfen: so groß wie möglich, nie abgeschnitten */
+.bar-weekday { font-size: min(2.125rem, calc((100vw - 128px - 4.8rem) / (var(--len) * 0.67))); }
 .appbar-title .is-long { font-size: min(1.75rem, 7vw); }
 .appbar-title:has(.bar-back) + .appbar-sub { padding-left: 18px; }
 .appbar-sub { color: var(--ink2); font-size: 0.90625rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -251,6 +253,8 @@ button.row:disabled { opacity: 0.45; }
 .field-hint { color: var(--ink2); font-size: 0.84375rem; line-height: 1.4; }
 .input, .stepper-input { width: 100%; min-height: 48px; padding: 0 14px; border: 1.5px solid transparent; border-radius: var(--r-ctl); background: var(--s2); color: var(--ink); font-size: 1.0625rem; line-height: 1.55; -webkit-appearance: none; appearance: none; transition: border-color var(--t1) ease, box-shadow var(--t1) ease, background-color var(--t1) ease; }
 .input:focus, .stepper-input:focus { outline: none; border-color: var(--acc); background: var(--s1); box-shadow: 0 0 0 4px var(--acc-soft); }
+.panel :is(.input, .stepper-input):not(:focus) { border-color: var(--line2); }   /* im Fenster hebt sich die Fläche allein kaum ab */
+.panel .chip:not(.is-selected) { box-shadow: inset 0 0 0 1px var(--line2); }
 .input--area { min-height: 140px; padding: 12px 14px; resize: vertical; font-size: 1rem; line-height: 1.5; }
 .select-wrap { position: relative; display: flex; align-items: center; }
 .select-wrap select, select.input { height: auto; min-height: 48px; padding: 10px 40px 10px 14px; line-height: 1.4; text-overflow: ellipsis; cursor: pointer; }

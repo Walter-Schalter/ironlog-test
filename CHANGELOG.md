@@ -2,6 +2,16 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.57.0 – 29.12.2026 (Umbau, Etappe 8c: Prüfrunde 39 mit frischem Prüfer)
+- **Falsche Menge behoben:** Wog ein Gericht oder eine Portion inzwischen anders, trug „1 × Ganzes Gericht“ mit einem Tipp das alte Gewicht ein. Suche, Vorschläge und Mengenfenster rechnen jetzt mit dem heutigen Gewicht. Alte Einträge behalten ihre Werte und ihre Portion.
+- **Extra-Training:** Nach einer vollen Woche hakte ein Zusatz-Training am Samstag den nächsten Montag ab („1 von 4 Trainings, 0 Sätze“). Jetzt gilt es erst als vorgezogen, wenn der Montag leer geblieben ist. Offen wird er dann weiterhin nicht.
+- **Eingabefelder und Auswahl-Knöpfe in Fenstern** haben eine feine Linie. Vorher hoben sie sich im Dunkeln kaum ab.
+- **Tagesliste:** Beim Runterscrollen verschwinden die Vorschläge über „Eintragen“, oben sind sie wieder da.
+- **Ziel ausrechnen:** Gewicht, Größe und Geschlecht stehen in einem Fenster, danach kommt gleich das Ergebnis. Vorher waren es drei Anläufe.
+- **Ernährung:** „Donnerstag“ im Kopf wird auf schmalen Handys nicht mehr abgeschnitten.
+- **Suche:** „Beine“ findet unter Übungen und Geräte die Bein-Übungen. „haferflocken 3 el“ findet Haferflocken, auch wenn es die Portion „EL“ nicht gibt.
+- **Bild zum Teilen:** Übungen nur mit Aufwärmsatz zählen nicht mehr als „weitere Übung“.
+
 ## 4.56.0 – 29.12.2026 (Umbau, Etappe 8c: Kleinigkeiten aus Prüfrunde 38)
 - **Weiter eintragen:** Nach einem Text-Import rechnen die Kalorien weiter mit, Hinweis und zweite Lesart passen noch. Auch der eingefügte Text lässt sich mehrmals zurückholen.
 - **Training:** „Ganzkörper“ und „Oberkörper“ brechen bei 412 px oben nicht mehr um, wenn „Heute“ daneben steht.

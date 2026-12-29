@@ -368,6 +368,22 @@ export function amountFor(food, amount) {
   return { grams: r1(p.grams * count), portion: { label: p.label, count } };
 }
 
+/**
+ * Früherer Eintrag als Vorlage mit den heutigen Werten: Name, Nährwerte und das heutige Gewicht der Portion.
+ * Sonst trüge „1 × Ganzes Gericht“ nach dem Neukochen still das alte Gewicht ein.
+ */
+export function entryAsNow(e, food) {
+  if (!e || !food) return e;
+  const out = { ...e, name: food.name, per100: { ...food.per100 } };
+  const p = e.portion && !food.quick && food.portions.find((x) => x.label === e.portion.label);
+  if (p) {
+    const grams = r1(p.grams * e.portion.count);
+    // Die Anzahl ist auf 2 Stellen gerundet: kleine Abweichungen sind keine Änderung der Portion
+    if (Math.abs(grams - e.grams) > p.grams * 0.006 + 0.1 && grams <= NUTRI_MAX_GRAMS) out.grams = grams;
+  }
+  return out;
+}
+
 /** Mengenangabe eines Eintrags: „2 × Becher · 900 g“, „1,5 Portionen“, „Schnell eingetragen“. */
 export function amountText(e) {
   if (e.quick) {

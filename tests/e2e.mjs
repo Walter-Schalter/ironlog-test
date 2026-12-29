@@ -788,6 +788,95 @@ check('Alte Einheit ändern: Name und „geändert“ bleiben im Kopf ganz lesba
   }
 });
 
+check('Portion wiegt jetzt anders: „1 × …“ trägt das heutige Gewicht ein, alte Einträge bleiben', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'nutrition');
+  const info = await p.evaluate(async () => {
+    const { Nutri } = await import('/js/nutrition-store.js'); const { renderView } = await import('/js/ui.js');
+    const f = Nutri.foods.find((x) => /Banane/.test(x.name)); const po = f.portions[0];
+    const old = Nutri.log.filter((e) => e.foodId === f.id && e.portion && e.portion.label === po.label).sort((a, b) => b.createdAt - a.createdAt)[0];
+    Nutri.saveFood({ ...f, per100: { ...f.per100, kcal: 100 }, portions: f.portions.map((x) => (x.id === po.id ? { ...x, grams: 80 } : x)) }); renderView('nutrition');
+    return { id: f.id, label: po.label, count: old.portion.count, grams: old.grams, old: old.id };
+  });
+  const now = Math.round(80 * info.count * 10) / 10;
+  assert.notEqual(now, info.grams);
+  await p.click('[data-act="nutri-add"]'); await p.waitForTimeout(400);
+  await top(p).locator('input[type="search"], input').first().fill('Banane'); await p.waitForTimeout(300);
+  const row = top(p).locator('.pick-row', { hasText: 'Banane' }).first();
+  assert.ok((await row.innerText()).replace(/\s+/g, ' ').includes(`${now} g`.replace('.', ',')), await row.innerText());
+  await row.locator('[data-n="log"]').click(); await p.waitForTimeout(500);
+  const got = await p.evaluate(async (i) => { const { Nutri } = await import('/js/nutrition-store.js'); const l = Nutri.log.filter((e) => e.foodId === i.id).sort((a, b) => b.createdAt - a.createdAt); return { neu: l[0], alt: Nutri.log.find((e) => e.id === i.old) }; }, info);
+  assert.equal(got.neu.grams, now); assert.equal(got.neu.per100.kcal, 100);
+  assert.equal(got.alt.grams, info.grams, 'alter Eintrag unverändert');
+  // Alten Eintrag öffnen: seine Portion wiegt, was sie damals wog
+  await p.evaluate(async (i) => { const { Nutri } = await import('/js/nutrition-store.js'); const { openAmountSheet } = await import('/js/view-nutrition-sheets.js'); const e = Nutri.log.find((x) => x.id === i.old); openAmountSheet({ entry: e, food: Nutri.food(e.foodId) }); }, info);
+  await p.waitForTimeout(400); await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
+  const same = await p.evaluate(async (i) => { const { Nutri } = await import('/js/nutrition-store.js'); return Nutri.log.find((e) => e.id === i.old); }, info);
+  assert.equal(same.grams, info.grams); assert.equal(same.portion.count, info.count);
+});
+
+check('Ernährung: Der Wochentag im Kopf ist bei jeder Breite ganz lesbar', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'nutrition');
+  for (let back = 2; back <= 7; back++) {
+    await p.evaluate(async (n) => { const { setNutriDate } = await import('/js/view-nutrition.js'); setNutriDate(`2026-12-${String(14 - n).padStart(2, '0')}`); }, back);
+    for (const width of [320, 360, 390, 412]) {
+      await p.setViewportSize({ width, height: 844 }); await p.waitForTimeout(80);
+      const t = await p.evaluate(() => { const e = document.querySelector('.appbar-title'); return { text: e.innerText, cut: e.scrollWidth - e.clientWidth, px: parseFloat(getComputedStyle(e.firstElementChild).fontSize) }; });
+      assert.ok(t.cut <= 0, `${t.text} bei ${width}px: ${t.cut} px abgeschnitten`);
+      assert.ok(t.px >= 17, `${t.text} bei ${width}px: ${t.px}`);
+      if (process.env.BILD && t.text === 'Donnerstag') await p.screenshot({ path: `${process.env.BILD}-${width}.png`, clip: { x: 0, y: 0, width, height: 200 } });
+    }
+  }
+});
+
+check('Übungsliste: Die Suche findet auch die Muskelgruppe, die Lebensmittelsuche auch „3 el“ ohne solche Portion', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'plan'); await p.click('[data-act="open-library"], [data-act="plan-library"], .row:has-text("Übungen und Geräte")'); await p.waitForTimeout(300);
+  await p.fill('#lib-search', 'Beine'); await p.waitForTimeout(200);
+  assert.ok(await p.locator('[data-find]:visible').count() >= 4);
+  assert.ok(await p.locator('[data-lib-none]').isHidden());
+  await toTab(p, 'nutrition'); await p.click('[data-act="nutri-add"]'); await p.waitForTimeout(400);
+  await top(p).locator('input[type="search"], input').first().fill('haferflocken 3 el'); await p.waitForTimeout(300);
+  assert.ok(await top(p).locator('.pick-row', { hasText: 'Haferflocken' }).count() >= 1);
+});
+
+check('Ziel ausrechnen ohne Gewicht, Größe und Geschlecht: alles in einem Fenster, dann gleich das Ergebnis', async (p) => {
+  await open(p);
+  await p.evaluate(async () => { const { openGoalPlan } = await import('/js/goal-plan.js'); openGoalPlan(); }); await p.waitForTimeout(400);
+  const sheet = top(p);
+  if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}-angaben.png` });
+  await sheet.locator('button[type=submit]').click(); await p.waitForTimeout(150);
+  assert.match(await sheet.locator('.form-error').innerText(), /Gewicht/);
+  await sheet.locator('#gb-kg').fill('82,5'); await sheet.locator('#gb-cm').fill('183'); await sheet.locator('#gb-sex').selectOption('m');
+  await sheet.locator('button[type=submit]').click(); await p.waitForTimeout(600);
+  if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}-ergebnis.png` });
+  assert.match(await top(p).innerText(), /Du verbrauchst am Tag etwa/);
+  const got = await p.evaluate(async () => { const { Nutri } = await import('/js/nutrition-store.js'); return { w: Nutri.weights.map((x) => x.kg), p: Nutri.profile }; });
+  assert.deepEqual(got.w, [82.5]); assert.equal(got.p.heightCm, 183); assert.equal(got.p.sex, 'm');
+});
+
+check('Tagesliste: Beim Runterscrollen machen die Vorschläge Platz, oben sind sie wieder da', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'nutrition');
+  const usual = p.locator('#view-nutrition .usual');
+  if (!(await usual.count())) await p.evaluate(async () => {
+    const { Nutri } = await import('/js/nutrition-store.js'); const { renderView } = await import('/js/ui.js');
+    const f = Nutri.foods.find((x) => /Banane/.test(x.name)); const { nowHHMM } = await import('/js/nutrition-logic.js'); const { addDays, todayIso } = await import('/js/utils.js');
+    Nutri.saveEntries([1, 2, 3].map((n) => ({ id: `u${n}`, date: addDays(todayIso(), -n), time: nowHHMM(), foodId: f.id, name: f.name, grams: 100, per100: { ...f.per100 }, createdAt: Date.now() - n * 864e5 }))); renderView('nutrition');
+  });
+  assert.ok(await usual.isVisible());
+  const h0 = await p.evaluate(() => document.documentElement.scrollHeight);
+  if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}-oben.png` });
+  await p.evaluate(() => window.scrollTo(0, 200)); await p.waitForTimeout(500);
+  if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}-lesen.png` });
+  assert.ok(await usual.isHidden());
+  assert.equal(await p.evaluate(() => document.documentElement.scrollHeight), h0, 'die Seite springt nicht');
+  assert.ok(await p.locator('[data-act="nutri-add"]').isVisible());
+  await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(500);
+  assert.ok(await usual.isVisible());
+});
+
 check('Vom Vortag übernehmen: der Knopf ist auch bei vielen Einträgen ohne Scrollen da', async (p) => {
   await openDemo(p);
   await p.setViewportSize({ width: 360, height: 640 });

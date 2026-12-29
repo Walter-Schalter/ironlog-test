@@ -10,7 +10,7 @@ import { toast, toastUnsaved, Sheets, actionSheet, renderView } from './ui.js';
 import { Actions } from './registry.js';
 import {
   NUTRI_KEYS, NUTRI_META, NUTRI_MAX_GRAMS, TIME_RE, r1, nowHHMM, fmtN, fmtG, nonNeg, typedAmount, normFood, entryValues,
-  sumEntries, valuesFor, maxAmountForKcal, amountText, kcalFromMacros, foldText, splitAmount, amountFor, namesPortion
+  sumEntries, valuesFor, maxAmountForKcal, amountText, entryAsNow, kcalFromMacros, foldText, splitAmount, amountFor, namesPortion
 } from './nutrition-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { nutriDate, logLike } from './view-nutrition.js';
@@ -43,6 +43,8 @@ export function searchFoods(query, withPortions = false) {
     .map((x) => x.f);
 }
 
+const UNIT_WORDS = /(?:^|\s)(?:el|tl|esslöffel|teelöffel|becher|tassen?|gläser|glas|scheiben?|handvoll|dosen?|stücke?|prisen?|kugeln?|riegel|scoops?)(?=\s|$)/giu;
+
 /** Jüngster Eintrag je Lebensmittel (für die übliche Menge). */
 function lastEntries() {
   const map = new Map();
@@ -56,7 +58,7 @@ function lastEntries() {
 /** Zeile der Suche: Tipp auf den Namen öffnet die Menge, „+“ trägt sofort die zuletzt genutzte Menge ein. */
 function foodRow(f, last, quickAdd, typed = null) {
   const p = f.per100;
-  if (typed) last = typed;                                                   // mitgetippte Menge schlägt die letzte
+  last = typed || entryAsNow(last, f);                                                   // mitgetippte Menge schlägt die letzte
   const v = last ? valuesFor(p, last.grams) : null;
   const per = `${fmtN('kcal', p.kcal)} kcal · ${fmtN('protein', p.protein)}\u00a0g\u00a0Eiweiß je ${f.quick ? 'Portion' : '100 g'}`;
   const sub = quickAdd && last ? `${amountText({ ...last, quick: f.quick })} · ${fmtN('kcal', v.kcal)}\u00a0kcal · ${fmtN('protein', v.protein)}\u00a0g\u00a0Eiweiß` : per;
@@ -91,7 +93,11 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
     const amount = splitAmount(query);
     const plain = amount && amount.sure ? [] : searchFoods(query).filter(fits);
     if (!amount || plain.length) return { found: plain, amount: null };
-    return { found: searchFoods(amount.text, true).filter(fits), amount };
+    const found = searchFoods(amount.text, true).filter(fits);
+    if (found.length) return { found, amount };
+    // „haferflocken 3 el“, aber ohne Portion „EL“: das Lebensmittel trotzdem zeigen, die Menge nicht raten
+    const bare = amount.text.replace(UNIT_WORDS, ' ').replace(/\s+/g, ' ').trim();
+    return { found: bare && bare !== amount.text ? searchFoods(bare).filter(fits) : [], amount: null };
   };
   /** Suchwort ohne Mengenangabe, für die Online-Suche und neue Einträge. */
   const nameOnly = () => { const a = splitAmount(query); return a && (a.sure || a.grams) ? a.text : qTrim(); };
@@ -335,6 +341,7 @@ function suggestedAmount(food) {
   for (const e of Nutri.log) {
     if (e.foodId === food.id && (!last || e.createdAt > last.createdAt)) last = e;
   }
+  last = entryAsNow(last, food);
   if (last) return { grams: last.grams, portion: last.portion ? food.portions.find((p) => p.label === last.portion.label) || null : null, count: last.portion ? last.portion.count : 1 };
   // Portionen über der Eintragsgrenze (z. B. „Ganzes Gericht“ mit 6 kg) nicht vorschlagen
   const fit = food.portions.find((p) => p.grams <= NUTRI_MAX_GRAMS);
@@ -426,7 +433,9 @@ function repeatNutriEntry(entry) {
  */
 export function openAmountSheet({ food = null, entry = null, date = nutriDate(), amount = null }) {
   const per100 = entry ? entry.per100 : food.per100;
-  const portions = food ? food.portions : [];
+  // Alter Eintrag: Seine Portion wiegt, was sie damals wog, auch wenn das Gericht heute ein anderes Gewicht hat
+  const then = entry && entry.portion && entry.portion.count > 0 ? r1(entry.grams / entry.portion.count) : 0;
+  const portions = (food ? food.portions : []).map((p) => (then && p.label === entry.portion.label && Math.abs(then - p.grams) > p.grams * 0.02 ? { ...p, grams: then } : p));
   const name = entry ? entry.name : food.name;
   const start = entry
     ? { grams: entry.grams, portion: entry.portion ? portions.find((p) => p.label === entry.portion.label) || null : null, count: entry.portion ? entry.portion.count : 1 }
@@ -763,7 +772,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
         }
         if (e.target.closest('[data-n="other"]') && other) {
           e.preventDefault();
-          const back = { vals: Object.fromEntries(NUTRI_KEYS.filter((k) => st.vals[k] !== '').map((k) => [k, quickVals()[k]])), note, label: 'Zurück zum ersten Vorschlag' };
+          const back = { vals: Object.fromEntries(NUTRI_KEYS.filter((k) => st.vals[k] !== '').map((k) => [k, quickVals()[k]])), note, label: other.back || 'Zurück zum ersten Vorschlag', back: other.back ? '' : other.label };
           for (const k of NUTRI_KEYS) {
             st.vals[k] = other.vals[k] === undefined ? '' : numToInput(r1(other.vals[k]));
             const f = el.querySelector(`[data-n-input="val"][data-k="${k}"]`);

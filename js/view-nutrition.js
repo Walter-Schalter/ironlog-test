@@ -10,7 +10,7 @@ import { toast, Sheets, actionSheet, formSheet, switchTab, renderView, emptyStat
 import { Actions, Changes, Views } from './registry.js';
 import { App } from './view-data.js';
 import {
-  TIME_RE, nowHHMM, fmtN, entryValues, sumEntries, mealsOf, usualFoods, amountText
+  TIME_RE, nowHHMM, fmtN, entryValues, sumEntries, mealsOf, usualFoods, amountText, entryAsNow
 } from './nutrition-logic.js';
 import { weightOn } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
@@ -32,11 +32,12 @@ Views.nutrition = {
     }
     const date = nutriDate();
     const today = todayIso();
-    const rel = relativeDay(date);
+    const day = relativeDay(date) || fmtDate(date, 'weekday');
     const goal = Nutri.loaded ? Nutri.goalFor(date) : null;
     const streak = Nutri.loaded ? Nutri.mealStreak(today) : { count: 0 };
     return {
-      title: rel || fmtDate(date, 'weekday'),
+      title: day,
+      titleMarkup: html`<span class="bar-weekday" style="--len:${day.length}">${day}</span>`,
       subMarkup: html`<button type="button" class="bar-date" data-act="nutri-calendar" aria-label="${fmtDate(date, 'full')}. Kalender öffnen">${icon('calendar')}<span class="bar-day"><span>${fmtDate(date, 'dayMonth')}</span>${goal && goal.trainDay ? html`<em>· Trainingstag</em>` : ''}</span></button>`,
       actions: html`
         ${date !== today ? html`<button type="button" class="pill-btn" data-act="nutri-today">Heute</button>`
@@ -130,7 +131,7 @@ function dayMarkup() {
   const { due } = Nutri.dailyStatusOn(date);
   const meals = mealsOf(entries);
   const before = Nutri.entriesOn(addDays(date, -1)).length;
-  const usual = date === today ? usualFoods(Nutri.log, date, nowHHMM()) : [];
+  const usual = date === today ? usualFoods(Nutri.log, date, nowHHMM()).map((e) => entryAsNow(e, Nutri.food(e.foodId))) : [];
 
   return html`
     ${weekStrip(date)}
@@ -338,8 +339,8 @@ Actions['nutri-meal'] = async (el) => {
 /** Ein früherer Eintrag als Vorlage: gleiche Menge, aktuelle Werte des Lebensmittels, jetzt. */
 export function logLike(e, date = todayIso()) {
   const food = Nutri.food(e.foodId);
-  const next = { ...clone(e), id: uid('ne'), date, time: nowHHMM(), createdAt: Date.now() };
-  if (food) { next.name = food.name; next.per100 = { ...food.per100 }; Nutri.markUsed(food); }
+  const next = { ...clone(entryAsNow(e, food)), id: uid('ne'), date, time: nowHHMM(), createdAt: Date.now() };
+  if (food) Nutri.markUsed(food);
   Nutri.saveEntries([next]);
   haptic('success');
   if (S.ui.tab === 'nutrition') renderView('nutrition');

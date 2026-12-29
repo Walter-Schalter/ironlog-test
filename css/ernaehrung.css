@@ -118,6 +118,9 @@ html.kb-open .foot { visibility: hidden; }
 #view-nutrition:has(.foot) { padding-bottom: calc(var(--foot-h, 70px) - 12px); }
 .usual { display: flex; gap: 6px; margin: 0 calc(-1 * var(--gutter)) 8px; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
 .usual::-webkit-scrollbar { display: none; }
+/* Beim Lesen der Tagesliste machen die Vorschläge Platz, ganz oben sind sie wieder da */
+.usual { transition: opacity 180ms ease, margin-bottom 220ms var(--ease), visibility 0s; }
+html.is-reading .foot .usual { margin-bottom: -60px; opacity: 0; visibility: hidden; transition: opacity 140ms ease, margin-bottom 220ms var(--ease), visibility 0s 140ms; }
 .usual-btn { flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; max-width: min(88vw, 21rem); padding: 6px 14px 6px 18px; border-radius: var(--r-full); background: var(--s1) var(--card-sheen); box-shadow: var(--card-sh), inset 0 0 0 1px var(--line); transition: transform var(--t1) var(--ease); }
 .usual-btn:active { transform: scale(0.97); }
 .usual-btn span { min-width: 0; }

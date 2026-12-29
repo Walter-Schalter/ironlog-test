@@ -1,10 +1,10 @@
 /* Ernährung › Ziele: Kalorienziel aus dem gemessenen Verbrauch und dem gewünschten Tempo ausrechnen. */
 
-import { raw, html, cls, icon, clamp, todayIso, addDays, fmtNum, haptic } from './utils.js';
+import { raw, html, cls, icon, clamp, todayIso, addDays, fmtNum, parseNum, uid, haptic } from './utils.js';
 import { toast, Sheets, renderView } from './ui.js';
 import { Actions } from './registry.js';
 import { NUTRI_KEYS, NUTRI_META, fmtN, kcalFromMacros } from './nutrition-logic.js';
-import { fmtKg, fmtApproxDate, hallDays } from './body-logic.js';
+import { fmtKg, fmtApproxDate, hallDays, WEIGHT_MIN, WEIGHT_MAX } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { weightGoalView, openCheckinSheet } from './view-body-sheets.js';
 import { tdeeNow, weekShare } from './view-body.js';
@@ -48,16 +48,52 @@ export function planGoals({ tdee, rest, train = null, kg, rate = 0, own = null, 
   return { base, train: hard, pace, floored, over: over > 50 ? over : 0, low: base.kcal < (bmr ?? kg * 20) || base.kcal <= MIN_KCAL };
 }
 
+/** Was für die erste Rechnung noch fehlt, in einem Fenster. Danach geht es gleich mit dem Ergebnis weiter. */
+function openBasics() {
+  const p = Nutri.profile;
+  const need = { kg: !Nutri.weights.some((w) => w.kg), cm: p.heightCm === null, sex: !p.sex };
+  const word = [need.kg && 'dein Gewicht', need.cm && 'deine Größe', need.sex && 'dein Geschlecht'].filter(Boolean);
+  if (!word.length) { openCheckinSheet(); return; }                       // nur alte Wiegungen: ein frisches Gewicht fehlt
+  const list = word.length > 1 ? `${word.slice(0, -1).join(', ')} und ${word[word.length - 1]}` : word[0];
+  Sheets.open({
+    title: 'Ziel ausrechnen',
+    body: html`
+      <form class="form" novalidate>
+        <p class="form-intro">Für den ersten Startwert braucht IRONLOG noch ${list}. Später zählt, was du wirklich isst und wiegst.</p>
+        ${need.kg ? html`<div class="field"><label class="field-label" for="gb-kg">Gewicht heute</label><div class="input-unit"><input class="input" id="gb-kg" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off"><span>kg</span></div></div>` : ''}
+        ${need.cm || need.sex ? html`<div class="bw-two">
+          ${need.cm ? html`<div class="field"><label class="field-label" for="gb-cm">Größe</label><div class="input-unit"><input class="input" id="gb-cm" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off"><span>cm</span></div></div>` : ''}
+          ${need.sex ? html`<div class="field"><label class="field-label" for="gb-sex">Geschlecht</label><div class="select-wrap"><select class="input" id="gb-sex"><option value="">–</option><option value="m">männlich</option><option value="w">weiblich</option></select>${icon('chevron-down', 'select-chevron')}</div></div>` : ''}
+        </div>` : ''}
+        <p class="form-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn--primary btn--lg btn--block">Weiter</button>
+      </form>`,
+    onMount(el, handle) {
+      el.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const err = el.querySelector('.form-error');
+        const fail = (msg, id) => { err.textContent = msg; err.hidden = false; haptic('warn'); el.querySelector(id).focus(); };
+        const val = (id) => { const f = el.querySelector(id); return f ? f.value.trim() : ''; };
+        const kg = parseNum(val('#gb-kg'));
+        const cm = parseNum(val('#gb-cm'));
+        const sex = val('#gb-sex');
+        if (need.kg && (kg === null || kg < WEIGHT_MIN || kg > WEIGHT_MAX)) return fail(`Gewicht: bitte einen Wert zwischen ${WEIGHT_MIN} und ${WEIGHT_MAX} kg eintragen.`, '#gb-kg');
+        if (need.cm && (cm === null || cm < 120 || cm > 230)) return fail('Größe bitte zwischen 120 und 230 cm eintragen.', '#gb-cm');
+        if (need.sex && !sex) return fail('Bitte das Geschlecht wählen, der Grundumsatz hängt davon ab.', '#gb-sex');
+        if (need.kg) Nutri.saveWeight({ id: uid('bw'), date: todayIso(), kg, m: {}, note: '', createdAt: Date.now() });
+        if (need.cm || need.sex) Nutri.setProfile({ ...(need.cm ? { heightCm: cm } : {}), ...(need.sex ? { sex } : {}) });
+        haptic();
+        handle.close();
+        renderView();
+        if (tdeeNow().ok) openGoalPlan(); else toast('Gespeichert', { type: 'success' });
+      });
+    }
+  });
+}
+
 export function openGoalPlan() {
   const t = tdeeNow();
-  if (!t.ok && Nutri.weights.some((w) => w.kg)) {
-    toast('Dafür fehlen noch Größe und Geschlecht.', { duration: 9000, action: { label: 'Angeben', run: () => Actions['body-info']() } });
-    return;
-  }
-  if (!t.ok) {
-    toast('Dafür braucht IRONLOG dein Gewicht.', { action: { label: 'Eintragen', run: () => openCheckinSheet() } });
-    return;
-  }
+  if (!t.ok) { openBasics(); return; }
   const today = todayIso();
   const goal = weightGoalView(today);
   const kg = goal.trend.ok ? goal.trend.trendKg : goal.status.currentKg ?? Nutri.weights.filter((w) => w.kg).slice(-1)[0].kg;

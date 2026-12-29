@@ -79,7 +79,7 @@ export function buildRecapData({ session, sessions, exercises, machines, kcal = 
     dateLabel: fmtDate(session.date, 'long'),
     durationLabel: session.duration > 0 ? fmtDurationShort(session.duration) : '–',
     sets: totalSets,
-    exercises: (session.entries || []).length,
+    exercises: topExercises.length,                                       // nur Übungen mit Arbeitssatz
     volumeKg: Math.round(totalVolumeKg),
     hasPin,
     kcal: Math.round(Number(kcal) || 0),
