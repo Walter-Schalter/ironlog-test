@@ -10,13 +10,13 @@ import { calcConsistencyTelemetry, isWorkoutSession } from './workout-math.js';
 import { getCategoryTarget, weeklyVolume } from './training-logic.js';
 import { plannedPerWeek } from './progress-logic.js';
 import { S } from './state.js';
-import { toast, Sheets, renderView, emptyState } from './ui.js';
-import { resetStatsPages, shownMonday, weekName, linkRow, signed } from './stats-parts.js';
-import { barMarkup } from './nutri-parts.js';
+import { toast, Sheets, renderView } from './ui.js';
+import { bandMarkup } from './glut.js';
+import { resetStatsPages, shownMonday, weekName, goRow, signed, setsBand, bandScale } from './stats-parts.js';
 import { Actions, Views } from './registry.js';
 import { WeekPage, weekReview, countsText } from './view-week.js';
 import { ExercisePage, ExercisesPage, strengthList, strengthRow } from './view-exercise.js';
-import { MusclesPage } from './view-muscles.js';
+import { MusclesPage, bodyFigure, muscleData } from './view-muscles.js';
 import { SessionsPage } from './view-history.js';
 
 /* ---------- Seiten --------------------------------------------------------------------------
@@ -43,16 +43,17 @@ Views.stats = {
 function overviewMarkup() {
   if (!S.sessions.some(isWorkoutSession)) {
     return html`
-      <section class="box">${emptyState({
-        iconName: 'chart', title: 'Noch nichts zu vergleichen',
-        text: 'Nach deinem ersten Training siehst du hier deine Sätze je Muskel. Ab dem zweiten auch, wo du stärker wirst.',
-        action: html`<button type="button" class="btn btn--primary" data-act="tab" data-tab="workout">Zum Training</button>`
-      })}</section>
-      ${targetsHint()}`;
+      <section class="fstart">
+        <div class="ana-two" aria-hidden="true">${bodyFigure(emptyWeek())}</div>
+        <h2 class="fstate">Hier geht dein Licht an</h2>
+        <p class="fsub">Nach deinem ersten Training leuchten die Muskeln, die du trainiert hast. Ab dem zweiten siehst du auch, wo du stärker wirst.</p>
+        <button type="button" class="btn btn--primary btn--lg" data-act="tab" data-tab="workout">Zum Training</button>
+      </section>
+      ${goRow('Wochenziele', 'Sätze je Muskel', 'volume-targets')}`;
   }
   return html`${weekBox()}${strengthBox()}${steadyBox()}`;
 }
-const targetsHint = () => html`<div class="box list">${linkRow('target', 'Wochenziele', 'Arbeitssätze je Muskelgruppe', 'volume-targets')}</div>`;
+const emptyWeek = () => muscleData(mondayOf(todayIso()));
 function weekBox() {
   const monday = shownMonday();
   const cur = mondayOf(todayIso());
@@ -61,26 +62,29 @@ function weekBox() {
   const p = review.plan;
   const more = p.items.filter((x) => x.status === 'extra').length;            // extra, vorgezogen oder für die Vorwoche nachgeholt
   const before = p.items.filter((x) => x.status === 'catchup' && x.date < monday).length;    // in der Vorwoche vorgezogen: keine Sätze in dieser Woche
+  const rows = vol.rows.filter((r) => r.count || r.target);
+  const scale = bandScale([...rows, { count: vol.other, target: 0 }]);
   return html`
-    <section class="box" aria-labelledby="week-title">
-      <div class="box-nav">
+    <section class="fweek" aria-labelledby="week-title">
+      <div class="fnav">
         <button type="button" class="icon-btn" data-act="stats-week" data-dir="-1" aria-label="Eine Woche zurück">${icon('chevron-left')}</button>
-        <h2 class="box-title" id="week-title"><button type="button" class="week-choose" data-act="week-choose" aria-label="${weekName(monday)}, ${fmtWeekRange(monday)}. Andere Woche wählen"><span>${weekName(monday)}${icon('chevron-down')}</span><small>${fmtWeekRange(monday)}</small></button></h2>
+        <h2 id="week-title"><button type="button" class="week-choose" data-act="week-choose" aria-label="${weekName(monday)}, ${fmtWeekRange(monday)}. Andere Woche wählen"><span>${weekName(monday)}${icon('chevron-down')}</span><small>${fmtWeekRange(monday)}</small></button></h2>
         <button type="button" class="icon-btn" data-act="stats-week" data-dir="1" aria-label="Eine Woche weiter" ${monday === cur ? raw('disabled') : ''}>${icon('chevron-right')}</button>
       </div>
+      <button type="button" class="ana-open" data-act="stats-page" data-v="muscles" data-key="ana-${monday}" aria-label="Trainierte Muskeln ansehen"><span class="ana-two">${bodyFigure(muscleData(monday))}</span></button>
       <p class="week-sum"><span>${!p.plannedCount || p.loose ? html`<b>${plural(review.totals.workouts, 'Training', 'Trainings')}</b>`
         : more ? html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings, ${before ? `${before} davon vorgezogen, ` : ''}${more} ${more === 1 ? 'weiteres' : 'weitere'}`
         : before ? html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings, ${before} davon vorgezogen`
         : html`<b>${p.doneCount} von ${p.plannedCount}</b> Trainings`}</span>
         <span>${plural(vol.total, 'Satz', 'Sätze')}</span></p>
       <button type="button" class="mrows" data-act="stats-page" data-v="muscles" aria-label="Sätze je Muskel ansehen">
-        ${vol.rows.filter((r) => r.count || r.target).map((r) => html`
-          <span class="${cls('mrow', r.count >= r.target && r.target > 0 && 'is-done')}">
-            <span class="mrow-name">${r.name}</span>${barMarkup(r.count, r.target)}<span class="mrow-val"><b>${fmtNum(r.count, 1)}</b>${r.target ? `/${r.target}` : ''}</span>
+        ${rows.map((r) => html`
+          <span class="${cls('mrow', r.count >= r.target && r.target > 0 && 'is-done')}" data-m="${r.id}">
+            <span class="mrow-name">${r.name}</span>${setsBand(r.count, r.target, scale)}<span class="mrow-val"><b>${fmtNum(r.count, 1)}</b>${r.target ? `/${r.target}` : ''}</span>
           </span>`)}
         ${vol.other > 0 ? html`<span class="mrow"><span class="mrow-name">Sonstiges</span><span></span><span class="mrow-val"><b>${fmtNum(vol.other, 1)}</b></span></span>` : ''}
       </button>
-      ${review.totals.workouts ? linkRow('swap', 'Vergleich mit der Vorwoche', countsText(review), 'stats-page', `data-v="week" data-monday="${monday}"`) : ''}
+      ${review.totals.workouts ? goRow('Vergleich mit der Vorwoche', countsText(review), 'stats-page', `data-v="week" data-monday="${monday}"`) : ''}
     </section>`;
 }
 Actions['stats-week'] = (el) => {
@@ -101,16 +105,17 @@ function strengthBox() {
   const stuck = rated.filter((x) => x.trend.state !== 'up').sort(kgFirst((x, y) => x - y));
   const best = up.slice().sort(kgFirst((x, y) => y - x));
   return html`
-    <section class="box" aria-labelledby="kraft-title">
-      <div class="box-head">
-        <h2 class="box-title" id="kraft-title">${rated.length ? `${up.length} von ${plural(rated.length, 'Übung', 'Übungen')} stärker` : 'Kraft'}</h2>
-        <p class="box-sub">${rated.length ? 'Letzte vier Wochen gegen die vier davor' : list.some((x) => x.trend.state === 'noload') ? 'Dafür braucht es ein Gewicht. Deine Wiederholungen vergleicht die Wochenseite.' : S.sessions.some((s) => isWorkoutSession(s) && s.date <= addDays(todayIso(), -28))
+    <section class="fsec" aria-labelledby="kraft-title">
+      <h2 class="fsec-title" id="kraft-title">${rated.length ? `${up.length} von ${plural(rated.length, 'Übung', 'Übungen')} stärker` : 'Kraft'}</h2>
+      <p class="fsub">${rated.length ? 'Letzte vier Wochen gegen die vier davor' : list.some((x) => x.trend.state === 'noload') ? 'Dafür braucht es ein Gewicht. Deine Wiederholungen vergleicht die Wochenseite.' : S.sessions.some((s) => isWorkoutSession(s) && s.date <= addDays(todayIso(), -28))
           ? 'Dafür brauchst du Training in den letzten vier Wochen und in den vier davor, je Übung mindestens zweimal.' : 'Der Vergleich startet, sobald du eine Übung länger als vier Wochen trainierst.'}</p>
+      ${rated.length ? bandMarkup([{ total: rated.length, done: up.length }], { className: 'fband' }) : ''}
+      <div class="flist">
+        ${best.length ? html`${stuck.length ? html`<h3 class="fcap">Läuft am besten</h3>` : ''}${best.slice(0, 3).map(strengthRow)}` : ''}
+        ${stuck.length ? html`<h3 class="fcap">Gleich geblieben oder schwächer</h3>${stuck.slice(0, 3).map(strengthRow)}` : ''}
+        ${!rated.length ? list.slice(0, 4).map(strengthRow) : ''}
       </div>
-      ${stuck.length ? html`<p class="list-cap">Gleich geblieben oder schwächer</p>${stuck.slice(0, 3).map(strengthRow)}` : ''}
-      ${best.length ? html`<p class="list-cap">Läuft am besten</p>${best.slice(0, 3).map(strengthRow)}` : ''}
-      ${!rated.length ? list.slice(0, 4).map(strengthRow) : ''}
-      ${linkRow('dumbbell', list.length === 1 ? 'Deine Übung' : `Alle ${list.length} Übungen`, '', 'stats-page', 'data-v="exercises"')}
+      ${goRow(list.length === 1 ? 'Deine Übung' : `Alle ${list.length} Übungen`, '', 'stats-page', 'data-v="exercises"')}
     </section>`;
 }
 
@@ -120,24 +125,22 @@ function steadyBox() {
   const top = Math.max(plan, t.maxWeekWorkouts);
   const first = S.sessions.reduce((a, s) => (isWorkoutSession(s) && s.date < a ? s.date : a), todayIso());
   return html`
-    <section class="box" aria-labelledby="dran-title">
-      <div class="box-head">
-        <h2 class="box-title" id="dran-title">${t.currentStreakWeeks > 1 ? `${t.currentStreakWeeks} Wochen in Folge trainiert` : 'Regelmäßigkeit'}</h2>
-        <p class="box-sub">${plural(t.workouts28, 'Training', 'Trainings')} in 28 Tagen${t.prevWorkouts28 ? `, davor ${t.prevWorkouts28}` : ''}</p>
-      </div>
+    <section class="fsec" aria-labelledby="dran-title">
+      <h2 class="fsec-title" id="dran-title">${t.currentStreakWeeks > 1 ? `${t.currentStreakWeeks} Wochen in Folge trainiert` : 'Regelmäßigkeit'}</h2>
+      <p class="fsub">${plural(t.workouts28, 'Training', 'Trainings')} in 28 Tagen${t.prevWorkouts28 ? `, davor ${t.prevWorkouts28}` : ''}</p>
       <div class="weeks" role="img" aria-label="Trainings je Woche in den letzten 12 Wochen: ${t.weekGrid.map((w) => w.workouts).join(', ')}">
         ${t.weekGrid.map((w, i) => html`
           <span class="${cls('weeks-col', i === 11 && 'is-now')}">
-            <span class="weeks-ticks">${Array.from({ length: top }, (_, k) => html`<i class="${cls(k < w.workouts ? 'on' : k < plan && w.monday >= mondayOf(first) ? '' : 'none')}"></i>`)}</span>
+            <span class="weeks-ticks">${Array.from({ length: top }, (_, k) => html`<i class="${cls(k < w.workouts ? 'on' : k < plan && w.monday >= mondayOf(first) ? '' : 'none')}" style="--i:${i + k}"></i>`)}</span>
             <small>${isoWeek(w.monday)}</small>
           </span>`)}
       </div>
-      <dl class="month-sum steady-sum">
+      <dl class="figs">
         <div><dt>Längste Serie</dt><dd>${t.bestStreakWeeks}<small> ${t.bestStreakWeeks === 1 ? 'Woche' : 'Wochen'}</small></dd></div>
-        ${t.tonnage28Kg ? html`<div><dt>In 28 Tagen bewegt</dt><dd>${t.tonnage28Kg < 1000 ? fmtNum(t.tonnage28Kg, 0) : fmtNum(t.tonnage28Kg / 1000, 1)}<small> ${t.tonnage28Kg < 1000 ? 'kg' : 't'}${t.tonnageDeltaPct ? html` · <span class="${cls(t.tonnageDeltaPct > 0 && 'is-acc')}">${signed(t.tonnageDeltaPct, 0, ' %')}</span>` : ''}</small></dd></div>` : ''}
+        ${t.tonnage28Kg ? html`<div><dt>In 28 Tagen bewegt</dt><dd>${t.tonnage28Kg < 1000 ? fmtNum(t.tonnage28Kg, 0) : fmtNum(t.tonnage28Kg / 1000, 1)}<small> ${t.tonnage28Kg < 1000 ? 'kg' : 't'}${t.tonnageDeltaPct ? html`, ${signed(t.tonnageDeltaPct, 0, ' %')}` : ''}</small></dd></div>` : ''}
       </dl>
-      ${t.tonnage28Kg && S.machines.some((m) => m.unit === 'pin') ? html`<p class="hint steady-hint">Bewegt zählt nur Geräte mit Kilo, Pin-Stufen haben kein Gewicht.</p>` : ''}
-      ${linkRow('calendar', 'Kalender und alle Einheiten', '', 'stats-page', 'data-v="sessions"')}
+      ${t.tonnage28Kg && S.machines.some((m) => m.unit === 'pin') ? html`<p class="hint">Bewegt zählt nur Geräte mit Kilo, Pin-Stufen haben kein Gewicht.</p>` : ''}
+      ${goRow('Kalender und alle Einheiten', '', 'stats-page', 'data-v="sessions"')}
     </section>`;
 }
 

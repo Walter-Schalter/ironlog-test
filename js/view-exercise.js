@@ -7,7 +7,8 @@ import { exerciseName, fmtSetShort, trackedExercises, progressionGroups } from '
 import { isBwTotalSet } from './workout-math.js';
 import { strengthTrend, mainGroup } from './progress-logic.js';
 import { S, Idx } from './state.js';
-import { renderView, segmented } from './ui.js';
+import { renderView } from './ui.js';
+import { bandMarkup } from './glut.js';
 import { Actions } from './registry.js';
 import { openStatsPage, setsText, signed } from './stats-parts.js';
 
@@ -66,10 +67,17 @@ export const ExercisesPage = {
   header() { return { title: 'Übungen', subtitle: '4 Wochen gegen die 4 davor' }; },
   markup() {
     const list = strengthList();
-    return html`${CATEGORIES.map((c) => {
-      const items = list.filter((x) => x.cat === c.id);
-      return items.length ? html`<section class="box list" data-key="c-${c.id}"><div class="list-head"><h2>${c.name}</h2></div>${items.map(strengthRow)}</section>` : '';
-    })}`;
+    const rated = list.filter((x) => x.trend.pct !== null);
+    const isUp = (x) => x.trend.state === 'up';
+    const cats = CATEGORIES.map((c) => ({ ...c, items: list.filter((x) => x.cat === c.id) })).filter((c) => c.items.length);
+    const groups = cats.map((c) => { const r = c.items.filter((x) => x.trend.pct !== null); return { total: r.length, done: r.filter(isUp).length }; });
+    return html`
+      ${rated.length ? html`
+        <section class="fhero" aria-label="Ergebnis">
+          <p class="fbig"><b>${rated.filter(isUp).length}</b><span>von ${plural(rated.length, 'Übung', 'Übungen')} stärker</span></p>
+          ${bandMarkup(groups, { className: 'fband' })}
+        </section>` : ''}
+      ${cats.map((c) => html`<section class="fgroup" data-key="c-${c.id}"><div class="fgroup-head"><h2>${c.name}</h2></div><div class="flist">${c.items.map(strengthRow)}</div></section>`)}`;
   }
 };
 Actions['stats-exercise'] = (el) => {
@@ -102,7 +110,7 @@ export const ExercisePage = {
   },
   markup() {
     const st = progressState();
-    if (!st) return html`<section class="box pad"><p class="box-text">Zu dieser Übung gibt es noch keine Sätze.</p></section>`;
+    if (!st) return html`<p class="fsub">Zu dieser Übung gibt es noch keine Sätze.</p>`;
     const { groups, group, metric, points } = st;
     const all = group.points;
     const unit = group.unit;
@@ -118,33 +126,31 @@ export const ExercisePage = {
     return html`
       ${groups.length > 1 ? html`<div class="chips chips--bleed" role="group" aria-label="Gerät">${groups.map((g) => html`
         <button type="button" class="${cls('chip', g === group && 'is-active')}" data-act="stats-machine" data-v="${g.machineId}" aria-pressed="${g === group ? 'true' : 'false'}">${g.name}</button>`)}</div>` : ''}
-      <section class="box" aria-labelledby="chart-title">
-        <div class="box-head">
-          <h2 class="${cls('box-title', `is-${t.state}`)}" id="chart-title">${title}</h2>
-          <p class="box-sub">${t.state === 'new' ? 'Dafür braucht es je zwei Einheiten in den letzten vier Wochen und davor.' : t.state === 'noload' ? 'Trag ein Gewicht oder dein Körpergewicht ein, dann schätzt IRONLOG deine Kraft. Deine Wiederholungen vergleicht die Wochenseite.' : t.pct === null ? METRICS[metric].long : `Die zwei besten aus gleich vielen Einheiten: ${fmtMetric('e1rm', t.cur, unit)}${t.until < addDays(todayIso(), -35) ? `. Davor (bis ${fmtDate(t.until, 'dayMonth')}):` : ', in den vier Wochen davor'} ${fmtMetric('e1rm', t.prev, unit)}`}</p>
-        </div>
+      <section class="fchart" aria-labelledby="chart-title">
+          <h2 class="fstate" id="chart-title">${title}</h2>
+          <p class="fsub">${t.state === 'new' ? 'Dafür braucht es je zwei Einheiten in den letzten vier Wochen und davor.' : t.state === 'noload' ? 'Trag ein Gewicht oder dein Körpergewicht ein, dann schätzt IRONLOG deine Kraft. Deine Wiederholungen vergleicht die Wochenseite.' : t.pct === null ? METRICS[metric].long : `Die zwei besten aus gleich vielen Einheiten: ${fmtMetric('e1rm', t.cur, unit)}${t.until < addDays(todayIso(), -35) ? `. Davor (bis ${fmtDate(t.until, 'dayMonth')}):` : ', in den vier Wochen davor'} ${fmtMetric('e1rm', t.prev, unit)}`}</p>
+        <div class="mtabs" role="group" aria-label="Messwert">${Object.entries(METRICS).map(([v, m]) => html`
+          <button type="button" class="${cls('mtab', v === metric && 'is-active')}" data-act="prog-metric" data-v="${v}" aria-pressed="${v === metric ? 'true' : 'false'}"><span>${m.label}</span><b>${fmtMetric(v, all[all.length - 1][v], unit)}</b></button>`)}</div>
         <div class="chart" id="prog-chart" data-morph-skip></div>
-        <div class="chart-ctl">
-          ${segmented({ act: 'prog-metric', value: metric, label: 'Messwert', options: Object.entries(METRICS).map(([value, m]) => ({ value, label: m.label })) })}
-          ${segmented({ act: 'prog-range', value: S.ui.prog.range, label: 'Zeitraum', options: [{ value: '3M', label: '3 Monate' }, { value: '1Y', label: '1 Jahr' }, { value: 'ALL', label: 'Alles' }] })}
-        </div>
-        <p class="hint chart-hint">${METRICS[metric].info || `${METRICS[metric].long}${metric === 'volume' ? ', samt Dropstufen' : ''}.`}${points.length > 1 ? ` Im Zeitraum ${signed(points[points.length - 1][metric] - points[0][metric], METRICS[metric].digits)}${unit === 'pin' ? '' : ' kg'}.` : ''}${metric !== 'volume' && isBwTotalSet(t.last && t.last.topSet) ? ' Rechnet mit Körpergewicht, Abnehmen senkt die Kurve.' : ''}</p>
+        <div class="rtabs" role="group" aria-label="Zeitraum">${[['3M', '3 Monate'], ['1Y', '1 Jahr'], ['ALL', 'Alles']].map(([v, label]) => html`
+          <button type="button" class="${cls('rtab', S.ui.prog.range === v && 'is-active')}" data-act="prog-range" data-v="${v}" aria-pressed="${S.ui.prog.range === v ? 'true' : 'false'}">${label}</button>`)}</div>
+        <p class="hint">${METRICS[metric].info || `${METRICS[metric].long}${metric === 'volume' ? ', samt Dropstufen' : ''}.`}${points.length > 1 ? ` Im Zeitraum ${signed(points[points.length - 1][metric] - points[0][metric], METRICS[metric].digits)}${unit === 'pin' ? '' : ' kg'}.` : ''}${metric !== 'volume' && isBwTotalSet(t.last && t.last.topSet) ? ' Rechnet mit Körpergewicht, Abnehmen senkt die Kurve.' : ''}</p>
       </section>
       ${mach && mach.setupNote ? html`<p class="note-line">${icon('sliders')}<span>${mach.setupNote}</span></p>` : ''}
-      <section class="box list">
-        <div class="list-head"><h2>Bestwerte</h2><span>${plural(all.length, 'Einheit', 'Einheiten')}</span></div>
-        ${bests.map(([k, label]) => { const p = top(k); return html`<div class="best"><span>${label}</span><b>${fmtMetric(k, p[k], unit)}</b><small>${fmtDate(p.date, 'medium')}${k !== 'volume' && isBwTotalSet(p.bestSet) ? ` · Körpergewicht zählte ${fmtNum(Number(p.bestSet.bwBase), 1)} kg` : ''}</small></div>`; })}
+      <section class="fgroup">
+        <div class="fgroup-head"><h2>Bestwerte</h2></div>
+        <div class="flist">${bests.map(([k, label]) => { const p = top(k); return html`<div class="best"><span>${label}</span><b>${fmtMetric(k, p[k], unit)}</b><small>${fmtDate(p.date, 'medium')}${k !== 'volume' && isBwTotalSet(p.bestSet) ? ` · Körpergewicht zählte ${fmtNum(Number(p.bestSet.bwBase), 1)} kg` : ''}</small></div>`; })}</div>
       </section>
-      <section class="box list">
-        <div class="list-head"><h2>Einheiten</h2></div>
-        ${rows.map((p, i) => html`
+      <section class="fgroup">
+        <div class="fgroup-head"><h2>${plural(all.length, 'Einheit', 'Einheiten').replace(/^1 .*/, 'Einheiten')}</h2><span>Kraft, Volumen</span></div>
+        <div class="flist">${rows.map((p, i) => html`
           ${p.date.slice(0, 4) !== (i ? rows[i - 1].date : todayIso()).slice(0, 4) ? html`<p class="unit-year" data-key="y-${p.date.slice(0, 4)}">${p.date.slice(0, 4)}</p>` : ''}
           <div class="unit" data-key="u-${p.sessionId}">
             <span class="unit-date">${fmtDate(p.date, 'short', true)}</span>
             <span class="unit-sets">${setsText(p.sets, unit)}</span>
             <span class="unit-val">${fmtNum(p.e1rm, unit === 'pin' ? 1 : 0)}<small>${fmtNum(p.volume, 0)}</small></span>
-          </div>`)}
-        <p class="hint" style="padding:8px 14px 12px">Rechts: geschätztes Maximum${unit === 'pin' ? ' als Pin' : ' in kg'}, darunter das Volumen der Einheit</p>
+          </div>`)}</div>
+        <p class="hint">Rechts: geschätztes Maximum${unit === 'pin' ? ' als Pin' : ' in kg'}, darunter das Volumen der Einheit</p>
         ${all.length > rows.length ? html`<button type="button" class="btn btn--ghost btn--block" data-act="prog-more">${plural(all.length - rows.length, 'ältere Einheit', 'ältere Einheiten')} zeigen</button>` : ''}
       </section>`;
   },
@@ -155,7 +161,7 @@ export const ExercisePage = {
     const { group, metric } = st;
     renderLineChart(host, {
       series: [{ id: group.machineId, points: st.points.map((p) => ({ t: p.t, y: p[metric], date: p.date, tip: metric === 'maxWeight' ? `Schwerster Satz ${fmtSetShort(p.topSet)}` : `Bester Satz ${fmtSetShort(p.bestSet)}` })) }],
-      xMin: st.xMin, xMax: st.xMax,
+      xMin: st.xMin, xMax: st.xMax, height: 250,
       label: `${METRICS[metric].long}, ${exerciseName(S.ui.prog.exerciseId)}`,
       formatValue: (v) => fmtMetric(metric, v, group.unit),
       formatTick: (v) => fmtNum(v, v % 1 === 0 ? 0 : 1),

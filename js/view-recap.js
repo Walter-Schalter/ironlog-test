@@ -3,7 +3,7 @@
 import { html, cls, icon, haptic } from './utils.js';
 import { weightOn, sessionEnergy } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
-import { RECAP_STYLES, buildRecapData, renderRecapCanvas, exportRecapPng, recapAccent } from './recap.js';
+import { RECAP_STYLES, buildRecapData, renderRecapCanvas, exportRecapPng, recapAccent, loadRecapFont } from './recap.js';
 import { sessionSummary } from './training-logic.js';
 import { S } from './state.js';
 import { toast, Sheets } from './ui.js';
@@ -90,6 +90,7 @@ function openRecapStudio(session) {
         try { canvas.toBlob((b) => { blob = b; }, 'image/png'); } catch (_) { /* Export meldet den Fehler */ }
       };
       draw();
+      loadRecapFont().then((late) => { if (late && canvas.isConnected && !shown) draw(); });
       el.addEventListener('click', async (e) => {
         const sb = e.target.closest('[data-recap-style]');
         if (sb) {

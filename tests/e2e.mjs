@@ -124,8 +124,8 @@ check('Fortschritt mit Demo-Daten: Unterseiten, Woche, Vergleich, Übung, Muskel
   const main = (await p.locator('#view-stats').innerText()).replace(/\s+/g, ' ');
   assert.match(main, /Letzte Woche.*4 von 4 Trainings/, 'montags ohne Training zählt die letzte Woche');
   assert.match(main, /\d+ von \d+ Übungen stärker/);
-  // Muskelzeilen: Balken und Zahl passen zusammen (voll ab dem Wochenziel)
-  const rows = await p.evaluate(() => [...document.querySelectorAll('#view-stats .mrows .mrow')].map((r) => [r.querySelector('.bar i').getBoundingClientRect().width / r.querySelector('.bar').getBoundingClientRect().width, ...r.querySelector('.mrow-val').textContent.split('/').map((x) => parseFloat(x.replace(',', '.')))]));
+  // Muskelzeilen: Lichtband und Zahl passen zusammen (ein Stück je Satz, halbe Sätze ein halbes; voll ab dem Wochenziel, der Rest hängt daran)
+  const rows = await p.evaluate(() => [...document.querySelectorAll('#view-stats .mrows .mrow')].map((r) => [(() => { const goal = [...r.querySelectorAll('.sband i:not(.is-more)')]; return goal.reduce((n, i) => n + (i.getBoundingClientRect().height < 4 ? NaN : i.classList.contains('is-on') ? 1 : (parseFloat(i.style.getPropertyValue('--part')) || 0) / 100), 0) / goal.length; })(), ...r.querySelector('.mrow-val').textContent.split('/').map((x) => parseFloat(x.replace(',', '.')))]));
   assert.ok(rows.length >= 6 && rows.every(([a, b, z]) => Math.abs(a - Math.min(1, b / z)) < 0.01), JSON.stringify(rows));
   // Woche: Filter, Vergleichsbasis, Dialog zu einer Übung und weiter in deren Verlauf
   await p.locator('[data-act="stats-page"][data-v="week"]').click(); await p.waitForTimeout(300);
@@ -1597,7 +1597,7 @@ check('Farbschema: Auswahl unter Daten stellt die App um, bleibt nach Neuladen, 
   assert.equal(m.metaColor, '#f2f3f7');
   // die App selbst ist umgestellt: Karten hell, Schrift dunkel
   await toTab(p, 'stats');
-  const card = await p.evaluate(() => { const c = document.querySelector('#view-stats .box'); const s = getComputedStyle(c); return [s.backgroundColor, s.color]; });
+  const card = await p.evaluate(() => { const c = document.createElement('div'); c.className = 'box'; document.querySelector('#view-stats').append(c); const s = getComputedStyle(c); const r = [s.backgroundColor, s.color]; c.remove(); return r; });
   assert.deepEqual(card, ['rgb(255, 255, 255)', 'rgb(20, 23, 28)']);
   // bewusst gewähltes Graphit bleibt nach dem Neuladen (kein Rückfall auf das Orange der Test-App)
   await p.evaluate(() => localStorage.setItem('ironlogtest_theme', 'graphit'));
