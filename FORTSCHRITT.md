@@ -66,6 +66,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - **Prüfrunde 42 (an 4.59.0): nicht sauber, Zählung bleibt bei 0.** Drei Funde: letzte Zeile unter „Übungen und Geräte“ hinter dem Knopf (alt, erst jetzt gesehen), „Latziehen“ als „Sonstiges“ (neu durch 4.59.0), langer Name im Knopf „neu anlegen“ abgeschnitten. Behoben in 4.60.0.
   - **Prüfrunde 43 (an 4.60.0): nicht sauber, Zählung bleibt bei 0.** Ein Fund: „Trizepsdrücken über Kopf“ als Schultern (neu durch 4.60.0). Ernährung/Körper und ganze App ohne nennenswerten Fund, der frische Prüfer nimmt ab. Behoben in 4.61.0. Belassen: Tagesstand mit drei Kommazielen bei großer Schrift 7 bis 34 px zu breit; Barcode im Feld bei 360 px um eine Ziffer zu lang (Wert vollständig).
   - **Prüfrunde 44 (an 4.61.0): nicht sauber, Zählung bleibt bei 0.** Ein Fund: „Beinbizeps“ als Bizeps (neu durch 4.61.0). Der frische Prüfer nimmt ab und hat zwei Wochen am Stück nachgerechnet. Behoben in 4.62.0, dazu graue Partials, Kalendermonat, Import-Fenster.
+  - **Prüfrunde 45 (an 4.62.0): nicht sauber, Zählung bleibt bei 0.** Drei von vier Prüfern ohne Fund (sechs Wochen gelebt und nachgerechnet, 6.230 Speicher-Schritte, Backup wortgleich, T1 bis T55 bedient). Ein Fund: Zugeklappte Übung zeigte Partials und Drop-Stufen nicht, die der Haken speichert. Behoben in 4.63.0. Bewusst belassen: Wird ein Tag im Plan verlegt, fehlt der frei gewordene Wochentag in der Liste (Tage ohne Training sind von selbst Pause).
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

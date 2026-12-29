@@ -2894,6 +2894,32 @@ check('Umfänge: einzeln gemessene Seite steht neben dem jüngeren gemeinsamen W
   assert.match((await p.locator('.mline[data-k="arm"] b').innerText()).replace(/\s+/g, ' '), /L 37,2 R 38/);
 });
 
+check('Zugeklappte Übung: Vor dem Haken steht alles da, was er speichert, auch Partials und Drop-Stufen', async (p) => {
+  await openDemo(p);
+  await p.evaluate(async () => {
+    const { S } = await import('./js/state.js');
+    for (const s of S.sessions) for (const e of s.entries || []) if (e.exerciseId === 'ex_chest_press') { const l = e.sets[e.sets.length - 1]; Object.assign(l, { type: 'dropset', weight: 67.5, reps: 9, partials: 2, drops: [{ weight: 52.5, reps: 8 }, { weight: 37.5, reps: 10 }] }); }
+    const c = S.draft.entries.find((e) => e.exerciseId === 'ex_chest_press'); Object.assign(c.sets[c.sets.length - 1], { type: 'dropset', drops: [{ weight: '', reps: '' }, { weight: '', reps: '' }] });
+  });
+  await p.setViewportSize({ width: 360, height: 800 });
+  await toTab(p, 'plan'); await toTab(p, 'workout');
+  const ex = p.locator('.ex', { hasText: 'Brustpresse' });
+  const werte = (t) => t.replace(/\u00a0/g, ' ').replace(/^.*?(?=[\d,]+ kg ×)/s, '').replace(/ · Bestwert.*$/s, '').trim();
+  const n = await p.evaluate(async () => (await import('./js/state.js')).S.draft.entries.find((e) => e.exerciseId === 'ex_chest_press').sets.length);
+  let vorher = '';
+  for (let i = 0; i < n; i++) {
+    vorher = werte(await ex.locator('.ex-sub').innerText());
+    if (i === n - 1 && process.env.BILD) await p.screenshot({ path: process.env.BILD });
+    await ex.locator('[data-act="quick-set"]').click(); await p.waitForTimeout(400);
+    assert.equal(werte(await p.locator('.toast').last().locator('span, p, div').first().innerText()), vorher);
+  }
+  assert.equal(vorher, '67,5 kg × 9+2 ↓ 52,5 × 8 ↓ 37,5 × 10');
+  const satz = await p.evaluate(async () => { const e = (await import('./js/state.js')).S.draft.entries.find((x) => x.exerciseId === 'ex_chest_press'); return e.sets[e.sets.length - 1]; });
+  assert.deepEqual([satz.weight, satz.reps, satz.partials, satz.drops.map((d) => `${d.weight}×${d.reps}`)], ['67,5', '9', 2, ['52,5×8', '37,5×10']]);
+  assert.match(await ex.locator('.ex-sub').innerText(), /9\+2 ↓\s52,5\s×\s8 ↓\s37,5\s×\s10$/, 'auch danach zu sehen');
+  const r = await ex.locator('.ex-sub').evaluate((e) => e.scrollWidth - e.clientWidth); assert.equal(r <= 0, true, 'nichts abgeschnitten');
+});
+
 check('Dropsatz mit drei Stufen: im Verlauf der Übung bleibt jede Zahl ganz im Bild', async (p) => {
   await openDemo(p);
   await p.evaluate(async () => {

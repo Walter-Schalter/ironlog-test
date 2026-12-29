@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '4.62.0';
-export const APP_BUILD = '4.62.0-pulse';
+export const APP_VERSION = '4.63.0';
+export const APP_BUILD = '4.63.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,15 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '4.63.0',
+    date: '2026-12-29',
+    items: [
+      'Zugeklappte Übung: Neben dem Haken steht jetzt alles, was er speichert, auch Partials und Drop-Stufen.',
+      '„In 28 Tagen bewegt“ vergleicht erst, wenn die vier Wochen davor ganz erfasst sind.',
+      'Das Fenster „Gewichtsziele“ ist nur noch so hoch wie nötig.'
+    ]
+  },
   {
     v: '4.62.0',
     date: '2026-12-29',

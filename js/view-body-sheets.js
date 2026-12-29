@@ -202,7 +202,6 @@ export async function openWeightGoals() {
   Sheets.open({
     title: 'Gewichtsziele',
     subtitle: 'Antippen zum Ändern',
-    className: 'layer--tall',
     body: body(),
     onMount(el, handle) {
       const refresh = () => { if (!handle.closed) handle.setBody(body()); renderView(); };

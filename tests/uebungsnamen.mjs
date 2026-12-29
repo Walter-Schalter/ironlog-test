@@ -16,6 +16,7 @@ export default {
     'Brust fliegend', 'Brustpresse eng'
   ],
   Rücken: [
+    'T-Bar',
     'Latzug', 'Latziehen', 'Latzug breit', 'Latzug eng', 'Latissimuszug', 'Lat Pulldown', 'Lat-Pulldown', 'Klimmzüge', 'Klimmzug', 'Pull Ups', 'Pull-Ups', 'Pullups',
     'Chin Ups', 'Chin-Ups', 'Chinups', 'Rudern', 'Langhantelrudern', 'Kurzhantelrudern', 'Kabelrudern', 'Rudern am Kabel', 'T-Bar Rudern', 'T-Bar Row', 'Barbell Row',
     'Bent Over Row', 'Seated Row', 'Seated Cable Row', 'Dumbbell Row', 'One Arm Row', 'Chest Supported Row', 'Kreuzheben', 'Deadlift', 'Sumo Deadlift', 'Rack Pulls',
@@ -30,6 +31,7 @@ export default {
     'Latzug mit engem Griff', 'Rudern eng am Kabel', 'Klimmzüge Obergriff', 'Lat Pulldown eng', 'Rowing Maschine'
   ],
   Schultern: [
+    'Butterfly hinten', 'Vorgebeugte Fliegende', 'Frontdrücken', 'Langhanteldrücken stehend', 'Landmine Press',
     'Schulterdrücken', 'Schulterdrücken Kurzhantel', 'Schulterpresse', 'Überkopfdrücken', 'Überkopf drücken', 'Drücken über Kopf', 'Nackendrücken', 'Seitheben',
     'Seitheben Kabel', 'Seitheben am Kabel', 'Vorgebeugtes Seitheben', 'Frontheben', 'Military Press', 'Overhead Press', 'OHP', 'Shoulder Press', 'Arnold Press',
     'Lateral Raise', 'Lateral Raises', 'Side Raises', 'Front Raise', 'Front Raises', 'Face Pulls', 'Face Pull', 'Facepulls', 'Face-Pulls', 'Reverse Butterfly',
@@ -42,6 +44,7 @@ export default {
     'Cable Y Raise', 'Seitenheben', 'Lu Raises', 'Vorgebeugte Reverse Flys', 'Kurzhantel Überkopfdrücken', 'Langhantel Überkopfdrücken', 'Schulterdrücken über Kopf'
   ],
   Trizeps: [
+    'Bankdrücken schmal', 'Schmales Bankdrücken', 'Bankdrücken schmaler Griff',
     'Trizepsdrücken', 'Trizepsdrücken am Kabel', 'Trizepsstrecken', 'Trizeps am Seil', 'Dips', 'Dip Maschine', 'Bench Dips', 'Pushdowns', 'Tricep Pushdown',
     'Triceps Extension', 'Tricep Extension', 'Overhead Tricep Extension', 'Overhead Extension', 'French Press', 'Skull Crusher', 'Skullcrushers', 'Enges Bankdrücken',
     'Bankdrücken eng', 'Close Grip Bench Press', 'Rope Pushdown', 'Trizeps Kickbacks', 'Tricep Kickback', 'Kickbacks', 'Stirndrücken', 'Pressdown',
@@ -62,6 +65,7 @@ export default {
     'Bizeps Curls eng'
   ],
   Beine: [
+    'Kniestrecker', 'Bein Bizeps Curl', 'Bein Bizeps sitzend',
     'Kniebeugen', 'Kniebeuge', 'Frontkniebeuge', 'Front Squat', 'Back Squat', 'Bulgarian Split Squat', 'Bulgarische Kniebeuge', 'Goblet Squat', 'Hack Squat',
     'Hackenschmidt', 'Beinpresse', 'Leg Press', 'Beinstrecker', 'Leg Extension', 'Leg Extensions', 'Beinbeuger', 'Beinbeuger liegend', 'Leg Curl', 'Leg Curls',
     'Lying Leg Curl', 'Seated Leg Curl', 'Nordic Curls', 'Nordic Hamstring Curl', 'Ausfallschritte', 'Lunges', 'Walking Lunges', 'Wadenheben', 'Wadenheben sitzend',

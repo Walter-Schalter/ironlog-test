@@ -352,25 +352,24 @@ function restMarkup(d, saved) {
 }
 
 /* ---------- Übungen ------------------------------------------------------------ */
-/** Kurz und ohne Wiederholung der Last: „62,5 kg × 8 · 8 · 7“, sonst „60 × 8 · 62,5 × 6“. */
+/** Kurz und ohne Wiederholung der Last: „62,5 kg × 8 · 8 · 7“, sonst „60 × 8 · 62,5 × 6“. Drop-Stufen mit Pfeil. */
 function setsLine(sets, unit, bwBase = null) {
-  const rows = sets.map((s) => ({ w: bwBase !== null && s.bwExtra === undefined ? (parseNum(s.weight) || 0) : (s.bwExtra !== undefined && s.bwExtra !== null ? Number(s.bwExtra) : parseNum(s.weight)), r: parseNum(s.reps), p: Number(s.partials) || 0, bw: bwBase !== null || Number(s.bwBase) > 0 }))
+  const rows = sets.map((s) => ({ w: bwBase !== null && s.bwExtra === undefined ? (parseNum(s.weight) || 0) : (s.bwExtra !== undefined && s.bwExtra !== null ? Number(s.bwExtra) : parseNum(s.weight)), r: parseNum(s.reps), p: Number(s.partials) || 0, bw: bwBase !== null || Number(s.bwBase) > 0,
+      drops: s.type === 'dropset' ? (s.drops || []).map((d) => ({ w: parseNum(d.weight), r: parseNum(d.reps) })).filter((d) => d.w !== null && d.r > 0) : [] }))
     .filter((x) => x.w !== null && x.r !== null);
   if (!rows.length) return '';
   const load = (x) => (x.bw ? (x.w === 0 ? 'Körper' : `${x.w > 0 ? '+' : '−'}${fmtNum(Math.abs(x.w))} kg`) : fmtLoad(x.w, unit));
-  const reps = (x) => `${fmtNum(x.r)}${x.p ? `+${x.p}` : ''}`;
+  const drop = (x, d) => ` ↓\u00a0${x.bw ? load({ ...d, bw: true }).replace(' kg', '') : fmtNum(d.w)}\u00a0×\u00a0${fmtNum(d.r)}`;
+  const reps = (x) => `${fmtNum(x.r)}${x.p ? `+${x.p}` : ''}${x.drops.map((d) => drop(x, d)).join('')}`;
   if (rows.every((x) => x.w === rows[0].w)) return `${load(rows[0])} × ${rows.map(reps).join(' · ')}`;
   return rows.map((x, i) => `${x.bw ? load(x).replace(' kg', '') : unit === 'pin' && !i ? fmtLoad(x.w, unit) : fmtNum(x.w)} × ${reps(x)}`).join(' · ');
 }
 
-/** Werte, die ein Tipp auf den Haken eintragen würde (getippt, sonst Vorwert). null = es fehlt etwas. */
+/** Was ein Tipp auf den Haken speichern würde, an einer Kopie ausprobiert: So steht vorher da, was nachher gilt. null = es fehlt etwas. */
 function nextValues(entry, j, unit, bwBase) {
   const s = entry.sets[j];
-  const g = ghostSet(entry, j);
-  const w = parseNum(s.weight) ?? (bwBase !== null ? (g && Number.isFinite(Number(g.bwExtra)) ? Number(g.bwExtra) : 0) : (g ? Number(g.weight) : null));
-  const r = parseNum(s.reps) ?? (g ? Number(g.reps) : null);
-  if (w === null || !(r > 0)) return null;
-  return setsLine([{ weight: w, reps: r, partials: s.partials ?? 0 }], unit, bwBase);
+  const probe = { ...s, drops: (s.drops || []).map((x) => ({ ...x })) };
+  return completeSet({ ...entry, sets: entry.sets.map((x, k) => (k === j ? probe : x)) }, j).ok ? setsLine([probe], unit, bwBase) : null;
 }
 
 /** Ein Fehler in einer Übung darf nie das ganze Training unerreichbar machen: Dann fehlt nur diese Karte. */
@@ -412,7 +411,7 @@ function exerciseItem(entry, i, d, open) {
       <div class="ex-row">
         <button type="button" class="ex-toggle" data-act="toggle-entry" aria-expanded="false">
           <span class="ex-name">${name}</span>
-          <span class="ex-sub">${sub}</span>
+          <span class="${cls('ex-sub', sub.includes('↓') && 'is-wrap')}">${sub}</span>
         </button>
         ${best ? html`<span class="ex-best" role="img" aria-label="Bestwert">${icon('trophy')}</span>` : ''}
         ${done ? html`<span class="ex-state" role="img" aria-label="erledigt">${icon('check')}</span>`

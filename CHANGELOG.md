@@ -2,6 +2,12 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.63.0 – 29.12.2026 (Umbau, Etappe 8c: Prüfrunde 45)
+- **Zugeklappte Übung (seit 4.8.0):** Der Haken übernahm Partials und Drop-Stufen vom letzten Mal, ohne dass sie vorher zu sehen waren. Die Karte zeigt jetzt genau das, was der Haken speichert („67,5 kg × 9+2 ↓ 52,5 × 8“), weil beides über denselben Weg läuft. Neuer Browser-Test.
+- **„In 28 Tagen bewegt“:** kein „+320 %“ mehr nach den ersten fünf Wochen.
+- **Gewichtsziele:** Fenster ohne leeren Bereich unten.
+- **Muskelgruppe:** „Butterfly hinten“, „Bankdrücken schmal“, „Frontdrücken“, „Kniestrecker“, „Bein Bizeps“ und ein paar weitere.
+
 ## 4.62.0 – 29.12.2026 (Umbau, Etappe 8c: Prüfrunde 44)
 - **Muskelgruppe neuer Übungen (Fehler aus 4.61.0):** „Beinbizeps“ kam als Bizeps. Rund 580 übliche Namen aus den Prüfrunden stehen jetzt fest in `tests/uebungsnamen.mjs`, jeder wird bei jedem Push geprüft.
 - **Partials (alt, schon in 4.7.2):** Wer nur das Gewicht neu eintippte, verlor beim Abhaken die grauen Partials. Jetzt gilt, was in der Zeile steht. Eigene Wiederholungen beginnen sichtbar bei +0.
