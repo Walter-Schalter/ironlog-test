@@ -303,7 +303,8 @@ export const Nutri = {
     const g = normGoal(goal);
     if (!g) return;
     const same = (list) => (Array.isArray(list) ? list : []).find((x) => x && x.from === g.from);
-    const before = same(this.goals);
+    const last = this.goalRecord(g.from);                                    // neuer Tag: geändert ist, was vom bisher gültigen Ziel abweicht
+    const before = same(this.goals) || (last && { ...last, from: g.from });
     const apply = (list) => normGoalList([...(Array.isArray(list) ? list : []).filter((x) => !x || x.from !== g.from), mergeEdit(before, g, same(list))]);
     this.goals = apply(this.goals);
     this._persist('nutriGoals', apply);

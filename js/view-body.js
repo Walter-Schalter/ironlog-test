@@ -392,6 +392,7 @@ Actions['body-part'] = (el) => {
 /* ---------- Alle Check-ins ------------------------------------------------------------------------------ */
 function checkinsMarkup() {
   const list = Nutri.weights;
+  if (!list.length) return html`<section class="box">${emptyState({ iconName: 'body', title: 'Noch kein Check-in', text: 'Hier stehen später alle deine Gewichte und Maße.' })}</section>`;
   const newest = list.slice().reverse();
   const shown = newest.slice(0, S.ui.body.limit);
   return html`

@@ -103,7 +103,7 @@ function strengthBox() {
       <div class="box-head">
         <h2 class="box-title" id="kraft-title">${rated.length ? `${up.length} von ${plural(rated.length, 'Übung', 'Übungen')} stärker` : 'Kraft'}</h2>
         <p class="box-sub">${rated.length ? 'Letzte vier Wochen gegen die vier davor' : list.some((x) => x.trend.state === 'noload') ? 'Dafür braucht es ein Gewicht. Deine Wiederholungen vergleicht die Wochenseite.' : S.sessions.some((s) => isWorkoutSession(s) && s.date <= addDays(todayIso(), -28))
-          ? 'Dafür brauchst du Training in den letzten vier Wochen und in den vier Wochen davor.' : 'Der Vergleich startet, sobald du eine Übung länger als vier Wochen trainierst.'}</p>
+          ? 'Dafür brauchst du Training in den letzten vier Wochen und in den vier davor, je Übung mindestens zweimal.' : 'Der Vergleich startet, sobald du eine Übung länger als vier Wochen trainierst.'}</p>
       </div>
       ${stuck.length ? html`<p class="list-cap">Gleich geblieben oder schwächer</p>${stuck.slice(0, 3).map(strengthRow)}` : ''}
       ${best.length ? html`<p class="list-cap">Läuft am besten</p>${best.slice(0, 3).map(strengthRow)}` : ''}

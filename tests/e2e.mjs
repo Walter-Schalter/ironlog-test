@@ -738,6 +738,14 @@ check('Schnell eintragen und Text aus Versehen geschlossen: „Weiter eintragen�
   assert.equal(await top(p).locator('[data-k="protein"]').inputValue(), '38');
   await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(500);
   assert.match(await p.locator('.toast').innerText(), /Döner · 152 kcal aus den Makros eingetragen/);
+  // Import ohne Kalorien: Auch nach „Weiter eintragen“ rechnen sie mit
+  await p.locator('.toast button').click(); await p.waitForTimeout(400);
+  await p.evaluate(async () => { const { openSharedText } = await import('/js/view-nutrition-sheets.js'); openSharedText('Bowl: 50 g KH, 35 g Eiweiß, 10 g Fett'); });
+  await p.waitForTimeout(400); assert.equal(await top(p).locator('[data-k="kcal"]').inputValue(), '430');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.locator('.toast button').click(); await p.waitForTimeout(400);
+  await top(p).locator('[data-k="fat"]').fill('40');
+  assert.equal(await top(p).locator('[data-k="kcal"]').inputValue(), '700');
+  await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(500);
   // Leer geschlossen: keine Meldung
   await p.locator('.toast button').click(); await p.waitForTimeout(400);
   await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(350); await p.keyboard.press('Escape'); await p.waitForTimeout(400);

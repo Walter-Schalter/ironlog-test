@@ -59,6 +59,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
   - Prüfrunde 35 (an 4.52.0, mit rund 32.000 zufälligen Bedienschritten): Diagramm-Achse nach langer Wiegepause, ein Satztyp im Text-Import, Plan-Änderung in zwei Fenstern. Training und Fortschritt ohne Fund. Behoben in 4.53.0. Zählung bei 0.
   - Prüfrunde 36 (an 4.53.0): Text-Import nahm bei „52 g Eiweiß von 170 g“ das Tagesziel, der Plan verlor in zwei Fenstern noch auf einigen Wegen etwas. Alle Pflichten aus Abschnitt 2 einzeln belegt, alle Zeilen aus FUNKTIONEN.md bedient, zwei Vier-Wochen-Durchläufe ohne falsche Zahl. Behoben in 4.54.0. Zählung bei 0.
   - Prüfrunde 37 (an 4.54.0): Zwei-Fenster-Lücken in Ernährung, Körper und bei kg/Pin, Kopf bei Training über Mitternacht abgeschnitten. Jahreswechsel durchgespielt (13 Trainings, 86 Zahlen richtig), 4.384 Zufallsschritte ohne falschen Hinweis, Unterbrechungen in 11 Dialogen. Behoben in 4.55.0. Zählung bei 0.
+  - **Prüfrunde 38 (an 4.55.0): alle drei Prüfer ohne nennenswerten Fund. Zählung bei 1 von 2.** 693 Sätze über zwölf Wochen mit 2.647 Vergleichen richtig, 21.520 Zufallsschritte über alle Reiter, 28.079 Schritte am Speicher ohne Abweichung. Kleinigkeiten in 4.56.0 aufgeräumt.
 - [ ] **Abnahme und Version 5.0.0**
 
 ## Rückmeldungen von Leon

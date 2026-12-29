@@ -2,6 +2,12 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 4.56.0 – 29.12.2026 (Umbau, Etappe 8c: Kleinigkeiten aus Prüfrunde 38)
+- **Weiter eintragen:** Nach einem Text-Import rechnen die Kalorien weiter mit, Hinweis und zweite Lesart passen noch. Auch der eingefügte Text lässt sich mehrmals zurückholen.
+- **Training:** „Ganzkörper“ und „Oberkörper“ brechen bei 412 px oben nicht mehr um, wenn „Heute“ daneben steht.
+- **Leere Check-in-Liste** sagt, was dort später steht. Der Kraftvergleich nennt, dass jede Übung zweimal dran gewesen sein muss.
+- **Zwei Fenster:** Auch das erste neue Tagesziel eines Tages überschreibt nichts mehr.
+
 ## 4.55.0 – 29.12.2026 (Umbau, Etappe 8c: Funde aus Prüfrunde 37)
 - **Zwei Fenster, Ernährung und Körper:** Gespeichert wird nur, was in diesem Fenster wirklich geändert wurde. Taille, Menge, Portionen oder Ziele aus einem anderen Fenster bleiben. Beim Wechsel kg/Pin im Training kommt derselbe Hinweis wie im Plan.
 - **Training über Mitternacht und alte Einheit ändern:** Bei 390 und 412 px stand oben nur „P…“. Die Pause liegt dann unter der Uhr, Name und Datum sind ganz lesbar.

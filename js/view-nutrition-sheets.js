@@ -658,13 +658,14 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
   const guess = () => { const v = quickVals(); const k = Math.round(kcalFromMacros(v)); return (!String(st.vals.kcal || '').trim() || (entry && !v.kcal)) && k > 0 ? k : 0; };
   // Import ohne Kalorien („35P 18F 50C“): aus den Makros gerechnet, sonst stünden still 0 kcal im Tagebuch
   const macros = prefill ? ['carbs', 'protein', 'fat'].filter((k) => prefill[k] !== undefined).length : 0;
-  let filled = macros > 1 && prefill.kcal === undefined && guess() > 0;
-  if (filled) st.vals.kcal = String(guess());
+  const kept = resume && resume.kept;                              // nach „Weiter eintragen“: Lesart, Hinweis und Mitrechnen wie zuvor
+  let filled = kept ? kept.filled : macros > 1 && prefill.kcal === undefined && guess() > 0;
+  if (filled && !kept) st.vals.kcal = String(guess());
   // Der eingefügte Text steht über den Werten: Kein Leser versteht jede Schreibweise, so fällt ein Fehler sofort auf
   const source = ((read && read.source) || '').split('\n').map((l) => l.trim()).filter(Boolean).join('\n').slice(0, 4000);
   // Text-Import: was gezählt wurde, und bei Zweifel die andere Lesart mit einem Tipp
-  let other = (read && read.alt) || null;
-  let note = (read && read.note) || '';
+  let other = kept ? kept.other : (read && read.alt) || null;
+  let note = kept ? kept.note : (read && read.note) || '';
   const body = () => html`
     <form class="form nquick" novalidate>
       ${source ? html`
@@ -726,7 +727,7 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
     title: food ? 'Gericht bearbeiten' : (entry ? 'Schnell-Eintrag' : (prefill ? 'Import prüfen' : 'Schnell eintragen')),
     subtitle: food ? 'Frühere Einträge behalten ihre Werte' : (date !== todayIso() && !entry ? fmtDate(date, 'full') : ''),
     body: body(),
-    onClose() { if (unsaved) toastUnsaved(() => openQuickAdd({ date, name, entry, food, prefill, read, resume: st })); },
+    onClose() { if (unsaved) toastUnsaved(() => openQuickAdd({ date, name, entry, food, prefill, read, resume: { ...st, kept: { filled, other, note } } })); },
     onMount(el, handle) {
       el.addEventListener('input', (e) => {
         unsaved = true;
@@ -842,7 +843,7 @@ export function openSharedText(text) {
   else openPaste({ text, failed: true });
 }
 function openPaste({ text = '', date = nutriDate(), failed = false } = {}) {
-  let draft = '';
+  let draft = text;
   Sheets.open({
     title: 'Nährwerte aus Text',
     subtitle: date !== todayIso() ? fmtDate(date, 'full') : '',
