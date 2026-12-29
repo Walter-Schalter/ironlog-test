@@ -624,6 +624,17 @@ check('Plan: schon gemachtes Training verlegt gilt ab nächster Woche, „Heute�
   assert.equal(plan, 'Push - - Push');
 });
 
+check('Plan: Die Woche leuchtet, soweit sie geschafft ist; geplante Sätze bleiben dunkel', async (p) => {
+  await openDemo(p); await toTab(p, 'plan');
+  const push = p.locator('.pday', { hasText: 'Push' });
+  assert.equal(await push.locator('.band i').count(), 13, 'ein Stück je geplantem Satz');
+  assert.equal(await p.locator('.pday .band i.is-on').count(), 0, 'geplant heißt noch nicht geschafft');
+  await toTab(p, 'workout'); for (let i = 0; i < 2; i++) { await p.locator('.set:not(.is-done) [data-act="set-toggle"]').first().click(); await p.waitForTimeout(250); }   // erst Aufwärmen, dann ein Arbeitssatz
+  await toTab(p, 'plan');
+  assert.equal(await push.locator('.band i.is-on').count(), 1, 'der abgehakte Satz leuchtet');
+  assert.equal(await p.locator('.pday .band i.is-on').count(), 1, 'nur beim Tag, an dem trainiert wurde');
+});
+
 check('Plan: Woche, Tag bearbeiten, Wochentag wechselt den Besitzer, Übungen hinzufügen, Sätze, Reihenfolge, Zurück', async (p) => {
   await open(p);
   await closeChangelog(p);

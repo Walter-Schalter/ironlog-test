@@ -2,7 +2,8 @@
 
 import { WEEKDAYS_SHORT, TARGET_CATEGORIES } from './constants.js';
 import { $, raw, html, cls, icon, todayIso, weekdayOf, mondayOf, addDays, fmtNum, clamp, plural, haptic, patch } from './utils.js';
-import { splitParts } from './workout-math.js';
+import { splitParts, isWorkoutSession, isWorkingSet } from './workout-math.js';
+import { bandMarkup } from './glut.js';
 import { splitById, exerciseName, machineName, pickMachineId, ensureMachine, refreshPristineDraft, openDay, splitForDate, plannedSplitOn, getCategoryTarget } from './training-logic.js';
 import { S, Idx, inferCategory, Persist } from './state.js';
 import {
@@ -10,9 +11,7 @@ import {
 } from './plan-logic.js';
 import { toast, Sheets, confirmDialog, actionSheet, formSheet, renderView, changedInOtherWindow, switchTab, enterSub, leaveSub, emptyState } from './ui.js';
 import { Actions, Views } from './registry.js';
-import { pickExercise } from './dialogs.js';
-import { linkRow } from './stats-parts.js';
-import { barMarkup } from './nutri-parts.js';
+import { pickExercise, lineRow } from './dialogs.js';
 import { LibraryPage, ExerciseCard } from './view-library.js';
 import { backupState } from './view-data.js';
 
@@ -78,42 +77,64 @@ Views.plan = {
 const dayFacts = (sp) => {
   if (sp.isRest) return 'Pausentag';
   if (!sp.items.length) return 'Noch keine Übungen';
-  return `${plural(sp.items.length, 'Übung', 'Übungen')}, ${plural(sp.items.reduce((n, it) => n + it.targetSets, 0), 'Satz', 'Sätze')}`;
+  return `${plural(sp.items.length, 'Übung', 'Übungen')}, ${plural(setsOf(sp), 'Satz', 'Sätze')}`;
 };
+const setsOf = (sp) => sp.items.reduce((n, it) => n + it.targetSets, 0);
 const daysText = (days) => (days.length ? days.map((d) => WEEKDAYS_SHORT[d - 1]).join(', ') : 'Kein fester Tag');
+
+/** Lichtband eines Tages: ein Stück je geplantem Satz, gruppiert nach Übung. Es leuchtet, was diese Woche schon geschafft ist. */
+function dayGroups(sp, isToday) {
+  const today = todayIso();
+  const d = S.draft && !S.draft.editingSessionId && S.draft.splitId === sp.id ? S.draft : null;
+  const from = isToday ? today : mondayOf(today);
+  const runs = [...S.sessions.filter(isWorkoutSession), ...(d ? [{ ...d, entries: d.entries.map((e) => ({ ...e, sets: e.sets.filter((x) => x.completed) })) }] : [])]
+    .filter((x) => x.splitId === sp.id && x.date >= from && x.date <= today && x.entries.some((e) => e.sets.some(isWorkingSet)));
+  const last = runs.reduce((iso, x) => (x.date > iso ? x.date : iso), '');
+  const made = new Map();
+  for (const x of runs) if (x.date === last) for (const e of x.entries) made.set(e.exerciseId, (made.get(e.exerciseId) || 0) + e.sets.filter(isWorkingSet).length);
+  return sp.items.map((it) => {
+    const done = Math.min(it.targetSets, made.get(it.exerciseId) || 0);
+    made.set(it.exerciseId, (made.get(it.exerciseId) || 0) - done);        // dieselbe Übung zweimal am Tag: nicht doppelt zählen
+    return { total: it.targetSets, done };
+  });
+}
 
 function weekMarkup() {
   const wd = weekdayOf(todayIso());
   const now = plannedSplitOn(todayIso());                                    // was heute wirklich gilt: Änderungen greifen teils erst ab Montag
   const backup = backupState();
+  const most = Math.max(1, ...S.splits.map((sp) => (sp.isRest ? 0 : setsOf(sp))));
   return html`
     <section class="plan-days" aria-label="Trainingstage">
       ${S.splits.map((sp) => {
         const { days, title } = splitParts(sp);
-        const full = days.length > 3;                                          // mehr als drei Tage passen nicht in die Kachel
+        const full = days.length > 3;                                          // mehr als drei Tage passen nicht untereinander
         const facts = [full && (days.length === 7 ? 'jeden Tag' : daysText(days)), title !== 'Pause' && dayFacts(sp).replace(/(\d) /g, '$1\u00a0')].filter(Boolean);
         const today = sp.isRest ? days.includes(wd) && !now : Boolean(now) && now.id === sp.id;
+        const groups = sp.isRest ? [] : dayGroups(sp, today);
+        const done = groups.reduce((n, g) => n + g.done, 0);
+        const total = groups.reduce((n, g) => n + g.total, 0);
+        const all = total > 0 && done >= total;
         return html`
-          <button type="button" class="${cls('box row pday', sp.isRest && 'is-rest', today && 'is-today')}" data-act="plan-day" data-id="${sp.id}" data-key="${sp.id}">
+          <button type="button" class="${cls('row pday', sp.isRest && 'is-rest', today && 'is-today', all && 'is-done')}" data-act="plan-day" data-id="${sp.id}" data-key="${sp.id}">
             <span class="${cls('pday-wd', days.length > 1 && !full && 'is-many')}">${full ? html`<i>${days.length}×</i>` : days.length ? days.map((d) => html`<i>${WEEKDAYS_SHORT[d - 1]}</i>`) : html`<i>–</i>`}</span>
-            <span class="row-text"><span class="row-title">${title}${today ? html` <span class="badge badge--accent">Heute</span>${facts.length ? html`<span class="sr-only">${full ? ' · ' : ', '}</span>` : ''}` : ''}</span>${facts.length ? html`<span class="row-sub">${facts.join(' · ')}</span>` : ''}</span>
-            <span class="row-end">${icon('chevron-right')}</span>
+            <span class="row-text"><span class="row-title">${title}${today ? html` <span class="pday-now">Heute</span>${facts.length ? html`<span class="sr-only">${full ? ' · ' : ', '}</span>` : ''}` : ''}</span>${facts.length ? html`<span class="row-sub">${facts.join(' · ')}</span>` : ''}
+              ${total ? html`<span class="pday-band" style="width:${(total / most * 100).toFixed(1)}%">${bandMarkup(groups, { next: today && !all, max: 60 })}</span>` : ''}
+              ${done ? html`<span class="sr-only">, diese Woche ${done} von ${total} Sätzen geschafft</span>` : ''}</span>
+            ${sp.isRest ? '' : html`<span class="row-end">${icon(all ? 'check' : 'chevron-right')}</span>`}
           </button>`;
       })}
-      <button type="button" class="btn btn--tonal btn--lg btn--block plan-add" data-act="plan-add-day" data-key="add">${icon('plus')}<span>Trainingstag hinzufügen</span></button>
+      <button type="button" class="pday-add" data-act="plan-add-day" data-key="add"><span class="pday-plus">${icon('plus')}</span><span>Trainingstag hinzufügen</span></button>
     </section>
-    <div class="box list">
-      ${linkRow('dumbbell', 'Übungen und Geräte', `${plural(S.exercises.length, 'Übung', 'Übungen')}, ${plural(S.machines.length, 'Gerät', 'Geräte')}`, 'plan-library')}
-    </div>
     ${coverageBox()}
-    <div class="box list">
-      <button type="button" class="row" data-act="open-data">
-        <span class="${cls('row-icon', backup.due && 'row-icon--warn')}">${icon(backup.due ? 'shield' : 'gear')}</span>
-        <span class="row-text"><span class="row-title">Einstellungen und Backup</span><span class="row-sub">${backup.title === 'Backup' ? 'Farben, Sicherung, Speicher' : backup.title}</span></span>
-        <span class="row-end">${icon('chevron-right')}</span>
-      </button>
+    <div class="lines">
+      ${lineRow('Übungen und Geräte', `${plural(S.exercises.length, 'Übung', 'Übungen')}, ${plural(S.machines.length, 'Gerät', 'Geräte')}`, 'plan-library')}
+      ${lineRow('Einstellungen und Backup', backup.title === 'Backup' ? 'Farben, Sicherung, Speicher' : backup.title, 'open-data', { warn: backup.due })}
     </div>`;
 }
+
+/** Sätze als Stücke bis zum Ziel. Halbe Sätze (Nebenmuskeln) füllen ein Stück halb. Silber heißt geplant, nicht geschafft. */
+const planPieces = (count, total) => html`<span class="${cls('band band--plan', total > 24 && 'band--fine')}" aria-hidden="true"><span class="band-g">${Array.from({ length: Math.ceil(total) }, (_, i) => html`<i style="--part:${clamp(count - i, 0, 1) * 100}%"></i>`)}</span></span>`;
 
 /** Reicht der Plan für die Wochenziele? Rechnet eine Woche genau nach Plan durch. */
 function coverageBox() {
@@ -124,16 +145,14 @@ function coverageBox() {
   const short = aimed.filter((r) => r.count < r.target).sort((a, b) => (b.target - b.count) - (a.target - a.count));
   const gap = short[0] && short[0].target - short[0].count;
   return html`
-    <section class="box" aria-labelledby="plan-woche">
-      <div class="box-head">
-        <h2 class="box-title" id="plan-woche">${!aimed.length ? 'Sätze je Woche' : short.length ? `Plan reicht für ${aimed.length - short.length} von ${aimed.length} ${aimed.length === 1 ? 'Ziel' : 'Zielen'}` : 'Plan reicht für alle Wochenziele'}</h2>
-        <p class="box-sub">${short.length ? html`Am meisten fehlt ${short[0].name}: ${fmtNum(gap, 1)} ${gap === 1 ? 'Satz' : 'Sätze'} pro Woche.` : 'So viele Arbeitssätze macht eine Woche genau nach Plan.'}</p>
+    <section class="cover" aria-labelledby="plan-woche">
+      <h2 class="cover-title" id="plan-woche">${!aimed.length ? 'Sätze je Woche' : short.length ? `Plan reicht für ${aimed.length - short.length} von ${aimed.length} ${aimed.length === 1 ? 'Ziel' : 'Zielen'}` : 'Plan reicht für alle Wochenziele'}</h2>
+      <p class="cover-sub">${short.length ? html`Am meisten fehlt ${short[0].name}: ${fmtNum(gap, 1)} ${gap === 1 ? 'Satz' : 'Sätze'} pro Woche.` : 'So viele Arbeitssätze macht eine Woche genau nach Plan.'}</p>
+      <div class="cover-rows">
+        ${rows.map((r) => html`<div class="${cls('cover-row', r.target > 0 && r.count >= r.target && 'is-enough')}" data-key="m-${r.id}">
+          <span>${r.name}</span>${r.target ? planPieces(r.count, r.target) : html`<span></span>`}<span class="cover-val"><b>${fmtNum(r.count, 1)}</b>${r.target ? ` von ${r.target}` : ''}</span></div>`)}
       </div>
-      <div class="mrows mrows--still">
-        ${rows.map((r) => html`<div class="${cls('mrow mrow--plan', r.target > 0 && r.count >= r.target && 'is-done')}" data-key="m-${r.id}">
-          <span>${r.name}</span>${barMarkup(r.count, r.target)}<span class="mrow-val"><b>${fmtNum(r.count, 1)}</b>${r.target ? `/${r.target}` : ''}</span></div>`)}
-      </div>
-      ${linkRow('target', 'Wochenziele ändern', '', 'volume-targets')}
+      <button type="button" class="text-btn text-btn--muted cover-edit" data-act="volume-targets">Wochenziele ändern${icon('chevron-right')}</button>
     </section>`;
 }
 
@@ -151,34 +170,43 @@ function dayHeader() {
   };
 }
 
-function dayMarkup() {
-  const sp = splitById(S.ui.plan.splitId);
+/** Was der Tag trifft: die drei stärksten Muskeln groß, der Rest als Zeile. */
+function dayMuscles(sp) {
   const sets = plannedMuscleSets([{ ...sp, isRest: false, weekdays: [], name: '', id: '' }]);
   const muscles = Object.entries(sets).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  if (!muscles.length) return '';
+  const top = muscles.slice(0, 3);
+  const rest = muscles.slice(3);
   return html`
-    ${sp.isRest ? html`
-      <section class="box pad"><p class="box-text" style="margin:0">${sp.items.length
-        ? 'Ein Pausentag. Seine Übungen kommen im Training nicht vor, bis du ihn über ⋯ wieder zum Trainingstag machst.'
-        : 'Hier ist kein Training geplant. Fügst du eine Übung hinzu, wird ein Trainingstag daraus.'}</p></section>` : ''}
+    <section class="load" aria-label="Sätze je Muskel an diesem Tag">
+      <div class="load-top">${top.map(([m, n]) => html`<div class="load-m" data-key="${m}"><b>${fmtNum(n, 1)}</b><span>${m}</span>${planPieces(n, Math.max(top[0][1], 1))}</div>`)}</div>
+      ${rest.length ? html`<p class="load-rest">Dazu ${rest.map(([m, n], i) => html`${i ? ' · ' : ''}${m}\u00a0<b>${fmtNum(n, 1)}</b>`)}</p>` : ''}
+    </section>`;
+}
+
+function dayMarkup() {
+  const sp = splitById(S.ui.plan.splitId);
+  return html`
+    ${sp.isRest ? sp.items.length
+        ? html`<p class="plan-rest">Ein Pausentag. Seine Übungen kommen im Training nicht vor, bis du ihn über ⋯ wieder zum Trainingstag machst.</p>`
+        : emptyState({ iconName: 'moon', title: 'Pause', text: 'Hier ist kein Training geplant. Fügst du eine Übung hinzu, wird ein Trainingstag daraus.' }) : ''}
     ${sp.items.length ? html`
-      <div class="box">
-        <ol class="plan-items" data-sortable="${sp.id}">
-          ${sp.items.map((it, k) => {
-            const name = exerciseName(it.exerciseId, it);
-            const mach = pickMachineId(it.exerciseId, it.defaultMachineId, todayIso());
-            return html`
-              <li class="plan-item" data-index="${k}">
-                <button type="button" class="plan-item-main" data-act="plan-item" data-id="${sp.id}" data-index="${k}">
-                  <span class="row-text"><span class="row-title">${name}</span><span class="row-sub">${mach ? machineName(mach) : 'Kein Gerät'}</span></span>
-                  <span class="plan-item-sets">${plural(it.targetSets, 'Satz', 'Sätze')}</span>
-                </button>
-                <button type="button" class="drag-handle" data-drag aria-label="${name} verschieben: ziehen, oder antippen und „Nach oben“ wählen">${icon('grip')}</button>
-              </li>`;
-          })}
-        </ol>
-      </div>
-      ${muscles.length ? html`<p class="plan-muscles">${muscles.map(([m, n], i) => html`${i ? ' · ' : ''}${m} <b>${fmtNum(n, 1)}</b>`)}</p>` : ''}`
-      : sp.isRest ? '' : html`<div class="box">${emptyState({ iconName: 'dumbbell', title: 'Noch leer', text: 'Füge die Übungen in der Reihenfolge hinzu, in der du sie trainierst. Verschieben geht jederzeit.' })}</div>`}
+      ${sp.isRest ? '' : dayMuscles(sp)}
+      <ol class="plan-items" data-sortable="${sp.id}">
+        ${sp.items.map((it, k) => {
+          const name = exerciseName(it.exerciseId, it);
+          const mach = pickMachineId(it.exerciseId, it.defaultMachineId, todayIso());
+          return html`
+            <li class="plan-item" data-index="${k}">
+              <button type="button" class="plan-item-main" data-act="plan-item" data-id="${sp.id}" data-index="${k}">
+                <span class="row-text"><span class="row-title">${name}</span><span class="row-sub">${mach ? machineName(mach) : 'Kein Gerät'}</span></span>
+                <span class="plan-item-sets">${plural(it.targetSets, 'Satz', 'Sätze')}<span class="plan-item-band" aria-hidden="true">${Array.from({ length: it.targetSets }, () => html`<i></i>`)}</span></span>
+              </button>
+              <button type="button" class="drag-handle" data-drag aria-label="${name} verschieben: ziehen, oder antippen und „Nach oben“ wählen">${icon('grip')}</button>
+            </li>`;
+        })}
+      </ol>`
+      : sp.isRest ? '' : emptyState({ iconName: 'dumbbell', title: 'Noch leer', text: 'Füge die Übungen in der Reihenfolge hinzu, in der du sie trainierst. Verschieben geht jederzeit.' })}
     <div class="foot"><div class="foot-row">
       <button type="button" class="${cls('btn btn--lg btn--block', !sp.isRest && 'btn--primary')}" data-act="plan-add-item" data-id="${sp.id}">${icon('plus')}Übung hinzufügen</button>
     </div></div>`;
@@ -339,14 +367,18 @@ function openItem(split, k) {
   const body = () => {
     const i = split.items.indexOf(item);
     return html`
-      <div class="stepper" data-stepper>
+      <div class="stepper stepper--sets" data-stepper>
         <button type="button" class="stepper-btn" data-sets="-1" aria-label="Ein Satz weniger" ${item.targetSets <= 1 ? raw('disabled') : ''}>${icon('minus')}</button>
-        <output class="stepper-out" aria-live="polite"><b>${item.targetSets}</b> ${item.targetSets === 1 ? 'Arbeitssatz' : 'Arbeitssätze'}</output>
+        <output class="stepper-out" aria-live="polite"><b>${item.targetSets}</b> <span>${item.targetSets === 1 ? 'Arbeitssatz' : 'Arbeitssätze'}</span></output>
         <button type="button" class="stepper-btn" data-sets="1" aria-label="Ein Satz mehr" ${item.targetSets >= 12 ? raw('disabled') : ''}>${icon('plus')}</button>
       </div>
-      <div class="menu-list" style="margin-top:12px">
+      <span class="plan-item-band plan-item-band--big" aria-hidden="true">${Array.from({ length: 12 }, (_, n) => html`<i class="${cls(n < item.targetSets && 'is-in')}"></i>`)}</span>
+      <div class="btn-row item-move">
+        ${[['up', 'arrow-up', 'Nach oben', i === 0], ['down', 'arrow-down', 'Nach unten', i === split.items.length - 1]].map(([v, ic, label, off]) => html`
+          <button type="button" class="btn" data-item="${v}" ${off ? raw('disabled') : ''}>${icon(ic)}${label}</button>`)}
+      </div>
+      <div class="menu-list">
         ${[['swap', 'swap', 'Gegen eine andere tauschen', ''], ['open', 'dumbbell', 'Übung, Geräte und Verlauf', '', !ex],
-          ['up', 'arrow-up', 'Nach oben', '', i === 0], ['down', 'arrow-down', 'Nach unten', '', i === split.items.length - 1],
           ['remove', 'trash', 'Aus dem Tag nehmen', 'is-danger']].map(([v, ic, label, c, off]) => html`
           <button type="button" class="${cls('menu-item', c)}" data-item="${v}" ${off ? raw('disabled') : ''}>${icon(ic, 'menu-icon')}<span class="menu-label">${label}</span></button>`)}
       </div>`;

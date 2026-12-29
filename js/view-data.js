@@ -16,8 +16,8 @@ import {
   reportError, toast, Sheets, confirmDialog, formSheet, switchTab, renderView, actionSheet
 } from './ui.js';
 import { Actions, Changes, Views } from './registry.js';
-import { linkRow } from './stats-parts.js';
-import { choiceDialog } from './dialogs.js';
+import { bandMarkup, gaugeMarkup } from './glut.js';
+import { choiceDialog, lineRow } from './dialogs.js';
 import { Nutri } from './nutrition-store.js';
 import { openNutritionImport } from './view-nutri-import.js';
 import { restartApp } from './app.js';
@@ -61,7 +61,7 @@ function themesMarkup() {
       ${THEMES.map((t) => html`
         <button type="button" class="${cls('theme-opt', t.id === cur && 'is-active')}" role="radio" aria-checked="${t.id === cur ? 'true' : 'false'}"
                 data-act="theme" data-id="${t.id}" data-key="theme-${t.id}">
-          <span class="theme-prev" data-theme="${t.id}" ${raw(t.kind === 'light' ? 'data-kind="light"' : '')} aria-hidden="true"><span><i></i><b></b></span><span><i></i><b></b></span><span><i></i><b class="off"></b></span></span>
+          <span class="theme-prev" data-theme="${t.id}" ${raw(t.kind === 'light' ? 'data-kind="light"' : '')} aria-hidden="true">${gaugeMarkup(0.72, '', { ticks: 23, sweep: 220 })}${bandMarkup([{ total: 2, done: 2 }, { total: 3, done: 1 }])}</span>
           <span class="theme-name">${t.name}</span>
         </button>`)}
     </div>
@@ -98,9 +98,12 @@ export function backupState() {
   const has = first !== '9';
   const at = S.lastBackupAt;
   const since = at || Date.parse(first);         // noch nie gesichert: zählt ab dem ersten Eintrag
+  const limit = at && !iosTab ? 30 : 7;
   return {
-    iosTab,
-    due: has && Date.now() - since > (at && !iosTab ? 30 : 7) * DAY_MS,
+    iosTab, limit,
+    left: at ? Math.max(0, Math.ceil(limit - (Date.now() - at) / DAY_MS)) : 0,      // so viele Tage gilt die Sicherung noch als frisch
+    ago: at ? fmtAgo(at) : '',
+    due: has && Date.now() - since > limit * DAY_MS,
     title: at ? `Zuletzt gesichert ${fmtAgo(at)}` : has ? 'Noch nie gesichert' : 'Backup'
   };
 }
@@ -119,57 +122,53 @@ function dataMarkup() {
   const store = storageInfo();
   const theme = activeTheme();
   const install = App.isStandalone ? '' : App.installPrompt
-    ? linkRow('phone', 'Als App installieren', 'Startet vom Home-Bildschirm, auch ohne Internet', 'install-app')
-    : linkRow('phone', 'Zum Home-Bildschirm', 'So wird IRONLOG zur App', 'install-help');
+    ? lineRow('Als App installieren', 'Startet vom Home-Bildschirm, auch ohne Internet', 'install-app')
+    : lineRow('Zum Home-Bildschirm', 'So wird IRONLOG zur App', 'install-help');
   return html`
-    ${App.updateReady ? html`<div class="box list">${linkRow('refresh', 'Neue Version verfügbar', 'Tippen, um neu zu laden', 'app-reload')}</div>` : ''}
+    ${App.updateReady ? html`<button type="button" class="btn btn--tonal btn--lg btn--block" data-act="app-reload">${icon('refresh')}Neue Version laden</button>` : ''}
     ${orphans() ? html`
       <div class="notice notice--warn">
         ${icon('alert')}
         <div class="notice-text"><b>${plural(orphans().count, 'weiterer Eintrag', 'weitere Einträge')} gefunden</b><span>Aus einer früheren Sitzung, in der die Datenbank nicht erreichbar war.</span></div>
         <button type="button" class="btn btn--sm btn--soft" data-act="ls-rescue">Ansehen</button>
       </div>` : ''}
-    <section class="box list" aria-labelledby="sec-backup">
-      <div class="box-head">
-        <h2 class="${cls('box-title', b.due && 'is-due')}" id="sec-backup">${b.title}</h2>
-        <p class="box-sub">${b.iosTab && b.due
-          ? 'Safari löscht Website-Daten nach 7 Tagen ohne Besuch. Sichere ein Backup oder leg IRONLOG auf den Home-Bildschirm.'
-          : 'Training, Ernährung, Gewicht und Plan liegen nur auf diesem Gerät, ohne Konto. Mit einem Backup ziehst du auch auf ein neues Handy um.'}</p>
-        <button type="button" class="btn btn--primary btn--lg btn--block" data-act="backup-export" style="margin-top:14px">${icon('download')}Backup sichern</button>
-      </div>
+    <section class="${cls('safe', b.due && 'is-due', b.left > 0 && 'is-fresh')}" aria-labelledby="sec-backup">
+      <h2 class="safe-title" id="sec-backup">${b.ago ? html`<span>Zuletzt gesichert</span> <b>${b.ago}</b>` : b.title === 'Backup' ? 'Noch nichts zu sichern' : b.title}</h2>
+      ${b.ago ? html`${bandMarkup([{ total: b.limit, done: b.left }], { className: 'safe-band' })}
+        <p class="safe-left">${b.left ? `Frisch genug für noch ${plural(b.left, 'Tag', 'Tage')}` : 'Zeit für ein neues Backup'}</p>` : ''}
+      <p class="safe-text">${b.iosTab && b.due
+        ? 'Safari löscht Website-Daten nach 7 Tagen ohne Besuch. Sichere ein Backup oder leg IRONLOG auf den Home-Bildschirm.'
+        : 'Training, Ernährung, Gewicht und Plan liegen nur auf diesem Gerät, ohne Konto. Mit einem Backup ziehst du auch auf ein neues Handy um.'}</p>
+      <button type="button" class="btn btn--primary btn--lg btn--block" data-act="backup-export">${icon('download')}Backup sichern</button>
+    </section>
+    <div class="lines">
       <label class="row file-row">
-        <span class="row-icon">${icon('upload')}</span>
         <span class="row-text"><span class="row-title">Backup laden</span><span class="row-sub">Du siehst vorher, was sich ändert</span></span>
         <span class="row-end">${icon('chevron-right')}</span>
         <input type="file" ${App.isIos ? '' : raw('accept=".json,.txt,application/json,text/plain"')} data-change="backup-file" aria-label="Backup-Datei auswählen">
       </label>
-      ${linkRow('clipboard', 'Backup als Text einfügen', '', 'backup-paste')}
-      ${S.preUpdate ? linkRow('history', 'Sicherung vor dem Update', `${fmtDate(toIso(new Date(S.preUpdate.takenAt)), 'numeric')}, ${plural(S.preUpdate.sessions, 'Eintrag', 'Einträge')}`, 'preupdate-open') : ''}
-    </section>
+      ${lineRow('Backup als Text einfügen', '', 'backup-paste')}
+      ${S.preUpdate ? lineRow('Sicherung vor dem Update', `${fmtDate(toIso(new Date(S.preUpdate.takenAt)), 'numeric')}, ${plural(S.preUpdate.sessions, 'Eintrag', 'Einträge')}`, 'preupdate-open') : ''}
+    </div>
 
-    <div class="box list">
-      <button type="button" class="row" data-act="theme-open">
-        <span class="row-icon"><span class="theme-dot"></span></span>
-        <span class="row-text"><span class="row-title">Farbschema</span><span class="row-sub">${theme.name}</span></span>
-        <span class="row-end">${icon('chevron-right')}</span>
-      </button>
+    <section class="lines">
+      <div class="lines-head"><h2>App</h2></div>
+      ${lineRow('Farbschema', '', 'theme-open', { end: html`<span>${theme.name}</span><i class="theme-dot"></i>` })}
+      ${lineRow('Was ist neu?', '', 'changelog', { end: html`<span>${APP_VERSION}</span>` })}
       ${install}
       <div class="row">
-        <span class="${cls('row-icon', store.bad && 'row-icon--warn')}">${icon(store.bad ? 'alert' : 'shield')}</span>
-        <span class="row-text"><span class="row-title">${App.isStandalone ? 'Installiert, Daten lokal' : 'Speicher'}</span><span class="row-sub">${store.text}</span></span>
+        <span class="row-text"><span class="row-title">${App.isStandalone ? 'Installiert, Daten lokal' : 'Speicher'}</span><span class="${cls('row-sub', store.bad && 'is-warn')}">${store.text}</span></span>
       </div>
-    </div>
+    </section>
 
-    <div class="box list">
-      ${linkRow('apple', 'Ernährung und Gewicht übernehmen', 'Aus Samsung Health (CSV), JSON oder einem Backup. Vorhandenes bleibt.', 'nutri-import')}
-      ${hasDemoSessions() ? linkRow('flask', 'Beispiel-Trainings entfernen', 'Deine eigenen bleiben', 'demo-toggle') : linkRow('flask', 'Beispiel-Trainings laden', 'Zum Ausprobieren, jederzeit wieder weg', 'demo-toggle')}
-      ${linkRow('trash', 'Daten löschen', 'Training, Ernährung oder alles', 'delete-menu')}
-    </div>
+    <section class="lines">
+      <div class="lines-head"><h2>Daten</h2></div>
+      ${lineRow('Ernährung und Gewicht übernehmen', 'Aus Samsung Health (CSV), JSON oder einem Backup. Vorhandenes bleibt.', 'nutri-import')}
+      ${hasDemoSessions() ? lineRow('Beispiel-Trainings entfernen', 'Deine eigenen bleiben', 'demo-toggle') : lineRow('Beispiel-Trainings laden', 'Zum Ausprobieren, jederzeit wieder weg', 'demo-toggle')}
+      ${lineRow('Daten löschen', 'Training, Ernährung oder alles', 'delete-menu', { danger: true })}
+    </section>
 
-    <p class="app-foot">
-      <button type="button" class="text-btn app-foot-btn" data-act="changelog">Was ist neu in Version ${APP_VERSION}?</button><br>
-      ${plural(S.sessions.filter(isWorkoutSession).length, 'Training', 'Trainings')} · ${plural(S.exercises.length, 'Übung', 'Übungen')} · ${Nutri.foods.length} Lebensmittel
-    </p>`;
+    <p class="app-foot">${plural(S.sessions.filter(isWorkoutSession).length, 'Training', 'Trainings')} · ${plural(S.exercises.length, 'Übung', 'Übungen')} · ${Nutri.foods.length} Lebensmittel</p>`;
 }
 
 Actions['delete-menu'] = async () => {
@@ -280,6 +279,21 @@ function openBackupSaveSheet({ json, filename, title = 'Backup sichern', subtitl
   };
   const fail = (msg) => { st.status = 'error'; st.msg = msg; haptic('warn'); };
 
+  /** Mögliche Wege in der Reihenfolge ihrer Verlässlichkeit; der erste ist der Hauptknopf. */
+  const viaText = canShareText && ['share-text', 'share', 'Als Text teilen'];
+  const viaCopy = canCopyWhole && ['copy', 'copy', 'Als Text kopieren'];
+  const viaParts = parts && ['parts', 'layers', `In ${parts.length} Teilen kopieren`];
+  const onlyCopy = inWebView && !native;             // dort ist Kopieren der einzige sichere Weg
+  const ways = () => [
+    ...(onlyCopy ? [viaParts, viaCopy] : []),
+    native && ['native', 'file', st.nativeBusy ? 'Speicherort wählen …' : 'Als Datei speichern', st.nativeBusy],
+    !native && canSavePicker() && ['save', 'file', 'Speichern unter …'],
+    shareFile && ['share', 'share', 'Teilen / in Dateien sichern'],
+    !(native || inWebView || (App.isIos && App.isStandalone && shareFile)) && ['download', 'download', 'Herunterladen'],
+    viaText,
+    ...(onlyCopy ? [] : [viaCopy, viaParts])
+  ].filter(Boolean);
+
   const body = () => html`
     ${intro ? html`<p class="form-intro" style="margin-bottom:14px">${intro}</p>` : ''}
     ${st.status ? html`
@@ -308,15 +322,9 @@ function openBackupSaveSheet({ json, filename, title = 'Backup sichern', subtitl
       </div>` : ''}
     ${inWebView && !native ? html`
       <div class="notice notice--warn" style="margin-bottom:12px">${icon('info')}<div class="notice-text"><b>Hier geht nur Kopieren</b><span>Diese App-Hülle kann keine Dateien herunterladen. Nutze „Als Text kopieren“ oder öffne IRONLOG im Browser (walter-schalter.github.io/ironlog-test).</span></div></div>` : ''}
-    <div class="btn-stack" style="margin-top:${st.status || st.pendingDownload || st.pendingCopy ? '14px' : '0'}">
-      ${native ? html`<button type="button" class="btn btn--primary btn--lg" data-bk="native" ${st.nativeBusy ? raw('disabled') : ''}>${icon('file')}${st.nativeBusy ? 'Speicherort wählen …' : 'Als Datei speichern'}</button>` : ''}
-      ${!native && canSavePicker() ? html`<button type="button" class="btn btn--primary btn--lg" data-bk="save">${icon('file')}Speichern unter …</button>` : ''}
-      ${shareFile ? html`<button type="button" class="btn ${canSavePicker() ? 'btn--soft' : 'btn--primary'} btn--lg" data-bk="share">${icon('share')}Teilen / in Dateien sichern</button>` : ''}
-      ${native || inWebView || (App.isIos && App.isStandalone && shareFile) ? '' : html`<button type="button" class="btn ${canSavePicker() || shareFile ? 'btn--soft' : 'btn--primary'} btn--lg" data-bk="download">${icon('download')}Herunterladen</button>`}
-      ${canShareText ? html`<button type="button" class="btn btn--soft btn--lg" data-bk="share-text">${icon('share')}Als Text teilen</button>` : ''}
-      ${canCopyWhole ? html`<button type="button" class="btn ${inWebView && !native && !parts ? 'btn--primary' : 'btn--soft'} btn--lg" data-bk="copy">${icon('copy')}Als Text kopieren</button>` : ''}
-      ${parts ? html`<button type="button" class="btn ${inWebView && !native ? 'btn--primary' : 'btn--soft'} btn--lg" data-bk="parts">${icon('layers')}In ${parts.length} Teilen kopieren</button>` : ''}
-    </div>
+    ${ways().map((w, i) => (i ? '' : html`<button type="button" class="btn btn--primary btn--lg btn--block" data-bk="${w[0]}" style="margin-top:${st.status || st.pendingDownload || st.pendingCopy ? '14px' : '0'}" ${w[3] ? raw('disabled') : ''}>${icon(w[1])}${w[2]}</button>`))}
+    <div class="menu-list bk-ways">${ways().slice(1).map((w) => html`
+      <button type="button" class="menu-item" data-bk="${w[0]}">${icon(w[1], 'menu-icon')}<span class="menu-label">${w[2]}</span></button>`)}</div>
     ${parts && st.showParts ? html`
       <div class="bk-parts">
         <p class="hint">Teile der Reihe nach kopieren und nacheinander in <b>eine</b> Notiz einfügen. Zum Laden alles zusammen unter „Backup als Text einfügen“ einfügen.</p>
@@ -530,7 +538,7 @@ async function startImport(text) {
     danger: !empty,
     message: empty ? `Hier ist noch nichts eingetragen. Das Backup${exported ? ` vom ${exported}` : ''} wird komplett geladen, auch der Trainingsplan.` : `Alle aktuellen Daten auf diesem Gerät werden durch das Backup${exported ? ` vom ${exported}` : ''} ersetzt.`,
     details: html`
-      <ul class="confirm-list">
+      <ul class="confirm-list confirm-list--lines">
         <li><span>Einträge im Verlauf</span><b>${S.sessions.length} → ${c.sessions}</b></li>
         <li><span>Übungen</span><b>${S.exercises.length} → ${c.exercises}</b></li>
         <li><span>Geräte</span><b>${S.machines.length} → ${c.machines}</b></li>
@@ -608,7 +616,7 @@ Actions['preupdate-open'] = async () => {
             iconName: 'undo',
             danger: true,
             message: `Alle aktuellen Daten auf diesem Gerät werden durch den gesicherten Stand vom ${fmtDate(date, 'numeric')} ersetzt, unverändert, Datensatz für Datensatz. Alles, was du seitdem eingetragen hast, geht dabei verloren.`,
-            details: html`<ul class="confirm-list"><li><span>Einträge im Verlauf</span><b>${S.sessions.length} → ${n}</b></li></ul>`,
+            details: html`<ul class="confirm-list confirm-list--lines"><li><span>Einträge im Verlauf</span><b>${S.sessions.length} → ${n}</b></li></ul>`,
             confirmLabel: 'Gesicherten Stand zurückspielen'
           });
           if (!ok) return;
@@ -790,14 +798,19 @@ Actions['factory-reset'] = async () => {
 
 /* ---------- Was ist neu (Changelog) --------------------------------------------------------- */
 Actions['changelog'] = () => {
-  const item = (c) => html`
-    <section class="clog-item">
+  /** „Training: Offen ist …“ → der Bereich steht als kleine Überschrift davor. */
+  const line = (t) => {
+    const m = /^([^:.„]{3,26}): (.+)$/s.exec(t);
+    return m ? html`<li><b>${m[1]}</b><span class="sr-only">: </span>${m[2].charAt(0).toUpperCase() + m[2].slice(1)}</li>` : html`<li>${t}</li>`;
+  };
+  const item = (c, i) => html`
+    <section class="${cls('clog-item', !i && 'is-now')}">
       <h3 class="clog-v">${c.v}<small>${fmtDate(c.date, 'numeric')}</small></h3>
-      <ul>${c.items.map((t) => html`<li>${t}</li>`)}</ul>
+      <ul>${c.items.map(line)}</ul>
     </section>`;
   const body = (all) => html`
     <div class="clog">${(all ? CHANGELOG : CHANGELOG.slice(0, 5)).map(item)}</div>
-    ${all ? '' : html`<button type="button" class="btn btn--block" data-clog-all style="margin-top:16px">Ältere Versionen</button>`}`;
+    ${all ? '' : html`<button type="button" class="btn btn--block" data-clog-all style="margin-top:20px">Ältere Versionen</button>`}`;
   Sheets.open({
     title: 'Was ist neu?',
     subtitle: `Du nutzt Version ${APP_VERSION}`,

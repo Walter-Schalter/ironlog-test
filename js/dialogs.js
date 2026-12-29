@@ -18,6 +18,13 @@ import { Nutri } from './nutrition-store.js';
 
 /* Gemeinsame Dialoge für Training und Plan: Übung auswählen, anlegen, bearbeiten; Geräte bearbeiten. */
 
+/** Schlichte Zeile direkt auf dem Grund, ohne Symbol-Kachel. end: eigener Inhalt rechts vor dem Pfeil. */
+export const lineRow = (title, sub, act, { attrs = '', warn = false, danger = false, end = '' } = {}) => html`
+  <button type="button" class="${cls('row', danger && 'is-danger')}" data-act="${act}" ${raw(attrs)}>
+    <span class="row-text"><span class="row-title">${title}</span>${sub ? html`<span class="${cls('row-sub', warn && 'is-warn')}">${sub}</span>` : ''}</span>
+    <span class="row-end">${end}${icon('chevron-right')}</span>
+  </button>`;
+
 /** Mehrfachauswahl-Dialog: options = [{ value, label, kind: primary|soft|danger|ghost }] */
 export function choiceDialog({ title, message = '', details = null, options, iconName = null, danger = false }) {
   return new Promise((resolve) => {
@@ -73,7 +80,7 @@ export function pickExercise({ title, intro = '', currentId = null, allowCreate 
         ${groups.length ? groups.map((g) => html`
           <div class="pick-group" data-pick-group>
             <p class="overline">${g.cat.name}</p>
-            <div class="pick-list">
+            <div class="pick-list pick-list--lines">
               ${g.items.map((ex) => {
                 const n = Idx.machinesOf(ex.id).length;
                 const current = ex.id === currentId;
@@ -125,10 +132,22 @@ export function pickExercise({ title, intro = '', currentId = null, allowCreate 
   });
 }
 
-const UNIT_OPTIONS = [
-  { value: 'kg', label: 'Kilogramm (kg)', hint: 'Freie Gewichte, Scheiben, Kurzhanteln' },
-  { value: 'pin', label: 'Pin / Stufe', hint: 'Steckgewichte: Du trägst die Stufe ein, nicht die Kilos' }
-];
+/** Einheit als zwei Hälften nebeneinander, darunter ein Satz zur gewählten. */
+const unitField = (value, note = '') => ({
+  name: 'unit', type: 'custom',
+  render: () => html`
+    <fieldset class="field">
+      <legend class="field-label">Einheit</legend>
+      <div class="unit-two" role="radiogroup" aria-label="Einheit">
+        ${[['kg', 'Kilogramm'], ['pin', 'Pin / Stufe']].map(([v, label]) => html`
+          <label class="unit-opt"><input type="radio" name="unit" value="${v}" ${v === value ? raw('checked') : ''}><span>${label}</span></label>`)}
+      </div>
+      <p class="field-hint unit-kg">Für freie Gewichte, Scheiben und Kurzhanteln.</p>
+      <p class="field-hint unit-pin">Für Steckgewichte: Du trägst die Stufe ein, nicht die Kilos.</p>
+      ${note ? html`<p class="field-hint">${note}</p>` : ''}
+    </fieldset>`,
+  read(form, values) { values.unit = (form.querySelector('input[name="unit"]:checked') || { value }).value; }
+});
 const CATEGORY_OPTIONS = CATEGORIES.map((c) => ({ value: c.id, label: c.name }));
 
 /* ---------- Übung anlegen / bearbeiten --------------------------------------- */
@@ -295,7 +314,7 @@ export async function openCreateExercise(name = '', cat = '') {
       { name: 'category', label: 'Muskelgruppe', type: 'select', options: CATEGORY_OPTIONS, value: category },
       sec.field,
       { name: 'machineName', label: 'Erstes Gerät', value: 'Standard-Gerät', hint: 'Weitere kannst du später ergänzen.' },
-      { name: 'unit', label: 'Einheit', type: 'choice', options: UNIT_OPTIONS, value: 'kg' },
+      unitField('kg'),
       bw.field
     ],
     validate: bw.validate,
@@ -345,7 +364,7 @@ export async function confirmDeleteExercise(exerciseId) {
     danger: true,
     message: 'Die Übung verschwindet aus Liste und Plan. Gespeicherte Einheiten bleiben erhalten.',
     details: html`
-      <ul class="confirm-list">
+      <ul class="confirm-list confirm-list--lines">
         <li><span>Geräte, die mitgelöscht werden</span><b>${machines}</b></li>
         <li><span>Trainingstage im Plan</span><b>${inPlan}</b></li>
         <li><span>Einheiten im Verlauf (bleiben)</span><b>${refs}</b></li>
@@ -370,7 +389,7 @@ export async function openCreateMachine(exerciseId) {
     submitLabel: 'Gerät anlegen',
     fields: [
       { name: 'name', label: 'Name', placeholder: 'z. B. Gym80 Brustpresse', required: true, autofocus: true },
-      { name: 'unit', label: 'Einheit', type: 'choice', options: UNIT_OPTIONS, value: 'kg' },
+      unitField('kg'),
       bw.field,
       { name: 'setupNote', label: 'Einstellung (optional)', placeholder: 'z. B. Sitz 4, Rückenpolster 2', maxlength: 120 }
     ],
@@ -402,8 +421,7 @@ export async function openEditMachine(machineId, { focusNote = false, allowDelet
       { name: 'name', label: 'Name', value: m.name, required: true },
       { name: 'setupNote', label: 'Einstellung', value: m.setupNote || '', placeholder: 'z. B. Sitz 4, Griff eng', maxlength: 120, autofocus: focusNote ? 'select' : false,
         hint: 'Wird im Training bei diesem Gerät angezeigt.' },
-      { name: 'unit', label: 'Einheit', type: 'choice', options: UNIT_OPTIONS, value: m.unit === 'pin' ? 'pin' : 'kg',
-        hint: refs ? `Gilt auch für ${plural(refs, 'gespeicherte Einheit', 'gespeicherte Einheiten')}. Die Zahlen selbst bleiben unverändert.` : '' },
+      unitField(m.unit === 'pin' ? 'pin' : 'kg', refs ? `Gilt auch für ${plural(refs, 'gespeicherte Einheit', 'gespeicherte Einheiten')}. Die Zahlen selbst bleiben unverändert.` : ''),
       bw.field
     ],
     validate: bw.validate,

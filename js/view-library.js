@@ -7,8 +7,8 @@ import { trackedExercises } from './training-logic.js';
 import { S, Idx, inferCategory } from './state.js';
 import { emptyState } from './ui.js';
 import { Actions } from './registry.js';
-import { openCreateExercise, openEditExercise, confirmDeleteExercise, openCreateMachine, openEditMachine } from './dialogs.js';
-import { linkRow, openStatsPage } from './stats-parts.js';
+import { openCreateExercise, openEditExercise, confirmDeleteExercise, openCreateMachine, openEditMachine, lineRow } from './dialogs.js';
+import { openStatsPage } from './stats-parts.js';
 import { openPlanPage, leavePlanPage, planReturn } from './view-plan.js';
 
 const catOf = (ex) => ex.category || inferCategory(ex.name);
@@ -26,8 +26,8 @@ export const LibraryPage = {
         <label class="search-field">${icon('search')}<span class="sr-only">Übung oder Gerät suchen</span>
           <input class="input" id="lib-search" type="search" placeholder="Übung oder Gerät suchen" value="${query}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>` : ''}
       ${groups.map((g) => html`
-        <section class="box list" data-key="lib-${g.c.id}" data-lib-group>
-          <div class="list-head"><h2>${g.c.name}</h2><span>${g.items.length}</span></div>
+        <section class="lines lines--lib" data-key="lib-${g.c.id}" data-lib-group>
+          <div class="lines-head"><h2>${g.c.name}</h2><span>${plural(g.items.length, 'Übung', 'Übungen')}</span></div>
           ${g.items.map((ex) => {
             const machines = Idx.machinesOf(ex.id).map((m) => m.name);
             return html`
@@ -38,7 +38,7 @@ export const LibraryPage = {
           })}
         </section>`)}
       ${groups.length ? html`<p class="hint" data-lib-none hidden style="padding:8px 4px">Nichts gefunden. Lege die Übung unten neu an.</p>`
-        : html`<div class="box">${emptyState({ iconName: 'dumbbell', title: 'Noch keine Übungen', text: 'Lege deine erste Übung mit einem Gerät an.' })}</div>`}
+        : emptyState({ iconName: 'dumbbell', title: 'Noch keine Übungen', text: 'Lege deine erste Übung mit einem Gerät an.' })}
       <div class="foot"><div class="foot-row"><button type="button" class="btn btn--primary btn--lg btn--block" data-act="lib-add-ex">${icon('plus')}Neue Übung</button></div></div>`;
   },
   after() {
@@ -72,17 +72,22 @@ export const ExerciseCard = {
   valid: () => Idx.ex(S.ui.plan.exId),
   header() {
     const ex = Idx.ex(S.ui.plan.exId);
-    return { title: ex.name, subtitle: [catOf(ex), ...(ex.secondaryCategories || []).map((c) => `${c} halb`)].join(' · ') };
+    const days = planDaysOf(ex.id);
+    return { title: ex.name, subtitle: days.length ? `Im Plan: ${days.join(', ')}` : 'In keinem Trainingstag' };
   },
   markup() {
     const ex = Idx.ex(S.ui.plan.exId);
-    const days = planDaysOf(ex.id);
+    const half = ex.secondaryCategories || [];
     const n = S.sessions.filter((s) => isWorkoutSession(s) && s.entries.some((e) => e.exerciseId === ex.id)).length;
     const last = n ? S.sessions.filter((s) => s.entries.some((e) => e.exerciseId === ex.id)).reduce((a, s) => (s.date > a ? s.date : a), '') : null;
     const tracked = trackedExercises().some((e) => e.id === ex.id);
     return html`
-      <section class="box list">
-        <div class="list-head"><h2>Geräte</h2></div>
+      <section class="works" aria-label="Trainierte Muskeln">
+        <b>${(CATEGORIES.find((c) => c.id === catOf(ex)) || { name: catOf(ex) }).name}</b>
+        ${half.length ? html`<p>${half.length > 1 ? `${half.slice(0, -1).join(', ')} und ${half[half.length - 1]} arbeiten mit und zählen halb` : `${half[0]} arbeitet mit und zählt halb`}</p>` : ''}
+      </section>
+      <section class="lines">
+        <div class="lines-head"><h2>Geräte</h2></div>
         ${Idx.machinesOf(ex.id).map((m) => {
           const bw = resolveBwConfig(ex, m);
           const facts = [m.unit === 'pin' ? 'Pin' : 'kg', bw.enabled ? `mit ${bw.pct === 100 ? 'Körpergewicht' : `${fmtNum(bw.pct, 1)} % Körpergewicht`}` : '', m.setupNote].filter(Boolean).join(' · ');
@@ -94,11 +99,10 @@ export const ExerciseCard = {
         })}
         <button type="button" class="row row--add" data-act="lib-add-machine" data-id="${ex.id}" data-key="add">${icon('plus')}<span>Gerät hinzufügen</span></button>
       </section>
-      <div class="box list">
-        ${tracked ? linkRow('chart', 'Verlauf und Bestwerte', `${plural(n, 'Einheit', 'Einheiten')}, zuletzt ${fmtDate(last, 'numeric')}`, 'lib-history', `data-id="${ex.id}"`) : html`
-          <div class="row"><span class="row-icon">${icon('chart')}</span><span class="row-text"><span class="row-title">Noch nicht trainiert</span></span></div>`}
-        <div class="row"><span class="row-icon">${icon('plan')}</span><span class="row-text"><span class="row-title">${days.length ? `Im Plan: ${days.join(', ')}` : 'In keinem Trainingstag'}</span></span></div>
-      </div>
+      <section class="lines">
+        ${tracked ? lineRow('Verlauf und Bestwerte', `${plural(n, 'Einheit', 'Einheiten')}, zuletzt ${fmtDate(last, 'numeric')}`, 'lib-history', { attrs: `data-id="${ex.id}"` })
+          : html`<div class="row"><span class="row-text"><span class="row-sub">Noch nicht trainiert</span></span></div>`}
+      </section>
       <div class="btn-row">
         <button type="button" class="btn" data-act="lib-edit-ex" data-id="${ex.id}">${icon('pencil')}Bearbeiten</button>
         <button type="button" class="btn is-danger" data-act="lib-delete-ex" data-id="${ex.id}">${icon('trash')}Löschen</button>
