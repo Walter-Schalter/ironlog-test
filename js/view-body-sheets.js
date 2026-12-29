@@ -74,10 +74,10 @@ export function wayMarkup(s, { bar = false } = {}) {
   const pct = Math.round((s.progress || 0) * 100);
   const pos = (kg) => clamp((s.dir * (kg - s.startKg)) / s.totalKg, 0, 1) * 100;
   const stops = s.steps.filter((x) => x.kind === 'milestone' && !x.off).map((x) => ({ x, at: pos(x.kg) })).sort((a, b) => a.at - b.at);
-  // Zahlen nur, wo sie sich nicht berühren. Das nächste Ziel hat Vorrang
+  // Zahlen nur, wo sie sich nicht berühren (die äußeren beiden stehen bündig am Rand). Das nächste Ziel hat Vorrang
   const named = [0, 100];
   const next = stops.find((q) => s.next && q.x.id === s.next.id);
-  const roomy = (q) => named.every((a) => Math.abs(a - q.at) >= 15) && Boolean(named.push(q.at));
+  const roomy = (q) => named.every((a, i) => Math.abs(a - q.at) >= (i < 2 ? 22 : 15)) && Boolean(named.push(q.at));
   const labels = new Set([...(next ? [next] : []), ...stops.filter((q) => q !== next)].filter(roomy));
   const role = bar ? raw(`role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Fortschritt zum Zielgewicht"`) : raw('aria-hidden="true"');
   return html`
