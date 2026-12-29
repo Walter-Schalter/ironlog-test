@@ -124,7 +124,7 @@ function sessionBand(d) {
   const { checked, total } = draftSetCounts(d);
   if (!total) return '';
   const groups = d.entries.map((e) => { const w = e.sets.filter(isWork); return { total: w.length, done: w.filter((s) => s.completed).length }; });
-  return html`<div class="sess-dial" role="img" aria-label="${checked} von ${total} Sätzen erledigt">${bandMarkup(groups, { next: !d.editingSessionId })}<span class="sess-count" aria-hidden="true"><b>${checked}</b>/${total}</span></div>`;
+  return html`<div class="sess-dial" role="img" aria-label="${checked} von ${total} Sätzen erledigt">${bandMarkup(groups, { next: !d.editingSessionId, className: d.editingSessionId ? 'band--saved' : '' })}<span class="sess-count" aria-hidden="true"><b>${checked}</b>/${total}</span></div>`;
 }
 
 /* ---------- Markup ------------------------------------------------------------ */
