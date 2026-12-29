@@ -154,8 +154,10 @@ export function openGoalPlan() {
       <p class="form-intro gp-intro">Du verbrauchst am Tag etwa <b>${fmtNum(t.tdee, 0)} kcal</b>. Was willst du mit deinem Gewicht machen?</p>
       ${seg('dir', st.dir, [['lose', 'Abnehmen'], ['keep', 'Halten'], ['gain', 'Zunehmen']], 'Richtung')}
       ${st.dir === 'keep' ? '' : html`
-        <p class="field-label gp-label">Tempo in kg pro Woche</p>
-        ${seg('pace', String(st.pace), PACES[st.dir].map((v, i) => [String(i), fmtNum(v, 2)]), 'Tempo in Kilo pro Woche')}`}
+        <div class="gp-pace" role="group" aria-label="Tempo in Kilo pro Woche">
+          ${PACES[st.dir].map((v, i) => html`<button type="button" class="${cls(i === st.pace && 'is-active')}" data-gp="pace" data-v="${i}" aria-pressed="${i === st.pace ? 'true' : 'false'}"><span>${['ruhig', 'mittel', 'zügig'][i]}</span><b>${fmtNum(v, 2)}</b></button>`)}
+        </div>
+        <p class="gp-unit">kg pro Woche</p>`}
       <table class="vals gp-vals">
         <thead><tr><th scope="col"><span class="sr-only">Nährwert</span></th><th scope="col">${p.train ? 'Ruhetag' : 'Jeden Tag'}</th>${p.train ? html`<th scope="col">Trainingstag</th>` : ''}</tr></thead>
         <tbody>${NUTRI_KEYS.map((k) => html`<tr data-k="${k}"><th scope="row">${NUTRI_META[k].label}</th>${cell(k, p.base[k], false)}${p.train ? cell(k, p.train[k], true) : ''}</tr>`)}</tbody>
@@ -166,7 +168,7 @@ export function openGoalPlan() {
       ${p.over ? html`<p class="hint gp-low">Dein Eiweiß und Fett ergeben schon ${fmtNum(p.over, 0)} kcal mehr als das Ziel.</p>` : ''}
       ${p.low ? html`<p class="hint gp-low">Das ist sehr wenig, etwa so viel, wie dein Körper im Liegen braucht.${st.dir === 'lose' && st.pace > 0 ? ' Nimm lieber ein ruhigeres Tempo.' : ''}</p>` : ''}
       ${t.train !== null ? html`
-        <label class="switch-row"><span class="switch-text"><b>An Trainingstagen mehr essen</b><small>Im Schnitt der Woche bleibt es gleich viel.</small></span>
+        <label class="switch-row gp-switch"><span class="switch-text"><b>An Trainingstagen mehr essen</b><small>Im Schnitt der Woche bleibt es gleich viel.</small></span>
           <input type="checkbox" class="switch" data-gp-split ${st.split ? raw('checked') : ''}></label>` : ''}
       <button type="button" class="btn btn--primary btn--lg btn--block btn--stick" data-gp="take" style="margin-top:14px">Als Ziel übernehmen</button>`;
   };
