@@ -7,7 +7,8 @@ import { MONTHS } from './constants.js';
 import { toast, toastUnsaved, Sheets, confirmDialog, formSheet, renderView } from './ui.js';
 import {
   WEIGHT_MIN, WEIGHT_MAX, CM_MIN, CM_MAX, BODY_SINGLE, BODY_PAIRS, BODY_KEYS, hasSidedMeasures, prevBodyValue,
-  WG, weightGoalStatus, weightTrend, weightForecast, fmtKg, fmtForecastSpan, fmtApproxDate, fmtKgRate, forecastHint
+  WG, weightGoalStatus, weightTrend, weightForecast, fmtKg, fmtForecastSpan, fmtApproxDate, fmtKgRate, forecastHint,
+  bodyFigureModel, bodyFigureGeometry
 } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 
@@ -25,6 +26,72 @@ export const deltaKind = (key) => (MUSCLE_BASES.some((b) => String(key).startsWi
 const deltaClass = (v, kind = 'fat') => (v > 0.04 ? (kind === 'muscle' ? 'is-good' : 'is-up') : v < -0.04 ? (kind === 'muscle' ? 'is-muted' : 'is-down') : '');
 export const deltaChip = (v, unit, kind = 'fat') => (v === null || v === undefined ? '' : html`<i class="${cls('bdelta', deltaClass(v, kind))}">${fmtDelta(v, unit)}</i>`);
 export const bodyLabel = (key) => (key === 'kg' ? 'Gewicht' : (BODY_KEYS.find((f) => f.key === key) || { label: key }).label);
+
+/* ---------- Figur und Strecke ------------------------------------------------------------------ */
+/** Höhe der Maße an der Figur (Anteil der Körpergröße, von – bis): Was sich gut verändert hat, leuchtet dort in der Akzentfarbe. */
+const FIGURE_ZONES = {
+  body: [['neck', 0.13, 0.165], ['shoulders', 0.185, 0.225], ['chest', 0.25, 0.32], ['waist', 0.36, 0.43], ['hip', 0.46, 0.53], ['thigh', 0.57, 0.69], ['calf', 0.76, 0.88]],
+  arms: [['arm', 0.21, 0.31], ['forearm', 0.36, 0.45]]
+};
+/** Wo das Maßband liegt (Anteil der Körpergröße), am Rumpf oder an den Armen. */
+const FIGURE_RINGS = { neck: 0.15, shoulders: 0.212, chest: 0.285, waist: 0.4, hip: 0.5, thigh: 0.62, calf: 0.81, arm: 0.268, forearm: 0.4 };
+/**
+ * Figur nach den Maßen: dunkler Körper, feiner Umriss, an jeder Messstelle liegt ein Band. Was sich gut verändert hat (better), leuchtet.
+ * shown: Messstellen mit Band. id trennt die Farbverläufe, wenn Seite und Fenster zugleich eine Figur zeigen.
+ */
+export function figureSvg(model, { better = new Set(), shown = new Set(Object.keys(FIGURE_RINGS)), id = 'fig', then = true } = {}) {
+  const box = { cx: 60, top: 6, size: 330 };
+  const g = bodyFigureGeometry(model, box);
+  const g0 = then && model.changed ? bodyFigureGeometry(model, { ...box, use: 'start' }) : null;
+  const n = (v) => v.toFixed(1);
+  const shape = (q) => `<path d="${q.armL}"/><path d="${q.armR}"/><path d="${q.body}"/><ellipse cx="${q.head.cx}" cy="${n(q.head.cy)}" rx="${n(q.head.rx)}" ry="${n(q.head.ry)}"/>${q.bun ? `<circle cx="${q.bun.cx}" cy="${n(q.bun.cy)}" r="${n(q.bun.r)}"/>` : ''}`;
+  // Umriss der ganzen Figur: Linien zeichnen und alles Innere ausblenden, so bleiben an Schultern und Hals keine Nähte
+  const mask = (name, q) => `<mask id="${id}-${name}" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="342"><rect width="120" height="342" fill="#fff"/><g fill="#000">${shape(q)}</g></mask>`;
+  // Ein Farbverlauf je Rumpf und Arm, damit benachbarte Zonen ohne Streifen ineinander übergehen
+  const isGood = ([k]) => better.has(k);
+  const fade = (where) => `<linearGradient id="${id}-${where}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${box.top}" y2="${box.top + box.size}">${FIGURE_ZONES[where].map((z) => [z[1], z[2]].map((y) => `<stop offset="${y}" stop-opacity="${isGood(z) ? 1 : 0}"/>`).join('')).join('')}</linearGradient>`;
+  const zones = Object.values(FIGURE_ZONES).flat().some(isGood);
+  const ring = (k) => {
+    if (!shown.has(k)) return '';
+    const y = box.top + FIGURE_RINGS[k] * box.size;
+    return `<path class="fig-ring${better.has(k) ? ' is-good' : ''}" data-ring="${k}" d="M0 ${n(y - 2)}Q60 ${n(y + 5)} 120 ${n(y - 2)}"/>`;
+  };
+  return raw(`<svg class="fig" viewBox="0 0 120 342" role="img" aria-label="Figur nach deinen Maßen${zones ? ', leuchtend, was sich gut verändert hat' : ''}${g0 ? ', gestrichelt der Stand vom ersten Check-in' : ''}"><defs>`
+    + `<linearGradient id="${id}-skin" x1="0" x2="0" y1="0" y2="1"><stop class="fig-skin1" offset="0"/><stop class="fig-skin2" offset="1"/></linearGradient><linearGradient id="${id}-round" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-opacity="0.72"/><stop offset="0.38" stop-opacity="0"/><stop offset="0.62" stop-opacity="0"/><stop offset="1" stop-opacity="0.72"/></linearGradient>`
+    + `<clipPath id="${id}-trunk"><path d="${g.body}"/></clipPath><clipPath id="${id}-limbs"><path d="${g.armL}"/><path d="${g.armR}"/></clipPath>`
+    + `${fade('body')}${fade('arms')}${mask('now', g)}${g0 ? mask('then', g0) : ''}</defs>`
+    + `<g class="fig-body" fill="url(#${id}-skin)">${shape(g)}</g>${zones ? `<g class="fig-zones"><path d="${g.armL}" fill="url(#${id}-arms)"/><path d="${g.armR}" fill="url(#${id}-arms)"/><path d="${g.body}" fill="url(#${id}-body)"/></g>` : ''}<g class="fig-round" fill="url(#${id}-round)">${shape(g)}</g>`
+    + `<g mask="url(#${id}-now)"><g class="fig-line">${shape(g)}</g></g>${g0 ? `<g mask="url(#${id}-then)"><g class="fig-start">${shape(g0)}</g></g>` : ''}`
+    + `<g clip-path="url(#${id}-trunk)">${FIGURE_ZONES.body.map(([k]) => ring(k)).join('')}</g><g clip-path="url(#${id}-limbs)">${FIGURE_ZONES.arms.map(([k]) => ring(k)).join('')}</g></svg>`);
+}
+
+/**
+ * Der Weg zum Zielgewicht als Strecke: Licht bis zum Stand, Zwischenziele gehen an, sobald sie erreicht sind.
+ * bar: mit Rolle und Prozent für das Fenster (auf der Seite steht alles schon im Text daneben).
+ */
+export function wayMarkup(s, { bar = false } = {}) {
+  if (s.startKg === null || !(s.totalKg > 0)) return '';
+  const pct = Math.round((s.progress || 0) * 100);
+  const pos = (kg) => clamp((s.dir * (kg - s.startKg)) / s.totalKg, 0, 1) * 100;
+  const stops = s.steps.filter((x) => x.kind === 'milestone' && !x.off).map((x) => ({ x, at: pos(x.kg) })).sort((a, b) => a.at - b.at);
+  // Zahlen nur, wo sie sich nicht berühren (die äußeren beiden stehen bündig am Rand). Das nächste Ziel hat Vorrang
+  const named = [0, 100];
+  const next = stops.find((q) => s.next && q.x.id === s.next.id);
+  const roomy = (q) => named.every((a, i) => Math.abs(a - q.at) >= (i < 2 ? 22 : 15)) && Boolean(named.push(q.at));
+  const labels = new Set([...(next ? [next] : []), ...stops.filter((q) => q !== next)].filter(roomy));
+  const role = bar ? raw(`role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Fortschritt zum Zielgewicht"`) : raw('aria-hidden="true"');
+  return html`
+    <span class="${cls('way', s.reached && 'is-reached')}">
+      <span class="wg-bar" ${role}>
+        <i class="wg-bar-fill" style="width:${s.reached ? 100 : pct}%"></i>
+        <i class="${cls('way-stop', pct > 0 && 'is-on')}" style="left:0"></i>
+        ${stops.map((q) => html`<i class="${cls('way-stop wg-tick', q.x.reachedAt && 'is-on')}" style="left:${q.at.toFixed(1)}%"></i>`)}
+        <i class="${cls('way-stop way-goal', s.reached && 'is-on')}" style="left:100%"></i>
+        ${s.reached || pct < 1 ? '' : html`<i class="way-head" style="left:${pct}%"></i>`}
+      </span>
+      <span class="way-names" aria-hidden="true"><span>${fmtNum(s.startKg, 1)}</span>${stops.filter((q) => labels.has(q)).map((q) => html`<span class="${cls(q.x.reachedAt && 'is-on')}" style="left:${q.at.toFixed(1)}%">${fmtNum(q.x.kg, 1)}</span>`)}<span>${fmtNum(s.targetKg, 1)}</span></span>
+    </span>`;
+}
 
 /* ---------- Gewichtsziele ---------------------------------------------------------------------- */
 /** Schon einmal so gewogen, aber der Trend ist noch nicht dort: Eine einzelne Wiegung kann am Wasser liegen. */
@@ -76,21 +143,14 @@ export async function openWeightGoals() {
     }
 
     const pct = Math.round((s.progress || 0) * 100);
-    const pos = (kg) => (s.totalKg > 0 ? clamp((s.dir * (kg - s.startKg)) / s.totalKg, 0, 1) * 100 : 0);
     const head = s.startKg === null
-      ? html`<div class="notice">${icon('info')}<div>Ziel: <b>${fmtKg(s.targetKg)}</b>. Trag dein Gewicht ein, ab dann zählt der Fortschritt.</div></div>`
+      ? html`<p class="form-intro">Ziel: <b>${fmtKg(s.targetKg)}</b>. Trag dein Gewicht ein, ab dann zählt der Fortschritt.</p>`
       : html`
         <section class="wg-card" aria-label="Fortschritt">
-          <div class="wg-ends">
-            <span><small>Start ${fmtDate(s.startDate, 'short')}</small><b class="num">${fmtKg(s.startKg)}</b></span>
-            <span class="wg-now"><small>Aktuell</small><b class="num">${s.currentKg !== null ? fmtKg(s.currentKg) : '–'}</b></span>
-            <span><small>Ziel</small><b class="num">${fmtKg(s.targetKg)}</b></span>
-          </div>
-          <div class="wg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Fortschritt zum Zielgewicht">
-            <i class="wg-bar-fill" style="width:${pct}%"></i>
-            ${s.steps.filter((x) => x.kind === 'milestone' && !x.off).map((x) => html`<i class="wg-tick" style="left:${pos(x.kg).toFixed(1)}%"></i>`)}
-          </div>
-          <p class="wg-prog num"><b>${pct} %</b> · ${fmtKg(s.doneKg)} von ${fmtKg(s.totalKg)} ${s.dir < 0 ? 'abgenommen' : 'zugenommen'}${s.byTrend ? ' (im Trend)' : ''}</p>
+          <p class="wg-now"><span>${s.currentKg !== null ? fmtNum(s.currentKg, 1) : '–'}</span> kg</p>
+          <p class="wg-prog num"><b>${pct} %</b> geschafft, ${fmtKg(s.doneKg)} von ${fmtKg(s.totalKg)} ${s.dir < 0 ? 'abgenommen' : 'zugenommen'}${s.byTrend ? ' (im Trend)' : ''}</p>
+          ${wayMarkup(s, { bar: true })}
+          <p class="wg-ends"><span>Start ${fmtDate(s.startDate, 'short')}<b class="sr-only"> ${fmtKg(s.startKg)}</b></span><span>Ziel<b class="sr-only"> ${fmtKg(s.targetKg)}</b></span></p>
         </section>`;
 
     const kcal = v.trend.ok ? Math.round(Math.abs(v.trend.kcalPerDay) / 10) * 10 : 0;
@@ -112,7 +172,7 @@ export async function openWeightGoals() {
       const far = fc && fc.status === 'plateau' ? forecastHint(fc, v.trend, x.kg).long : '';
       return html`
         <button type="button" class="${cls('row wg-row', x.reachedAt && 'is-done', x.off && 'is-off')}" data-n="${x.kind === 'target' ? 'target' : 'ms'}" data-id="${x.id}" data-key="wg-${x.id}">
-          <span class="${cls('row-icon', x.reachedAt && 'row-icon--accent')}">${icon(x.reachedAt ? 'check' : x.kind === 'target' ? 'flag' : 'target')}</span>
+          <span class="${cls('wg-dot', x.reachedAt && 'is-on')}" aria-hidden="true">${x.reachedAt ? icon('check') : ''}</span>
           <span class="row-text"><span class="row-title num">${fmtKg(x.kg)}${x.kind === 'target' ? html`<small class="wg-tag">Zielgewicht</small>` : ''}</span><span class="row-sub num">${sub}</span>${far ? html`<span class="row-sub">${far}</span>` : ''}</span>
           <span class="row-end">${icon('pencil')}</span>
         </button>`;
@@ -125,7 +185,7 @@ export async function openWeightGoals() {
         ${note}
         <section aria-label="Alle Ziele">
           <div class="wg-list">${rows}</div>
-          <button type="button" class="btn btn--soft btn--lg btn--block" data-n="add">${icon('plus')}Zwischenziel</button>
+          <button type="button" class="wg-add" data-n="add">${icon('plus')}Zwischenziel</button>
         </section>
         ${info}
       </div>`;
@@ -249,26 +309,30 @@ export function openCheckinSheet({ checkin = null, measures = false, resume = nu
     const p = prevOf(key);
     return v === null || p === null ? '' : deltaChip(v - p, unit, deltaKind(key));
   };
+  const kgPlace = () => (prevOf('kg') === null ? '0,0' : fmtNum(prevOf('kg'), 2));
+  /** Breite des Gewichts in Ziffern, ein Komma zählt halb */
+  const len = () => { const t = String(st.kg || '') || kgPlace(); return t ? Math.max(1.5, t.length - 0.5 * (t.match(/[,.]/g) || []).length) : 3; };
   const mInput = (key, label, focus = false) => html`
     <span class="bm-cell"><input class="input num bm-in" type="text" inputmode="decimal" autocomplete="off" value="${st.m[key] || ''}" placeholder="${prevOf(key) === null ? '' : numToInput(prevOf(key))}"
            data-n-input="m" data-k="${key}" data-select-on-focus ${focus ? raw('data-autofocus') : ''} aria-label="${label} in cm"><span class="bm-delta" data-delta="${key}">${liveDelta(key, st.m[key] || '', 'cm')}</span></span>`;
   const kgFirst = !measures;
-  const kgRow = () => html`
-        <div class="namount-row">
-          <div class="field namount-grams">
-            <label class="field-label" for="bc-kg">Gewicht</label>
-            <div class="input-unit">
-              <input class="input num" id="bc-kg" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"
-                     value="${st.kg}" ${kgFirst ? raw('data-autofocus="select"') : ''} data-select-on-focus data-n-input="kg" placeholder="${prevOf('kg') === null ? '' : fmtNum(prevOf('kg'), 2)}">
-              <span>kg</span>
-            </div>
-          </div>
-          <div class="field namount-time">
-            <label class="field-label" for="bc-date">Datum</label>
-            <input class="input num" id="bc-date" type="date" value="${st.date}" max="${today}" data-n-input="date">
-          </div>
-        </div>
-        <p class="bc-line"><span>${hintPrev('kg', 'kg')}</span> <span data-delta="kg">${liveDelta('kg', st.kg, 'kg')}</span></p>`;
+  const dateRow = () => html`
+        <div class="bline">
+          <label for="bc-date">Datum</label>
+          <input class="input num" id="bc-date" type="date" value="${st.date}" max="${today}" data-n-input="date">
+        </div>`;
+  const kgRow = () => (kgFirst ? html`
+        <div class="bkg" style="--len:${len()}">
+          <label class="sr-only" for="bc-kg">Gewicht in kg</label>
+          <span class="bkg-line"><input class="input num" id="bc-kg" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"
+                 value="${st.kg}" data-autofocus="select" data-select-on-focus data-n-input="kg" placeholder="${kgPlace()}"><span aria-hidden="true">kg</span></span>
+          <p class="bc-line"><span>${hintPrev('kg', 'kg')}</span> <span data-delta="kg">${liveDelta('kg', st.kg, 'kg')}</span></p>
+        </div>` : html`
+        <div class="bline">
+          <label for="bc-kg">Gewicht <small>${hintPrev('kg', 'kg')} <span data-delta="kg">${liveDelta('kg', st.kg, 'kg')}</span></small></label>
+          <span class="bline-unit"><input class="input num" id="bc-kg" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"
+                 value="${st.kg}" data-select-on-focus data-n-input="kg" placeholder="${kgPlace()}"><span aria-hidden="true">kg</span></span>
+        </div>`);
   const body = () => {
     // auch beim Bearbeiten: Wird das Datum auf einen belegten Tag gestellt, werden beide Check-ins zusammengeführt
     const existing = Nutri.weights.find((x) => x.date === st.date && (!checkin || x.id !== checkin.id)) || null;
@@ -280,30 +344,38 @@ export function openCheckinSheet({ checkin = null, measures = false, resume = nu
           : `Für diesen Tag steht schon ${existing.kg !== undefined ? fmtKg(existing.kg, 2) : 'ein Check-in'} da. Neues kommt dazu, nur gleiche Felder werden ersetzt.`}</p>` : ''}
 
         ${st.showMeasures ? html`
-          <fieldset class="field bm-fields">
-            <legend class="field-label">Umfänge in cm. Lass frei, was du nicht misst.</legend>
-            <div class="bm-grid">
-              <span></span><span class="bm-colhead">entspannt</span><span class="bm-colhead">angespannt</span>
-              ${BODY_SINGLE.map(([k, label], i) => html`<span class="bm-pname">${label}</span>${mInput(k, label, i === 0 && !kgFirst)}<span></span>`)}
-              ${BODY_PAIRS.map(([base, label, sided]) => (sided && st.sided ? ['L', 'R'] : ['']).map((side) => {
-                const name = `${label}${side === 'L' ? ' links' : side === 'R' ? ' rechts' : ''}`;
-                return html`
-                  <span class="bm-pname">${name}</span>
-                  ${mInput(`${base}${side}_r`, `${name} entspannt`)}
-                  ${mInput(`${base}${side}_t`, `${name} angespannt`)}`;
-              }))}
+          <fieldset class="bm-fields">
+            <legend class="bm-legend">In cm. Lass frei, was du nicht misst.</legend>
+            <div class="bm-stage">
+              <div class="bm-fig" data-morph-skip>${figureSvg(bodyFigureModel(Nutri.weights, Nutri.profile), { id: 'figm', then: false })}</div>
+              <div class="bm-grid">
+                <div class="bm-row bm-row--head"><span></span><span class="bm-colhead">entspannt</span><span class="bm-colhead">angespannt</span></div>
+                ${BODY_SINGLE.map(([k, label], i) => html`<div class="bm-row"><span class="bm-pname">${label}</span>${mInput(k, label, i === 0 && !kgFirst)}<span></span></div>`)}
+                ${BODY_PAIRS.map(([base, label, sided]) => (sided && st.sided ? ['L', 'R'] : ['']).map((side) => {
+                  const word = side === 'L' ? 'links' : side === 'R' ? 'rechts' : '';
+                  const name = `${label}${word ? ` ${word}` : ''}`;
+                  return html`
+                    <div class="${cls('bm-row', side === 'R' && 'bm-row--more')}">
+                      <span class="bm-pname">${side === 'R' ? html`<small>${word}</small>` : html`${label}${word ? html` <small>${word}</small>` : ''}`}</span>
+                      ${mInput(`${base}${side}_r`, `${name} entspannt`)}
+                      ${mInput(`${base}${side}_t`, `${name} angespannt`)}
+                    </div>`;
+                }))}
+              </div>
             </div>
-            <label class="switch-row bm-switch">
-              <span class="switch-text"><b>Arme & Beine links/rechts getrennt</b><small>Sonst ein Wert für beide Seiten</small></span>
+            <label class="bline bm-switch">
+              <span>Arme und Beine links/rechts getrennt</span>
               <input type="checkbox" class="switch" data-n-input="sided" ${st.sided ? raw('checked') : ''}>
             </label>
-          </fieldset>` : html`
-          <button type="button" class="add-set" data-n="measures">${icon('plus')}Auch Maße eintragen</button>`}
-        ${kgFirst ? '' : kgRow()}
-
-        <div class="field">
-          <label class="field-label" for="bc-note">Notiz <small>optional</small></label>
-          <input class="input" id="bc-note" type="text" maxlength="80" value="${st.note}" placeholder="z. B. morgens nüchtern, nach Training" autocomplete="off" data-n-input="note">
+          </fieldset>` : ''}
+        <div class="blines">
+          ${kgFirst ? '' : kgRow()}
+          ${dateRow()}
+          <div class="bline">
+            <label for="bc-note">Notiz</label>
+            <input class="input" id="bc-note" type="text" maxlength="80" value="${st.note}" placeholder="z. B. nüchtern" autocomplete="off" data-n-input="note">
+          </div>
+          ${st.showMeasures ? '' : html`<button type="button" class="bline bline--add" data-n="measures"><span>Auch Maße eintragen</span>${icon('plus')}</button>`}
         </div>
         <p class="form-error" role="alert" hidden></p>
         <button type="submit" class="btn btn--primary btn--lg btn--block">Speichern</button>
@@ -319,6 +391,11 @@ export function openCheckinSheet({ checkin = null, measures = false, resume = nu
     onClose() { if (unsaved) toastUnsaved(() => openCheckinSheet({ checkin, measures, resume: st })); },
     onMount(el, handle) {
       const rerender = () => handle.setBody(body());
+      // Die Figur zeigt beim Eintragen, wo das Maßband liegt
+      el.addEventListener('focusin', (e) => {
+        const key = e.target.dataset.nInput === 'm' ? e.target.dataset.k.replace(/[LR]?_[rt]$/, '') : null;
+        el.querySelectorAll('.bm-fig .fig-ring').forEach((r) => r.classList.toggle('is-good', r.dataset.ring === key));
+      });
       // Live-Differenz ohne komplettes Neuzeichnen (Fokus bleibt im Feld)
       const updDelta = (key, raw0, unit) => {
         const slot = el.querySelector(`[data-delta="${key}"]`);
@@ -328,7 +405,7 @@ export function openCheckinSheet({ checkin = null, measures = false, resume = nu
         const t = e.target;
         const k = t.dataset.nInput;
         unsaved = true;
-        if (k === 'kg') { st.kg = t.value; updDelta('kg', t.value, 'kg'); }
+        if (k === 'kg') { st.kg = t.value; updDelta('kg', t.value, 'kg'); if (kgFirst) t.closest('.bkg').style.setProperty('--len', len()); }
         else if (k === 'note') st.note = t.value;
         else if (k === 'm') { st.m[t.dataset.k] = t.value; updDelta(t.dataset.k, t.value, 'cm'); }
       });
