@@ -10,6 +10,7 @@ import {
   WG, weightGoalStatus, weightTrend, weightForecast, fmtKg, fmtForecastSpan, fmtApproxDate, fmtKgRate, forecastHint,
   bodyFigureModel, smoothPath
 } from './body-logic.js';
+import { figureShapes } from './heatmap.js';
 import { Nutri } from './nutrition-store.js';
 
 export const fmtSignedKg = (v) => { const r = Math.round(Math.abs(v) * 10 + 1e-6) / 10; return `${r === 0 ? '±' : v > 0 ? '+' : '−'}${fmtNum(r, 1)} kg`; };
@@ -28,110 +29,101 @@ export const deltaChip = (v, unit, kind = 'fat') => (v === null || v === undefin
 export const bodyLabel = (key) => (key === 'kg' ? 'Gewicht' : (BODY_KEYS.find((f) => f.key === key) || { label: key }).label);
 
 /* ---------- Figur und Strecke ------------------------------------------------------------------ */
-/** Wo das Maßband liegt: Anteil der Körpergröße, am Rumpf (mit Beinen) oder an den Armen. */
+/** Wo das Maßband liegt: Höhe in der Figur (Feld 160 × 398), am Rumpf (mit Beinen) oder an den Armen. */
 const FIGURE_RINGS = {
-  body: [['neck', 0.152], ['shoulders', 0.213], ['chest', 0.284], ['waist', 0.386], ['hip', 0.49], ['thigh', 0.592], ['calf', 0.792]],
-  arms: [['arm', 0.305], ['forearm', 0.414]]
+  body: [['neck', 56], ['shoulders', 79], ['chest', 102], ['waist', 151], ['hip', 192], ['thigh', 228], ['calf', 318]],
+  arms: [['arm', 118], ['forearm', 158]]
 };
-const FIG = { cx: 66, top: 5, size: 332, w: 132, h: 344, armpit: 0.249 };
+const FIG = { cx: 80, view: '0 2 160 394', area: 'x="-20" y="-8" width="200" height="414"' };
+/** Für welche Maße die gezeichnete Figur steht (cm), bei 178 cm Körpergröße. */
+const FIG_CM = { height: 178, neck: 39, shoulders: 116, chest: 100, waist: 85, hip: 98, arm: 33, forearm: 27.5, thigh: 56, calf: 37 };
+/** Mitte von Arm und Bein je Höhe: Abstand zur Körpermitte. Darum herum werden sie breiter oder schmaler. */
+const ARM_AXIS = [[70, 47], [98, 50], [132, 53], [158, 59], [178, 64], [200, 69]];
+const LEG_AXIS = [[200, 20], [242, 20], [290, 19], [320, 19.6], [354, 16.5], [392, 16]];
+/** Zwischenwert einer Reihe [Höhe, Wert]. */
+const between = (list, y) => {
+  if (y <= list[0][0]) return list[0][1];
+  const i = list.findIndex(([h]) => h >= y);
+  if (i < 0) return list[list.length - 1][1];
+  const [[h0, v0], [h1, v1]] = [list[i - 1], list[i]];
+  return v0 + ((v1 - v0) * (y - h0)) / (h1 - h0);
+};
+/** Stützpunkte eines Pfads aus smoothPath: der Anfang und das Ende jedes Bogens. */
+const anchors = (d) => d.slice(1).replace('Z', '').split('C').map((c) => c.trim().split(/[\s,]+/).slice(-2).map(Number)).slice(0, -1);
 
 /**
- * Silhouette von vorn, siebeneinhalb Kopfhöhen, als ein geschlossener Umriss ohne Nähte. Breiten folgen den Umfängen (use: 'draw' | 'start').
- * Punkte je Körperhälfte in cm von der Mitte und Anteil der Körpergröße. Die linke Körperseite liegt im Bild rechts.
+ * Dieselbe Figur wie im Fortschritt (Umriss aus figureShapes), behutsam nach den Umfängen verformt (use: 'draw' | 'start').
+ * Kleine Änderungen zeigen sich in echter Größe, sehr andere Körper nur gedämpft. Die linke Körperseite liegt im Bild rechts.
  */
 function figureShape(model, use = 'draw') {
-  const fem = model.sex === 'w';
-  const k = FIG.size / model.heightCm;
-  const P = (id) => model.parts[id][use];
-  const r = (base, sd) => model.sides[base][sd][use] / Math.PI / 2;
-  const neck = P('neck') / Math.PI / 2 * 0.92;
-  const wide = P('shoulders') * 0.198;
-  const chest = P('chest') * 0.15;
-  const waist = P('waist') * 0.153;
-  const hip = P('hip') * 0.169;
-  const half = (sgn, sd) => {
-    const a = r('arm', sd) * 0.9;
-    const f = r('forearm', sd) * 0.92;
-    const t = r('thigh', sd) * 0.9;
-    const c = r('calf', sd) * 0.94;
-    const ax = Math.max(wide - a * 0.72, chest + a + 0.9);                // Mitte des Oberarms: neben dem Rumpf, mit etwas Luft
-    const sh = Math.max(wide, ax + a * 0.5);
-    const ex = ax + 2.4;
-    const wx = Math.max(ex + 2.6, hip + f + 2.4);
-    const leg = Math.max(hip - t * 0.98, t * 0.95);
-    const kn = Math.max(t * 0.6, c * 0.86);
-    const an = c * 0.52;
-    const foot = leg + 0.7;
-    const trap = [[neck * 0.45, 0.092], [neck * 0.86, 0.108], [neck * 0.95, 0.126], [neck, 0.143], [neck * 1.2, 0.158], [neck + (sh - neck) * 0.4, 0.172], [sh * 0.78, 0.182], [sh * 0.93, 0.195], [sh * 1.0, 0.216], [Math.max(sh, ax + a * 0.92), 0.246]];
-    const armOut = [[ax + a * 1.0, 0.272], [ax + 0.7 + a * 1.0, 0.305], [ax + 1.6 + a * 0.84, 0.345], [ex + f * 0.92, 0.374], [ex + 0.9 + f * 1.07, 0.404], [ex + 1.8 + f * 0.9, 0.444],
-      [wx + f * 0.52, 0.486], [wx + 0.4 + f * 0.52, 0.505], [wx + 1.0 + f * 0.58, 0.528], [wx + 0.9 + f * 0.5, 0.555], [wx + 0.3 + f * 0.22, 0.58]];
-    const armIn = [[wx - 0.4 - f * 0.12, 0.578], [wx - 0.5 - f * 0.26, 0.558], [wx - 1.0 - f * 0.5, 0.54], [wx - 0.9 - f * 0.52, 0.522], [wx - 0.1 - f * 0.46, 0.503], [wx - 0.4 - f * 0.52, 0.482], [ex + 1.2 - f * 0.8, 0.438],
-      [ex + 0.4 - f * 0.95, 0.404], [ex - f * 0.8, 0.374], [ax + 0.9 - a * 0.9, 0.338], [ax + 0.3 - a * 0.98, 0.302], [ax - a * 0.96, 0.27]];
-    const pit = [(ax - a + chest) / 2, FIG.armpit];
-    const side = [[chest * 1.02, 0.272], [chest * (fem ? 1.0 : 1.04), 0.292], [chest * 0.6 + waist * 0.4, 0.336], [waist, fem ? 0.378 : 0.388], [waist * 0.58 + hip * 0.42, 0.428], [hip * 0.965, 0.466], [hip, 0.5]];
-    const legOut = [[Math.max(hip * 1.0, leg + t * 1.0), 0.54], [leg + 0.1 + t * 0.98, 0.59], [leg + 0.2 + t * 0.82, 0.645], [leg + 0.3 + kn, 0.695], [leg + 0.35 + kn * 0.93, 0.727],
-      [leg + 0.4 + c * 1.04, 0.77], [leg + 0.45 + c, 0.805], [leg + 0.5 + c * 0.72, 0.862], [foot + an * 0.95, 0.92], [foot + an * 1.0, 0.944], [foot + 0.5 + an * 1.42, 0.968], [foot + 0.9 + an * 1.62, 0.985], [foot + 0.6 + an * 1.1, 0.996]];
-    const inX = (v) => Math.max(0.22, v);
-    const legIn = [[inX(foot + 0.3 - an * 0.3), 0.996], [inX(foot - an * 0.82), 0.984], [inX(foot - an * 0.98), 0.958], [inX(foot - an * 0.9), 0.925], [inX(leg + 0.55 - c * 0.66), 0.872], [inX(leg + 0.45 - c * 1.02), 0.815], [inX(leg + 0.4 - c), 0.78],
-      [inX(leg + 0.35 - kn * 0.92), 0.73], [inX(leg + 0.3 - kn), 0.695], [inX(leg + 0.15 - t * 0.86), 0.645], [inX(leg - t * 0.99), 0.59], [0.22, 0.558]];
-    const at = (l) => l.map(([x, y]) => [FIG.cx + sgn * x * k, FIG.top + y * FIG.size]);
-    return { whole: at([...trap, ...armOut, ...armIn, pit, ...side, ...legOut, ...legIn]), trunk: at([...trap, pit, ...side, ...legOut, ...legIn]), arm: at([[ax + a * 1.3, FIG.armpit - 0.004], ...armOut, ...armIn, [ax - a, FIG.armpit - 0.004]]),
-      at, sh, ax: ax + 0.6, a, ex: ex + 0.7, f, leg: leg + 0.05, t, calfX: leg + 0.42, c };
+  const [armA, armB, torso, head] = figureShapes().base.map(anchors);
+  const soft = (cm, id) => 1 + 0.24 * Math.tanh((cm / model.heightCm / (FIG_CM[id] / FIG_CM.height) - 1) / 0.24);
+  const f = Object.fromEntries(Object.keys(model.parts).map((id) => [id, soft(model.parts[id][use], id)]));
+  const side = (sd) => {
+    const limb = (id) => soft(model.sides[id][sd][use], id);
+    const [arm, fore, thigh, calf] = ['arm', 'forearm', 'thigh', 'calf'].map(limb);
+    // Der Arm rückt mit Schulter und Brust nach außen und der Schulteransatz mit ihm, so bleibt dazwischen keine Kerbe
+    const out = Math.max(26 * (f.shoulders - 1) + 14 * (f.chest - 1), 41 * (f.chest - 1) - 1);
+    const top = 1 + out / 40;
+    const trunk = [[46, 1], [52, f.neck], [60, f.neck], [68, top], [78, top], [99, f.chest], [116, f.chest], [147, f.waist], [158, f.waist], [192, f.hip], [212, f.hip]];
+    const leg = [[212, thigh], [262, thigh], [288, (thigh + calf + 1) / 3], [308, calf], [330, calf], [368, 1 + (calf - 1) * 0.4], [382, 1]];
+    const armW = [[70, 1], [96, arm], [128, arm], [146, fore], [164, fore], [192, 1 + (fore - 1) * 0.35], [204, 1]];
+    const outAt = (y) => out + 5 * (between(armW, y) - 1);
+    const legX = (x, y) => { const s = between(leg, y); return Math.max(0.6, between(LEG_AXIS, y) + (x - between(LEG_AXIS, y)) * s + 9 * (s - 1)); };
+    const trunkX = (x, y) => {
+      if (x < 0.05) return 0;
+      if (y <= 196) return x * between(trunk, y);
+      const m = Math.min(1, (y - 196) / 26);
+      return x * between(trunk, y) * (1 - m) + legX(x, y) * m;
+    };
+    return { trunkX, armX: (x, y) => between(ARM_AXIS, y) + (x - between(ARM_AXIS, y)) * between(armW, y) + outAt(y), arm, fore, thigh, calf, outAt };
   };
-  const L = half(1, 'L');
-  const R = half(-1, 'R');
-  const close = (key) => smoothPath([...L[key], [FIG.cx, FIG.top + 0.545 * FIG.size], ...R[key].slice().reverse()], true);
-  const line = (l) => l.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('') + 'Z';
-  // Kopf: breiter Schädel, schmaler Kiefer
-  const hw = fem ? 6.8 : 7.3;
-  const face = [[0.5, 0.005], [0.86, 0.024], [0.99, 0.05], [0.95, 0.075], [0.84, 0.097], [0.6, 0.118], [0.3, 0.131]].map(([x, y]) => [x * hw, y]);
-  const head = smoothPath([[FIG.cx, FIG.top], ...L.at(face), [FIG.cx, FIG.top + 0.1345 * FIG.size], ...R.at(face).reverse()], true);
-  // Bänder: über den Rumpf ein Bogen, an Armen und Beinen einer je Seite. Der Rand schneidet sie passend ab
-  const arc = (h, x, y, wide, bow) => { const [[x0, y0], [x1], [x2]] = h.at([[x - wide, y], [x, y], [x + wide, y]]); return `M${x0.toFixed(1)} ${(y0 - bow).toFixed(1)}Q${x1.toFixed(1)} ${(y0 + bow).toFixed(1)} ${x2.toFixed(1)} ${(y0 - bow).toFixed(1)}`; };
-  const mid = (y, wide, bow) => arc(L, 0, y, wide, bow);
-  const both = (fn) => fn(L) + fn(R);
+  const [L, R] = [side('L'), side('R')];
+  const bend = (pts, how) => smoothPath(pts.map(([x, y]) => (x >= FIG.cx ? [FIG.cx + L[how](x - FIG.cx, y), y] : [FIG.cx - R[how](FIG.cx - x, y), y])), true);
+  const arc = (x, y, wide, bow) => `M${(x - wide).toFixed(1)} ${(y - bow).toFixed(1)}Q${x.toFixed(1)} ${(y + bow).toFixed(1)} ${(x + wide).toFixed(1)} ${(y - bow).toFixed(1)}`;
   const y = Object.fromEntries(Object.values(FIGURE_RINGS).flat());
+  // Bänder: über den Rumpf ein Bogen, an Armen und Beinen einer je Seite. Der Umriss schneidet sie passend ab
+  const mid = (id, wide, bow) => arc(FIG.cx, y[id], wide * f[id] + 4, bow);
+  const both = (fn) => fn(L, 1) + fn(R, -1);
+  const legBand = (id, wide, bow) => both((h, sg) => arc(FIG.cx + sg * h.trunkX(between(LEG_AXIS, y[id]), y[id]), y[id], wide * h[id], bow));
+  const armBand = (id, wide, bow) => both((h, sg) => arc(FIG.cx + sg * h.armX(between(ARM_AXIS, y[id]), y[id]), y[id], wide, bow));
   return {
-    body: close('whole'), head, bun: fem ? { cx: FIG.cx, cy: FIG.top - 0.5, r: hw * k * 0.42 } : null,
-    trunk: line([...L.trunk, ...R.trunk.slice().reverse()]), arms: line(L.arm) + line(R.arm),
+    arms: [bend(armA, 'armX'), bend(armB, 'armX')], trunk: bend(torso, 'trunkX'), head: smoothPath(head, true),
     rings: {
-      neck: mid(y.neck, neck * 1.3, 1.6), shoulders: mid(y.shoulders, Math.max(L.sh, R.sh) * 1.1, 4), chest: mid(y.chest, chest * 1.12, 4), waist: mid(y.waist, waist * 1.1, 3.5), hip: mid(y.hip, hip * 1.08, 4),
-      thigh: both((h) => arc(h, h.leg, y.thigh, Math.min(h.t * 1.15, h.leg), 2.6)), calf: both((h) => arc(h, h.calfX, y.calf, h.c * 1.2, 2)),
-      arm: both((h) => arc(h, h.ax, y.arm, h.a * 1.25, 1.8)), forearm: both((h) => arc(h, h.ex + 0.6, y.forearm, h.f * 1.4, 1.5))
+      neck: mid('neck', 9, 1.6), shoulders: mid('shoulders', 60, 5), chest: mid('chest', 42, 4), waist: mid('waist', 30, 3.5), hip: mid('hip', 37, 4),
+      thigh: legBand('thigh', 17, 2.6), calf: legBand('calf', 12, 2), arm: armBand('arm', 13, 2), forearm: armBand('forearm', 13, 1.8)
     }
   };
 }
 
 /**
- * Figur nach den Maßen: fast schwarz, feines Licht an der Kante. An jeder Messstelle liegt ein Band; was sich gut verändert hat (better),
+ * Figur nach den Maßen: dunkel mit feiner Kante wie im Fortschritt. An jeder Messstelle liegt ein Band; was sich gut verändert hat (better),
  * leuchtet und strahlt weich nach oben und unten aus. shown: Messstellen mit Band. id trennt die Verläufe, wenn Seite und Fenster zugleich eine Figur zeigen.
  */
 export function figureSvg(model, { better = new Set(), shown = null, id = 'fig', then = true } = {}) {
   const g = figureShape(model);
   const g0 = then && model.changed ? figureShape(model, 'start') : null;
-  const shape = (q) => `<path d="${q.body}"/><path d="${q.head}"/>${q.bun ? `<circle cx="${q.bun.cx}" cy="${q.bun.cy.toFixed(1)}" r="${q.bun.r.toFixed(1)}"/>` : ''}`;
-  const area = `x="-8" y="-8" width="${FIG.w + 16}" height="${FIG.h + 16}"`;
-  // Umriss der ganzen Figur: Linien zeichnen und alles Innere ausblenden, so bleibt am Hals keine Naht
-  const mask = (name, q) => `<mask id="${id}-${name}" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="#fff"/><g fill="#000">${shape(q)}</g></mask>`;
+  const draw = (list) => list.map((d) => `<path d="${d}"/>`).join('');
+  const all = (q) => draw([...q.arms, q.trunk, q.head]);
+  // Nur der äußere Umriss: alles Innere ist ausgeblendet, so bleibt an der Schulter keine Naht. Gestrichelt nur, wo der Umriss von heute abweicht
+  const mask = (name, q, more = '') => `<mask id="${id}-${name}" maskUnits="userSpaceOnUse" ${FIG.area}><rect ${FIG.area} fill="#fff"/><g fill="#000">${all(q)}</g>${more}</mask>`;
   // Schein um die leuchtenden Bänder: ein Verlauf je Rumpf und Armen, Glocke um jedes Band
   const glow = (where) => {
-    const lit = FIGURE_RINGS[where].filter(([k]) => better.has(k)).map(([, y]) => y);
-    const at = [...new Set([...Array.from({ length: 81 }, (_, i) => i / 80), ...lit])].sort((a, b) => a - b);
-    const stops = lit.length ? at.map((y) => { const o = Math.max(...lit.map((v) => Math.exp(-(((y - v) / 0.021) ** 2)))); return `<stop offset="${y.toFixed(4)}" stop-opacity="${Number(o.toFixed(2))}"/>`; }).join('') : '';
-    return `<linearGradient id="${id}-${where}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${FIG.top}" y2="${FIG.top + FIG.size}">${stops}</linearGradient>`;
+    const lit = Object.entries(FIGURE_RINGS).flatMap(([w, l]) => l.filter(([k]) => better.has(k) && (w === where || k === 'shoulders'))).map(([, y]) => y);
+    const at = [...new Set([...Array.from({ length: 101 }, (_, i) => i * 4), ...lit])].sort((a, b) => a - b);
+    const stops = lit.length ? at.map((y) => { const o = Math.max(...lit.map((v) => Math.exp(-(((y - v) / 7.5) ** 2)))); return `<stop offset="${(y / 400).toFixed(4)}" stop-opacity="${Number(o.toFixed(2))}"/>`; }).join('') : '';
+    return `<linearGradient id="${id}-${where}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="400">${stops}</linearGradient>`;
   };
-  const rings = (where) => FIGURE_RINGS[where].filter(([k]) => !shown || shown.has(k)).map(([k]) => `<path class="fig-ring${better.has(k) ? ' is-good' : ''}" data-ring="${k}" d="${g.rings[k]}"/>`).join('');
+  const rings = (where) => FIGURE_RINGS[where].filter(([k]) => !shown || shown.has(k)).map(([k]) => `<g clip-path="url(#${id}-${k === 'shoulders' ? 'all' : where === 'arms' ? 'limbs' : 'trunk'})"><path class="fig-ring${better.has(k) ? ' is-good' : ''}" data-ring="${k}" d="${g.rings[k]}"/></g>`).join('');
   const zones = Object.values(FIGURE_RINGS).flat().some(([k]) => better.has(k));
-  return raw(`<svg class="fig" viewBox="0 0 ${FIG.w} ${FIG.h}" role="img" aria-label="Figur nach deinen Maßen${zones ? ', leuchtend, was sich gut verändert hat' : ''}${g0 ? ', gestrichelt der Stand vom ersten Check-in' : ''}"><defs>`
-    + `<linearGradient id="${id}-skin" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${FIG.h}"><stop class="fig-skin1" offset="0"/><stop class="fig-skin2" offset="0.9"/></linearGradient>`
-    + `<linearGradient id="${id}-rim" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${FIG.h}"><stop class="fig-rim1" offset="0"/><stop class="fig-rim2" offset="1"/></linearGradient>`
-    + `<filter id="${id}-soft" filterUnits="userSpaceOnUse" ${area}><feGaussianBlur stdDeviation="3.2"/></filter>`
-    + `<clipPath id="${id}-all">${shape(g)}</clipPath><clipPath id="${id}-only"><path d="${g.body}"/></clipPath><clipPath id="${id}-face"><path d="${g.head}"/></clipPath><clipPath id="${id}-trunk" clip-path="url(#${id}-all)"><path d="${g.trunk}"/></clipPath><clipPath id="${id}-limbs" clip-path="url(#${id}-all)"><path d="${g.arms}"/></clipPath>`
-    + `${glow('body')}${glow('arms')}${mask('now', g)}${g0 ? mask('then', g0) : ''}</defs>`
-    + (g.bun ? `<circle cx="${g.bun.cx}" cy="${g.bun.cy.toFixed(1)}" r="${g.bun.r.toFixed(1)}" fill="url(#${id}-skin)"/>` : '') + [g.body, g.head].map((d, i) => `<path d="${d}" fill="url(#${id}-skin)"/><g clip-path="url(#${id}-${i ? 'face' : 'only'})"><path class="fig-inner" stroke="url(#${id}-rim)" filter="url(#${id}-soft)" d="${d}"/></g>`).join('')
-    + `${zones ? `<g class="fig-zones"><rect ${area} fill="url(#${id}-body)" clip-path="url(#${id}-trunk)"/><rect ${area} fill="url(#${id}-arms)" clip-path="url(#${id}-limbs)"/></g>` : ''}`
-    + `${g0 ? `<g mask="url(#${id}-then)"><g class="fig-start">${shape(g0)}</g></g>` : ''}<g mask="url(#${id}-now)"><g class="fig-line" stroke="url(#${id}-rim)">${shape(g)}</g></g>`
-    + `<g clip-path="url(#${id}-trunk)">${rings('body')}</g><g clip-path="url(#${id}-limbs)">${rings('arms')}</g></svg>`);
+  return raw(`<svg class="fig" viewBox="${FIG.view}" role="img" aria-label="Figur nach deinen Maßen${zones ? ', leuchtend, was sich gut verändert hat' : ''}${g0 ? ', gestrichelt der Stand vom ersten Check-in' : ''}"><defs>`
+    + `<clipPath id="${id}-trunk"><path d="${g.trunk}"/></clipPath><clipPath id="${id}-limbs">${draw(g.arms)}</clipPath><clipPath id="${id}-all">${draw([...g.arms, g.trunk])}</clipPath>`
+    + `${glow('body')}${glow('arms')}${mask('now', g)}${g0 ? mask('then', g0, `<g class="fig-near">${all(g)}</g>`) : ''}</defs>`
+    // Erst die Arme mit ihrem Schein, darüber der Rumpf: das Schulterband läuft ohne Bruch über beide
+    + `<g class="fig-base">${draw(g.arms)}</g>${zones ? `<rect class="fig-zone" ${FIG.area} fill="url(#${id}-arms)" clip-path="url(#${id}-limbs)"/>` : ''}`
+    + `<g class="fig-base">${draw([g.trunk])}</g>${zones ? `<rect class="fig-zone" ${FIG.area} fill="url(#${id}-body)" clip-path="url(#${id}-trunk)"/>` : ''}`
+    + `<g mask="url(#${id}-now)"><g class="fig-line">${draw([...g.arms, g.trunk])}</g></g>${g0 ? `<g mask="url(#${id}-then)"><g class="fig-start">${all(g0)}</g></g>` : ''}`
+    + `${rings('body')}${rings('arms')}<g class="fig-base fig-head">${draw([g.head])}</g></svg>`);
 }
 
 /**
