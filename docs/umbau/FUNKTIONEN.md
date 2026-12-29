@@ -150,14 +150,14 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
-| N1 | Kopf | Untertitel mit Anzahl Einträge, „Heute“-Knopf (`nutri-today`), Umschalter Tracking/Übersicht (`nutri-tab`). | ja | umgebaut | Kopf; Verlauf über Diagramm-Symbol | 4.57.0, Anzahl Einträge fehlt |
+| N1 | Kopf | Untertitel mit Anzahl Einträge, „Heute“-Knopf (`nutri-today`), Umschalter Tracking/Übersicht (`nutri-tab`). | ja | umgebaut | Kopf; Verlauf über Diagramm-Symbol | 4.58.0, Anzahl im Tagesstand-Fenster |
 | N2 | Ladefehler | Meldung mit „Erneut versuchen“ (`nutri-retry`). | ja | bleibt | Ernährung | 4.57.0 |
 | N3 | Datum blättern | Heute/Gestern mit Datum, vor/zurück; vorwärts an heute gesperrt (`nutri-day`). | ja | umgebaut | 7-Tage-Leiste, Wischen | 4.57.0 |
 | N4 | Datum wählen | Höchstens heute; Zukunft wird auf heute gesetzt (`nutri-pick-date`). | ja | besser | Tipp aufs Datum: Kalender | 4.57.0 |
 | N5 | Mahlzeiten-Serie | Flamme; Meldung mit Anzahl und Bestwert; läuft ab gestern weiter, solange heute offen (`nutri-streak`). | ja | bleibt | Ernährung | 4.57.0 |
 | N6 | Kalorien und Eiweiß | Große Anzeige mit Ring in %, Rest oder „drüber +“; Eiweiß darüber gilt als gut. | ja | umgebaut | Tagesstand „Noch …“ mit Balken | 4.57.0 |
 | N7 | Eiweiß pro kg | Mit dem Gewicht, das an diesem Tag galt. | ja | verschoben | Tipp auf den Tagesstand | 4.57.0 |
-| N8 | Anzeige antippen | Gegessen, Ziel, Erreicht, Offen/Über, pro kg; nur eine offen (`nutri-meter`). | ja | umgebaut | Tagesstand-Fenster mit Tabelle | 4.57.0, ohne „Erreicht %“ |
+| N8 | Anzeige antippen | Gegessen, Ziel, Erreicht, Offen/Über, pro kg; nur eine offen (`nutri-meter`). | ja | umgebaut | Tagesstand-Fenster mit Tabelle | 4.58.0 |
 | N9 | KH, Fett, Ballaststoffe | Kleine Werte mit Balken. | ja | bleibt | Ernährung | 4.57.0 |
 | N10 | Trainingstag-Ziel-Hinweis | Zeigt, wenn heute das Trainingstag-Ziel gilt. | ja | bleibt | neben dem Datum und im Tagesstand | 4.57.0 |
 | N11 | Ohne Ziele | „Tagesziele festlegen“ springt zu Plan › Ernährung (`nutri-goto-goals`). | ja | besser | direkt zu den Zielen | 4.57.0 |
@@ -229,7 +229,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | D54 | Daily-Fenster | Für angezeigten Tag: fällige abhaken/enthaken, Stift zum Ändern (`nutri-dailies`). | ja | bleibt | Ernährung | 4.57.0 |
 | D55 | Nicht fällige Dailys | Gesperrt, mit „Wieder …“ oder „Startet am …“. | ja | bleibt | Ernährung | 4.57.0 |
 | D56 | Standard-Daily | „Creatine“ täglich; alte Creatine-Haken werden übernommen. | ja | bleibt | Ernährung | 4.57.0 |
-| D57 | Daily anlegen/ändern | Name bis 60 mit Vorschlägen; täglich, alle 2–30 Tage oder Wochentage; Startdatum; Vorschau 3 Termine. | ja | bleibt | Ernährung | 4.57.0 |
+| D57 | Daily anlegen/ändern | Name bis 60 mit Vorschlägen; täglich, alle 2–90 Tage oder Wochentage; Startdatum; Vorschau 3 Termine. | ja | bleibt | Ernährung | 4.57.0 |
 | D58 | Daily löschen | Mit Rückfrage, Verlauf der Haken weg, kein Rückgängig. | ja | bleibt | Ernährung | 4.57.0 |
 | D59 | Fenster-Bedienung im Tab | Schließen per X, Hintergrund, Ziehen, Zurück-Taste; Fenster stapeln sich. | ja | bleibt | Ernährung | 4.57.0 |
 
