@@ -54,5 +54,9 @@ Nie zwei an derselben Datei. Jede Korrektur so klein wie möglich, nach Möglich
 | P4 | klein | rote Formular-Meldung bleibt nach dem Korrigieren stehen |
 | E3 | klein | Scanner-Meldung verdeckt das Nummernfeld |
 
+## Ergebnis
+Alle Punkte sind in 8.0.1 behoben, die meisten mit eigenem Browser-Test, der ohne die Korrektur fehlschlägt. Dazu beim Beheben gefunden und mit erledigt: Bei 320 und 360 lief „gespeichert“ im Kopf unter die Zeit (T9).
+Bewusst so gelassen: Wer beim neuen Tag alle sieben Wochentage wählt, bekommt einen langen Hinweis (ein Satz je Tag, der seinen Platz verliert).
+
 ## Nicht prüfbar ohne echtes Gerät
 Kamera (Fokus, Licht, Makro), Teilen-Menü und „Speichern unter“ des Systems, Vibration, echte Bildschirmtastatur, Installation und die iPhone-Texte.
