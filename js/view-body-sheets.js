@@ -8,7 +8,7 @@ import { toast, toastUnsaved, Sheets, amountBox, amountLen, confirmDialog, formS
 import {
   WEIGHT_MIN, WEIGHT_MAX, CM_MIN, CM_MAX, BODY_SINGLE, BODY_PAIRS, BODY_KEYS, hasSidedMeasures, prevBodyValue,
   WG, weightGoalStatus, weightTrend, weightForecast, fmtKg, fmtForecastSpan, fmtApproxDate, fmtKgRate, forecastHint,
-  bodyFigureModel, smoothPath
+  bodyFigureModel, smoothPath, mergeCheckins
 } from './body-logic.js';
 import { figureShapes } from './heatmap.js';
 import { Nutri } from './nutrition-store.js';
@@ -208,7 +208,7 @@ export async function openWeightGoals() {
       ? html`<p class="form-intro">Ziel: <b>${fmtKg(s.targetKg)}</b>. Trag dein Gewicht ein, ab dann zählt der Fortschritt.</p>`
       : html`
         <section class="wg-card" aria-label="Fortschritt">
-          <p class="wg-now"><span>${s.currentKg !== null ? fmtNum(s.currentKg, 1) : '–'}</span> kg</p>
+          <p class="wg-now"><span>${s.currentKg !== null ? fmtNum(s.currentKg, 2) : '–'}</span> kg</p>
           <p class="wg-prog num"><b>${pct} %</b> geschafft, ${fmtKg(s.doneKg)} von ${fmtKg(s.totalKg)} ${s.dir < 0 ? 'abgenommen' : 'zugenommen'}${s.byTrend ? ' (im Trend)' : ''}</p>
           ${wayMarkup(s, { bar: true })}
           <p class="wg-ends"><span>Start ${fmtDate(s.startDate, 'short')}<b class="sr-only"> ${fmtKg(s.startKg)}</b></span><span>Ziel<b class="sr-only"> ${fmtKg(s.targetKg)}</b></span></p>
@@ -348,18 +348,21 @@ export async function openWeightGoals() {
 export function openCheckinSheet({ checkin = null, measures = false, resume = null } = {}) {
   const today = todayIso();
   const list = Nutri.weights;
-  const lastSided = list.slice().reverse().find((c) => c.m && hasSidedMeasures(c.m));
+  const lastLimbs = list.slice().reverse().find((c) => c.m && Object.keys(c.m).some((k) => BODY_PAIRS.some(([base, , sided]) => sided && k.startsWith(base))));
   let unsaved = Boolean(resume);
   const st = resume || {
     date: checkin ? checkin.date : today,
     kg: checkin && checkin.kg !== undefined ? numToInput(checkin.kg) : '',
     note: checkin ? checkin.note || '' : '',
     m: Object.fromEntries(Object.entries((checkin && checkin.m) || {}).map(([k, v]) => [k, numToInput(v)])),
-    sided: checkin ? hasSidedMeasures(checkin.m) : Boolean(lastSided),
-    sidedToggled: false,
+    sided: hasSidedMeasures((checkin || lastLimbs || {}).m),
     showMeasures: Boolean(measures || (checkin && checkin.m))
   };
   const prevOf = (key) => prevBodyValue(Nutri.weights, st.date, key);
+  // Der andere Check-in am gewählten Tag (auch beim Bearbeiten: Ein belegtes Datum führt beide zusammen)
+  const sameDay = () => Nutri.weights.find((x) => x.date === st.date && (!checkin || x.id !== checkin.id)) || null;
+  // Vorschlag und Plus/Minus starten beim Wert dieses Tages; der Unterschied rechnet weiter gegen den Tag davor
+  const startOf = (key) => { const c = sameDay(); return (key === 'kg' ? c?.kg : c?.m?.[key]) ?? prevOf(key); };
   const hintPrev = (key, unit) => {
     const p = prevOf(key);
     return p === null ? '' : `davor ${fmtNum(p, unit === 'kg' ? 2 : 1)}`;
@@ -369,9 +372,9 @@ export function openCheckinSheet({ checkin = null, measures = false, resume = nu
     const p = prevOf(key);
     return v === null || p === null ? '' : deltaChip(v - p, unit, deltaKind(key));
   };
-  const kgPlace = () => (prevOf('kg') === null ? '0,0' : fmtNum(prevOf('kg'), 2));
+  const kgPlace = () => (startOf('kg') === null ? '0,0' : fmtNum(startOf('kg'), 2));
   const mInput = (key, label, focus = false) => html`
-    <span class="bm-cell"><input class="input num bm-in" type="text" inputmode="decimal" autocomplete="off" value="${st.m[key] || ''}" placeholder="${prevOf(key) === null ? '' : numToInput(prevOf(key))}"
+    <span class="bm-cell"><input class="input num bm-in" type="text" inputmode="decimal" autocomplete="off" value="${st.m[key] || ''}" placeholder="${startOf(key) === null ? '' : numToInput(startOf(key))}"
            data-n-input="m" data-k="${key}" data-select-on-focus ${focus ? raw('data-autofocus') : ''} aria-label="${label} in cm"><span class="bm-delta" data-delta="${key}">${liveDelta(key, st.m[key] || '', 'cm')}</span></span>`;
   const kgFirst = !measures;
   const dateRow = () => html`
@@ -390,8 +393,7 @@ export function openCheckinSheet({ checkin = null, measures = false, resume = nu
                  value="${st.kg}" data-select-on-focus data-n-input="kg" placeholder="${kgPlace()}"><span aria-hidden="true">kg</span></span>
         </div>`);
   const body = () => {
-    // auch beim Bearbeiten: Wird das Datum auf einen belegten Tag gestellt, werden beide Check-ins zusammengeführt
-    const existing = Nutri.weights.find((x) => x.date === st.date && (!checkin || x.id !== checkin.id)) || null;
+    const existing = sameDay();
     return html`
       <form class="form bcheck" novalidate>
         ${kgFirst ? kgRow() : ''}
@@ -468,16 +470,16 @@ export function openCheckinSheet({ checkin = null, measures = false, resume = nu
       el.addEventListener('change', (e) => {
         const t = e.target;
         if (t.dataset.nInput === 'date' && isValidIso(t.value)) { st.date = t.value > today ? today : t.value; rerender(); }
-        else if (t.dataset.nInput === 'sided') { st.sided = t.checked; st.sidedToggled = true; rerender(); }
+        else if (t.dataset.nInput === 'sided') { st.sided = t.checked; rerender(); }
       });
       el.addEventListener('click', (e) => {
         const b = e.target.closest('[data-n]');
         if (!b) return;
         e.preventDefault();          // Morphing kann den Knopf umbauen – kein versehentliches Absenden
         if (b.dataset.n === 'step') {
-          // Leeres Feld: ab dem letzten Gewicht weiterzählen
-          const now = parseNum(st.kg) ?? prevOf('kg');
-          if (now === null) return;
+          // Leeres Feld: ab dem letzten Gewicht weiterzählen, ohne jedes Gewicht erst eines tippen
+          const now = parseNum(st.kg) ?? startOf('kg');
+          if (now === null) { el.querySelector('#bc-kg').focus(); return; }
           st.kg = numToInput(clamp(Math.round((now + Number(b.dataset.d)) * 100) / 100, WEIGHT_MIN, WEIGHT_MAX));
           unsaved = true;
           el.querySelector('#bc-kg').value = st.kg;
@@ -505,7 +507,6 @@ export function openCheckinSheet({ checkin = null, measures = false, resume = nu
         const kg = kgRaw === '' ? null : parseNum(kgRaw);
         if (kgRaw !== '' && (kg === null || kg < WEIGHT_MIN || kg > WEIGHT_MAX)) return fail(`Gewicht: bitte einen Wert zwischen ${WEIGHT_MIN} und ${WEIGHT_MAX} kg eintragen.`, '#bc-kg');
         const m = {};
-        // nur sichtbare Felder übernehmen (Umschalten links/rechts ↔ gemeinsam verwirft die ausgeblendeten)
         const visible = new Set(Array.from(el.querySelectorAll('[data-n-input="m"]')).map((x) => x.dataset.k));
         for (const [k, v] of Object.entries(st.m)) {
           if (!visible.has(k)) continue;
@@ -517,12 +518,11 @@ export function openCheckinSheet({ checkin = null, measures = false, resume = nu
         }
         if (kg === null && !Object.keys(m).length) return fail('Bitte mindestens das Gewicht oder ein Maß eintragen.', '#bc-kg');
         const date = isValidIso(st.date) && st.date <= today ? st.date : today;
-        // Bearbeiten: ausgeblendete Felder des alten Check-ins bleiben erhalten, wenn die Maße gar nicht geöffnet wurden
-        // Bearbeiten: Was das Formular nicht zeigt, bleibt erhalten – außer der Schalter „links/rechts“ wurde bewusst
-        // umgelegt (dann ersetzt die neue Ansicht die alte).
-        const keepM = checkin && !(st.showMeasures && st.sidedToggled)
-          ? Object.fromEntries(Object.entries(checkin.m || {}).filter(([k]) => !visible.has(k))) : {};
-        Nutri.saveWeight({ id: checkin ? checkin.id : uid('bw'), date, kg: kg === null ? undefined : kg, m: { ...keepM, ...m }, note: st.note, createdAt: Date.now() });
+        // Was das Formular gerade nicht zeigt (links/rechts ↔ gemeinsam), bleibt erhalten und weicht nur, wo in der
+        // Ansicht für dasselbe Körperteil ein Wert steht. Dieselbe Regel wie bei zwei Check-ins am selben Tag
+        const hidden = Object.fromEntries(Object.entries(st.m).filter(([k]) => !visible.has(k)));
+        const all = mergeCheckins({ date, m: hidden }, { date, m })?.m || {};
+        Nutri.saveWeight({ id: checkin ? checkin.id : uid('bw'), date, kg: kg === null ? undefined : kg, m: all, note: st.note, createdAt: Date.now() });
         haptic('success');
         unsaved = false;
         handle.close();

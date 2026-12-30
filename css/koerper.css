@@ -5,10 +5,12 @@
 
 /* ---------- Gewicht ------------------------------------------ */
 .bw { display: flex; flex-direction: column; gap: 16px; padding: var(--pad); }
-.tri { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; }
+.tri { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; column-gap: 8px; }
 .tri > p:not(.tri-big) { padding-bottom: 5px; }
-.tri-big b { font-size: min(2.75rem, 12vw); font-weight: 600; letter-spacing: -0.04em; line-height: 48px; }
+.tri-big b { font-size: min(2.75rem, 10.5vw); font-weight: 600; letter-spacing: -0.04em; line-height: 48px; }
 .tri-big b s { margin-left: 1px; font-size: 1.0625rem; }
+/* Noch kein Trend: Die Messpunkte stehen allein */
+#weight-chart.is-dots .chart-raw { r: 4.5px; fill: var(--acc); }
 .bw--none { align-items: center; gap: 6px; text-align: center; }
 .bw--none .box-text { margin: 0; text-wrap: balance; }
 .bw-ghost { display: block; width: 100%; height: 120px; margin: 0 0 12px; }

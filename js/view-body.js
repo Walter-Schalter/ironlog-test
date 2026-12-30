@@ -92,7 +92,7 @@ function weightBox(today) {
   const tr = weightTrend(Nutri.weights, today);
   const last = latestBodyValues(Nutri.weights).kg;
   const rate = tr.ok ? tr.ratePerWeek : null;
-  const mean = tr.ok ? tr.trendKg : st.avg7;                    // derselbe Wert wie am Ende der Linie im Diagramm
+  const mean = tr.ok ? tr.trendKg : st.avg7;                    // mit Trend derselbe Wert wie am Ende der Linie im Diagramm
   const day = relativeDay(last.date) || fmtDate(last.date, isLongAgo(last.date) ? 'numeric' : 'dayMonth');
   return html`
     <section class="box lit bw" aria-label="Gewicht">
@@ -139,7 +139,10 @@ function drawWeightChart() {
   const days = (RANGES[S.ui.body.range] || RANGES['8W'])[1];
   const from = days ? addDays(today, -days) : all[0].date;
   const pts = all.filter((w) => w.date >= from);
-  const trend = trendCurve(Nutri.weights, today).filter((p) => p.date >= from);
+  // Ohne Trend („Trend ab 5 Werten“) nur die Messpunkte, dafür größer
+  const hasTrend = weightTrend(Nutri.weights, today).ok;
+  const trend = hasTrend ? trendCurve(Nutri.weights, today).filter((p) => p.date >= from) : [];
+  host.classList.toggle('is-dots', !hasTrend);
   const goal = weightGoalView(today).status;
   // Beginnen die Wiegungen kurz nach dem Zeitraum, fängt die Linie trotzdem am Rand an
   const start = pts.length && isoTs(pts[0].date) - isoTs(from) < 14 * DAY_MS ? pts[0].date : from;
