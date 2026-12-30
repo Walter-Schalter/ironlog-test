@@ -770,6 +770,101 @@ check('Schnell-Eintrag ohne Namen: „Schnell eingetragen“ steht nur einmal', 
   assert.equal(once(await p.locator('#view-nutrition .nlist .nrow').innerText()), 1);
 }, { viewport: { width: 412, height: 915 } });
 
+// benötigt: nur vorhandene Helfer aus tests/e2e.mjs (check, openDemo, open, toTab, top, assert)
+/** Training neu zeichnen, nachdem der Zustand von außen geändert wurde */
+async function redraw(p) { await toTab(p, 'plan'); await toTab(p, 'workout', 400); }
+
+check('Training 8.0.1: „Nach unten“ lässt die offene Übung offen', async (p) => {
+  await openDemo(p);
+  const name = await p.locator('.ex.is-open .ex-name').innerText();
+  await p.click('.ex.is-open [data-act="entry-menu"]'); await p.waitForTimeout(350);
+  await top(p).locator('[data-value="down"]').click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.ex.is-open .ex-name').innerText(), name);
+  assert.equal(await p.locator('.ex').nth(1).locator('.ex-name').innerText(), name);
+});
+
+check('Training 8.0.1: Bestwert-Zeile trennt Zahl und Einheit nicht', async (p) => {
+  await openDemo(p);
+  const row = p.locator('.ex.is-open .set').nth(1);
+  await row.locator('input[data-field="weight"]').fill('300'); await row.locator('input[data-field="reps"]').fill('12');
+  await row.locator('.set-check').click(); await p.waitForTimeout(350);
+  const lines = await p.locator('.ex.is-open .set-note').first().evaluate((el) => {
+    el.style.width = '150px';
+    return [...el.querySelectorAll('.one')].map((x) => x.getClientRects().length);
+  });
+  assert.ok(lines.length >= 1 && lines.every((n) => n === 1), `${lines}`);
+});
+
+check('Training 8.0.1: ohne Sätze abgehakter Trainingstag behält im Kopf seinen Namen', async (p) => {
+  await openDemo(p);
+  await p.evaluate(async () => { const a = await import('./js/training-logic.js'); const d = window.IRONLOG.state.draft; d.entries = []; a.finishDraft('checked'); a.openDay(d.date); });
+  await redraw(p);
+  assert.equal(await p.locator('.appbar .bar-pick span').innerText(), 'Push');
+  assert.match(await p.locator('.rest').innerText(), /ohne Sätze abgehakt/);
+});
+
+check('Training 8.0.1: „Freies Training“ heißt auch gespeichert so, in der Woche kurz „Frei“', async (p) => {
+  await openDemo(p);
+  await p.click('[data-act="choose-split"]'); await p.waitForTimeout(350);
+  await top(p).locator('[data-value="free"]').click(); await p.waitForTimeout(400);
+  await p.evaluate(async () => {
+    const a = await import('./js/training-logic.js'); const d = window.IRONLOG.state.draft; const date = d.date;
+    const item = window.IRONLOG.state.splits.find((s) => s.items.length).items[0];
+    d.touched = true;
+    d.entries = [{ entryId: 'frei', exerciseId: item.exerciseId, machineId: item.defaultMachineId, sets: [{ sid: 'a', type: 'normal', weight: '20', reps: '10', partials: 0, drops: [], completed: true }] }];
+    a.finishDraft('all'); a.openDay(date);
+  });
+  await redraw(p);
+  assert.equal(await p.locator('.appbar .bar-pick span').innerText(), 'Freies Training');
+  const tag = p.locator('.week .wday.is-selected .wday-name');
+  assert.equal(await tag.innerText(), 'Frei');
+  assert.ok(await tag.evaluate((el) => el.scrollWidth <= el.clientWidth), 'passt in die Spalte');
+}, { viewport: { width: 320, height: 800 } });
+
+check('Training 8.0.1: Kalender bei 320, der Monat bleibt in einer Zeile', async (p) => {
+  await openDemo(p);
+  await p.click('[data-act="open-calendar"]'); await p.waitForTimeout(400);
+  for (let i = 0; i < 12; i++) {
+    const [h, over, month] = await top(p).locator('.cal-nav b').evaluate((el) => [el.getBoundingClientRect().height, el.scrollWidth - el.clientWidth, el.textContent]);
+    assert.ok(h < 30 && over <= 0, `${month}: ${h} ${over}`);
+    await top(p).locator('[data-cal="-1"]').click(); await p.waitForTimeout(80);
+  }
+}, { viewport: { width: 320, height: 800 } });
+
+check('Training 8.0.1: nur aufgewärmt zeigt „W“ statt „0/0“', async (p) => {
+  await openDemo(p);
+  await p.evaluate(async () => {
+    const a = await import('./js/training-logic.js'); const S = window.IRONLOG.state; const date = S.draft.date;
+    S.draft.touched = true;
+    S.draft.entries[0].sets = [{ sid: 'w', type: 'warmup', weight: '20', reps: '10', partials: 0, drops: [], completed: true }];
+    a.finishDraft('checked'); a.openDay(date);
+  });
+  await redraw(p);
+  const card = p.locator('.ex:not(.is-open)').first();
+  assert.match(await card.innerText(), /nur aufgewärmt/);
+  assert.equal((await card.locator('.ex-tile').innerText()).trim(), 'W');
+});
+
+check('Training 8.0.1: an einem anderen Tag steht „für diesen Tag“', async (p) => {
+  await openDemo(p);
+  await p.evaluate(() => { const d = window.IRONLOG.state.draft; d.date = '2026-12-01'; d.entries = []; d.touched = true; });
+  await redraw(p);
+  assert.match(await p.locator('#view-workout').innerText(), /Übungen für diesen Tag hinzu/);
+});
+
+check('Training 8.0.1: ein neuer Tag ohne Übungen steht mit Namen da, nicht als Pausentag', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'plan');
+  await p.click('[data-act="plan-add-day"]'); await p.waitForTimeout(350);
+  await top(p).locator('[name="name"]').fill('Testtag'); await top(p).locator('label.wdays-opt').first().click();
+  await top(p).locator('[type="submit"]').click(); await p.waitForTimeout(600);
+  await toTab(p, 'workout', 400);
+  assert.equal(await p.locator('.appbar .bar-pick span').innerText(), 'Testtag');
+  const text = await p.locator('#view-workout').innerText();
+  assert.match(text, /Noch keine Übungen/);
+  assert.doesNotMatch(text, /Heute ist Pause/);
+});
+
 check('Netto-Analyse: Enter im Grammfeld speichert nicht ungewollt', async (p) => {
   await open(p);
   await putMeta(p, [['seenChangelogV2', true], ['nutriFoods', [{ id: 'f1', name: 'Reis', per100: { kcal: 350 } }]]]);

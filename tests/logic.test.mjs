@@ -1222,13 +1222,16 @@ describe('Skip & Krank', () => {
     a.S.draft = a.normDraft(JSON.parse(JSON.stringify(a.S.draft)));
     assert.equal(a.finishDraft('all').entries[0].sets[0].weight, 85);
   });
-  test('Freies Training an einem Pausentag heißt „Training“, nicht „Pause“', () => {
+  test('Freies Training an einem Pausentag heißt „Freies Training“, nicht „Pause“; Gespeichertes behält seinen Namen', () => {
     mitPlan(() => {
       setSessions([]);
       app.S.draft = { splitId: 'p1', splitName: 'Mittwoch – Pause', isRest: true, date: '2026-11-25', touched: true, entries: [{ entryId: 'e', exerciseId: 'ex1', machineId: 'm1', sets: [{ sid: 'a', type: 'normal', weight: '40', reps: '10', partials: 0, drops: [], completed: true }] }] };
       const rec = app.finishDraft('all');
-      assert.equal(rec.splitName, 'Training');
+      assert.equal(rec.splitName, 'Freies Training');
       assert.equal(rec.isRestDay, false);
+      app.S.sessions.find((s) => s.id === rec.id).splitName = 'Training';
+      app.S.draft = { ...app.S.draft || {}, editingSessionId: rec.id, splitId: 'p1', splitName: 'Training', isRest: false, date: '2026-11-25', touched: true, entries: [{ entryId: 'e', exerciseId: 'ex1', machineId: 'm1', sets: [{ sid: 'a', type: 'normal', weight: '45', reps: '10', partials: 0, drops: [], completed: true }] }] };
+      assert.equal(app.finishDraft('all').splitName, 'Training');
     });
   });
   test('Wochenseite und Kalender rechnen gleich: jeder geplante Tag zählt, Nachgeholtes auch über die Woche hinaus', () => {
