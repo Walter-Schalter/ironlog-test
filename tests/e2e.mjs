@@ -865,6 +865,97 @@ check('Training 8.0.1: ein neuer Tag ohne Übungen steht mit Namen da, nicht als
   assert.doesNotMatch(text, /Heute ist Pause/);
 });
 
+check('Training: Unterzeile im Kopf läuft auf schmalen Handys nicht unter die Zeit', async (p) => {
+  await openDemo(p);
+  for (let i = 0; i < 30 && await p.locator('.set.is-next .set-check').count(); i++) { await p.locator('.set.is-next .set-check').first().click(); await p.waitForTimeout(120); }
+  await p.click('[data-act="finish"]'); await p.waitForTimeout(500);
+  while (await p.locator('#sheet-root .layer.is-open').count()) { await p.goBack(); await p.waitForTimeout(350); }
+  for (const width of [320, 360, 390, 412]) {
+    await p.setViewportSize({ width, height: 800 }); await p.waitForTimeout(150);
+    const seen = await p.evaluate(() => { const r = document.querySelector('.bar-day').getBoundingClientRect(); return { text: document.querySelector('.bar-day').innerText.trim(), frei: r.right <= document.querySelector('.clock').getBoundingClientRect().left && r.left >= document.querySelector('#bar-lead > *').getBoundingClientRect().right }; });
+    assert.deepEqual(seen, { text: width < 384 ? 'gespeichert' : 'Mo., 14. Dez. · gespeichert', frei: true }, `${width}`);
+  }
+});
+
+// keine neuen Importe (nutzt check, openDemo, V, top aus tests/e2e.mjs)
+check('Fortschritt: Das gewählte Gerät ist sichtbar, gerollt wird nur die Chip-Zeile', async (p) => {
+  await openDemo(p);
+  await p.evaluate(() => new Promise((ok) => {
+    const r = indexedDB.open('IronlogTestDB');
+    r.onsuccess = () => {
+      const tx = r.result.transaction(['machines', 'sessions'], 'readwrite');
+      ['Hammer Strength Brustpresse', 'Technogym Brustpresse'].forEach((name, i) => {
+        tx.objectStore('machines').put({ id: `m_x${i}`, exerciseId: 'ex_chest_press', name, unit: 'kg' });
+        tx.objectStore('sessions').put({ id: `q${i}`, date: `2026-12-0${8 + i}`, timestamp: Date.parse(`2026-12-0${8 + i}T12:00`), splitId: 'day_mon_push', splitName: 'Push', isRestDay: false, duration: 3600, entries: [{ exerciseId: 'ex_chest_press', machineId: `m_x${i}`, exerciseName: 'Brustpresse', machineName: name, unit: 'kg', sets: [{ weight: 50, reps: 8, type: 'normal', partials: 0, drops: [] }] }] });
+      });
+      tx.oncomplete = ok;
+    };
+  }));
+  await p.reload(); await p.waitForSelector('html.is-ready');
+  await p.click('.tab[data-tab="stats"]');
+  await p.click('[data-act="stats-page"][data-v="exercises"]');
+  await p.click('#view-stats [data-ex="ex_chest_press"]'); await p.waitForTimeout(400);
+  const at = () => p.evaluate(() => {
+    const c = document.querySelector('#view-stats .chip.is-active').getBoundingClientRect();
+    return { left: c.left, right: c.right, width: innerWidth, row: document.querySelector('#view-stats .chips').scrollLeft, page: scrollY };
+  });
+  const open = await at();
+  assert.ok(open.left >= 0 && open.right <= open.width, JSON.stringify(open));
+  assert.equal(open.page, 0, 'die Seite selbst bleibt oben');
+  // Selbst verschoben bleibt verschoben, wenn nur der Messwert wechselt
+  await p.evaluate(() => { document.querySelector('#view-stats .chips').scrollLeft = 0; });
+  await p.locator('#view-stats [data-act="prog-metric"][data-v="volume"]').click(); await p.waitForTimeout(200);
+  assert.equal((await at()).row, 0);
+}, { viewport: { width: 320, height: 720 } });
+
+check('Fortschritt 320: „Ohne Pin“ passt, Knöpfe im Tagesfenster passen und halten Abstand', async (p) => {
+  await openDemo(p);
+  await p.evaluate(() => new Promise((ok) => {
+    const r = indexedDB.open('IronlogTestDB');
+    r.onsuccess = () => {
+      const tx = r.result.transaction(['sessions'], 'readwrite');
+      tx.objectStore('sessions').put({ id: 'krank', date: '2026-12-06', timestamp: Date.parse('2026-12-06T12:00'), splitId: null, splitName: 'Krank', isRestDay: true, status: 'sick', entries: [] });
+      tx.oncomplete = ok;
+    };
+  }));
+  await p.reload(); await p.waitForSelector('html.is-ready');
+  await p.click('.tab[data-tab="stats"]');
+  const third = await p.locator('#view-stats .fsec .nums small').nth(2).evaluate((e) => ({ text: e.textContent, over: e.scrollWidth - e.clientWidth }));
+  assert.ok(third.over <= 0, JSON.stringify(third));
+  await p.click('[data-act="stats-page"][data-v="sessions"]');
+  await p.locator('#view-stats .fcal [data-date="2026-12-10"]').click(); await p.waitForTimeout(500);
+  const btns = await top(p).locator('.day-rec .acts').evaluate((a) => [...a.children].map((b) => {
+    const r = document.createRange(); r.selectNodeContents(b);
+    const t = r.getBoundingClientRect(); const o = b.getBoundingClientRect();
+    return { text: b.textContent.trim(), air: Math.min(t.left - o.left, o.right - t.right), height: o.height };
+  }));
+  assert.ok(btns.length === 3 && btns.every((b) => b.air >= 3 && b.height >= 44), JSON.stringify(btns));
+  // Ein Tag ohne Sätze: Text und Knöpfe berühren sich nicht
+  await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+  await p.locator('#view-stats .fcal [data-date="2026-12-06"]').click(); await p.waitForTimeout(500);
+  const gaps = await top(p).locator('.day-rec .acts').evaluateAll((l) => l.map((a) => a.getBoundingClientRect().top - a.previousElementSibling.getBoundingClientRect().bottom));
+  assert.ok(gaps.length && gaps.every((g) => g >= 10), JSON.stringify(gaps));
+}, { viewport: { width: 320, height: 720 } });
+
+check('Teilen-Bild: Ein sehr langer Tagesname steht ganz da', async (p) => {
+  await openDemo(p);
+  const texts = await p.evaluate(async () => {
+    const r = await import('./js/recap.js');
+    const { S } = await import('./js/state.js');
+    const s = S.sessions.find((x) => x.entries.length);
+    await r.loadRecapFont();
+    return ['dark', 'light', 'clear'].map((style) => {
+      const c = document.createElement('canvas'); const ctx = c.getContext('2d'); const out = [];
+      const fill = ctx.fillText.bind(ctx);
+      ctx.fillText = (t, x, y) => { out.push(t); fill(t, x, y); };
+      const data = r.buildRecapData({ session: { ...s, splitName: 'Oberkörper Hypertrophie und Kraftausdauer Spezialtag' }, sessions: S.sessions, exercises: S.exercises, machines: S.machines });
+      r.renderRecapCanvas(c, data, { style });
+      return out.join(' ');
+    });
+  });
+  for (const t of texts) assert.ok(t.includes('Oberkörper Hypertrophie und Kraftausdauer Spezialtag'), t);
+});
+
 check('Netto-Analyse: Enter im Grammfeld speichert nicht ungewollt', async (p) => {
   await open(p);
   await putMeta(p, [['seenChangelogV2', true], ['nutriFoods', [{ id: 'f1', name: 'Reis', per100: { kcal: 350 } }]]]);

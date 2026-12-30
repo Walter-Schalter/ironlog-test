@@ -102,7 +102,7 @@ Views.workout = {
       titleMarkup: html`<button type="button" class="bar-pick" data-act="choose-split" aria-label="Trainingstag: ${name}. Tippen zum Wechseln"><span>${name}</span>${icon('chevron-down')}</button>`,
       subMarkup: away
         ? html`<button type="button" class="bar-date" data-act="go-today" aria-label="${fmtDate(d.date, 'full')}. Zurück zu heute"><span class="bar-day">${state ? html`<em class="is-warn">${state}</em>` : dateText}</span><b>Heute</b></button>`
-        : html`<span class="bar-date"><span class="bar-day">${dateText}${state ? html`<em class="${cls(d.editDirty && 'is-warn')}"> · ${state}</em>` : ''}</span></span>`,
+        : html`<span class="bar-date"><span class="bar-day">${state ? html`<span class="bar-long">${dateText} · </span><em class="${cls(d.editDirty && 'is-warn')}">${state}</em>` : dateText}</span></span>`,
       actions: rest ? '' : clockMarkup(d),
       extra: rest ? '' : sessionBand(d)
     };
