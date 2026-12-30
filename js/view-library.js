@@ -59,6 +59,7 @@ function filter() {
     let n = 0;
     box.querySelectorAll('[data-find]').forEach((row) => { row.hidden = !words.every((w) => row.dataset.find.includes(w)); if (!row.hidden) n++; });
     box.hidden = !n;
+    box.querySelector('.list-head span').textContent = plural(n, 'Übung', 'Übungen');
     if (n) any = true;
   });
   const none = $('#view-plan [data-lib-none]');
