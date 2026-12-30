@@ -562,6 +562,101 @@ check('Rote Meldung im Formular verschwindet beim Tippen, Scanner-Meldung lässt
   assert.ok(msg.bottom <= form.top || msg.top >= form.bottom, JSON.stringify({ msg, form }));
 }, { viewport: { width: 412, height: 915 } });
 
+// Importe: keine neuen (open, putMeta, toTab, top, assert aus e2e.mjs)
+/** Körper: Check-ins setzen und auf den Reiter gehen (Uhr steht auf dem 29.9.2026) */
+async function openBody(p, list) {
+  await p.clock.setFixedTime(new Date('2026-09-29T10:00:00+02:00'));
+  await open(p);
+  await putMeta(p, [['seenChangelogV2', true], ['bodyWeights', list.map((c) => ({ id: c.date, createdAt: 1, ...c }))]]);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+  await toTab(p, 'body');
+}
+const bodySaved = (p) => p.evaluate(() => new Promise((res) => { const rq = indexedDB.open('IronlogTestDB', 1); rq.onsuccess = () => { const g = rq.result.transaction(['meta']).objectStore('meta').get('bodyWeights'); g.onsuccess = () => { rq.result.close(); res(g.result ? g.result.value : []); }; }; }));
+const bodySave = async (p) => { await top(p).locator('form > button[type="submit"]').click(); await p.waitForTimeout(450); };
+
+check('Check-in ändern, links/rechts umlegen: Arm- und Beinwerte weichen nur, wo neu eingetragen wurde', async (p) => {
+  const sided = { waist_r: 84, armL_r: 37, armL_t: 39, armR_r: 37.5, armR_t: 39.5, calfL_r: 40, calfR_r: 40.5 };
+  await openBody(p, [{ date: '2026-09-20', kg: 80, m: sided }]);
+  const edit = async (toggle) => {
+    if (!(await p.locator('[data-act="body-edit"]').count())) { await p.locator('[data-act="body-list"]').click(); await p.waitForTimeout(350); }
+    await p.locator('[data-act="body-edit"]').first().click(); await p.waitForTimeout(400);
+    if (toggle !== undefined) { await top(p).locator('input[data-n-input="sided"]').setChecked(toggle); await p.waitForTimeout(250); }
+  };
+  const fill = (k, v) => top(p).locator(`input[data-k="${k}"]`).fill(v);
+  const reload = async () => { await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300); await toTab(p, 'body'); return (await bodySaved(p))[0].m; };
+  // links/rechts → gemeinsam, nichts eingetragen: alles bleibt
+  await edit(false); await bodySave(p);
+  assert.deepEqual(await reload(), sided);
+  // nur der entspannte Oberarm gemeinsam: nur dessen Seiten weichen
+  await edit(false); await fill('arm_r', '38'); await bodySave(p);
+  const both = { waist_r: 84, arm_r: 38, armL_t: 39, armR_t: 39.5, calfL_r: 40, calfR_r: 40.5 };
+  assert.deepEqual(await reload(), both);
+  // gemeinsam → links/rechts, nichts eingetragen: alles bleibt
+  await edit(true); await bodySave(p);
+  assert.deepEqual(await reload(), both);
+  // nur links neu: rechts behält den gemeinsamen Wert, kein doppelter Oberarm
+  await edit(true); await fill('armL_r', '38,5'); await bodySave(p);
+  assert.deepEqual(await reload(), { waist_r: 84, armL_r: 38.5, armR_r: 38, armL_t: 39, armR_t: 39.5, calfL_r: 40, calfR_r: 40.5 });
+  // Ein sichtbares Feld absichtlich leeren löscht den Wert weiterhin
+  await edit(); await fill('calfR_r', ''); await fill('waist_r', ''); await bodySave(p);
+  assert.deepEqual(await reload(), { armL_r: 38.5, armR_r: 38, armL_t: 39, armR_t: 39.5, calfL_r: 40 });
+});
+
+check('Maße: links/rechts ist so voreingestellt wie beim letzten Check-in mit Arm- oder Beinmaßen', async (p) => {
+  await openBody(p, [{ date: '2026-09-01', m: { armL_r: 37, armR_r: 37.5 } }, { date: '2026-09-20', m: { arm_r: 38 } }, { date: '2026-09-25', m: { waist_r: 84 } }]);
+  await p.locator('[data-act="body-measure"]').click(); await p.waitForTimeout(400);
+  assert.equal(await top(p).locator('input[data-n-input="sided"]').isChecked(), false);
+});
+
+check('Am selben Tag: Plus und graue Werte starten beim heutigen Wert, der Unterschied rechnet gegen den Tag davor', async (p) => {
+  await openBody(p, [{ date: '2026-09-20', kg: 81.1, m: { waist_r: 85.1, neck: 39 } }, { date: '2026-09-29', kg: 80.9, m: { waist_r: 83.5 } }]);
+  await p.locator('[data-act="body-checkin"]').click(); await p.waitForTimeout(400);
+  const kg = top(p).locator('#bc-kg');
+  assert.equal(await kg.getAttribute('placeholder'), '80,9');
+  assert.match(await top(p).locator('.bc-line').innerText(), /davor 81,1/);
+  await top(p).locator('[data-n="step"][data-d="0.1"]').click();
+  assert.equal(await kg.inputValue(), '81');
+  assert.match(await top(p).locator('.bc-line').innerText(), /−0,1 kg/);
+  await top(p).locator('[data-n="measures"]').click(); await p.waitForTimeout(300);
+  const waist = top(p).locator('input[data-k="waist_r"]');
+  assert.equal(await waist.getAttribute('placeholder'), '83,5');
+  assert.equal(await top(p).locator('input[data-k="neck"]').getAttribute('placeholder'), '39', 'heute nicht gemessen: Wert davor');
+  await waist.fill('83,1');
+  assert.match(await top(p).locator('[data-delta="waist_r"]').innerText(), /−2,0 cm/);
+});
+
+check('Körper bei 320: große Gewichte berühren sich nicht, das Ziele-Fenster rundet wie die Seite', async (p) => {
+  await openBody(p, [{ date: '2026-09-01', kg: 130 }, { date: '2026-09-28', kg: 123.45 }]);
+  const gaps = await p.evaluate(() => {
+    const r = [...document.querySelectorAll('.bw .tri b')].map((e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); });
+    return [r[1].left - r[0].right, r[2].left - r[1].right];
+  });
+  assert.ok(gaps.every((g) => g >= 4), `Abstand ${gaps}`);
+  await putMeta(p, [['weightGoals', { target: { kg: 100, setAt: '2026-09-01', startKg: 130, startDate: '2026-09-01' }, milestones: [] }]]);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+  await toTab(p, 'body');
+  await p.locator('[data-act="weight-goals"]').click(); await p.waitForTimeout(400);
+  assert.match(await top(p).locator('.wg-now').innerText(), /123,45 kg/);
+}, { viewport: { width: 320, height: 700 } });
+
+check('Gewichtsdiagramm: ohne Trend nur Messpunkte, mit Trend die Linie', async (p) => {
+  await openBody(p, [{ date: '2026-09-25', kg: 80.1 }, { date: '2026-09-28', kg: 80.3 }]);
+  assert.equal(await p.locator('#weight-chart .chart-raw').count(), 2);
+  assert.equal(await p.locator('#weight-chart .chart-line, #weight-chart .chart-dot.is-end').count(), 0);
+  assert.equal(await p.locator('#weight-chart .chart-raw').first().evaluate((e) => getComputedStyle(e).r), '4.5px');
+  await openBody(p, [1, 4, 8, 12, 16, 20].map((d) => ({ date: `2026-09-${String(d + 8).padStart(2, '0')}`, kg: 80 + d / 20 })));
+  assert.equal(await p.locator('#weight-chart .chart-line').count(), 1);
+});
+
+check('Erstes Gewicht: Plus ohne Vorwert setzt den Cursor ins Zahlenfeld', async (p) => {
+  await openBody(p, []);
+  await p.locator('[data-act="body-checkin"]').click(); await p.waitForTimeout(400);
+  await top(p).locator('#bc-kg').blur();
+  await top(p).locator('[data-n="step"][data-d="0.1"]').click();
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'bc-kg');
+  assert.equal(await top(p).locator('#bc-kg').inputValue(), '');
+});
+
 check('Netto-Analyse: Enter im Grammfeld speichert nicht ungewollt', async (p) => {
   await open(p);
   await putMeta(p, [['seenChangelogV2', true], ['nutriFoods', [{ id: 'f1', name: 'Reis', per100: { kcal: 350 } }]]]);
@@ -1902,12 +1997,13 @@ check('Unterarm und Unterschenkel: im Check-in erfassen (L/R, entspannt/angespan
   const after = await readM();
   assert.equal(after.kg, 89.5);
   assert.deepEqual(after.m, saved, 'alle Seitenwerte noch da');
-  // bewusst auf „gemeinsam“ umgestellt: Seitenwerte werden durch die gemeinsamen ersetzt
+  // auf „gemeinsam“ umgestellt: Nur die Seitenwerte, für die ein gemeinsamer Wert eingetragen wurde, weichen
   await openEdit();
   await top(p).locator('input[data-n-input="sided"]').uncheck(); await p.waitForTimeout(250);
   await top(p).locator('input[data-k="forearm_r"]').fill('31,2');
   await top(p).locator('form > button[type="submit"]').click(); await p.waitForTimeout(500);
-  assert.deepEqual((await readM()).m, { forearm_r: 31.2 });
+  const { forearmL_r, forearmR_r, ...rest } = saved;
+  assert.deepEqual((await readM()).m, { ...rest, forearm_r: 31.2 });
   // neuer Check-in merkt sich links/rechts vom letzten mit Seitenwerten
   await putMeta(p, [['bodyWeights', [{ id: 'alt', date: '2026-01-05', kg: 91, m: { calfL_r: 40, calfR_r: 40.2 } }]]]);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
