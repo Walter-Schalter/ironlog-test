@@ -3207,6 +3207,42 @@ check('Einstellungen: „Nach Updates suchen“ ist immer da, findet die neue Ve
   } finally { srv.closeAllConnections(); srv.close(); }
 }, { serviceWorkers: 'allow' });
 
+check('Alter Eintrag mit 0,3 statt 0,25 Bechern: Liste, Ändern und Kopieren nehmen 0,25', async (p) => {
+  await openDemo(p);
+  await p.evaluate(async () => {
+    const { Nutri } = await import('/js/nutrition-store.js'); const { Storage } = await import('/js/storage.js'); const { todayIso } = await import('/js/utils.js');
+    const per100 = { kcal: 267, carbs: 30, protein: 4.2, fat: 14, fiber: 1 };
+    Nutri.saveFood({ id: 'eis', name: 'Zz Eis', per100, portions: [{ id: 'pb', label: 'Becher', grams: 406 }], createdAt: 1, updatedAt: 1 });
+    await Storage.updateMeta('nutriLog', (l) => [...l, { id: 'alt1', date: todayIso(), time: '12:00', createdAt: 1, foodId: 'eis', name: 'Zz Eis', grams: 101.5, per100, portion: { label: 'Becher', count: 0.3 } }]);
+  });
+  await p.waitForTimeout(300); await p.reload(); await p.waitForSelector('html.is-ready'); await toTab(p, 'nutrition');
+  const row = p.locator('[data-act="nutri-entry"][data-id="alt1"]');
+  assert.match(await row.innerText(), /0,25 × Becher · 101,5\sg/);
+  await row.click(); await p.waitForTimeout(400);
+  assert.deepEqual([await top(p).locator('#namount-f').inputValue(), await top(p).locator('#namount-g').inputValue()], ['0,25', '101,5']);
+  await top(p).locator('[data-n="repeat"]').click(); await p.waitForTimeout(500);
+  const all = await p.evaluate(async () => { const { Nutri } = await import('/js/nutrition-store.js'); return Nutri.log.filter((e) => e.foodId === 'eis').map((e) => [e.grams, e.portion.count]); });
+  assert.deepEqual(all, [[101.5, 0.25], [101.5, 0.25]]);
+});
+
+check('Kurzmeldung lässt sich wegwischen, „Rückgängig“ bleibt ein Tipp', async (p) => {
+  await openDemo(p);
+  const show = () => p.evaluate(async () => { window.__undo = 0; const { toast } = await import('/js/ui.js'); toast('1 Eintrag übernommen', { type: 'success', action: { label: 'Rückgängig', run: () => { window.__undo += 1; } } }); });
+  const drag = async (dx, dy, { on = '.toast-msg', steps = 8, slow = 0 } = {}) => {
+    const b = await p.locator(on).boundingBox(); const x = b.x + b.width / 2; const y = b.y + b.height / 2;
+    await p.mouse.move(x, y); await p.mouse.down();
+    for (let i = 1; i <= steps; i++) { await p.mouse.move(x + (dx * i) / steps, y + (dy * i) / steps); if (slow) await p.waitForTimeout(slow); }
+    await p.mouse.up(); await p.waitForTimeout(350);
+  };
+  const there = () => p.locator('.toast').count();
+  for (const [dx, dy] of [[160, 0], [-160, 0], [0, 60]]) { await show(); await p.waitForTimeout(350); await drag(dx, dy); assert.equal(await there(), 0, `weg nach ${dx}/${dy}`); }
+  await show(); await p.waitForTimeout(350); const before = await p.locator('.toast').boundingBox();
+  await drag(30, 0, { slow: 30 }); assert.equal(await there(), 1, 'zu kurz: bleibt');
+  assert.equal(Math.round((await p.locator('.toast').boundingBox()).x), Math.round(before.x), 'und sitzt wieder an seinem Platz');
+  await drag(-140, 0, { on: '.toast-action' }); assert.equal(await there(), 0); assert.equal(await p.evaluate(() => window.__undo), 0, 'Wischen löst nichts aus');
+  await show(); await p.waitForTimeout(350); await p.locator('.toast-action').click(); assert.equal(await p.evaluate(() => window.__undo), 1);
+});
+
 const logOf = (p) => p.evaluate(() => new Promise((res) => {
   const rq = indexedDB.open('IronlogTestDB', 1);
   rq.onsuccess = () => { const db = rq.result; const g = db.transaction('meta').objectStore('meta').getAll(); g.onsuccess = () => { db.close(); const m = Object.fromEntries(g.result.map((x) => [x.key, x.value])); res({ log: m.nutriLog || [], goals: m.nutriGoals || [] }); }; };

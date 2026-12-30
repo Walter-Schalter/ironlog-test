@@ -2,6 +2,10 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 8.1.1 – 30.12.2026 (Wegwischen, Viertel-Portionen)
+- **Kurzmeldungen** lassen sich zur Seite oder nach unten wegwischen. Wischen über „Rückgängig“ löst es nicht aus.
+- **Portionen:** Bis 4.25 gespeicherte Einträge trugen 0,3 statt 0,25. Beim Laden wird die getippte Zahl aus den Gramm hergeleitet (`withTypedCount`), Gramm und Nährwerte bleiben unverändert. Kopieren und Ändern rechnen damit wieder richtig.
+
 ## 8.1.0 – 30.12.2026 (Nach Updates suchen)
 - **Einstellungen › App:** feste Zeile „Nach Updates suchen“ (`update-check`). Sie sieht sofort beim Server nach und zeigt das Ergebnis direkt darunter: neueste Version, wird geladen, bereit zum Neustart, kein Internet.
 - Die automatische Suche beim Start und beim Zurückkehren bleibt unverändert.

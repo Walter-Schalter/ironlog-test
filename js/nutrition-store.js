@@ -6,7 +6,7 @@ import { Storage } from './storage.js';
 import { MAX_TEMPLATES, normMealTemplate, normTemplateList } from './meal-templates.js';
 import { dedupeById } from './state.js';
 import {
-  NUTRI_KEYS, normFood, normNutriEntry, normGoal, isTrainingDay, normGoalList, normNetDraft
+  NUTRI_KEYS, normFood, withTypedCount, normNutriEntry, normGoal, isTrainingDay, normGoalList, normNetDraft
 } from './nutrition-logic.js';
 import {
   normWeight, mergeCheckins, normWeightList, normWeightGoals, withWeightTarget, normBodyProfile
@@ -211,7 +211,7 @@ export const Nutri = {
         this.dailyLog[DAILY_CREATINE_ID] = [...this.creatine];
       }
       this.foods = dedupeById((Array.isArray(foods) ? foods : []).map(normFood).filter(Boolean));
-      this.log = dedupeById((Array.isArray(log) ? log : []).map(normNutriEntry).filter(Boolean));
+      this.log = dedupeById((Array.isArray(log) ? log : []).map(normNutriEntry).filter(Boolean)).map((e) => (e.portion ? withTypedCount(e, this.food(e.foodId)) : e));
       this.goals = normGoalList(goals);
       this.loaded = true;
       this.loadError = null;

@@ -418,7 +418,10 @@ html.kb-open .toast-root { bottom: calc(var(--kb) + 10px); }
 html.is-locked .toast-root { bottom: calc(max(var(--sab), var(--kb), var(--toast-lift, 0px)) + 10px); }
 html.is-locked.toast-top .toast-root { bottom: auto; top: calc(var(--sat) + 10px); }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; width: 100%; max-width: 520px; min-height: 50px; padding: 6px 14px; border-radius: var(--r-box); background: var(--raised); box-shadow: var(--card-edge), var(--lift); font-size: 0.9375rem; font-weight: 600; line-height: 1.35; animation: toast-in var(--t2) var(--ease-pop) both; }
-.toast.is-leaving { opacity: 0; transition: opacity 180ms ease; }
+.toast { touch-action: none; user-select: none; -webkit-user-select: none; transition: transform 200ms var(--ease), opacity 180ms ease; }     /* lässt sich wegwischen */
+.toast.is-dragging { animation: none; transition: none; }
+.toast[style] { animation: none; }
+.toast.is-leaving { opacity: 0; }
 .toast-icon { width: 21px; height: 21px; color: var(--ink2); }
 .toast--success .toast-icon { color: var(--acc-ink); }
 .toast--error .toast-icon { color: var(--danger); }

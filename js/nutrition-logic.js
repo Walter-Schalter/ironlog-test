@@ -349,6 +349,24 @@ export function portionOf(food, e) {
 }
 
 /**
+ * Bis 4.25 wurde die Anzahl auf eine Stelle gerundet gespeichert: aus 0,25 × Becher wurde 0,3, die Gramm blieben richtig.
+ * Passen Anzahl und Gramm nicht zusammen, steckt die getippte Zahl in den Gramm. Nur glatte Werte (Schritte von 0,05
+ * und Drittel), sonst wäre eine später geänderte Portion schuld. Gramm und Nährwerte bleiben, wie sie sind.
+ */
+export function withTypedCount(e, food) {
+  const c = e && e.portion && !e.quick && food ? e.portion.count : 0;
+  if (!c || Math.abs(c * 10 - Math.round(c * 10)) > 1e-6) return e;
+  const same = food.portions.filter((p) => p.label === e.portion.label && p.grams > 0);
+  if (same.some((p) => Math.abs(p.grams * c - e.grams) <= 0.06)) return e;
+  for (const p of same) {
+    const n = Math.round((e.grams / p.grams) * 100) / 100;
+    const cents = Math.round(n * 100) % 100;
+    if (n !== c && r1(n) === r1(c) && (cents % 5 === 0 || [33, 66, 67].includes(cents)) && Math.abs(p.grams * n - e.grams) <= 0.06) return { ...e, portion: { ...e.portion, count: n } };
+  }
+  return e;
+}
+
+/**
  * Früherer Eintrag als Vorlage mit den heutigen Werten: Name, Nährwerte und das heutige Gewicht der Portion.
  * Sonst trüge „1 × Ganzes Gericht“ nach dem Neukochen still das alte Gewicht ein.
  */

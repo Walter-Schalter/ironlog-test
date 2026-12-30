@@ -740,6 +740,20 @@ describe('Teil-Import Ernährung & Körper', () => {
     assert.equal(r.checkins[0].kg, 81.7);
     assert.equal(r.skipped, 1);
   });
+  test('Alte Einträge: 0,25 × Becher war als 0,3 gespeichert, die Gramm verraten die getippte Zahl', () => {
+    const food = { portions: [{ id: 'p', label: 'Becher', grams: 406 }, { id: 'q', label: 'Kugel', grams: 60 }] };
+    const count = (label, c, grams, x = {}) => app.withTypedCount({ grams, portion: { label, count: c }, ...x }, food).portion.count;
+    assert.equal(count('Becher', 0.3, 101.5), 0.25);
+    assert.equal(count('Becher', 0.8, 304.5), 0.75);
+    assert.equal(count('Becher', 0.3, 134), 0.33);
+    assert.equal(count('Becher', 0.3, 121.8), 0.3, 'echte 0,3 bleiben');
+    assert.equal(count('Becher', 0.2, 81.2), 0.2);
+    assert.equal(count('Becher', 1, 390), 1, 'Portion später geändert: Anzahl bleibt');
+    assert.equal(count('Becher', 0.3, 101.5, { quick: true }), 0.3);
+    assert.equal(count('Tüte', 0.3, 101.5), 0.3, 'unbekannte Portion bleibt');
+    assert.equal(app.withTypedCount({ grams: 5 }, food).grams, 5);
+  });
+
   test('IRONLOG-Backup: nur Ernährung & Körper', () => {
     const r = app.parseNutritionImport(JSON.stringify({ app: 'IRONLOG_GYM_TRACKER', data: { exercises: [{ id: 'x' }], nutrition: {
       entries: [{ id: 'n1', date: TODAY, time: '08:00', name: 'Skyr', grams: 250, per100: { kcal: 63, protein: 11 } }],

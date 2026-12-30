@@ -228,7 +228,59 @@ export function toast(message, { type = 'info', action = null, duration = null }
       try { action.run(); } catch (e) { reportError(e, 'toast-action'); }
     });
   }
-  toastTimer = setTimeout(hide, duration || (action ? 10000 : 4000)); // mit Aktion bewusst lange sichtbar
+  const arm = () => { toastTimer = setTimeout(hide, duration || (action ? 10000 : 4000)); }; // mit Aktion bewusst lange sichtbar
+  arm();
+  swipeAway(el, { onHold: () => clearTimeout(toastTimer), onStay: arm });
+}
+
+/** Meldung wegwischen: zur Seite, oder dorthin, wo sie herkam (unten, bei kurzem Dialog oben). Zu kurz gewischt, federt sie zurück. */
+function swipeAway(el, { onHold, onStay }) {
+  let from = null;
+  let axis = '';
+  let d = 0;
+  const up = document.documentElement.classList.contains('is-locked') && document.documentElement.classList.contains('toast-top') ? -1 : 1;
+  const place = (v) => { el.style.transform = axis === 'x' ? `translate3d(${v}px, 0, 0)` : `translate3d(0, ${v}px, 0)`; };
+  el.addEventListener('pointerdown', (e) => {
+    if (from || el.classList.contains('is-leaving') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    from = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+    axis = ''; d = 0;
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!from || e.pointerId !== from.id) return;
+    const dx = e.clientX - from.x;
+    const dy = e.clientY - from.y;
+    if (!axis) {
+      if (Math.hypot(dx, dy) < 8) return;                                   // noch ein Tipp, z. B. auf „Rückgängig“
+      axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      onHold();
+      el.classList.add('is-dragging');
+      try { el.setPointerCapture(e.pointerId); } catch (_) { /* egal */ }
+    }
+    d = axis === 'x' ? dx : dy * up > 0 ? dy : dy * 0.2;                    // in die falsche Richtung nur ein Stück
+    place(d);
+    el.style.opacity = String(Math.max(0.25, 1 - Math.abs(d) / (axis === 'x' ? el.offsetWidth : 160)));
+  });
+  const end = (e) => {
+    if (!from || e.pointerId !== from.id) return;
+    const fast = Math.abs(d) / Math.max(1, performance.now() - from.t) > 0.5;
+    from = null;
+    if (!axis) return;
+    el.classList.remove('is-dragging');
+    const right = axis === 'x' || d * up > 0;
+    if (e.type === 'pointerup' && right && Math.abs(d) > (fast ? 20 : axis === 'x' ? 80 : 28)) {
+      el.classList.add('is-leaving');
+      place(Math.sign(d) * (axis === 'x' ? window.innerWidth : 90));
+      el.style.opacity = '0';
+      setTimeout(() => el.remove(), 200);
+    } else {
+      el.style.transform = 'none';
+      el.style.opacity = '';
+      onStay();
+    }
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('click', (e) => { if (axis) { e.stopPropagation(); e.preventDefault(); } }, true);      // Wischen über „Rückgängig“ löst es nicht aus
 }
 
 /* ---------- Sheets & Dialoge --------------------------------------------------

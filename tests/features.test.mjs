@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '8.1.0');
-    assert.equal(APP_BUILD, '8.1.0-pulse');
+    assert.equal(APP_VERSION, '8.1.1');
+    assert.equal(APP_BUILD, '8.1.1-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
