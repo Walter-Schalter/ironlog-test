@@ -522,12 +522,12 @@ check('Training: Zeit über einer Stunde passt in die Kapsel oben, Tagesnamen we
     const sessions = await all('sessions'); const splits = await all('splits');
     const tx = db.transaction(['sessions', 'splits'], 'readwrite');
     for (const x of sessions) tx.objectStore('sessions').put({ ...x, duration: 4980 });
-    for (const x of splits.filter((s) => s.name.includes('Push'))) tx.objectStore('splits').put({ ...x, name: x.name.replace('Push', 'Pause mit Push') });
+    for (const x of splits.filter((s) => s.name.includes('Push'))) tx.objectStore('splits').put({ ...x, name: `${x.name} Brust lang` });
     await new Promise((ok) => { tx.oncomplete = ok; }); db.close();
   });
   for (const width of [412, 320]) {
     await p.setViewportSize({ width, height: 800 }); await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
-    assert.deepEqual((await p.locator('.wday-name').allInnerTexts()).filter((x) => /Pau/.test(x)), ['Pause'], 'am ganzen Wort gekürzt, ohne Punkt');
+    assert.deepEqual((await p.locator('.wday-name').allInnerTexts()).filter((x) => /Push/.test(x)), ['Push'], 'am ganzen Wort gekürzt, ohne Punkt');
     await p.click('[data-act="open-calendar"]'); await p.waitForTimeout(350);
     await top(p).locator('[data-date="2026-12-11"]').click(); await p.waitForTimeout(400);
     const c = await p.locator('.clock').evaluate((e) => ({ text: e.innerText.trim(), rand: e.querySelector('b').offsetWidth <= e.clientWidth - 12, zeile: e.querySelector('b').offsetHeight < 26 }));
