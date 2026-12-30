@@ -737,6 +737,39 @@ check('Anleitung „IRONLOG als App“: Die Zahlenkreise haben Abstand', async (
   for (const g of gaps) assert.ok(g >= 6, `Abstand ${g}px`);
 });
 
+// Importe: keine (check, assert, openDemo, open, closeChangelog, toTab, openQuick, top wie in tests/e2e.mjs)
+check('Ernährung Verlauf: Zum Ziel und Eiweiß je Kilo stehen als zwei gleiche Spalten', async (p) => {
+  await openDemo(p); await toTab(p, 'nutrition'); await p.locator('[data-act="nutri-page"][data-v="overview"]').first().click(); await p.waitForTimeout(400);
+  const [a, b] = await p.locator('.avgs .figs > div').evaluateAll((els) => els.map((e) => {
+    const r = e.getBoundingClientRect(); const dd = e.querySelector('dd b');
+    return { x: r.left, y: r.top, w: r.width, align: getComputedStyle(e).textAlign, size: dd ? parseFloat(getComputedStyle(dd).fontSize) : 0 };
+  }));
+  assert.equal(a.y, b.y, 'nebeneinander'); assert.ok(b.x > a.x + a.w && Math.abs(a.w - b.w) < 1, 'gleich breit');
+  assert.deepEqual([a.align, b.align], ['center', 'center']); assert.deepEqual([a.size, b.size], [19, 19]);
+}, { viewport: { width: 412, height: 915 } });
+
+check('Neuer Haken: die Fehlermeldung verschwindet beim Tippen', async (p) => {
+  await open(p); await closeChangelog(p); await toTab(p, 'nutrition');
+  await p.click('[data-act="nutri-more"]'); await p.waitForTimeout(300); await top(p).locator('[data-value="dailies"]').click(); await p.waitForTimeout(400);
+  await top(p).getByRole('button', { name: /Neuen Haken/ }).click(); await p.waitForTimeout(400);
+  await top(p).getByRole('button', { name: 'Haken anlegen' }).click();
+  assert.ok(await top(p).locator('.form-error').isVisible());
+  await top(p).locator('input[name="name"]').pressSequentially('Kreatin');
+  assert.ok(await top(p).locator('.form-error').isHidden());
+}, { viewport: { width: 412, height: 915 } });
+
+check('Scanner-Untertitel: 25 cm bleibt zusammen', async (p) => {
+  await open(p); await closeChangelog(p); await toTab(p, 'nutrition'); await p.click('[data-act="nutri-scan"]'); await p.waitForTimeout(400);
+  assert.match(await top(p).locator('.panel-head, header').first().textContent(), /25\u00a0cm\u00a0Abstand/);
+});
+
+check('Schnell-Eintrag ohne Namen: „Schnell eingetragen“ steht nur einmal', async (p) => {
+  await open(p); await closeChangelog(p); await toTab(p, 'nutrition'); await openQuick(p); await p.waitForTimeout(400);
+  await top(p).locator('input[inputmode]').first().fill('500'); await top(p).locator('.btn--primary').first().click(); await p.waitForTimeout(500);
+  const once = (s) => s.split('Schnell eingetragen').length - 1;
+  assert.equal(once(await p.locator('#view-nutrition .nlist .nrow').innerText()), 1);
+}, { viewport: { width: 412, height: 915 } });
+
 check('Netto-Analyse: Enter im Grammfeld speichert nicht ungewollt', async (p) => {
   await open(p);
   await putMeta(p, [['seenChangelogV2', true], ['nutriFoods', [{ id: 'f1', name: 'Reis', per100: { kcal: 350 } }]]]);
@@ -2798,6 +2831,7 @@ check('Körpergewicht-Übungen: nachträglich bearbeiten, variable Prozente, Bas
       else document.documentElement.removeAttribute('data-kind');
     }, t);
     await p.waitForTimeout(350);
+    await p.waitForFunction(() => !document.getAnimations().some((x) => x instanceof CSSTransition));      // unter Last dauert der Farbübergang länger
     assert.deepEqual(await p.evaluate(domContrast, '#view-workout'), [], `BW-Training Kontrast ${t}`);
   }
   await p.evaluate(() => { document.documentElement.removeAttribute('data-theme'); document.documentElement.removeAttribute('data-kind'); });
