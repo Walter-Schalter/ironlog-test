@@ -11,7 +11,7 @@ import {
 import { Storage } from './storage.js';
 import {
   isWorkoutSession, DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, BW_BELT_KG, readBwFields, resolveBwConfig,
-  calcBodyweightBase, calcBodyweightTotal, effectiveReps, calcE1RM, calcSetVolume, fmtTimer, weekdaysInName,
+  calcBodyweightBase, calcBodyweightTotal, effectiveReps, calcE1RM, calcSetVolume, fmtTimer, lastSetDoneAt, sinceSetEntry, fmtSinceSet, weekdaysInName,
   splitWeekdays, detectSetPR, sessionPRs, splitParts, joinSplitName
 } from './workout-math.js';
 import { computeMuscleHeatmap } from './heatmap.js';
@@ -20,7 +20,7 @@ import { computeWeekReview, listAvailableWeeks } from './week-review.js';
 import {
   capForgottenTimer, entryBwState, effectiveDraftSet, fmtSetShort, sessionSummary, lastPerformance,
   draftFromSession, openDay, RESUME_WINDOW_MS, draftElapsedSec, hasUnsavedEdits, completeSet, cleanDraftSet,
-  upsertSession, finishDraft, weeklyVolume, calendarMonth, dayStatus, splitForDate, uncompleteSet, pendingRows, restoreView, pauseSec, progressionGroups
+  upsertSession, finishDraft, weeklyVolume, calendarMonth, dayStatus, splitForDate, uncompleteSet, pendingRows, restoreView, progressionGroups
 } from './training-logic.js';
 import {
   S, Idx, normExercise, normMachine, normSplit, normSet, normEntry, normSession, normDraft, inferCategory, loadState, Persist
@@ -406,7 +406,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     trendCurve, sessionEnergy, eatByDate, ENERGY, parseKcal, splitParts, joinSplitName, setSplitDays, createSplit, deleteSplit, plannedMuscleSets, suggestSets, goalTile, mealsOf, usualFoods, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor,
     parseCsv, importDateTime, parseNutritionImport, mergeNutritionImport, parseJsonLenient,
     CHANGELOG, THEMES, themeById, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit, weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint,
-    finishDraft, calendarMonth, dayStatus, openDay, splitForDate, uncompleteSet, pendingRows, restoreView, pauseSec, upsertSession,
+    finishDraft, calendarMonth, dayStatus, openDay, splitForDate, uncompleteSet, pendingRows, restoreView, lastSetDoneAt, sinceSetEntry, fmtSinceSet, upsertSession,
     html, raw, esc, sessionSummary, searchFoods, splitAmount, amountFor, namesPortion, planGoals, numToInput, fmtNum, RECIPE_MAX_GRAMS, normPortion,
     normMealTemplate, normTemplateList, templateTotals, normCreatineList,
     DAILY_CREATINE_ID, defaultDailies, normDailyItem, normDailyList, normDailyLog, isDailyDue, nextDailyDue, upcomingDailyDates, dailyScheduleLabel, calcMealStreak, applyBackup,

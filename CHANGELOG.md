@@ -2,6 +2,11 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 7.2.0 – 30.12.2026 (Zwei Timer wie in Gym Tracker)
+- **Trainingszeit** als Pille im Kopf mit Punkt, orange wenn sie läuft, gelb wenn sie angehalten ist, an jedem Tag sichtbar.
+- **Satz-Timer** unter der Satznummer (bei zugeklappter Übung in der Kachel). Läuft beim nächsten offenen Satz, bleibt nach dem Haken stehen, still und ohne Vorgabe. Ersetzt die blasse Zeit neben der Trainingszeit.
+- **Training:** Die Zeilen mit den letzten beiden Einheiten sind weg, die Liste steht unter ⋯ › Frühere Einheiten.
+
 ## 7.1.0 – 30.12.2026 (Weniger Text)
 Funktionen, Rechnungen, Datenbank und Backup sind unverändert.
 - **Alle Seiten und Dialoge:** Erklärsätze, doppelte Angaben und Nebenzeilen gestrichen oder gekürzt. Warnungen, Löschfragen und Fehlermeldungen sind geblieben.

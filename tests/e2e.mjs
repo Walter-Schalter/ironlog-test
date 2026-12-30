@@ -339,7 +339,7 @@ check('Skip nachgeholt: Auch der alte Tag sagt, dass er erledigt ist, und führt
   await p.locator('.rest .btn').click(); await p.waitForTimeout(500);
   assert.equal(await p.locator('.wday').nth(2).evaluate((e) => /is-sel|is-active|is-on/.test(e.className) || e.getAttribute('aria-current') !== null || e.getAttribute('aria-pressed') === 'true'), true, 'Ansehen öffnet den Mittwoch');
 });
-check('Training: unveränderter Satz = genau ein Tipp, nächste Übung klappt von selbst auf, Pause steht blass neben der Zeit', async (p) => {
+check('Training: unveränderter Satz = genau ein Tipp, nächste Übung klappt von selbst auf, Satz-Timer steht in der Satznummer', async (p) => {
   await openDemo(p);
   assert.equal(await p.locator('.ex.is-open').count(), 1, 'höchstens eine Übung offen');
   const total = await p.locator('.set').count();
@@ -347,15 +347,50 @@ check('Training: unveränderter Satz = genau ein Tipp, nächste Übung klappt vo
   assert.equal(await p.locator('.ex').nth(0).evaluate((e) => e.classList.contains('is-done') && !e.classList.contains('is-open')), true, 'fertige Übung ist zu');
   assert.equal(await p.locator('.ex').nth(1).evaluate((e) => e.classList.contains('is-open')), true, 'nächste ist offen');
   // zugeklappte Übung: Haken trägt den nächsten Satz ein, ohne sie zu öffnen (Supersatz)
+  await p.clock.setFixedTime(new Date(new Date(DEMO_NOW).getTime() + (total * 90 + 30) * 1000));
   await p.locator('.ex').nth(2).locator('[data-act="quick-set"]').click(); await p.waitForTimeout(300);
-  assert.match(await p.locator('.ex').nth(2).locator('.ex-tile').innerText().then((x) => x.replace(/\s+/g, '')), /^1\/\d$/);
+  assert.match(await p.locator('.ex').nth(2).locator('.ex-tile').innerText().then((x) => x.replace(/\s+/g, '')), /^1\/\d/);
   assert.equal(await p.locator('.ex').nth(1).evaluate((e) => e.classList.contains('is-open')), true);
-  await p.clock.setFixedTime(new Date(new Date(DEMO_NOW).getTime() + (total * 90 + 75) * 1000));
-  await p.locator('.ex').nth(1).locator('.set-chip').first().click(); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-  await p.click('.tab[data-tab="plan"]'); await p.click('.tab[data-tab="workout"]'); await p.waitForTimeout(250);
-  assert.equal(await p.locator('[data-pause]').innerText(), '01:15');
-  const look = await p.evaluate(() => { const a = getComputedStyle(document.querySelector('[data-pause]')); const b = getComputedStyle(document.querySelector('[data-workout-timer]')); return [parseFloat(a.fontSize) < parseFloat(b.fontSize), a.color !== b.color]; });
-  assert.deepEqual(look, [true, true], 'Pause kleiner und blasser als die Trainingszeit');
+  assert.match(await p.locator('.ex').nth(2).locator('.ex-tile [data-since-set]').innerText(), /^0:0\d$/, 'Satz-Timer steht auch an der zugeklappten Übung');
+  assert.equal(await p.locator('.ex-last').count(), 0, 'keine alten Einheiten über den Sätzen');
+  // Frühere Einheiten bleiben über ⋯ erreichbar
+  await p.locator('.ex').nth(1).locator('[data-act="entry-menu"]').click(); await p.waitForTimeout(350);
+  await top(p).locator('[data-value="history"]').click(); await p.waitForTimeout(400);
+  assert.ok(await top(p).locator('.hist-row').count() > 1);
+});
+
+check('Beide Timer wie in Gym Tracker: Training läuft oben, Satz-Timer beim nächsten Satz, stehen bleibt er nach dem Haken', async (p) => {
+  await openDemo(p);
+  assert.match(await p.locator('.clock.is-idle').innerText(), /00:00/);
+  const id = await p.locator('.ex.is-open').getAttribute('id');
+  const row = (j) => p.locator(`#${id} [data-set="${j}"]`);
+  assert.equal(await p.locator('.set-since').count(), 0, 'vor dem ersten Haken keine Zeit');
+  const height = await row(1).evaluate((el) => el.offsetHeight);
+  const t0 = new Date(DEMO_NOW).getTime();
+  await row(0).locator('.set-check').click(); await p.waitForTimeout(200);
+  await p.clock.setFixedTime(new Date(t0 + 92_000)); await p.waitForTimeout(1300);
+  assert.equal(await row(1).locator('.set-since').innerText(), '1:32', 'zählt ohne Neuzeichnen weiter');
+  assert.equal(await p.locator('.clock.is-running [data-workout-timer]').innerText(), '01:32');
+  assert.equal(await row(1).evaluate((el) => el.offsetHeight), height, 'Zeile bleibt gleich hoch');
+  await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(500);
+  assert.equal(await row(1).locator('.set-since').innerText(), '1:32', 'auch nach Neustart');
+  await row(1).locator('.set-check').click(); await p.waitForTimeout(200);
+  await p.clock.setFixedTime(new Date(t0 + 150_000)); await p.waitForTimeout(1300);
+  assert.equal(await row(1).locator('.set-since').innerText(), '1:32', 'bleibt nach dem Abhaken stehen');
+  assert.equal(await row(2).locator('.set-since').innerText(), '0:58');
+  const fits = await p.locator('.set-since').evaluateAll((l) => l.every((x) => { const a = x.getBoundingClientRect(); const c = x.closest('.set-chip').getBoundingClientRect(); return a.width <= 34 && a.bottom <= c.bottom && a.top >= c.top; }));
+  assert.equal(fits, true, 'Zeit bleibt in der Satznummer');
+  // Verschieben: Die Zeit bleibt bei ihrer Übung
+  await p.locator(`#${id} [data-act="entry-menu"]`).click(); await p.waitForTimeout(350);
+  await top(p).locator('[data-value="down"]').click(); await p.waitForTimeout(400);
+  assert.deepEqual(await p.locator('[data-since-set]').evaluateAll((l) => l.map((x) => x.closest('.ex').id)), [id]);
+  // Anhalten: Die Trainingszeit steht, der Satz-Timer läuft weiter; nach 20 Minuten verschwindet er still
+  await p.locator('.clock').click(); await p.waitForTimeout(350);
+  await top(p).locator('[data-value="pause"]').click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.clock.is-paused').count(), 1);
+  await p.clock.setFixedTime(new Date(t0 + 92_000 + 20 * 60_000)); await p.waitForTimeout(1300);
+  assert.equal(await p.locator('[data-since-set]:not(:empty)').count(), 0);
+  assert.equal(await p.locator('.clock [data-workout-timer]').innerText(), '02:30');
 });
 check('Bestwert mit Körpergewicht: die Zeile unter dem Satz bricht um, statt aus dem Bild zu laufen', async (p) => {
   await openDemo(p); await p.setViewportSize({ width: 320, height: 780 });
@@ -2786,7 +2821,7 @@ check('Kopf an anderen Tagen: Name bricht nur zwischen Wörtern, Datum steht gan
     assert.equal(m.cut, false, `${width}: Name ganz lesbar`);
     assert.equal(m.day, true, `${width}: Datum ganz lesbar`);
   }
-  // Mitten im Training, über eine Stunde: Pause steht unter der Zeit, der Name bleibt lesbar
+  // Mitten im Training, über eine Stunde: der Name bleibt lesbar
   await p.click('[data-act="go-today"]'); await p.waitForTimeout(300);
   await p.click('[data-act="choose-split"]'); await p.waitForTimeout(350);
   await top(p).locator('.menu-item', { hasText: 'Schultern' }).first().click(); await p.waitForTimeout(400);
@@ -2794,7 +2829,7 @@ check('Kopf an anderen Tagen: Name bricht nur zwischen Wörtern, Datum steht gan
   for (const min of [0, 72]) { await p.clock.setFixedTime(new Date(t0 + min * 60000)); await p.locator('.ex.is-open .set:not(.is-done) .set-check').first().click(); await p.waitForTimeout(250); }
   await p.clock.setFixedTime(new Date(t0 + 73.5 * 60000));
   await p.click('.tab[data-tab="plan"]'); await p.click('.tab[data-tab="workout"]'); await p.waitForTimeout(300);
-  assert.equal(await p.locator('[data-pause]').innerText(), '01:30');
+  assert.equal(await p.locator('[data-workout-timer]').innerText(), '1:13:30');
   for (const width of [412, 375, 360, 320]) {
     await p.setViewportSize({ width, height: 780 }); await p.waitForTimeout(150);
     const m = await p.evaluate(() => {
@@ -2806,7 +2841,7 @@ check('Kopf an anderen Tagen: Name bricht nur zwischen Wörtern, Datum steht gan
   }
   await p.setViewportSize({ width: 390, height: 844 });
   await p.locator('.wday').nth(4).click(); await p.waitForTimeout(250);
-  await p.click('.clock.is-off'); await p.waitForTimeout(250);
+  await p.click('.clock.is-idle'); await p.waitForTimeout(250);
   assert.match(await p.locator('.clock').innerText(), /00:0\d/, 'die Uhr läuft und ist wieder zu sehen');
 });
 

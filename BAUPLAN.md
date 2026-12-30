@@ -22,7 +22,7 @@ Es muss nicht in einer Nacht fertig werden. Qualität geht vor Tempo und Limit.
    Ein Satz mit unveränderten Werten kostet heute einen Tipp. Mehr darf es nie werden.
 3. **Übrige Funktionen:** freie Wahl. Zusammenlegen, umbauen, ersetzen oder streichen, wenn es die App besser macht. Jede Streichung mit Grund in `FORTSCHRITT.md`.
 4. **Charakter:** minimalistisch und zielorientiert, nicht verspielt.
-5. **Pause zwischen Sätzen:** nur klein und blass neben der Trainingszeit. Kein Ton, keine Vibration, kein Countdown, keine Soll-Zeit, keine Warnung, keine Auswertung.
+5. **Pause zwischen Sätzen:** nur klein in der Satznummer wie in Gym Tracker (seit 7.2.0, vorher neben der Trainingszeit). Kein Ton, keine Vibration, kein Countdown, keine Soll-Zeit, keine Warnung, keine Auswertung.
 6. **Kalender:** „Offen“ sind nur verpasste Trainings. Pausentage zählen von selbst, nachgeholte Einheiten gelten als erledigt.
 7. Der Spruch beim Skippen bleibt wörtlich.
 8. **Daten sind heilig:** Speichernamen `IronlogTestDB` und `ironlogtest_`, Datenbank-Version 1, Backup-Format v10 einspielbar, neue Felder nur optional. Eingetragene Werte werden nie umgerechnet überschrieben.

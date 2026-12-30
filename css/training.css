@@ -20,19 +20,18 @@
 .bar-date .icon { width: 15px; height: 15px; color: var(--ink3); }
 .bar-date :is(em, i) { font-style: normal; }
 .bar-date em.is-warn { color: var(--warn); }
-.clock { display: flex; align-items: center; justify-content: flex-end; gap: 9px; min-width: 44px; height: 44px; padding: 0 8px; border-radius: 14px; font-family: var(--font-num); font-size: 1.1875rem; }
-.pill-btn + .clock { margin-left: 6px; }
-.clock.is-off { width: 44px; padding: 0; justify-content: center; }
-.clock.is-off .icon { width: 20px; height: 20px; margin: 0; color: var(--ink2); }
-.clock b { font-weight: 680; }
-.clock i:empty { display: none; }
-.clock i { color: var(--ink3); font-size: 0.875rem; font-style: normal; }
-.clock .icon { width: 15px; height: 15px; margin-right: -4px; color: var(--ink3); }
-.clock.is-idle b, .clock.is-paused b { color: var(--ink3); font-weight: 500; }
-/* Läuft die Uhr, leuchtet sie. Die Zeit seit dem letzten Satz links daneben bleibt klein und blass */
-.clock.is-running b { color: var(--acc-ink); font-weight: 720; }
-.clock.is-running i { color: color-mix(in srgb, var(--ink2) 64%, var(--ink3)); }   /* blass, aber auf der Tönung noch lesbar */
-
+.clock { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 13px; border-radius: 99px; background: var(--s2); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink2); font-family: var(--font-num); font-size: 1rem; font-variant-numeric: tabular-nums; transition: background-color var(--t2) ease, color var(--t2) ease, transform var(--t1) var(--ease); }
+.clock::after { content: ""; position: absolute; inset: -5px -4px; }
+.clock:active { transform: scale(0.96); }
+.pill-btn + .clock { margin-left: 8px; }
+.clock b { font-weight: 660; }
+.clock-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.clock.is-running { background: color-mix(in srgb, var(--acc) 14%, var(--s2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 34%, transparent); color: var(--acc-ink); }
+.clock.is-running .clock-dot { animation: clock-pulse 1.4s ease-in-out infinite; }
+.clock.is-paused { background: var(--warn-soft); box-shadow: none; color: var(--warn); }
+.clock.is-saved { color: var(--ink); }
+@keyframes clock-pulse { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .clock.is-running .clock-dot { animation: none; } }
 
 /* ---------- Lichtband der Einheit: ein Stück je Arbeitssatz, gruppiert nach Übung ---------------- */
 .sess-dial { display: flex; align-items: center; gap: 12px; padding: 0 2px; }
@@ -41,14 +40,6 @@
 .sess-dial .band { flex: 1; min-width: 0; }
 .sess-count { flex: none; color: var(--ink2); font-size: 0.8125rem; font-weight: 600; line-height: 1; }
 .sess-count b { color: var(--ink); font-weight: 700; }
-@media (max-width: 24.3125em) {
-  .clock:has([data-pause]:not(:empty)) { flex-direction: column-reverse; align-items: flex-end; justify-content: center; gap: 0; line-height: 1.12; }
-  .clock [data-pause] { font-size: 0.8125rem; }
-}
-/* Steht „Heute“ daneben (nach Mitternacht, alte Einheit), liegt die Pause unter der Uhr: sonst bliebe vom Namen nur „P…“ */
-.pill-btn ~ .clock:has([data-pause]:not(:empty)) { flex-direction: column-reverse; align-items: flex-end; justify-content: center; gap: 0; line-height: 1.12; }
-.pill-btn ~ .clock [data-pause] { font-size: 0.8125rem; }
-
 /* ---------- Woche ----------------------------------------------------------- */
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: 8px 6px; border: 1px solid var(--line); border-radius: var(--r-box); background: var(--s1) var(--card-sheen); box-shadow: var(--card-sh); touch-action: pan-y; }
 .wday { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 7px 1px 5px; border-radius: 16px; color: var(--ink2); line-height: 1.25; transition: background-color var(--t2) ease, transform var(--t1) var(--ease); }
@@ -137,10 +128,7 @@
 .ex-bw::after { content: ""; position: absolute; inset: -5px 0; }
 .ex-bw b { color: var(--ink); }
 .ex-bw.is-missing, .ex-bw.is-missing b { color: var(--warn); }
-.ex-last { display: grid; grid-template-columns: auto 1fr; gap: 1px 12px; width: 100%; min-height: 44px; align-content: center; padding: 4px 5px 8px; color: var(--ink2); font-size: 0.8125rem; line-height: 1.4; }
-.ex-last > span { white-space: pre-wrap; }
 .one { white-space: pre; }
-.ex-last > span:nth-child(even) { color: var(--ink); }
 
 /* ---------- Satz-Tabelle ---------------------------------------------------- */
 .set-cols { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) 46px 58px; align-items: center; gap: 6px; }
@@ -151,6 +139,12 @@
 .set { padding: 5px; border-radius: 16px; transition: background-color var(--t2) ease; }
 .set + .set { margin-top: 4px; }
 .set-chip { position: relative; height: 48px; border-radius: 9px; color: var(--ink); font-size: 0.9375rem; font-weight: 700; text-align: center; z-index: 0; }
+.set-chip .set-since, .ex-tile .set-since { display: block; margin-top: 3px; color: var(--ink2); font-family: var(--font-num); font-size: 0.625rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0; line-height: 1; }
+.set-since:empty { display: none; }
+.set-chip:has(.set-since) { line-height: 1; }
+.set-chip:has(.set-since)::before { height: 42px; margin-top: -21px; }
+.ex-tile:has(.set-since) { line-height: 1; }
+.ex-tile .set-since { opacity: 1; }
 .set-chip::before { content: ""; position: absolute; top: 50%; left: 50%; z-index: -1; width: 34px; height: 38px; margin: -19px -17px; border-radius: 11px; background: var(--s2); box-shadow: inset 0 0 0 1px var(--line); }
 .set-chip::after { content: ""; position: absolute; inset: 0 -4px 0 -12px; }
 .set-chip:active::before { filter: brightness(1.3); }
@@ -266,7 +260,7 @@
 @media (max-width: 24.3125em) { .cal-day small { letter-spacing: -0.045em; } }
 @media (max-width: 21.875em) {
   .wday-name { letter-spacing: -0.06em; }
-  .pill-btn ~ .clock { padding: 0 11px; font-size: 1.0625rem; }
+  .pill-btn ~ .clock { gap: 5px; padding: 0 10px; font-size: 0.9375rem; }
   .appbar .pill-btn { padding-inline: 11px; }
 }
 

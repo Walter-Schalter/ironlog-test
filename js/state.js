@@ -381,6 +381,7 @@ export function normDraft(d) {
   if (Number.isFinite(d.timerElapsed) && d.timerElapsed > 0) out.timerElapsed = Math.round(d.timerElapsed);
   if (d.timerManual) out.timerManual = true;
   if (d.timerIdle) out.timerIdle = true;
+  if (d.sinceEntryId) out.sinceEntryId = str(d.sinceEntryId);              // bei welcher Übung der Satz-Timer steht
   if (typeof d.openId === 'string') out.openId = d.openId;
   if (Number.isFinite(d.viewTs)) out.viewTs = d.viewTs;
   // Entwürfe der alten Version kennen „touched“ nicht: dort zählt, ob etwas eingetragen wurde

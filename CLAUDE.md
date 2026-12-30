@@ -43,7 +43,7 @@ Leitsatz: wenig Text (Zahl vor Satz, Erklärung erst auf Tipp), eine Kartenform,
 5. **Neue Dateien** unter `css/` oder `js/` immer in `sw.js` → `ASSETS` eintragen (ein Test prüft das).
 6. **Zahlen aus Eingaben** immer über `parseNum` (Komma!) bzw. `parseKcal` (Tausenderpunkt), nie `Number()`.
 7. Korrekturen klein und gezielt halten. Neue Funktionen und Design dagegen hochwertig und mit eigenen Ideen.
-8. **Pause zwischen Sätzen** nur als kleine, blasse Zeit neben der Trainingszeit: kein Ton, keine Vibration, kein Countdown, keine Soll-Zeit, keine Warnung.
+8. **Zwei Timer wie in Gym Tracker:** Trainingszeit als Pille im Kopf, Satz-Timer klein in der Satznummer (`.set-since`, zugeklappt in der Stand-Kachel). Satz-Timer: kein Ton, keine Vibration, kein Countdown, keine Soll-Zeit, keine Warnung.
    Ein Satz mit unveränderten Werten ist genau ein Tipp, nie mehr.
 9. Android (Chrome, Samsung Internet) zuerst, iPhone muss weiter gehen: Tippflächen ≥ 44, Eingabefelder ≥ 16 px Schrift, Safe Areas, prüfen bei 320/390/412/440, hell und dunkel.
    Helle Schemata: `color-scheme: only light` (sonst färben Android-Browser die Seite selbst um).

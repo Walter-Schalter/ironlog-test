@@ -9,7 +9,7 @@ import { Storage } from './storage.js';
 import {
   isRealSet, isWorkingSet, isWorkoutSession, DEFAULT_BW_PCT, DEFAULT_BW_CLOTHING_KG, BW_BELT_KG, resolveBwConfig,
   calcBodyweightBase, calcBodyweightTotal, isBwTotalSet, effectiveReps, calcE1RM, calcSetVolume,
-  capForgottenTimer as _capForgottenTimer, fmtTimer, SPLIT_SEPARATOR, shortSplitName, weekdaysInName,
+  capForgottenTimer as _capForgottenTimer, fmtTimer, fmtSinceSet, lastSetDoneAt, sinceSetEntry, SPLIT_SEPARATOR, shortSplitName, weekdaysInName,
   splitWeekdays, planCalendar, muscleSource
 } from './workout-math.js';
 import { S, Idx, sortSessions, normSet, Persist } from './state.js';
@@ -610,23 +610,6 @@ export function draftElapsedSec(d = S.draft) {
   return base + running;
 }
 
-/**
- * Zeit seit dem letzten abgehakten Satz in Sekunden – reine Anzeige neben der Trainingszeit (BAUPLAN 2.5): kein Ziel,
- * kein Signal, nichts davon wird gespeichert oder ausgewertet. null = nichts anzuzeigen.
- */
-export function pauseSec(d = S.draft, now = Date.now()) {
-  if (!d || d.editingSessionId || !d.timerStartedAt) return null;
-  let last = 0;
-  let open = false;
-  for (const e of d.entries) for (const s of e.sets) {
-    if (!s.completed) open = true;
-    else if (s.at > last) last = s.at;
-  }
-  if (!last || !open) return null;
-  const sec = Math.max(0, Math.floor((now - last) / 1000));
-  return sec < 3600 ? sec : null;
-}
-
 let workoutTimerInterval = null;
 export function syncTimerInterval() {
   const d = S.draft;
@@ -642,14 +625,37 @@ export function syncTimerInterval() {
       const sec = draftElapsedSec(S.draft);
       if (!S.draft.timerStartedAt) { renderView('workout'); return; }
       el.textContent = fmtTimer(sec);
-      const pauseEl = document.querySelector('[data-pause]');
-      const pause = pauseSec(S.draft);
-      if (pauseEl) pauseEl.textContent = pause === null ? '' : fmtTimer(pause);
     }, 1000);
   } else if (!shouldTick && workoutTimerInterval) {
     clearInterval(workoutTimerInterval);
     workoutTimerInterval = null;
   }
+}
+
+/** Zeit seit dem letzten Satz: aktualisiert nur den kleinen Text in der Satznummer. Kein Ton, kein Vibrieren, kein Hinweis. */
+let sinceSetInterval = null;
+export function syncSinceSet() {
+  clearInterval(sinceSetInterval);
+  sinceSetInterval = null;
+  const d = S.draft;
+  if (S.ui.tab !== 'workout' || !d || d.editingSessionId || !fmtSinceSet(lastSetDoneAt(d.entries))) return;
+  sinceSetInterval = setInterval(() => {
+    const els = S.ui.tab === 'workout' ? document.querySelectorAll('[data-since-set]') : [];
+    let live = false;
+    els.forEach((el) => {
+      const text = fmtSinceSet(Number(el.dataset.sinceSet));
+      el.textContent = text;
+      if (text) live = true;
+    });
+    if (!live) { clearInterval(sinceSetInterval); sinceSetInterval = null; }
+  }, 1000);
+}
+
+/** Platz der Satzzeit festhalten, damit sie beim Verschieben von Übungen nicht weiterwandert. */
+export function keepSinceSet(d = S.draft) {
+  if (!d || d.editingSessionId) return;
+  const target = sinceSetEntry(d.entries);
+  if (target) d.sinceEntryId = target.entryId; else delete d.sinceEntryId;
 }
 
 /** Setzt die automatisch gestartete Startzeit zurück, wenn kein Satz mehr abgehakt ist. */

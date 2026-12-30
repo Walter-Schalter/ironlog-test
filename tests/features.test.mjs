@@ -58,8 +58,8 @@ describe('PWA Offline & Architektur-Integrität', () => {
 
     assert.ok(sw.includes(`const BUILD = '${APP_BUILD}'`));
     assert.ok(html.includes(`<meta name="ironlog-build" content="${APP_BUILD}">`));
-    assert.equal(APP_VERSION, '7.1.0');
-    assert.equal(APP_BUILD, '7.1.0-pulse');
+    assert.equal(APP_VERSION, '7.2.0');
+    assert.equal(APP_BUILD, '7.2.0-pulse');
   });
 
   test('Teststand nutzt nie die Datenbank oder Speicher-Schlüssel der Hauptversion', () => {
@@ -71,14 +71,16 @@ describe('PWA Offline & Architektur-Integrität', () => {
     assert.ok(readFileSync(join(root, 'js/storage.js'), 'utf8').includes("DB_NAME: 'IronlogTestDB'"));
   });
 
-  test('Leitplanke: Pause zwischen Sätzen ist nur eine blasse Anzeige – kein Ton, kein Countdown, keine Soll-Zeit', () => {
+  test('Leitplanke: Pause zwischen Sätzen ist nur eine stille Anzeige – kein Ton, kein Countdown, keine Soll-Zeit', () => {
     const jsDir = join(root, 'js');
     for (const file of readdirSync(jsDir)) {
       const src = readFileSync(join(jsDir, file), 'utf8').toLowerCase();
       assert.equal(/new audio|audiocontext|countdown|soll.?pause|pausen.?(ziel|dauer|ende|alarm)|rest.?timer/.test(src), false, `${file}: Pause bleibt reine Anzeige`);
     }
-    const html = readFileSync(join(jsDir, 'view-training.js'), 'utf8');
-    assert.match(html, /<i data-pause aria-hidden="true">/);
+    const src = readFileSync(join(jsDir, 'training-logic.js'), 'utf8');
+    const body = src.slice(src.indexOf('export function syncSinceSet'), src.indexOf('/** Platz der Satzzeit'));
+    assert.ok(body.length > 300);
+    assert.equal(/haptic\(|toast\(|vibrate|Audio|Notification|animate/.test(body), false, 'kein Ton, kein Vibrieren, kein Hinweis');
   });
 });
 

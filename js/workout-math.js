@@ -143,6 +143,43 @@ export function capForgottenTimer(d) {
   return true;
 }
 
+/** Danach ist es keine Pause zwischen zwei Sätzen mehr, die Anzeige verschwindet still. */
+export const SINCE_SET_MAX_MS = 20 * 60 * 1000;
+
+/** Zeitpunkt des letzten abgehakten Satzes (über alle Übungen), optional nur vor „before“. 0 = keiner. */
+export function lastSetDoneAt(entries, before = Infinity) {
+  let last = 0;
+  for (const e of entries || []) {
+    for (const s of e.sets || []) {
+      if (s.completed && s.at > last && s.at < before) last = s.at;
+    }
+  }
+  return last;
+}
+
+/**
+ * Bei welcher Übung die Zeit läuft (genau eine): die mit dem letzten Satz, solange sie offene Sätze hat, sonst die
+ * gemerkte (keepId, so bleibt die Zeit beim Verschieben, wo sie ist), sonst die nächste offene in der Reihenfolge.
+ */
+export function sinceSetEntry(entries, keepId = '') {
+  const list = entries || [];
+  const last = lastSetDoneAt(list);
+  if (!last) return null;
+  const isOpen = (e) => (e.sets || []).some((s) => !s.completed);
+  const at = list.findIndex((e) => (e.sets || []).some((s) => s.completed && s.at === last));
+  if (isOpen(list[at])) return list[at];
+  const kept = keepId ? list.find((e) => e.entryId === keepId) : null;
+  if (kept && isOpen(kept)) return kept;
+  return list.slice(at + 1).find(isOpen) || list.slice(0, at).find(isOpen) || null;
+}
+
+/** Zeit seit dem letzten Satz als „1:32“; leer, wenn es nichts Sinnvolles zu zeigen gibt. */
+export function fmtSinceSet(from, to = Date.now()) {
+  const ms = to - from;
+  if (!(from > 0) || !(ms >= 0) || ms >= SINCE_SET_MAX_MS) return '';
+  return fmtTimer(ms / 1000).replace(/^0(?=\d:)/, '');
+}
+
 export function fmtTimer(sec) {
   const s = Math.max(0, Math.floor(Number(sec) || 0));
   const h = Math.floor(s / 3600);

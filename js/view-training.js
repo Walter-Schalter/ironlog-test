@@ -9,14 +9,14 @@ import {
 import { bandMarkup } from './glut.js';
 import { Storage } from './storage.js';
 import {
-  isWorkoutSession, unitLabel, readBwFields, calcBodyweightTotal, fmtTimer, fmtDurationShort, fmtDurationText,
+  isWorkoutSession, unitLabel, readBwFields, calcBodyweightTotal, fmtTimer, fmtSinceSet, lastSetDoneAt, sinceSetEntry, fmtDurationShort, fmtDurationText,
   shortSplitName, detectSetPR, sessionPRs, calcE1RM
 } from './workout-math.js';
 import {
   splitById, splitForDate, splitChipLabels, exerciseName, machineName, unitOf, usesPin, fmtLoad, entryBwState,
   effectiveDraftSet, fmtSetShort, sessionSummary, lastPerformance, recentPerformances, dayStatus, calendarMonth, draftKey, newDraftSet, buildSetRows,
   newDraftEntry, buildDraftForSplit, draftFromSession, startedDraftFor, openDay, openFreeDay, forgottenDraft, touchDraftOf, draftElapsedSec,
-  syncTimerInterval, pauseSec, reconcileTimerAfterUncheck, touchDraft, hasUnsavedEdits, ghostSet, ghostPartials, completeSet, uncompleteSet,
+  syncTimerInterval, syncSinceSet, keepSinceSet, reconcileTimerAfterUncheck, touchDraft, hasUnsavedEdits, ghostSet, ghostPartials, completeSet, uncompleteSet,
   cleanDraftSet, draftSetCounts, pendingRows, upsertSession, removeSession, finishDraft
 } from './training-logic.js';
 import { S, Idx, setHasInput, entryHasInput, inferCategory, Persist } from './state.js';
@@ -92,6 +92,7 @@ Views.workout = {
   render() {
     if (!S.draft) return;
     patch($('#view-workout'), workoutMarkup());
+    syncSinceSet();
   }
 };
 
@@ -101,22 +102,34 @@ const renderWorkoutSoon = debounce(() => { if (S.ui.tab === 'workout') renderVie
 /** „Mo., 14. Dez.“: der Wochentag fällt auf sehr schmalen Handys weg. */
 const dayParts = (text) => { const i = text.indexOf(' ') + 1; return html`<i class="bar-wd">${text.slice(0, i)}</i>${text.slice(i)}`; };
 
-/** Trainingszeit; links daneben klein und blass die Zeit seit dem letzten Satz (reine Anzeige). */
+/** Uhr fürs ganze Training: startet mit dem ersten Haken oder auf Tipp. Der Punkt pulsiert, solange sie läuft. */
 function clockMarkup(d) {
   syncTimerInterval();
   if (d.editingSessionId) {
     const dur = Number(d.duration) || 0;
-    return html`<button type="button" class="clock" data-act="timer-menu" aria-label="${dur > 0 ? `Trainingszeit ${fmtDurationText(dur)}. Tippen zum Ändern` : 'Trainingszeit nachtragen'}"><b>${dur > 0 ? fmtDurationShort(dur) : 'Zeit +'}</b></button>`;
+    return html`<button type="button" class="clock is-saved" data-act="timer-menu" aria-label="${dur > 0 ? `Trainingszeit ${fmtDurationText(dur)}. Tippen zum Ändern` : 'Trainingszeit nachtragen'}"><b>${dur > 0 ? fmtDurationShort(dur) : 'Zeit +'}</b></button>`;
   }
   const sec = draftElapsedSec(d);
   const running = Boolean(d.timerStartedAt);
-  const pause = pauseSec(d);
-  // An anderen Tagen läuft selten eine Uhr: Solange sie auf null steht, reicht das Symbol und der Name hat Platz
-  if (!running && sec === 0 && d.date !== todayIso()) return html`<button type="button" class="clock is-off" data-act="timer-menu" aria-label="Trainingszeit starten">${icon('clock')}</button>`;
+  const paused = !running && sec > 0;
   return html`
-    <button type="button" class="${cls('clock', running && 'is-running', !running && sec === 0 && 'is-idle', !running && sec > 0 && 'is-paused')}" data-act="timer-menu" aria-label="Trainingszeit ${fmtTimer(sec)}${!running && sec > 0 ? ', angehalten' : ''}. Tippen zum Steuern">
-      <i data-pause aria-hidden="true">${pause === null ? '' : fmtTimer(pause)}</i>${!running && sec > 0 ? icon('pause') : ''}<b data-workout-timer>${fmtTimer(sec)}</b>
+    <button type="button" class="${cls('clock', running && 'is-running', paused && 'is-paused', !running && !paused && 'is-idle')}" data-act="timer-menu" aria-label="Trainingszeit ${fmtTimer(sec)}${paused ? ', angehalten' : ''}. Tippen zum ${running || paused ? 'Steuern' : 'Starten'}">
+      <i class="clock-dot" aria-hidden="true"></i><b data-workout-timer>${fmtTimer(sec)}</b>
     </button>`;
+}
+
+/** Satz-Timer unter der Satznummer: läuft nur beim nächsten offenen Satz, bleibt nach dem Abhaken stehen. */
+function sinceSetLabel(entry, s) {
+  const d = S.draft;
+  if (!d || d.editingSessionId || !s) return '';
+  if (s.completed) {
+    const text = s.at ? fmtSinceSet(lastSetDoneAt(d.entries, s.at), s.at) : '';
+    return text ? html`<small class="set-since">${text}</small>` : '';
+  }
+  if (entry.sets.find((x) => !x.completed) !== s || sinceSetEntry(d.entries, d.sinceEntryId) !== entry) return '';
+  const last = lastSetDoneAt(d.entries);
+  const text = fmtSinceSet(last);
+  return text ? html`<small class="set-since" data-since-set="${last}">${text}</small>` : '';
 }
 
 /** Lichtband: ein Stück je Arbeitssatz, gruppiert nach Übung. */
@@ -417,7 +430,7 @@ function exerciseItem(entry, i, d, open) {
     <article class="${cls('ex', done && 'is-done')}" data-key="${entry.entryId}" data-entry="${i}" id="entry-${entry.entryId}">
       <div class="ex-row">
         <button type="button" class="ex-toggle" data-act="toggle-entry" aria-expanded="false">
-          <span class="${cls('tile ex-tile num', (done || nDone > 0) && 'is-acc')}" ${done ? raw('role="img" aria-label="erledigt"') : raw('aria-hidden="true"')}>${done ? icon('check') : html`<span>${nDone}<small>/${work.length}</small></span>`}</span>
+          <span class="${cls('tile ex-tile num', (done || nDone > 0) && 'is-acc')}" ${done ? raw('role="img" aria-label="erledigt"') : raw('aria-hidden="true"')}>${done ? icon('check') : html`<span>${nDone}<small>/${work.length}</small></span>${sinceSetLabel(entry, entry.sets[nextJ])}`}</span>
           <span class="ex-text"><span class="ex-name">${name}</span>
           <span class="ex-sub">${sub.split(' · ').map((x, k, all) => `${x}${k < all.length - 1 ? ' ·' : ''}`).flatMap((x) => x.split(/ (?=↓)/)).map((x) => html`<span>${x}</span> `)}</span></span>
         </button>
@@ -432,7 +445,6 @@ function openExercise(entry, i, d, { name, unit, bw, bwBase, done }) {
   const machines = Idx.machinesOf(entry.exerciseId);
   const machine = Idx.mach(entry.machineId);
   const mName = machineName(entry.machineId, entry);
-  const recent = recentPerformances(entry.exerciseId, entry.machineId, d.date, d.editingSessionId || null, 2);
   const work = entry.sets.filter(isWork);
   let workIdx = 0;
   const chips = entry.sets.map((s) => (s.type === 'warmup' ? 'W' : (workIdx++, s.type === 'dropset' ? 'D' : String(workIdx))));
@@ -466,10 +478,6 @@ function openExercise(entry, i, d, { name, unit, bw, bwBase, done }) {
         ${machine && machine.setupNote ? html`<button type="button" class="mach-note" data-act="machine-note">${icon('sliders')}<span>${machine.setupNote}</span></button>` : ''}
       </div>
       ${bwLine}
-      ${recent.length ? html`
-        <button type="button" class="ex-last" data-act="ex-history" aria-label="Frühere Einheiten von ${name}">
-          ${recent.map((p) => html`<span>${fmtDate(p.date, 'short')}</span><span>${setList(p.sets.filter(isWork))}</span>`)}
-        </button>` : ''}
       <div class="sets">
         <div class="set-cols set-head">
           <span>Satz</span>
@@ -561,7 +569,7 @@ function setRow(entry, s, j, chipText, unit, bw = null, isNext = false) {
   return html`
     <div class="${cls('set', `set--${s.type}`, s.completed && 'is-done', isNext && 'is-next')}" data-key="${s.sid}" data-set="${j}">
       <div class="set-row set-cols">
-        <button type="button" class="set-chip" data-act="set-menu" aria-label="Satz ${n}: ${SET_TYPE_NAMES[s.type]}. Satztyp ändern, kopieren oder entfernen">${chipText}</button>
+        <button type="button" class="set-chip" data-act="set-menu" aria-label="Satz ${n}: ${SET_TYPE_NAMES[s.type]}. Satztyp ändern, kopieren oder entfernen">${chipText}${sinceSetLabel(entry, s)}</button>
         <input class="set-input num" type="text" inputmode="decimal" enterkeyhint="next" ${inputAttrs}
                value="${s.weight}" placeholder="${placeholderW}"
                aria-label="${bwBase !== null ? `Zusatzgewicht in Kilogramm, Satz ${n}` : `${unit === 'pin' ? 'Pin-Stufe' : 'Gewicht in Kilogramm'}, Satz ${n}`}"
@@ -866,9 +874,7 @@ function stopClick(e) { e.stopPropagation(); e.preventDefault(); }
 Changes['pick-date'] = (el) => { if (isValidIso(el.value)) { Sheets.closeAll(); return goToDay(el.value); } return undefined; };
 
 /** Frühere Einheiten dieser Übung am selben Gerät. */
-Actions['ex-history'] = (el) => {
-  const { entry } = entryCtx(el);
-  if (!entry) return;
+function openEntryHistory(entry) {
   const d = S.draft;
   const unit = unitOf(entry.machineId, entry);
   const list = recentPerformances(entry.exerciseId, entry.machineId, d.date, d.editingSessionId || null, 30);
@@ -881,7 +887,7 @@ Actions['ex-history'] = (el) => {
       return html`<div class="hist-row"><span>${fmtDate(p.date, 'short')}</span><span>${setList(work)}</span><span>${best > 0 ? `≈ ${fmtNum(best, 0)}` : ''}</span></div>`;
     })}</div>${unit === 'pin' ? '' : html`<p class="hint" style="margin-top:10px">Rechts: geschätztes Maximum in kg</p>`}`
   });
-};
+}
 
 /* ---------- Übungskarte -------------------------------------------------------- */
 Actions['toggle-entry'] = (el) => {
@@ -932,6 +938,7 @@ Actions['entry-menu'] = async (el) => {
     title: exerciseName(entry.exerciseId, entry),
     actions: [
       last && { value: 'fill', label: 'Vorwerte übernehmen', icon: 'copy', hint: `Vom ${fmtDate(last.date, 'day')}` },
+      last && { value: 'history', label: 'Frühere Einheiten', icon: 'history', hint: '' },
       hasEx && { value: 'swap', label: 'Übung tauschen', icon: 'swap', hint: 'Nur heute' },
       hasEx && { value: 'exercise', label: 'Übung bearbeiten', icon: 'pencil', hint: '' },
       hasMachine && !(Idx.mach(entry.machineId).setupNote) && { value: 'note', label: 'Einstellung notieren', icon: 'sliders', hint: '' },
@@ -945,6 +952,7 @@ Actions['entry-menu'] = async (el) => {
   });
   if (!choice) return;
   if (choice === 'fill') fillPrevious(entry);
+  else if (choice === 'history') openEntryHistory(entry);
   else if (choice === 'swap') await swapEntryExercise(entry);
   else if (choice === 'exercise') await openEditExercise(entry.exerciseId);
   else if (choice === 'note') await openEditMachine(entry.machineId, { focusNote: true });
@@ -1201,6 +1209,7 @@ function toggleSet(el, quickJ = null) {
     uncompleteSet(set);
     reconcileTimerAfterUncheck(d);
   }
+  keepSinceSet(d);
   blurActive();
 
   const nowAllDone = workSetsOf(entry).length > 0 && workSetsOf(entry).every((s) => s.completed);
@@ -1216,7 +1225,7 @@ function toggleSet(el, quickJ = null) {
   if (quickJ !== null && set.completed) {
     const bw = entryBwState(entry, d.date);
     toast(`${exerciseName(entry.exerciseId, entry)}: ${setsLine([set], unitOf(entry.machineId, entry), bw.hasBodyKg ? bw.baseKg : null)}${checkedPr && checkedPr.isPR ? ' · Bestwert' : ''}`, { type: 'success', duration: 5000, action: { label: 'Rückgängig', run: () => {
-      uncompleteSet(set); reconcileTimerAfterUncheck(d); touchDraftOf(d); renderView('workout');
+      uncompleteSet(set); reconcileTimerAfterUncheck(d); keepSinceSet(d); touchDraftOf(d); renderView('workout');
     } } });
   } else if (advance) {
     setTimeout(() => {

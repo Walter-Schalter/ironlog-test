@@ -1353,12 +1353,36 @@ describe('Skip & Krank', () => {
     assert.equal(app.draftFromSession(s).splitId, 'weg');
     app.S.splits = old;
   });
-  test('Pause zwischen Sätzen: Zeit seit dem letzten Haken, nur bei laufendem Training', () => {
-    const jetzt = 1_000_000_000;
-    const d = (sets, mehr = {}) => ({ timerStartedAt: jetzt - 600_000, entries: [{ sets }], ...mehr });
-    assert.equal(app.pauseSec(d([{ completed: true, at: jetzt - 95_000 }, { completed: true, at: jetzt - 200_000 }, { completed: false }]), jetzt), 95);
-    assert.equal(app.pauseSec(d([{ completed: false }]), jetzt), null);
-    assert.equal(app.pauseSec(d([{ completed: true, at: jetzt - 5000 }], { timerStartedAt: null }), jetzt), null);
+  test('Zeit seit dem letzten Satz: läuft bei genau einer Übung und wandert beim Verschieben nicht', () => {
+    const ent = (entryId, ...done) => ({ entryId, sets: done.map((at) => ({ completed: at > 0, at })) });
+    const id = (list, keep) => (app.sinceSetEntry(list, keep) || {}).entryId;
+    const a = ent('a', 100, 0); const b = ent('b', 0, 0); const c = ent('c', 0, 0); const full = ent('f', 200, 300);
+    assert.equal(id([a, b, c]), 'a');
+    assert.equal(id([b, a, c]), 'a', 'angefangene Übung nach unten verschoben');
+    assert.equal(id([full, b, c]), 'b', 'fertig: nächste offene Übung');
+    assert.equal(id([full, c, b], 'b'), 'b', 'die nächste verschoben: Zeit bleibt bei ihr');
+    assert.equal(id([b, full, c], 'b'), 'b', 'die fertige verschoben');
+    assert.equal(id([full, c], 'b'), 'c', 'gemerkte Übung entfernt');
+    assert.equal(id([b, full]), 'b', 'nur davor ist noch etwas offen');
+    assert.equal(id([full]), undefined);
+    assert.equal(id([b, c]), undefined, 'ohne Haken keine Zeit');
+  });
+
+  test('Zeit seit dem letzten Satz: richtig berechnet und still', () => {
+    const t = 1_800_000_000_000;
+    const entries = [
+      { sets: [{ completed: true, at: t }, { completed: true, at: t + 92_000 }] },
+      { sets: [{ completed: false, at: t + 500_000 }, { completed: true }] }
+    ];
+    assert.equal(app.lastSetDoneAt(entries), t + 92_000, 'offene Sätze und alte Haken ohne Zeit zählen nicht');
+    assert.equal(app.lastSetDoneAt(entries, t + 92_000), t);
+    assert.equal(app.lastSetDoneAt([]), 0);
+    assert.equal(app.fmtSinceSet(t, t + 92_000), '1:32');
+    assert.equal(app.fmtSinceSet(t, t + 5_000), '0:05');
+    assert.equal(app.fmtSinceSet(t, t + 754_000), '12:34');
+    assert.equal(app.fmtSinceSet(0, t), '');
+    assert.equal(app.fmtSinceSet(t, t + 20 * 60_000), '', 'verschwindet nach 20 Minuten');
+    assert.equal(app.fmtSinceSet(t, t - 1), '');
   });
   test('Art bleibt nur an Tagen ohne Sätze erhalten, Unbekanntes fällt weg', () => {
     assert.equal(app.normSession({ id: 'a', date: TODAY, isRestDay: true, skipKind: 'skip', entries: [] }).skipKind, 'skip');

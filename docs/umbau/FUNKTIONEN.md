@@ -57,6 +57,8 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | T42 | Auto-Zuklappen | Letzter Arbeitssatz fertig: Karte klappt zu, springt weiter (nicht beim Bearbeiten). | nein | geändert | Training, die nächste Übung klappt auf | – |
 | T43 | Trainingszeit starten | Erster Tipp startet; beim ersten abgehakten Satz automatisch; Haken alle weg setzt Autostart zurück. | ja | bleibt | Training, Kopf | 4.57.0 |
 | T44 | Timer-Menü | Pause/Weiter, Minuten ändern, zurücksetzen (`timer-menu`); Selbststopp nach 3,5 Stunden. | ja | bleibt | Training, Tipp auf die Zeit | 4.57.0, 3,5-Std.-Grenze nicht |
+| T44a | Satz-Timer | Zeit seit dem letzten Satz, läuft beim nächsten offenen Satz, bleibt nach dem Haken stehen, verschwindet nach 20 Minuten. | ja | neu | Training, unter der Satznummer | 7.2.0 |
+| T44b | Frühere Einheiten | Sätze der letzten 30 Einheiten am selben Gerät. | ja | verschoben | Training, Übung › ⋯ › Frühere Einheiten | 7.2.0 |
 | T45 | Trainingszeit nachtragen | Bei gespeicherter Einheit 0–360 min, 0 entfernt; wird sofort gespeichert. | nein | bleibt | Training › ⋯ der gespeicherten Einheit | – |
 | T46 | Abschließen | „Training abschließen“, „Tag ohne Sätze abhaken“ oder „Änderungen speichern“ (`finish`); danach Meldung mit Sätzen und Dauer. | ja | geändert | Training, unter den Übungen | 4.57.0 |
 | T47 | Unvollständige Zeilen | Dialog: zurück und ergänzen (springt hin) oder ohne diese Zeile speichern. | ja | bleibt | Dialog beim Abschließen | 4.57.0 |
