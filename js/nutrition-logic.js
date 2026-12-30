@@ -405,3 +405,9 @@ export function amountText(e) {
   }
   return e.portion ? `${fmtNum(e.portion.count, 2)} × ${e.portion.label} · ${fmtG(e.grams)}` : fmtG(e.grams);
 }
+
+/** Mengenangabe neben dem Namen: leer, wenn sie ihn nur wiederholt (Schnell-Eintrag ohne Namen). */
+export function amountNote(e) {
+  const text = amountText(e);
+  return text === e.name ? '' : text;
+}

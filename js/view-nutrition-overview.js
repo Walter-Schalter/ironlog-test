@@ -118,9 +118,9 @@ export function nutriOverviewMarkup() {
     <section class="box avgs" aria-label="Durchschnitt je Tag">
       <p class="avgs-head"><b>Durchschnitt je Tag</b><span>${plural(tracked.length, 'Tag', 'Tage')}${skipsToday ? ' ohne heute' : ''}</span></p>
       ${rows}
-      ${balance.days || perKgAvg ? html`<dl class="figs">
-        ${balance.days ? html`<div><dt>${balance.days < tracked.length ? `Zum Ziel, ${plural(balance.days, 'Tag', 'Tage')}` : 'Zum Ziel'}</dt><dd>${signed(balance.sum, 0)}<small> kcal</small></dd></div>` : ''}
-        ${perKgAvg ? html`<div><dt>Eiweiß je Kilo</dt><dd>${fmtNum(perKgAvg, 2)}<small> g${goalAvg.protein && kgEnd ? ` von ${fmtNum(goalAvg.protein / kgEnd, 2)}` : ''}</small></dd></div>` : ''}
+      ${balance.days || perKgAvg ? html`<dl class="nums figs">
+        ${balance.days ? html`<div><dt><small>${balance.days < tracked.length ? `Zum Ziel, ${plural(balance.days, 'Tag', 'Tage')}` : 'Zum Ziel'}</small></dt><dd><b>${signed(balance.sum, 0)}<s> kcal</s></b></dd></div>` : ''}
+        ${perKgAvg ? html`<div><dt><small>Eiweiß je Kilo</small></dt><dd><b>${fmtNum(perKgAvg, 2)}<s> g${goalAvg.protein && kgEnd ? ` von ${fmtNum(goalAvg.protein / kgEnd, 2)}` : ''}</s></b></dd></div>` : ''}
       </dl>` : ''}
     </section>
 
