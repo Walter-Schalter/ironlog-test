@@ -119,9 +119,10 @@ function drawLineChart(host) {
   if (goal) { lo = Math.min(lo, goal.y); hi = Math.max(hi, goal.y); }
   const y = niceScale(lo, hi, 4, cfg.minSpan);
   const yLabels = y.ticks.map(cfg.formatTick);
-  const mL = Math.ceil(Math.max(...yLabels.map((l) => l.length)) * 7) + 10;
-  const mR = 12;
-  const mT = 24;
+  // Die Achse steht rechts, so beginnt die Linie genau an der Kante der Karte
+  const mL = 0;
+  const mR = Math.ceil(Math.max(...yLabels.map((l) => l.length)) * 6.6) + 8;
+  const mT = cfg.endLabel === false ? 12 : 24;
   const mB = 28;
   const pw = W - mL - mR;
   const ph = H - mT - mB;
@@ -132,11 +133,12 @@ function drawLineChart(host) {
   const r1 = (n) => Math.round(n * 10) / 10;
   const main = series.find((q) => q.kind !== 'dots') || series[0];
 
-  let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}" aria-hidden="true">`;
+  const gid = `cl-${host.id || 'part'}`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}" aria-hidden="true"><defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${mL}" x2="${W - mR}" y1="0" y2="0"><stop class="g-acc" offset="0"/><stop class="g-acc2" offset="1"/></linearGradient></defs>`;
   y.ticks.forEach((v, i) => {
     const yy = r1(sy(v));
-    svg += `<line class="${i === 0 ? 'chart-axis' : 'chart-grid'}" x1="${mL}" x2="${W - mR}" y1="${yy}" y2="${yy}"/>`;
-    svg += `<text class="chart-tick" x="${mL - 8}" y="${yy + 4}" text-anchor="end">${esc(yLabels[i])}</text>`;
+    svg += `<line class="chart-grid" x1="${mL}" x2="${W - mR}" y1="${yy}" y2="${yy}"/>`;
+    svg += `<text class="chart-tick" x="${W}" y="${yy + 4}" text-anchor="end">${esc(yLabels[i])}</text>`;
   });
   const ticks = timeTicks(xMin, xMax, Math.max(2, Math.floor(pw / 58)));
   ticks.forEach((tk) => {
@@ -153,16 +155,16 @@ function drawLineChart(host) {
     const pts = s.points.map((p) => [r1(sx(p.t)), r1(sy(p.y))]);
     if (s.kind === 'dots') { pts.forEach((p) => { svg += `<circle class="chart-raw" cx="${p[0]}" cy="${p[1]}" r="2.2"/>`; }); return; }
     if (pts.length > 1 && s === main) svg += `<path class="chart-area" d="${smoothPath(pts)}V${H - mB}H${pts[0][0]}Z"/>`;
-    if (pts.length > 1) svg += `<path class="chart-line" d="${smoothPath(pts)}"/>`;
+    if (pts.length > 1) svg += `<path class="chart-line" style="stroke:url(#${gid})" d="${smoothPath(pts)}"/>`;
     const few = pts.length <= 26 && series.length === 1;
-    pts.forEach((p, i) => { if (few || i === pts.length - 1) svg += `<circle class="chart-dot${i === pts.length - 1 ? ' is-end' : ''}" cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 4.5 : 3}"/>`; });
+    pts.forEach((p, i) => { if (few || i === pts.length - 1) svg += `<circle class="chart-dot${i === pts.length - 1 ? ' is-end' : ''}" cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 6.5 : 2.6}"/>`; });
   });
 
   const last = main.points[main.points.length - 1];
   const lx = sx(last.t);
-  const nearEnd = lx > W - mR - 34;
+  const nearEnd = lx > W - mR - 30;
   // Der Wert steht über dem Punkt, außer die Linie liefe dort durch die Zahl und darunter wäre mehr Platz
-  const end = Math.min(W - 2, Math.max(lx + 5, Math.min(W - 10, lx + 27)));         // rechter Rand der Zahl
+  const end = Math.min(W - mR + 4, lx + 8);         // rechter Rand der Zahl
   const xy = main.points.map((p) => [sx(p.t), sy(p.y)]);
   const hits = (top, bottom) => {
     const [from, to] = nearEnd ? [end - 56, end] : [lx - 30, lx + 30];
@@ -178,7 +180,7 @@ function drawLineChart(host) {
   // Platz für die Zahl: über, unter, weiter über oder weiter unter dem letzten Punkt, wo am wenigsten im Weg ist
   const spot = [ly - 11, ly + 22, ly - 26, ly + 37].filter((b) => b >= 13 && b < H - mB - 2)
     .map((b, i) => ({ b, n: hits(b - 14, b + 3) + i * 0.5 })).sort((a, b) => a.n - b.n)[0];
-  svg += `<text class="chart-endlabel" x="${r1(nearEnd ? end : lx)}" y="${r1(spot ? spot.b : 13)}" text-anchor="${nearEnd ? 'end' : 'middle'}">${esc(cfg.formatValue(last.y, last))}</text>`;
+  if (cfg.endLabel !== false) svg += `<text class="chart-endlabel" x="${r1(nearEnd ? end : lx)}" y="${r1(spot ? spot.b : 13)}" text-anchor="${nearEnd ? 'end' : 'middle'}">${esc(cfg.formatValue(last.y, last))}</text>`;
 
   svg += `<g class="chart-active" visibility="hidden"><line class="chart-cross" y1="${mT - 6}" y2="${H - mB}"/>`;
   series.forEach((s) => { svg += `<circle class="chart-dot${s.kind === 'dots' ? ' is-raw' : ''}" r="5.5" data-series="${esc(s.id)}"/>`; });

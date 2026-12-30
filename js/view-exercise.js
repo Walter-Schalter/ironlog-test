@@ -7,7 +7,7 @@ import { exerciseName, fmtSetShort, trackedExercises, progressionGroups } from '
 import { isBwTotalSet } from './workout-math.js';
 import { strengthTrend, mainGroup } from './progress-logic.js';
 import { S, Idx } from './state.js';
-import { renderView } from './ui.js';
+import { renderView, segmented } from './ui.js';
 import { bandMarkup } from './glut.js';
 import { Actions } from './registry.js';
 import { howBox } from './dialogs.js';
@@ -71,12 +71,11 @@ export const ExercisesPage = {
     const rated = list.filter((x) => x.trend.pct !== null);
     const isUp = (x) => x.trend.state === 'up';
     const cats = CATEGORIES.map((c) => ({ ...c, items: list.filter((x) => x.cat === c.id) })).filter((c) => c.items.length);
-    const groups = cats.map((c) => { const r = c.items.filter((x) => x.trend.pct !== null); return { total: r.length, done: r.filter(isUp).length }; });
     return html`
       ${rated.length ? html`
-        <section class="box fhero" aria-label="Ergebnis">
-          <p class="fbig"><b>${rated.filter(isUp).length}</b><span>von ${plural(rated.length, 'Übung', 'Übungen')} stärker</span></p>
-          ${bandMarkup(groups, { className: 'fband' })}
+        <section class="box lit fhero" aria-label="Ergebnis">
+          <p class="fbig"><b>${rated.filter(isUp).length}</b> <span>von ${plural(rated.length, 'Übung', 'Übungen')} stärker</span></p>
+          ${bandMarkup(rated.filter(isUp).length / rated.length)}
         </section>` : ''}
       ${cats.map((c) => html`<section class="box fgroup" data-key="c-${c.id}"><div class="fgroup-head"><h2>${c.name}</h2></div><div class="flist">${c.items.map(strengthRow)}</div></section>`)}`;
   }
@@ -127,14 +126,13 @@ export const ExercisePage = {
     return html`
       ${groups.length > 1 ? html`<div class="chips chips--bleed" role="group" aria-label="Gerät">${groups.map((g) => html`
         <button type="button" class="${cls('chip', g === group && 'is-active')}" data-act="stats-machine" data-v="${g.machineId}" aria-pressed="${g === group ? 'true' : 'false'}">${g.name}</button>`)}</div>` : ''}
-      <section class="box fchart" aria-labelledby="chart-title">
+      <section class="box lit fchart" aria-labelledby="chart-title">
           <h2 class="fstate" id="chart-title">${title}</h2>
           <p class="fsub">${t.state === 'new' ? 'Braucht zwei Einheiten in vier Wochen und zwei davor.' : t.state === 'noload' ? 'Dafür braucht es ein Gewicht.' : t.pct === null ? METRICS[metric].long : `${fmtMetric('e1rm', t.cur, unit)}, davor ${fmtMetric('e1rm', t.prev, unit)}`}</p>
-        <div class="mtabs" role="group" aria-label="Messwert">${Object.entries(METRICS).map(([v, m]) => html`
-          <button type="button" class="${cls('mtab', v === metric && 'is-active')}" data-act="prog-metric" data-v="${v}" aria-pressed="${v === metric ? 'true' : 'false'}"><span>${m.label}</span><b>${fmtMetric(v, all[all.length - 1][v], unit)}</b></button>`)}</div>
+        <div class="nums mtabs" role="group" aria-label="Messwert">${Object.entries(METRICS).map(([v, m]) => html`
+          <button type="button" class="${cls('mtab', v === metric && 'is-active')}" data-act="prog-metric" data-v="${v}" aria-pressed="${v === metric ? 'true' : 'false'}"><small>${m.label}</small> <b>${fmtMetric(v, all[all.length - 1][v], unit)}</b></button>`)}</div>
         <div class="chart" id="prog-chart" data-morph-skip></div>
-        <div class="rtabs" role="group" aria-label="Zeitraum">${[['3M', '3 Monate'], ['1Y', '1 Jahr'], ['ALL', 'Alles']].map(([v, label]) => html`
-          <button type="button" class="${cls('rtab', S.ui.prog.range === v && 'is-active')}" data-act="prog-range" data-v="${v}" aria-pressed="${S.ui.prog.range === v ? 'true' : 'false'}">${label}</button>`)}</div>
+        ${segmented({ act: 'prog-range', value: S.ui.prog.range, label: 'Zeitraum', options: [['3M', '3 Monate'], ['1Y', '1 Jahr'], ['ALL', 'Alles']].map(([value, label]) => ({ value, label })) })}
       </section>
       ${mach && mach.setupNote ? html`<p class="note-line">${icon('sliders')}<span>${mach.setupNote}</span></p>` : ''}
       <section class="box fgroup">
@@ -161,7 +159,7 @@ export const ExercisePage = {
     const { group, metric } = st;
     renderLineChart(host, {
       series: [{ id: group.machineId, points: st.points.map((p) => ({ t: p.t, y: p[metric], date: p.date, tip: metric === 'maxWeight' ? `Schwerster Satz ${fmtSetShort(p.topSet)}` : `Bester Satz ${fmtSetShort(p.bestSet)}` })) }],
-      xMin: st.xMin, xMax: st.xMax, height: 250,
+      xMin: st.xMin, xMax: st.xMax, height: 230,
       label: `${METRICS[metric].long}, ${exerciseName(S.ui.prog.exerciseId)}`,
       formatValue: (v) => fmtMetric(metric, v, group.unit),
       formatTick: (v) => fmtNum(v, v % 1 === 0 ? 0 : 1),

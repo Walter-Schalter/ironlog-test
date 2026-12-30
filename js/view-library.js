@@ -88,7 +88,7 @@ export const ExerciseCard = {
         ${half.length ? html`<p>${half.length > 1 ? `${half.slice(0, -1).join(', ')} und ${half[half.length - 1]} zählen halb` : `${half[0]} zählt halb`}</p>` : ''}
       </section>
       <section class="box lines">
-        <div class="lines-head"><h2>Geräte</h2></div>
+        <div class="list-head"><h2>Geräte</h2></div>
         ${Idx.machinesOf(ex.id).map((m) => {
           const bw = resolveBwConfig(ex, m);
           const facts = [m.unit === 'pin' ? 'Pin' : 'kg', bw.enabled ? `mit ${bw.pct === 100 ? 'Körpergewicht' : `${fmtNum(bw.pct, 1)} % Körpergewicht`}` : '', m.setupNote].filter(Boolean).join(' · ');
@@ -104,9 +104,9 @@ export const ExerciseCard = {
         ${tracked ? lineRow('Verlauf und Bestwerte', plural(n, 'Einheit', 'Einheiten'), 'lib-history', { ic: 'chart', attrs: `data-id="${ex.id}"` })
           : html`<div class="row"><span class="row-text"><span class="row-sub">Noch nicht trainiert</span></span></div>`}
       </section>
-      <div class="btn-row">
-        <button type="button" class="btn" data-act="lib-edit-ex" data-id="${ex.id}">${icon('pencil')}Bearbeiten</button>
-        <button type="button" class="btn is-danger" data-act="lib-delete-ex" data-id="${ex.id}">${icon('trash')}Löschen</button>
+      <div class="acts">
+        <button type="button" class="btn btn--tonal" data-act="lib-edit-ex" data-id="${ex.id}">${icon('pencil')}Bearbeiten</button>
+        <button type="button" class="btn btn--quiet is-danger" data-act="lib-delete-ex" data-id="${ex.id}">${icon('trash')}Löschen</button>
       </div>`;
   }
 };

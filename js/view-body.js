@@ -6,7 +6,7 @@ import {
 } from './utils.js';
 import { renderLineChart } from './charts.js';
 import { S } from './state.js';
-import { toast, Sheets, switchTab, renderView, segmented, emptyState, enterSub, leaveSub } from './ui.js';
+import { toast, Sheets, switchTab, renderView, segmented, emptyState, enterSub, leaveSub, roundBtn } from './ui.js';
 import { Actions, Changes, Views } from './registry.js';
 import { sumEntries, isTrainingDay } from './nutrition-logic.js';
 import { splitWeekdays } from './workout-math.js';
@@ -15,10 +15,11 @@ import {
   fmtKg, fmtForecastSpan, forecastHint, bodyFigureModel, sidesFilled, measuredTwice, estimateTdee, WG
 } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
-import { goalPlanRow } from './goal-plan.js';
+import './goal-plan.js';
 import { signed } from './stats-parts.js';
+import { bandMarkup } from './glut.js';
 import {
-  fmtSignedKg, fmtDelta, deltaKind, weightGoalView, openWeightGoals, openCheckinSheet, touchedText, wayMarkup, figureSvg
+  fmtSignedKg, fmtDelta, deltaKind, weightGoalView, openWeightGoals, openCheckinSheet, touchedText, figureSvg
 } from './view-body-sheets.js';
 
 const RANGES = { '8W': ['8 Wochen', 56], '6M': ['6 Monate', 182], ALL: ['Alles', null] };
@@ -31,13 +32,23 @@ function kcalByDate() {
 export const tdeeNow = () => estimateTdee(Nutri.weights, kcalByDate(), todayIso(), S.sessions, Nutri.profile);
 const when = (iso) => (relativeDay(iso) ? relativeDay(iso).toLowerCase() : `am ${fmtDate(iso, isLongAgo(iso) ? 'numeric' : 'dayMonth')}`);
 
+/** So viel fehlt noch bis zum Zielgewicht. */
+const goalRest = (s) => { const t = s.steps.find((x) => x.kind === 'target'); return t ? t.restKg : 0; };
+
 /* ---------- Seite ------------------------------------------------------------------------------- */
 Views.body = {
   header() {
     if (S.ui.body.page === 'checkins') {
-      return { title: 'Check-ins', titleMarkup: html`<button type="button" class="bar-back" data-act="sub-back" aria-label="Zurück">${icon('chevron-left')}<span>Check-ins</span></button>`, subtitle: plural(Nutri.weights.length, 'Eintrag', 'Einträge') };
+      return { title: 'Check-ins', back: { act: 'sub-back', label: 'Zurück' }, subtitle: plural(Nutri.weights.length, 'Eintrag', 'Einträge') };
     }
-    return { title: 'Körper' };
+    if (!Nutri.loaded) return { title: 'Körper' };
+    const s = kgList(Nutri.weights).length ? weightGoalView(todayIso()).status : null;
+    return {
+      title: 'Körper',
+      subtitle: !s || !s.hasTarget ? '' : s.reached ? 'Ziel erreicht' : goalRest(s) > 0 ? `noch ${fmtKg(goalRest(s))} bis zum Ziel` : '',
+      lead: Nutri.weights.length ? roundBtn('history', 'Alle Check-ins', 'body-list') : '',
+      actions: roundBtn('info', 'So wird gerechnet', 'body-info')
+    };
   },
   render() {
     patch($('#view-body'), !Nutri.loaded
@@ -60,61 +71,62 @@ function bodyMarkup() {
       <button type="button" class="btn btn--primary" data-act="body-checkin">${icon('plus')}Gewicht</button>
       <button type="button" class="btn btn--tonal" data-act="body-measure">${icon('ruler')}Maße</button>
     </div>
+    ${hasKg ? goalBox(weightGoalView(today)) : ''}
     ${energyBox()}
-    ${hasM ? measuresBox(values) : hasKg ? html`
-      <section class="box bsec">
-        <h2 class="box-title">Maße</h2>
-        <p class="box-text">Noch nichts gemessen</p>
-      </section>` : ''}
-    ${list.length ? html`<div class="box blinks"><button type="button" class="row" data-act="body-list"><span class="row-icon">${icon('calendar')}</span><span class="row-text"><span class="row-title">Alle Check-ins</span></span><span class="row-end"><span>${list.length}</span>${icon('chevron-right')}</span></button></div>` : ''}`;
+    ${hasM ? measuresBox(values) : ''}`;
 }
 
 /* ---------- Gewicht ------------------------------------------------------------------------------ */
 /** Noch nie gewogen: die Linie, die hier entstehen wird, noch ohne Licht. */
 const emptyWeight = () => html`
-  <section class="box bw bw--none" aria-label="Gewicht">
+  <section class="box lit bw bw--none" aria-label="Gewicht">
     <svg class="bw-ghost" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34C60 30 90 62 150 66S240 92 290 100S360 112 400 114"/></svg>
-    <h2 class="box-title">Noch kein Gewicht</h2>
+    <h2 class="empty-title">Noch kein Gewicht</h2>
     <p class="box-text">Fünfmal in zehn Tagen wiegen, dann siehst du deinen Trend.</p>
   </section>`;
 
 const fix1 = (v) => v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-/** Gewogen und Trend nebeneinander, darunter die Linie und der Weg zum Ziel. Punkte zwischen den Texten setzt das CSS. */
+/** Der Trend groß in der Mitte, links die letzte Wiegung, rechts die Änderung je Woche. Darunter die Linie. */
 function weightBox(today) {
   const st = weightStats(Nutri.weights, today);
   const tr = weightTrend(Nutri.weights, today);
-  const v = weightGoalView(today);
   const last = latestBodyValues(Nutri.weights).kg;
   const rate = tr.ok ? tr.ratePerWeek : null;
   const mean = tr.ok ? tr.trendKg : st.avg7;                    // derselbe Wert wie am Ende der Linie im Diagramm
-  const num = fmtNum(last.value, 2);
+  const day = relativeDay(last.date) || fmtDate(last.date, isLongAgo(last.date) ? 'numeric' : 'dayMonth');
   return html`
-    <section class="box bw" aria-label="Gewicht">
-      <div class="bw-top">
-        <p class="bw-col"><span class="overline">${relativeDay(last.date) ? `Gewogen ${when(last.date)}` : when(last.date).replace('am', 'Am')}</span> <span class="bw-num"><b>${num}</b> kg</span> <span class="bw-when">${last.delta === null ? 'erster Wert' : `${fmtSignedKg(last.delta)}`}</span></p>
-        <p class="bw-col"><span class="overline">${tr.ok ? 'Trend' : 'Schnitt 7 Tage'}</span> <span class="bw-num"><b>${mean !== null ? fix1(mean) : '–'}</b>${mean !== null ? '\u00a0kg' : ''}</span> <span class="bw-when">${rate !== null ? `${fmtSignedKg(rate)} pro Woche` : `Trend ${trendNeeds(tr)}`}</span></p>
+    <section class="box lit bw" aria-label="Gewicht">
+      <div class="nums tri">
+        <p><small>${day}</small> <b>${fmtNum(last.value, 2)}</b><span class="sr-only"> kg${last.delta === null ? ', erster Wert' : `, ${fmtSignedKg(last.delta)}`}</span></p>
+        <p class="tri-big"><small>${tr.ok ? 'Trend' : 'Schnitt 7 Tage'}</small> <b>${mean !== null ? html`${fix1(mean)}<s>\u00a0kg</s>` : '–'}</b></p>
+        <p class="${cls(rate !== null && 'is-acc')}"><small>Woche</small> <b>${rate !== null ? fmtSignedKg(rate).replace(/\s*kg$/, '') : '–'}</b></p>
       </div>
+      ${rate === null ? html`<p class="ctr">Trend ${trendNeeds(tr)}</p>` : ''}
       <div class="bw-chart" id="weight-stage" data-morph-skip>
         <div class="chart" id="weight-chart"></div>
       </div>
-      <div class="bw-range">${segmented({ act: 'body-range', value: S.ui.body.range, label: 'Zeitraum', options: Object.entries(RANGES).map(([value, [label]]) => ({ value, label })) })}</div>
-      ${goalRow(v)}
+      ${segmented({ act: 'body-range', value: S.ui.body.range, label: 'Zeitraum', options: Object.entries(RANGES).map(([value, [label]]) => ({ value, label })) })}
     </section>`;
 }
 
-/** Der Weg zum Ziel: nächstes Ziel mit Rest und Dauer, darunter die Strecke. Ein Tipp öffnet Ziele und Prognose. */
-function goalRow(v) {
+/** Der Weg zum Ziel: Start, nächstes Ziel, Ziel, darunter die Strecke und wie lange es noch dauert. Ein Tipp öffnet Ziele und Prognose. */
+function goalBox(v) {
   const s = v.status;
-  if (!s.hasTarget) return html`<div class="blinks"><button type="button" class="row" data-act="weight-goals"><span class="row-text"><span class="row-title">Zielgewicht festlegen</span></span><span class="row-end">${icon('chevron-right')}</span></button></div>`;
+  if (!s.hasTarget) return html`<div class="box"><button type="button" class="row" data-act="weight-goals"><span class="row-icon">${icon('target')}</span><span class="row-text"><span class="row-title">Zielgewicht festlegen</span></span><span class="row-end">${icon('chevron-right')}</span></button></div>`;
   const n = s.next;
   const span = n ? (v.nextFc.status === 'ok' ? fmtForecastSpan(v.nextFc.days, n.restKg) : forecastHint(v.nextFc, v.trend).short) : '';
-  const kg = (v) => fmtKg(v).replace(' ', '\u00a0');
-  const title = s.reached ? `${kg(s.targetKg)} erreicht` : n.kind === 'target' ? `Ziel ${kg(n.kg)}` : `Zwischenziel ${kg(n.kg)}`;
+  const step = n && n.kind !== 'target';
+  const rest = s.reached ? 'Neues Ziel festlegen' : [n.restKg ? `noch ${fmtKg(n.restKg)}` : '', span.replace(', noch unsicher', '')].filter(Boolean).join(' · ');
   return html`
-    <button type="button" class="${cls('goal-row', s.reached && 'is-reached')}" data-act="weight-goals">
-      <span class="goal-line"><b>${title}</b><span>${s.reached || !n.restKg ? '' : `noch ${fmtKg(n.restKg)}`}</span></span>
-      <span class="row-sub">${s.reached ? 'Neues Ziel festlegen' : [span.replace(', noch unsicher', ''), n.touchedAt ? touchedText(n) : ''].filter(Boolean).join(' · ')}</span>
-      ${wayMarkup(s)}
+    <button type="button" class="${cls('box goal-row', s.reached && 'is-reached')}" data-act="weight-goals">
+      <span class="nums">
+        ${s.startKg !== null ? html`<span><small>Start</small> <b>${fmtNum(s.startKg, 1)}</b></span>` : ''}
+        ${step ? html`<span class="is-acc"><small>Nächstes Ziel</small> <b>${fmtNum(n.kg, 1)}<s> kg</s></b></span>` : ''}
+        <span class="${cls(!step && 'is-acc')}"><small>${s.reached ? 'Ziel erreicht' : 'Ziel'}</small> <b>${fmtNum(s.targetKg, 1)}${step ? '' : html`<s> kg</s>`}</b></span>
+      </span>
+      ${s.startKg !== null && s.totalKg > 0 ? bandMarkup(s.reached ? 1 : s.progress || 0) : ''}
+      ${rest ? html`<span class="ctr">${rest}</span>` : ''}
+      ${n && n.touchedAt ? html`<span class="ctr">${touchedText(n)}</span>` : ''}
     </button>`;
 }
 
@@ -132,7 +144,7 @@ function drawWeightChart() {
   // Beginnen die Wiegungen kurz nach dem Zeitraum, fängt die Linie trotzdem am Rand an
   const start = pts.length && isoTs(pts[0].date) - isoTs(from) < 14 * DAY_MS ? pts[0].date : from;
   renderLineChart(host, {
-    height: 212,
+    height: 184, endLabel: false,
     series: [
       { id: 'kg', name: 'gewogen', kind: 'dots', points: pts.map((p) => ({ t: isoTs(p.date), y: p.kg, date: p.date })) },
       { id: 'trend', name: 'Trend', points: trend.map((p) => ({ t: isoTs(p.date), y: p.kg, date: p.date, trend: true })) }
@@ -193,30 +205,22 @@ function basisText(t) {
 
 function energyBox() {
   const t = tdeeNow();
-  if (!t.ok) {
-    return html`
-      <section class="box bsec" aria-label="Tagesverbrauch">
-        <h2 class="box-title">Tagesverbrauch</h2><p class="box-text">${t.reason}</p>
-        <div class="blinks">${goalPlanRow()}
-        ${calcRow()}</div>
-      </section>`;
-  }
-  const w = weekGoal(t);
+  const w = t.ok ? weekGoal(t) : null;
   const eff = w ? goalEffect(w.goal, w.burn) : null;
   return html`
     <section class="box bsec" aria-label="Tagesverbrauch">
-      <h2 class="burn-lead"><span class="overline">Tagesverbrauch</span> <span class="burn-num"><b>${fmtNum(t.tdee, 0)}</b> kcal</span></h2>
-      <dl class="figs">
-        <div><dt>Ruhetag</dt><dd>${fmtNum(t.rest, 0)}</dd></div>
-        ${t.train !== null ? html`<div><dt>Trainingstag</dt><dd>${fmtNum(t.train, 0)}</dd></div>` : ''}
-        ${eff ? html`<div><dt>Mit Ziel</dt><dd>${eff.kgPerWeek === 0 ? 'hält' : html`${signed(eff.kgPerWeek, 1)}<small> kg/Wo.</small>`}</dd></div>` : ''}
-      </dl>
-      <div class="blinks">${goalPlanRow()}
-      ${calcRow()}</div>
+      <h2 class="box-title">Tagesverbrauch${t.ok ? ' in kcal' : ''}</h2>
+      ${t.ok ? html`
+        <div class="nums">
+          <p><small>Ruhetag</small> <b>${fmtNum(t.rest, 0)}</b></p>
+          <p class="is-acc"><small>Schnitt</small> <b>${fmtNum(t.tdee, 0)}</b></p>
+          ${t.train !== null ? html`<p><small>Training</small> <b>${fmtNum(t.train, 0)}</b></p>` : ''}
+        </div>
+        ${eff ? html`<p class="ctr">Dein Kalorienziel: ${eff.kgPerWeek === 0 ? 'Gewicht halten' : `${signed(eff.kgPerWeek, 1)} kg pro Woche`}</p>` : ''}`
+      : html`<p class="ctr">${t.reason}</p>`}
+      <button type="button" class="btn btn--tonal btn--block" data-act="goal-plan">${icon('target')}Ziel ausrechnen</button>
     </section>`;
 }
-const calcRow = () => html`
-  <button type="button" class="row" data-act="body-info"><span class="row-icon">${icon('info')}</span><span class="row-text"><span class="row-title">So wird gerechnet</span></span><span class="row-end">${icon('chevron-right')}</span></button>`;
 
 /** Spanne in Fünfzigern, etwa 1,5 Standardabweichungen: „2.550 und 2.850“. */
 export function tdeeSpan(t) {
@@ -320,7 +324,7 @@ function measuresBox(values) {
   const first = !lines.some((r) => r.sum);                                    // erste Messung: noch nichts zu vergleichen
   return html`
     <section class="box bsec" aria-labelledby="m-title">
-      <div class="bsec-head"><h2 class="box-title" id="m-title">Maße</h2><p class="box-sub">${['cm', allTensed ? 'angespannt' : '', first ? '' : 'seit Beginn'].filter(Boolean).join(' · ')}</p></div>
+      <h2 class="box-title" id="m-title">${['Maße in cm', allTensed ? 'angespannt' : '', first ? '' : 'seit Beginn'].filter(Boolean).join(' · ')}</h2>
       <div class="measure">
         ${figureSvg(model, { better: new Set(lines.filter((r) => r.good).map((r) => r.base)), shown: new Set(lines.map((r) => r.base)) })}
         <div class="${cls('measure-list', first && 'measure-list--first')}">${lines.map((r) => html`
@@ -330,7 +334,7 @@ function measuresBox(values) {
             ${r.sum}
           </button>`)}</div>
       </div>
-      ${a && a.bodyFat !== null ? html`<dl class="figs"><div><dt>Körperfett etwa</dt><dd>${fmtNum(a.bodyFat, 0)}<small> %</small></dd></div>${a.lbm ? html`<div><dt>Ohne Fett etwa</dt><dd>${fmtNum(a.lbm, 0)}<small> kg</small></dd></div>` : ''}</dl>` : ''}
+      ${a && a.bodyFat !== null ? html`<div class="nums"><p><small>Körperfett etwa</small> <b>${fmtNum(a.bodyFat, 0)}<s> %</s></b></p>${a.lbm ? html`<p><small>Ohne Fett etwa</small> <b>${fmtNum(a.lbm, 0)}<s> kg</s></b></p>` : ''}</div>` : ''}
     </section>`;
 }
 
@@ -364,14 +368,14 @@ Actions['body-part'] = (el) => {
     title: (single || pair)[1],
     subtitle: delta === null ? (pts.length > 1 ? 'Je Seite ein Messwert' : 'Ein Messwert') : `${tensed ? 'angespannt, ' : ''}${which}${fmtDelta(delta, 'cm')} seit ${fmtDate(pts[0].date, 'dayMonth')}`.replace(/^[a-z]/, (x) => x.toUpperCase()),
     body: html`
-      <p class="part-now"><b>${fmtNum(roundCm(pts[pts.length - 1].y), 1)}</b> cm</p>
+      <p class="part-now"><b>${fmtNum(roundCm(pts[pts.length - 1].y), 1)}</b><s> cm</s></p>
       ${delta !== null ? html`<div class="chart" data-part-chart></div>` : ''}
       ${measureTable(keys, list)}`,
     onMount(box) {
       const host = box.querySelector('[data-part-chart]');
       if (host) {
         renderLineChart(host, {
-          height: 170, series: [{ id: base, points: pts }], xMin: pts[0].t, xMax: Math.max(isoTs(todayIso()), pts[0].t + 7 * DAY_MS), label: (single || pair)[1], minSpan: 2,
+          height: 170, endLabel: false, series: [{ id: base, points: pts }], xMin: pts[0].t, xMax: Math.max(isoTs(todayIso()), pts[0].t + 7 * DAY_MS), label: (single || pair)[1], minSpan: 2,
           formatValue: (v) => `${fmtNum(v, 1)} cm`, formatTick: (v) => fmtNum(v, 2)
         });
       }

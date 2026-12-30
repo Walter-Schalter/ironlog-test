@@ -7,6 +7,7 @@ import { computeWeekReview, listAvailableWeeks } from './week-review.js';
 import { S } from './state.js';
 import { Sheets, renderView, actionSheet } from './ui.js';
 import { Actions } from './registry.js';
+import { bandMarkup } from './glut.js';
 import { openStatsPage, shownMonday, weekName, setsText, signed } from './stats-parts.js';
 
 export function weekReview(monday, { compareMode = 'prev', compareMonday = null } = {}) {
@@ -26,6 +27,17 @@ const current = () => weekReview(shownMonday(), { compareMode: S.ui.prog.compare
 const baseName = (r) => (r.compareMode === 'avg4' ? 'Schnitt der 4 Wochen' : r.compareMode === 'week' ? `Woche ${r.compareWeekNum}${isLongAgo(r.compareMonday) ? `/${String(r.compareYear).slice(-2)}` : ''}` : 'Vorwoche');
 const PLAN_ICON = { done: 'check', catchup: 'check', extra: 'plus', skip: 'skip', sick: 'sick', missed: 'x' };
 
+/** Woche und Vergleich wählen, sitzt oben in der Karte mit dem Ergebnis. */
+const weekNav = (mon, isNow, r) => html`
+  <div class="fnav">
+    <button type="button" class="icon-btn" data-act="stats-week" data-dir="-1" aria-label="Eine Woche zurück">${icon('chevron-left')}</button>
+    <div class="fnav-mid">
+      <button type="button" class="week-choose" data-act="week-choose" aria-label="${fmtWeekRange(mon)}. Andere Woche wählen"><span>${fmtWeekRange(mon)}${icon('chevron-down')}</span></button>
+      <button type="button" class="week-base" data-act="week-base"><span>gegen ${baseName(r)}</span>${icon('chevron-down')}</button>
+    </div>
+    <button type="button" class="icon-btn" data-act="stats-week" data-dir="1" aria-label="Eine Woche weiter" ${isNow ? raw('disabled') : ''}>${icon('chevron-right')}</button>
+  </div>`;
+
 export const WeekPage = {
   header() {
     const mon = shownMonday();
@@ -37,30 +49,23 @@ export const WeekPage = {
     const t = r.totals;
     const isNow = mon === mondayOf(todayIso());
     const filter = S.ui.prog.exFilter;
-    const FILTERS = [['up', t.upCount, `von ${plural(t.upCount + t.sameCount + t.downCount, 'Übung', 'Übungen')} stärker`], ['same', t.sameCount, 'gleich'], ['down', t.downCount, 'schwächer']];
+    const FILTERS = [['same', t.sameCount, 'Gleich'], ['up', t.upCount, 'Stärker'], ['down', t.downCount, 'Schwächer']];
     const groups = r.sessionGroups.map((g) => ({ ...g, items: filter === 'all' ? g.items : g.items.filter((i) => i.status === filter) })).filter((g) => g.items.length);
     const kg = t.compKgCur > 0 || t.compKgBase > 0;
     const volPct = kg ? t.compKgPct : t.compPinPct;
     const compared = t.upCount + t.sameCount + t.downCount;
     return html`
-      <div class="box week-pick">
-        <div class="fnav">
-          <button type="button" class="icon-btn" data-act="stats-week" data-dir="-1" aria-label="Eine Woche zurück">${icon('chevron-left')}</button>
-          <button type="button" class="week-choose" data-act="week-choose" aria-label="${fmtWeekRange(mon)}. Andere Woche wählen"><span>${fmtWeekRange(mon)}${icon('chevron-down')}</span></button>
-          <button type="button" class="icon-btn" data-act="stats-week" data-dir="1" aria-label="Eine Woche weiter" ${isNow ? raw('disabled') : ''}>${icon('chevron-right')}</button>
-        </div>
-        <button type="button" class="week-base" data-act="week-base"><span>Vergleich: ${baseName(r)}</span>${icon('chevron-down')}</button>
-      </div>
       ${!t.workouts ? html`
-        <section class="box fempty"><h2 class="fsec-title">Kein Training in dieser Woche</h2><p class="fsub">${isNow ? 'Der Vergleich kommt nach dem ersten.' : ''}</p></section>` : html`
-        <section class="box fhero" aria-label="Ergebnis">
-          <div class="score">
-            ${FILTERS.filter(([v, n]) => v === 'up' || n).map(([v, n, label]) => html`
+        <section class="box fempty">${weekNav(mon, isNow, r)}<h2 class="empty-title">Kein Training in dieser Woche</h2>${isNow ? html`<p class="fsub">Der Vergleich kommt nach dem ersten.</p>` : ''}</section>` : html`
+        <section class="box lit fhero" aria-label="Ergebnis">
+          ${weekNav(mon, isNow, r)}
+          <div class="nums score">
+            ${FILTERS.map(([v, n, label]) => html`
               <button type="button" class="${cls('score-btn', `is-${v}`, filter === v && 'is-on')}" data-act="week-filter" data-v="${v}" aria-pressed="${filter === v ? 'true' : 'false'}" ${n ? '' : raw('disabled')}>
-                <b>${n}</b><span>${label}</span>
+                <small>${label}</small> <b>${n}</b>
               </button>`)}
           </div>
-          ${compared ? html`<div class="${cls('band ratio', compared > 24 && 'band--fine')}" aria-hidden="true">${FILTERS.flatMap(([v, n]) => Array.from({ length: n }, () => v)).map((v, i) => html`<i class="${cls(`is-${v}`, v === 'up' && 'is-on')}" style="--i:${i}"></i>`)}</div>` : ''}
+          ${compared ? bandMarkup(t.upCount / compared) : ''}
           <p class="fsub">${[
             t.comparedCount && volPct !== null && html`Volumen <b>${signed(volPct, 1, ' %')}</b>`,
             html`${plural(t.totalWeekSets, 'Satz', 'Sätze').replace(' ', '\u00a0')}`,

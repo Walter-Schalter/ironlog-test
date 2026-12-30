@@ -21,7 +21,7 @@ import {
 } from './training-logic.js';
 import { S, Idx, setHasInput, entryHasInput, inferCategory, Persist } from './state.js';
 import { updateMachine } from './plan-logic.js';
-import { toast, confirmDialog, actionSheet, formSheet, renderView, changedInOtherWindow, emptyState, Sheets } from './ui.js';
+import { toast, confirmDialog, actionSheet, formSheet, renderView, roundBtn, changedInOtherWindow, emptyState, Sheets } from './ui.js';
 import { Actions, Changes, Inputs, Views } from './registry.js';
 import {
   choiceDialog, pickExercise, openEditExercise, openCreateMachine, openEditMachine
@@ -77,14 +77,17 @@ Views.workout = {
     const rest = isRestView(d);
     const name = rest && !dayMark(d) ? 'Pausentag' : splitTitle(d);          // Skip und Krank gehören zu ihrem Trainingstag
     const today = todayIso();
-    const state = d.editingSessionId ? (d.editDirty ? 'geändert' : (rest ? '' : 'gespeichert')) : (d.date === today ? '' : (relativeDay(d.date) || '').toLowerCase());
+    const away = d.date !== today;
+    const state = d.editDirty ? 'geändert' : d.editingSessionId && !rest && !away ? 'gespeichert' : '';
+    const dateText = away || state ? fmtDate(d.date, 'day') : html`<span class="bar-long">${fmtDate(d.date, 'full')}</span><span class="bar-short">${fmtDate(d.date, 'day')}</span>`;
     return {
       title: 'Training',
-      titleMarkup: html`<button type="button" class="${cls('bar-pick', name.length > 9 && 'is-long', longestWord(name) > 10 && 'is-wordy')}" data-act="choose-split" aria-label="Trainingstag: ${name}. Tippen zum Wechseln">${name.length > 9 && name.length < 27 ? html`<span>${name}${icon('chevron-down')}</span>` : html`<span>${name}</span>${icon('chevron-down')}`}</button>`,
-      subMarkup: html`<button type="button" class="bar-date" data-act="open-calendar" aria-label="${fmtDate(d.date, 'full')}. Kalender öffnen">${icon('calendar')}<span class="bar-day">${d.editDirty ? html`<em class="is-warn">${state}</em>` : html`<span>${dayParts(fmtDate(d.date, 'day'))}</span>${state ? html`<em>· ${state}</em>` : ''}`}</span></button>`,
-      actions: html`
-        ${d.date !== today ? html`<button type="button" class="pill-btn" data-act="go-today">Heute</button>` : ''}
-        ${rest ? '' : clockMarkup(d)}`,
+      lead: roundBtn('calendar', `${fmtDate(d.date, 'full')}. Kalender öffnen`, 'open-calendar'),
+      titleMarkup: html`<button type="button" class="bar-pick" data-act="choose-split" aria-label="Trainingstag: ${name}. Tippen zum Wechseln"><span>${name}</span>${icon('chevron-down')}</button>`,
+      subMarkup: away
+        ? html`<button type="button" class="bar-date" data-act="go-today" aria-label="${fmtDate(d.date, 'full')}. Zurück zu heute"><span class="bar-day">${state ? html`<em class="is-warn">${state}</em>` : dateText}</span><b>Heute</b></button>`
+        : html`<span class="bar-date"><span class="bar-day">${dateText}${state ? html`<em class="${cls(d.editDirty && 'is-warn')}"> · ${state}</em>` : ''}</span></span>`,
+      actions: rest ? '' : clockMarkup(d),
       extra: rest ? '' : sessionBand(d)
     };
   },
@@ -99,9 +102,6 @@ Views.workout = {
 const renderWorkoutSoon = debounce(() => { if (S.ui.tab === 'workout') renderView('workout'); }, 140);
 
 /* ---------- Kopf: Zeit und Lichtband ------------------------------------------------ */
-/** „Mo., 14. Dez.“: der Wochentag fällt auf sehr schmalen Handys weg. */
-const dayParts = (text) => { const i = text.indexOf(' ') + 1; return html`<i class="bar-wd">${text.slice(0, i)}</i>${text.slice(i)}`; };
-
 /** Uhr fürs ganze Training: startet mit dem ersten Haken oder auf Tipp. Der Punkt pulsiert, solange sie läuft. */
 function clockMarkup(d) {
   syncTimerInterval();
@@ -132,12 +132,11 @@ function sinceSetLabel(entry, s) {
   return text ? html`<small class="set-since" data-since-set="${last}">${text}</small>` : '';
 }
 
-/** Lichtband: ein Stück je Arbeitssatz, gruppiert nach Übung. */
+/** Balken unter dem Kopf: wie viele Arbeitssätze sind geschafft? */
 function sessionBand(d) {
   const { checked, total } = draftSetCounts(d);
   if (!total) return '';
-  const groups = d.entries.map((e) => { const w = e.sets.filter(isWork); return { total: w.length, done: w.filter((s) => s.completed).length }; });
-  return html`<div class="sess-dial" role="img" aria-label="${checked} von ${total} Sätzen erledigt">${bandMarkup(groups, { next: !d.editingSessionId, className: d.editingSessionId ? 'band--saved' : '' })}<span class="sess-count" aria-hidden="true"><b>${checked}</b>/${total}</span></div>`;
+  return html`<div class="sess-dial" role="img" aria-label="${checked} von ${total} Sätzen erledigt">${bandMarkup(checked / total, { className: 'band--6' })}</div>`;
 }
 
 /* ---------- Markup ------------------------------------------------------------ */
@@ -150,20 +149,24 @@ function weekMarkup(date) {
   const monday = mondayOf(date);
   const today = todayIso();
   const labels = splitChipLabels();
+  const partOf = (x) => { const c = draftSetCounts(x); return c.total ? c.checked / c.total : 0; };
   return html`
     <div class="week" role="group" aria-label="Woche ${isoWeek(date)}, ${fmtWeekRange(monday)}. Wischen wechselt die Woche" data-week="${monday}">
       ${WEEKDAYS_SHORT.map((wd, i) => {
         const iso = addDays(monday, i);
         const st = dayStatus(iso);
-        const draft = !['workout', 'skip', 'sick'].includes(st.kind) && Object.keys(S.drafts).some((k) => k.startsWith(`${iso}_`));
+        const kept = ['workout', 'skip', 'sick'].includes(st.kind) ? [] : Object.keys(S.drafts).filter((k) => k.startsWith(`${iso}_`)).map((k) => S.drafts[k]);
+        const draft = kept.length > 0;
+        const part = st.kind === 'workout' || st.kind === 'madeup' ? 1 : iso === date && S.draft && !S.draft.editingSessionId ? partOf(S.draft) : draft ? Math.max(0.12, ...kept.map(partOf)) : 0;
         const name = st.kind === 'workout' ? shortSplitName(st.log.splitName) : (st.split ? labels.get(st.split.id) || shortSplitName(st.split.name) : (st.log && st.log.skipKind ? shortSplitName(st.log.splitName) : ''));
         const info = DAY_STATE[st.kind];
         return html`
           <button type="button" class="${cls('wday', `is-${st.kind}`, iso === date && 'is-selected', iso === today && 'is-today')}" data-act="pick-day" data-date="${iso}"
                   aria-pressed="${iso === date ? 'true' : 'false'}" aria-label="${fmtDate(iso, 'full')}${iso === today ? ', heute' : ''}${name ? `, ${name}` : ''}${info.text ? `, ${info.text}` : ''}${draft ? ', angefangen' : ''}">
             <span class="wday-wd">${wd}</span>
-            <span class="wday-num">${parseIso(iso).getDate()}${info.icon ? icon(info.icon) : ''}${draft ? html`<i class="wday-draft"></i>` : ''}</span>
+            <span class="wday-num">${parseIso(iso).getDate()}</span>
             <span class="wday-name">${shortTag(name)}</span>
+            ${bandMarkup(['skip', 'sick'].includes(st.kind) ? 1 : part, { className: 'band--thin' })}
           </button>`;
       })}
     </div>`;
@@ -224,21 +227,19 @@ function resultMarkup(d) {
   const prs = sessionPRs(S.sessions, sess);
   const names = [...new Set(prs.map((p) => p.exerciseName || exerciseName(p.exerciseId, sess.entries.find((e) => e.exerciseId === p.exerciseId))))];
   return html`
-    <div class="box result" data-key="result">
-      <div class="result-sum">
-        <span><b>${sum.exercises}</b>${sum.exercises === 1 ? 'Übung' : 'Übungen'}</span>
-        <span><b>${sum.sets}</b>${sum.sets === 1 ? 'Satz' : 'Sätze'}</span>
-        ${sum.volumeKg > 0 ? html`<span><b>${fmtNum(sum.volumeKg, 0)}<small> kg</small></b>${usesPin(sess) ? 'ohne Pin' : 'bewegt'}</span>` : ''}
+    <div class="box lit result" data-key="result">
+      ${names.length ? html`<p class="result-pr">${icon('trophy')}${plural(names.length, 'Bestwert', 'Bestwerte')}</p>` : ''}
+      <div class="nums result-sum">
+        <span><small>${sum.exercises === 1 ? 'Übung' : 'Übungen'}</small><b>${sum.exercises}</b></span>
+        <span><small>${sum.sets === 1 ? 'Satz' : 'Sätze'}</small><b>${sum.sets}</b></span>
+        ${sum.volumeKg > 0 ? html`<span><small>${usesPin(sess) ? 'ohne Pin' : 'Bewegt'}</small><b>${fmtNum(sum.volumeKg, 0)}<s> kg</s></b></span>` : ''}
       </div>
-      <div class="result-foot">
-        ${names.length ? html`<p class="result-pr">${icon('trophy')}<span><b>${plural(names.length, 'Bestwert', 'Bestwerte')}</b></span></p>` : ''}
-        <button type="button" class="btn btn--sm" data-act="open-recap" ${d.editDirty ? raw('disabled') : ''}>${icon('share')}Teilen</button>
-      </div>
+      <button type="button" class="btn btn--tonal btn--block" data-act="open-recap" ${d.editDirty ? raw('disabled') : ''}>${icon('share')}Teilen</button>
     </div>`;
 }
 
 function actionsMarkup(d, counts, rest) {
-  const add = html`<button type="button" class="btn btn--soft btn--block" data-act="add-exercise">${icon('plus')}Übung hinzufügen</button>`;
+  const add = html`<button type="button" class="btn btn--tonal btn--lg btn--block" data-act="add-exercise">${icon('plus')}Übung hinzufügen</button>`;
   if (rest) return d.editingSessionId ? '' : add;
   if (d.editingSessionId) {
     return html`
@@ -257,14 +258,14 @@ function actionsMarkup(d, counts, rest) {
       ${d.date <= todayIso() && !d.free && !madeUp(d) && !Idx.sessionsOn(d.date).some(isWorkoutSession) ? html`
         <div class="no-train" data-key="no-train">
           <span>${d.date === todayIso() ? 'Heute kein Training?' : 'Nicht trainiert?'}</span>
-          <button type="button" class="btn btn--ghost btn--sm" data-act="mark-day" data-kind="skip">Skip</button>
-          <button type="button" class="btn btn--ghost btn--sm" data-act="mark-day" data-kind="sick">Krank</button>
+          <div class="acts"><button type="button" class="btn btn--quiet" data-act="mark-day" data-kind="skip">${icon('skip')}Skip</button>
+          <button type="button" class="btn btn--quiet" data-act="mark-day" data-kind="sick">${icon('sick')}Krank</button></div>
         </div>` : ''}
       ${d.touched ? html`<button type="button" class="text-btn text-btn--muted workout-more" data-act="reset-draft">${icon('undo')}Eingaben zurücksetzen</button>` : ''}`;
   }
   return html`
     ${add}
-    <button type="button" class="${cls('btn btn--xl btn--block', counts.checked === counts.total ? 'btn--primary' : 'btn--tonal')}" data-act="finish">Training abschließen</button>
+    <button type="button" class="${cls('btn btn--xl btn--block', counts.checked === counts.total ? 'btn--primary' : 'btn--quiet')}" data-act="finish">Training abschließen</button>
     ${d.touched ? html`<button type="button" class="text-btn text-btn--muted workout-more" data-act="reset-draft">${icon('undo')}Eingaben zurücksetzen</button>` : ''}`;
 }
 
@@ -354,6 +355,7 @@ function restMarkup(d, saved) {
   const others = S.splits.filter((s) => !s.isRest && !missedIds.has(s.id));
   const rowOf = (split, sub) => html`
     <button type="button" class="row" data-act="pick-split" data-id="${split.id}" data-key="rs-${split.id}">
+      <span class="row-icon">${icon('dumbbell')}</span>
       <span class="row-text"><span class="row-title">${shortSplitName(split.name)}</span><span class="row-sub">${sub}</span></span>
       <span class="row-end">${icon('chevron-right')}</span>
     </button>`;
@@ -431,11 +433,10 @@ function exerciseItem(entry, i, d, open) {
       <div class="ex-row">
         <button type="button" class="ex-toggle" data-act="toggle-entry" aria-expanded="false">
           <span class="${cls('tile ex-tile num', (done || nDone > 0) && 'is-acc')}" ${done ? raw('role="img" aria-label="erledigt"') : raw('aria-hidden="true"')}>${done ? icon('check') : html`<span>${nDone}<small>/${work.length}</small></span>${sinceSetLabel(entry, entry.sets[nextJ])}`}</span>
-          <span class="ex-text"><span class="ex-name">${name}</span>
+          <span class="ex-text"><span class="ex-name">${name}${best ? html`<span class="ex-best" role="img" aria-label="Bestwert">${icon('trophy')}</span>` : ''}</span>
           <span class="ex-sub">${sub.split(' · ').map((x, k, all) => `${x}${k < all.length - 1 ? ' ·' : ''}`).flatMap((x) => x.split(/ (?=↓)/)).map((x) => html`<span>${x}</span> `)}</span></span>
         </button>
-        ${best ? html`<span class="ex-best" role="img" aria-label="Bestwert">${icon('trophy')}</span>` : ''}
-        ${done ? '' : (d.editingSessionId || nextJ < 0 ? '' : html`<button type="button" class="ex-quick" data-act="quick-set" aria-label="Nächsten Satz von ${name} abhaken">${icon('check')}</button>`)}
+        ${done || d.editingSessionId || nextJ < 0 ? html`<span class="ex-arrow" aria-hidden="true">${icon('chevron-down')}</span>` : html`<button type="button" class="ex-quick" data-act="quick-set" aria-label="Nächsten Satz von ${name} abhaken">${icon('check')}</button>`}
       </div>
     </article>`;
 }
@@ -458,11 +459,12 @@ function openExercise(entry, i, d, { name, unit, bw, bwBase, done }) {
     <button type="button" class="ex-bw is-missing" data-act="bw-add-weight">${icon('alert')}<span>Körpergewicht fehlt. <b>Eintragen</b></span></button>`);
 
   return html`
-    <article class="${cls('ex is-open', done && 'is-done')}" data-key="${entry.entryId}" data-entry="${i}" id="entry-${entry.entryId}">
+    <article class="${cls('ex lit is-open', done && 'is-done')}" data-key="${entry.entryId}" data-entry="${i}" id="entry-${entry.entryId}">
       <header class="ex-head">
         <button type="button" class="ex-toggle" data-act="toggle-entry" aria-expanded="true">
-          <span class="ex-eyebrow"><span class="overline">${ex?.category || inferCategory(name)}</span>${work.length ? html`<span class="${cls('badge num', done && 'badge--accent')}">${work.filter((s) => s.completed).length}/${work.length}</span>` : ''}</span>
-          <span class="ex-name">${name}</span>
+          <span class="round-flat">${icon('chevron-down')}</span>
+          <span class="ex-heads"><span class="ex-eyebrow num">${ex?.category || inferCategory(name)}${work.length ? ` · ${work.filter((s) => s.completed).length} von ${work.length}` : ''}</span>
+          <span class="ex-name">${name}</span></span>
         </button>
         <button type="button" class="icon-btn" data-act="entry-menu" aria-label="Aktionen für ${name}">${icon('more')}</button>
       </header>

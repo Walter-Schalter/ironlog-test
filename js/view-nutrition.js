@@ -2,11 +2,11 @@
 
 import { WEEKDAYS_SHORT } from './constants.js';
 import {
-  $, raw, html, cls, icon, todayIso, isValidIso, isoTs, parseIso, addDays, weekdayOf, fmtDate, relativeDay,
+  $, raw, html, cls, icon, todayIso, isValidIso, parseIso, addDays, mondayOf, weekdayOf, fmtDate, relativeDay,
   plural, uid, clone, haptic, patch
 } from './utils.js';
 import { S } from './state.js';
-import { toast, Sheets, actionSheet, formSheet, switchTab, renderView, emptyState, enterSub, leaveSub } from './ui.js';
+import { toast, Sheets, actionSheet, formSheet, switchTab, renderView, emptyState, enterSub, leaveSub, roundBtn } from './ui.js';
 import { Actions, Changes, Views } from './registry.js';
 import { App } from './view-data.js';
 import {
@@ -25,25 +25,23 @@ Views.nutrition = {
   header() {
     const u = S.ui.nutri;
     if (PAGES[u.tab]) {
-      return {
-        title: PAGES[u.tab],
-        titleMarkup: html`<button type="button" class="bar-back" data-act="nutri-page" data-v="track" aria-label="Zurück zum Tag">${icon('chevron-left')}<span>${PAGES[u.tab]}</span></button>`
-      };
+      return { title: PAGES[u.tab], back: { act: 'nutri-page', attrs: 'data-v="track"', label: 'Zurück zum Tag' } };
     }
     const date = nutriDate();
     const today = todayIso();
+    const away = date !== today;
     const day = relativeDay(date) || fmtDate(date, 'weekday');
     const goal = Nutri.loaded ? Nutri.goalFor(date) : null;
     const streak = Nutri.loaded ? Nutri.mealStreak(today) : { count: 0 };
+    const wd = fmtDate(date, 'weekday');
     return {
       title: day,
-      titleMarkup: html`<span class="bar-weekday" style="--len:${day.length}">${day}</span>`,
-      subMarkup: html`<button type="button" class="bar-date" data-act="nutri-calendar" aria-label="${fmtDate(date, 'full')}. Kalender öffnen">${icon('calendar')}<span class="bar-day"><span>${fmtDate(date, 'dayMonth')}</span>${goal && goal.trainDay ? html`<em>· Trainingstag</em>` : ''}</span></button>`,
-      actions: html`
-        ${date !== today ? html`<button type="button" class="pill-btn" data-act="nutri-today">Heute</button>`
-          : html`<button type="button" class="${cls('streak', streak.activeToday && 'is-today')}" data-act="nutri-streak" aria-label="Mahlzeiten-Serie: ${plural(streak.count, 'Tag', 'Tage')} in Folge">${icon('flame')}<b>${streak.count}</b></button>`}
-        <button type="button" class="icon-btn" data-act="nutri-page" data-v="overview" aria-label="Verlauf und Durchschnitte">${icon('chart')}</button>
-        <button type="button" class="icon-btn" data-act="nutri-more" aria-label="Mehr: Ziele, Dailys, Import, Vortag">${icon('more')}</button>`
+      lead: roundBtn('chart', 'Verlauf und Durchschnitte', 'nutri-page', 'data-v="overview"'),
+      titleMarkup: html`<button type="button" class="bar-pick" data-act="nutri-calendar" aria-label="${fmtDate(date, 'full')}. Kalender öffnen"><span>${day}</span></button>`,
+      subMarkup: html`<span class="bar-date"><button type="button" class="bar-day" data-act="nutri-calendar" tabindex="-1" aria-hidden="true">${day === wd ? '' : html`<span class="bar-long">${wd}, </span><span class="bar-short">${wd.slice(0, 2)}., </span>`}${fmtDate(date, 'dayMonth')}${goal && goal.trainDay ? html`<em> · Training</em>` : ''}</button>${away
+        ? html`<button type="button" class="bar-jump" data-act="nutri-today" aria-label="Zurück zu heute">Heute</button>`
+        : html`<button type="button" class="${cls('streak', streak.activeToday && 'is-today')}" data-act="nutri-streak" aria-label="Mahlzeiten-Serie: ${plural(streak.count, 'Tag', 'Tage')} in Folge">${icon('flame')}<b>${streak.count}</b></button>`}</span>`,
+      actions: roundBtn('more', 'Mehr: Ziele, Dailys, Import, Vortag', 'nutri-more')
     };
   },
   render() {
@@ -79,11 +77,10 @@ Actions['nutri-goto-goals'] = () => { switchTab('nutrition'); openNutriPage('goa
 /* ---------- Der Tag ------------------------------------------------------------------ */
 const kcalOn = (date) => sumEntries(Nutri.entriesOn(date)).kcal;
 
-/** Sieben Tage bis heute, zurückgewischt die sieben davor: Beim Essen zählt nur, was schon war. */
+/** Dieselbe Woche wie im Training, Montag bis Sonntag. Kommende Tage sind zu sehen, aber nicht wählbar: Beim Essen zählt nur, was schon war. */
 function weekStrip(date) {
   const today = todayIso();
-  const back = Math.floor((isoTs(today) - isoTs(date)) / 86400000 + 0.5);
-  const first = addDays(today, -6 - 7 * Math.floor(back / 7));
+  const first = mondayOf(date);
   const days = Array.from({ length: 7 }, (_, i) => addDays(first, i));
   const sums = days.map(kcalOn);
   const peak = Math.max(1, ...sums);
@@ -92,7 +89,7 @@ function weekStrip(date) {
       ${days.map((iso, i) => {
         const goal = (Nutri.goalFor(iso) || {}).kcal || null;
         return html`
-          <button type="button" class="${cls('wday', iso === date && 'is-selected', iso === today && 'is-today')}" data-act="nutri-pick" data-date="${iso}"
+          <button type="button" class="${cls('wday', iso === date && 'is-selected', iso === today && 'is-today')}" data-act="nutri-pick" data-date="${iso}" ${iso > today ? raw('disabled') : ''}
                   aria-pressed="${iso === date ? 'true' : 'false'}" aria-label="${fmtDate(iso, 'full')}${iso === today ? ', heute' : ''}, ${sums[i] ? `${fmtN('kcal', sums[i])} kcal` : 'nichts eingetragen'}">
             <span class="wday-wd">${WEEKDAYS_SHORT[weekdayOf(iso) - 1]}</span>
             <span class="wday-num">${parseIso(iso).getDate()}</span>
@@ -107,7 +104,7 @@ function entryRow(e) {
   return html`
     <div class="nrow" data-key="${e.id}">
       <span class="ntime">
-        <span class="tile ntime-text num" aria-hidden="true">${e.time}</span>
+        <span class="tile is-time ntime-text num" aria-hidden="true">${e.time}</span>
         <input type="time" class="ntime-input" value="${e.time}" data-change="nutri-time" data-act="open-picker" data-id="${e.id}"
                aria-label="Uhrzeit von ${e.name}: ${e.time}. Tippen zum Ändern">
       </span>
@@ -116,7 +113,7 @@ function entryRow(e) {
           <span class="nrow-title">${e.name}${e.kind === 'recipe' ? html` <span class="badge">Netto</span>` : ''}</span>
           <span class="nrow-sub">${amountText(e)}</span>
         </span>
-        <span class="nrow-end"><b>${fmtN('kcal', v.kcal)}<i> kcal</i></b><small>${fmtN('protein', v.protein)} g E</small></span>
+        <span class="nrow-end"><b>${fmtN('kcal', v.kcal)}<i> kcal</i></b><small>${fmtN('protein', v.protein)} g Eiweiß</small></span>
       </button>
     </div>`;
 }
@@ -135,25 +132,25 @@ function dayMarkup() {
   return html`
     ${weekStrip(date)}
 
-    <button type="button" class="box stand" data-act="nutri-day-info" data-date="${date}" aria-label="Tagesstand, tippen für alle Werte">
+    <button type="button" class="box lit stand" data-act="nutri-day-info" data-date="${date}" aria-label="Tagesstand, tippen für alle Werte">
       <span class="stand-two">${goalTile('kcal', tot.kcal, goal.kcal)}${goalTile('protein', tot.protein, goal.protein)}</span>
-      <span class="stand-mac">${macroMeter('carbs', tot.carbs, goal.carbs)}${macroMeter('fat', tot.fat, goal.fat)}${macroMeter('fiber', tot.fiber, goal.fiber)}</span>
+      <span class="nums stand-mac">${macroMeter('carbs', tot.carbs, goal.carbs)}${macroMeter('fat', tot.fat, goal.fat)}${macroMeter('fiber', tot.fiber, goal.fiber)}</span>
     </button>
     ${Nutri.hasGoals() ? '' : html`<button type="button" class="btn btn--tonal btn--block" data-act="nutri-page" data-v="goals">${icon('target')}Tagesziele festlegen</button>`}
 
     <div class="acts acts--food">
-      <button type="button" class="btn btn--primary" data-act="nutri-add">${icon('plus')}Eintragen</button>
       <button type="button" class="btn btn--tonal" data-act="nutri-quick" aria-label="Schnell: nur Nährwerte eingeben">${icon('bolt')}<span>Schnell</span></button>
+      <button type="button" class="btn btn--primary" data-act="nutri-add">${icon('plus')}<span>Eintragen</span></button>
       <button type="button" class="btn btn--tonal" data-act="nutri-scan" aria-label="Barcode scannen">${icon('scan')}<span>Scan</span></button>
     </div>
 
     ${due.length ? html`
-      <div class="dailies" role="group" aria-label="Dailys">
+      <div class="${cls('dailies', due.length % 2 === 0 && 'is-even')}" role="group" aria-label="Dailys" style="--rows:${Math.ceil(due.length / 2)}">
         ${due.map((d) => {
           const done = Nutri.isDailyDone(d.id, date);
           return html`<button type="button" class="${cls('daily', done && 'is-done')}" data-act="nutri-daily" data-id="${d.id}" data-key="${d.id}" aria-pressed="${done ? 'true' : 'false'}"><i>${done ? icon('check') : ''}</i><span>${d.name}</span></button>`;
         })}
-        <button type="button" class="daily daily--edit" data-act="nutri-dailies" aria-label="Dailys verwalten">${icon('pencil')}</button>
+        <button type="button" class="daily daily--edit" data-act="nutri-dailies" aria-label="Dailys verwalten">${icon('pencil')}${due.length % 2 ? html`<span>Ändern</span>` : ''}</button>
       </div>` : ''}
 
     ${usual.length ? html`
@@ -175,8 +172,9 @@ function dayMarkup() {
 
     ${entries.length ? '' : html`
       <div class="box day-empty">
+        <span class="empty-icon">${icon('apple')}</span>
         <p class="empty-title">${date === today ? 'Heute noch nichts' : 'Nichts eingetragen'}</p>
-        ${before ? html`<button type="button" class="btn" data-act="nutri-copy">${icon('copy')}Vom Vortag übernehmen</button>` : ''}
+        ${before ? html`<button type="button" class="btn btn--tonal btn--block" data-act="nutri-copy">${icon('copy')}Vom Vortag übernehmen</button>` : ''}
       </div>`}
 `;
 }
@@ -284,6 +282,7 @@ Actions['nutri-more'] = async () => {
   const pick = await actionSheet({
     title: 'Ernährung',
     actions: [
+      { value: 'calendar', label: 'Kalender', icon: 'calendar' },
       { value: 'goals', label: 'Tagesziele', icon: 'target' },
       { value: 'dailies', label: 'Dailys', icon: 'check-circle', hint: '' },
       { value: 'paste', label: 'Nährwerte aus Text', icon: 'clipboard', hint: '' },
@@ -291,6 +290,7 @@ Actions['nutri-more'] = async () => {
     ]
   });
   if (pick === 'goals') openNutriPage('goals');
+  else if (pick === 'calendar') Actions['nutri-calendar']();
   else if (pick === 'dailies') Actions['nutri-dailies']();
   else if (pick === 'paste') Actions['nutri-paste']();
   else if (pick === 'copy') Actions['nutri-copy']();

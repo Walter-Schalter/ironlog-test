@@ -14,7 +14,6 @@ import { toast, Sheets, renderView, switchTab, actionSheet } from './ui.js';
 import { Actions } from './registry.js';
 import { calendarGrid, calendarKey, guardUnsaved, deleteSessionWithUndo } from './view-training.js';
 import { setsText } from './stats-parts.js';
-import { bandMarkup } from './glut.js';
 import { weightOn, sessionEnergy } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 
@@ -58,7 +57,7 @@ export const SessionsPage = {
     const list = S.sessions.filter((s) => s.date.startsWith(key));
     const facts = [cal.rate === null ? plural(cal.workouts, 'Training', 'Trainings') : '', cal.skipped ? `${cal.skipped} geskippt` : '', cal.sick ? `${cal.sick} krank` : ''].filter(Boolean).map((x) => x.replace(" ", "\u00a0")).join(' · ');
     return html`
-      <section class="box fcal" aria-label="Kalender">
+      <section class="box lit fcal" aria-label="Kalender">
         <div class="fnav">
           <button type="button" class="icon-btn" data-act="cal-shift" data-dir="-1" aria-label="Ein Monat zurück">${icon('chevron-left')}</button>
           <button type="button" class="week-choose" data-act="cal-pick" aria-label="${MONTHS[m]} ${y}. Monat wählen"><span>${MONTHS[m]} ${y}${icon('chevron-down')}</span>${facts ? html`<small>${facts}</small>` : ''}</button>
@@ -67,11 +66,11 @@ export const SessionsPage = {
         ${calendarGrid(y, m, { act: 'cal-day' })}
         ${calendarKey(cal)}
         ${cal.rate === null ? '' : html`
-          <dl class="figs month-sum">
-            <div><dt>Erledigt</dt><dd>${cal.workouts}</dd></div>
-            <div><dt>Offen</dt><dd class="${cls(cal.open && 'is-warn')}">${cal.open}</dd></div>
-            <div><dt>Quote</dt><dd>${cal.rate}<small> %</small></dd></div>
-          </dl>
+          <div class="nums month-sum">
+            <p><small>Erledigt</small> <b>${cal.workouts}</b></p>
+            <p class="is-acc"><small>Quote</small> <b>${cal.rate}<s> %</s></b></p>
+            <p class="${cls(cal.open && 'is-warn')}"><small>Offen</small> <b>${cal.open}</b></p>
+          </div>
           ${cal.missed.length ? html`<p class="hint month-hint">${cal.missed.length === 1 ? 'Offen ist' : 'Offen sind'} auch ${cal.missed.map((x) => `${x.name} vom ${fmtDate(x.date, 'dayMonth')}`).join(', ')}, da hast du etwas anderes trainiert.</p>` : ''}`}
       </section>
       ${list.length ? html`
@@ -125,15 +124,14 @@ function sessionMarkup(sess) {
     <section class="day-rec" data-key="d-${sess.id}">
       <h3>${sessionTitle(sess)}</h3>
       <p class="day-rec-sub">${sessionFacts(sess, { long: true })}</p>
-      ${recap ? bandMarkup(sess.entries.map((e) => { const n = realSets(e).filter(isWorkingSet).length; return { total: n, done: n }; }), { className: 'fband' }) : ''}
       ${sess.entries.length ? html`<div class="day-rec-list">${sess.entries.map((e) => {
         const real = realSets(e);
         return html`<p><b>${exerciseName(e.exerciseId, e)}</b><small>${machineName(e.machineId, e)}</small>${real.length ? setsText(real, unitOf(e.machineId, e)) : html`<span class="sets">ohne Werte abgehakt</span>`}</p>`;
       })}</div>` : ''}
-      <div class="btn-row">
-        <button type="button" class="btn btn--soft" data-day-open="${sess.id}">${icon('pencil')}${workout ? 'Bearbeiten' : 'Öffnen'}</button>
-        ${recap ? html`<button type="button" class="btn btn--soft" data-act="log-recap" data-id="${sess.id}">${icon('share')}Teilen</button>` : ''}
-        <button type="button" class="btn btn--soft btn--icon is-danger" data-day-delete="${sess.id}" aria-label="Eintrag löschen">${icon('trash')}</button>
+      <div class="acts">
+        ${recap ? html`<button type="button" class="btn" data-act="log-recap" data-id="${sess.id}">${icon('share')}Teilen</button>` : ''}
+        <button type="button" class="btn btn--tonal" data-day-open="${sess.id}">${icon('pencil')}${workout ? 'Bearbeiten' : 'Öffnen'}</button>
+        <button type="button" class="btn is-danger" data-day-delete="${sess.id}" aria-label="Eintrag löschen">${icon('trash')}Löschen</button>
       </div>
     </section>`;
 }

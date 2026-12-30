@@ -9,9 +9,10 @@ import { S, Idx, inferCategory, Persist } from './state.js';
 import {
   saveSplit, createSplit, moveSplit, deleteSplit, addSplitItem, syncDraftWithTemplate, setSplitDays, plannedMuscleSets, suggestSets
 } from './plan-logic.js';
-import { toast, Sheets, confirmDialog, actionSheet, formSheet, renderView, changedInOtherWindow, switchTab, enterSub, leaveSub, emptyState } from './ui.js';
+import { toast, Sheets, confirmDialog, actionSheet, formSheet, renderView, changedInOtherWindow, switchTab, enterSub, leaveSub, emptyState, roundBtn } from './ui.js';
 import { Actions, Views } from './registry.js';
 import { pickExercise, lineRow } from './dialogs.js';
+import { dayFigure } from './view-muscles.js';
 import { LibraryPage, ExerciseCard } from './view-library.js';
 import { backupState } from './view-data.js';
 
@@ -58,11 +59,16 @@ export function leavePlanPage() { leaveSub(); planBack(); }
 Views.plan = {
   header() {
     const page = currentPage();
-    if (!page) {
-      return { title: 'Plan', actions: html`<button type="button" class="icon-btn" data-act="open-data" aria-label="Einstellungen, Backup und Farbschema">${icon('gear')}</button>` };
-    }
-    const h = page.header();
-    return { ...h, titleMarkup: html`<button type="button" class="bar-back" data-act="sub-back" aria-label="Zurück">${icon('chevron-left')}<span class="${cls(h.title.length > 13 && 'is-long')}">${h.title}</span></button>` };
+    if (page) return { ...page.header(), back: { act: 'sub-back', label: 'Zurück' } };
+    const train = S.splits.filter((sp) => !sp.isRest);
+    const times = (sp) => splitParts(sp).days.length || 1;
+    const n = train.reduce((a, sp) => a + times(sp), 0);
+    return {
+      title: 'Plan',
+      subtitle: n ? `${plural(n, 'Training', 'Trainings')} · ${plural(train.reduce((a, sp) => a + setsOf(sp) * times(sp), 0), 'Satz', 'Sätze')}` : '',
+      lead: roundBtn('dumbbell', 'Übungen und Geräte', 'plan-library'),
+      actions: roundBtn('gear', 'Einstellungen, Backup und Farbschema', 'open-data')
+    };
   },
   render() {
     const page = currentPage();
@@ -82,8 +88,8 @@ const dayFacts = (sp) => {
 const setsOf = (sp) => sp.items.reduce((n, it) => n + it.targetSets, 0);
 const daysText = (days) => (days.length ? days.map((d) => WEEKDAYS_SHORT[d - 1]).join(', ') : 'Kein fester Tag');
 
-/** Lichtband eines Tages: ein Stück je geplantem Satz, gruppiert nach Übung. Es leuchtet, was diese Woche schon geschafft ist. */
-function dayGroups(sp, isToday) {
+/** Wie viel von diesem Trainingstag diese Woche schon geschafft ist: Sätze gemacht und geplant. */
+function dayProgress(sp, isToday) {
   const today = todayIso();
   const d = S.draft && !S.draft.editingSessionId && S.draft.splitId === sp.id ? S.draft : null;
   const from = isToday ? today : mondayOf(today);
@@ -92,66 +98,75 @@ function dayGroups(sp, isToday) {
   const last = runs.reduce((iso, x) => (x.date > iso ? x.date : iso), '');
   const made = new Map();
   for (const x of runs) if (x.date === last) for (const e of x.entries) made.set(e.exerciseId, (made.get(e.exerciseId) || 0) + e.sets.filter(isWorkingSet).length);
-  return sp.items.map((it) => {
-    const done = Math.min(it.targetSets, made.get(it.exerciseId) || 0);
-    made.set(it.exerciseId, (made.get(it.exerciseId) || 0) - done);        // dieselbe Übung zweimal am Tag: nicht doppelt zählen
-    return { total: it.targetSets, done };
-  });
+  let done = 0;
+  for (const it of sp.items) {
+    const n = Math.min(it.targetSets, made.get(it.exerciseId) || 0);
+    made.set(it.exerciseId, (made.get(it.exerciseId) || 0) - n);           // dieselbe Übung zweimal am Tag: nicht doppelt zählen
+    done += n;
+  }
+  return { done, total: setsOf(sp) };
 }
 
 function weekMarkup() {
   const wd = weekdayOf(todayIso());
   const now = plannedSplitOn(todayIso());                                    // was heute wirklich gilt: Änderungen greifen teils erst ab Montag
   const backup = backupState();
-  const most = Math.max(1, ...S.splits.map((sp) => (sp.isRest ? 0 : setsOf(sp))));
+  // Pausen mit mehreren Tagen stehen als eine Zeile je Tag da; zwei Pausen hintereinander teilen sich eine Reihe
+  const rows = [];
+  for (const sp of S.splits) {
+    const { days } = splitParts(sp);
+    if (sp.isRest && days.length > 1 && days.length < 7) days.forEach((d) => rows.push({ sp, days: [d], key: `${sp.id}-${d}` }));
+    else rows.push({ sp, days, key: sp.id });
+  }
+  const paired = (i) => {                                                     // gerade Anzahl hintereinander: immer zu zweit
+    let a = i; while (a > 0 && rows[a - 1].sp.isRest) a--;
+    let b = i; while (b < rows.length - 1 && rows[b + 1].sp.isRest) b++;
+    return i - a < (b - a + 1) - ((b - a + 1) % 2);
+  };
   return html`
     <section class="plan-days" aria-label="Trainingstage">
-      ${S.splits.map((sp) => {
-        const { days, title } = splitParts(sp);
+      ${rows.map(({ sp, days, key }, i) => {
+        const { title } = splitParts(sp);
         const full = days.length > 3;                                          // mehr als drei Tage passen nicht untereinander
-        const facts = [full && (days.length === 7 ? 'jeden Tag' : daysText(days)), !sp.isRest && plural(sp.items.length, 'Übung', 'Übungen')].filter(Boolean);
+        const facts = [full && (days.length === 7 ? 'jeden Tag' : daysText(days)), !sp.isRest && plural(sp.items.length, 'Übung', 'Übungen'), !sp.isRest && setsOf(sp) > 0 && plural(setsOf(sp), 'Satz', 'Sätze')].filter(Boolean);
         const today = sp.isRest ? days.includes(wd) && !now : Boolean(now) && now.id === sp.id;
-        const groups = sp.isRest ? [] : dayGroups(sp, today);
-        const done = groups.reduce((n, g) => n + g.done, 0);
-        const total = groups.reduce((n, g) => n + g.total, 0);
+        const { done, total } = sp.isRest ? { done: 0, total: 0 } : dayProgress(sp, today);
         const all = total > 0 && done >= total;
         return html`
-          <button type="button" class="${cls('row pday', sp.isRest && 'is-rest', today && 'is-today', all && 'is-done')}" data-act="plan-day" data-id="${sp.id}" data-key="${sp.id}">
-            <span class="${cls('tile pday-wd', today ? 'is-hot' : !sp.isRest && 'is-acc', days.length > 1 && !full && 'is-many')}">${full ? html`<i>${days.length}×</i>` : days.length ? days.map((d) => html`<i>${WEEKDAYS_SHORT[d - 1]}</i>`) : html`<i>–</i>`}</span>
-            <span class="row-text"><span class="row-title">${title}${today ? html` <span class="pday-now">Heute</span>${facts.length ? html`<span class="sr-only">${full ? ' · ' : ', '}</span>` : ''}` : ''}</span>${facts.length ? html`<span class="row-sub">${facts.join(' · ')}</span>` : ''}
-              ${total ? html`<span class="pday-band" style="width:${(total / most * 100).toFixed(1)}%">${bandMarkup(groups, { next: today && !all, max: 60 })}</span>` : ''}
+          <button type="button" class="${cls('row pday', sp.isRest && 'is-rest', sp.isRest && paired(i) && 'is-half', today && 'is-today', today && !sp.isRest && 'lit', done && 'has-done', all && 'is-done')}" data-act="plan-day" data-id="${sp.id}" data-key="${key}">
+            <span class="${cls('tile pday-wd', today && 'is-hot', days.length > 1 && !full && 'is-many')}" ${done ? raw(`style="--p:${(done / total).toFixed(3)}"`) : ''}>${full ? html`<i>${days.length}×</i>` : days.length ? days.map((d) => html`<i>${WEEKDAYS_SHORT[d - 1]}</i>`) : html`<i>–</i>`}</span>
+            <span class="row-text"><span class="row-title">${title}</span>${today ? html`<span class="sr-only"> Heute, </span>` : ''}${facts.length ? html`<span class="row-sub">${facts.map((x, k) => html`${k ? ' · ' : ''}<span class="one">${x}</span>`)}</span>` : ''}
               ${done ? html`<span class="sr-only">, diese Woche ${done} von ${total} Sätzen geschafft</span>` : ''}</span>
-            ${sp.isRest ? '' : html`<span class="row-end">${icon(all ? 'check' : 'chevron-right')}</span>`}
+            ${sp.isRest ? html`<span class="row-end">${icon('moon')}</span>` : sp.items.length ? dayFigure(sp) : html`<span class="row-end">${icon('chevron-right')}</span>`}
           </button>`;
       })}
-      <button type="button" class="btn btn--tonal btn--lg btn--block" data-act="plan-add-day" data-key="add">${icon('plus')}Trainingstag hinzufügen</button>
     </section>
+    <button type="button" class="btn btn--tonal btn--lg btn--block" data-act="plan-add-day" data-key="add" aria-label="Trainingstag hinzufügen">${icon('plus')}Trainingstag</button>
     ${coverageBox()}
-    <div class="box lines">
-      ${lineRow('Übungen und Geräte', '', 'plan-library', { ic: 'dumbbell' })}
-      ${lineRow('Einstellungen und Backup', backup.due ? backup.title : '', 'open-data', { ic: 'gear', warn: backup.due })}
-    </div>`;
+    ${backup.due ? html`<div class="box">${lineRow('Backup sichern', backup.title, 'open-data', { ic: 'download', warn: true })}</div>` : ''}`;
 }
 
-/** Sätze als Stücke bis zum Ziel. Halbe Sätze (Nebenmuskeln) füllen ein Stück halb. Grau heißt geplant, nicht geschafft. */
-const planPieces = (count, total) => html`<span class="${cls('band band--plan', total > 24 && 'band--fine')}" aria-hidden="true"><span class="band-g">${Array.from({ length: Math.ceil(total) }, (_, i) => html`<i style="--part:${clamp(count - i, 0, 1) * 100}%"></i>`)}</span></span>`;
+/** Balken in Grau: So viel plant der Plan, geschafft ist noch nichts. */
+const planBand = (count, total) => bandMarkup(count / Math.max(1, total), { className: 'band--thin band--plan' });
 
-/** Reicht der Plan für die Wochenziele? Rechnet eine Woche genau nach Plan durch. */
+/** Reicht der Plan für die Wochenziele? Rechnet eine Woche genau nach Plan durch. Sichtbar ist nur, was fehlt, der Rest klappt auf. */
 function coverageBox() {
   const sets = plannedMuscleSets();
   const rows = TARGET_CATEGORIES.map((c) => ({ id: c.id, name: c.name, count: sets[c.id], target: getCategoryTarget(c.id) })).filter((r) => r.count || r.target);
   if (!rows.some((r) => r.count)) return '';
   const aimed = rows.filter((r) => r.target > 0);
   const short = aimed.filter((r) => r.count < r.target).sort((a, b) => (b.target - b.count) - (a.target - a.count));
-  const row = (r) => html`<div class="${cls('cover-row', r.target > 0 && r.count >= r.target && 'is-enough')}" data-key="m-${r.id}">
-    <span>${r.name}</span>${r.target ? planPieces(r.count, r.target) : html`<span></span>`}<span class="cover-val"><b>${fmtNum(r.count, 1)}</b>${r.target ? `/${r.target}` : ''}</span></div>`;
-  // Sichtbar ist nur, wo der Plan zu wenig hat. Der Rest klappt auf.
-  const rest = rows.filter((r) => !short.includes(r));
+  const num = (r) => html`<b>${fmtNum(r.count, 1)}${r.target ? html`<s>/${r.target}</s>` : ''}</b>`;
+  const shown = short.slice(0, 2);
+  const cell = (r) => html`<div class="${cls('mu', r.target > 0 && r.count >= r.target && 'is-enough')}" data-key="m-${r.id}"><span class="mu-name">${r.name}</span>${num(r)}${planBand(r.count, r.target || r.count)}</div>`;
   return html`
     <section class="box cover" aria-labelledby="plan-woche">
-      <div class="cover-head"><h2 class="cover-title" id="plan-woche">${!aimed.length ? 'Sätze je Woche' : short.length ? `Plan reicht für ${aimed.length - short.length} von ${aimed.length} ${aimed.length === 1 ? 'Ziel' : 'Zielen'}` : 'Plan reicht für alle Wochenziele'}</h2><button type="button" class="icon-btn" data-act="volume-targets" aria-label="Wochenziele ändern">${icon('pencil')}</button></div>
-      ${short.length ? html`<div class="cover-rows">${rows.filter((r) => short.includes(r)).map(row)}</div>` : ''}
-      ${rest.length ? html`<details class="how cover-more" data-key="cover-more"><summary>${short.length ? `${plural(rest.length, 'weiterer Muskel', 'weitere Muskeln')}` : 'Sätze je Muskel'}${icon('chevron-down')}</summary><div class="cover-rows">${rest.map(row)}</div></details>` : ''}
+      <div class="cover-head"><span></span><h2 class="box-title" id="plan-woche">${aimed.length ? 'Wochenziele' : 'Sätze je Woche'}</h2><button type="button" class="icon-btn" data-act="volume-targets" aria-label="Wochenziele ändern">${icon('pencil')}</button></div>
+      ${aimed.length ? html`<div class="nums">
+        <p><small>Gedeckt</small> <b>${aimed.length - short.length}<s>/${aimed.length}</s></b></p>
+        ${shown.map((r) => html`<p class="is-acc" data-key="c-${r.id}"><small>${r.name}</small> ${num(r)}</p>`)}
+      </div>` : ''}
+      <details class="how cover-more" data-key="cover-more"><summary>Alle Muskeln${icon('chevron-down')}</summary><div class="mus">${rows.map(cell)}</div></details>
     </section>`;
 }
 
@@ -165,7 +180,7 @@ function dayHeader() {
   return {
     title,
     subMarkup: html`<button type="button" class="bar-date" data-act="plan-day-edit" data-id="${sp.id}" aria-label="${daysText(days)}, ${dayFacts(sp)}. Name und Wochentage ändern"><span class="bar-day bar-day--all"><span>${daysText(days)}</span> <span>${dayFacts(sp)}</span></span>${icon('pencil')}</button>`,
-    actions: html`<button type="button" class="icon-btn" data-act="plan-day-menu" data-id="${sp.id}" aria-label="Aktionen für ${title}">${icon('more')}</button>`
+    actions: roundBtn('more', `Aktionen für ${title}`, 'plan-day-menu', `data-id="${sp.id}"`)
   };
 }
 
@@ -177,8 +192,9 @@ function dayMuscles(sp) {
   const top = muscles.slice(0, 3);
   const rest = muscles.slice(3);
   return html`
-    <section class="box load" aria-label="Sätze je Muskel an diesem Tag">
-      <div class="load-top">${top.map(([m, n]) => html`<div class="load-m" data-key="${m}"><b>${fmtNum(n, 1)}</b><span>${m}</span>${planPieces(n, Math.max(top[0][1], 1))}</div>`)}</div>
+    <section class="box lit load" aria-label="Sätze je Muskel an diesem Tag">
+      <span class="ana-two load-fig" aria-hidden="true">${dayFigure(sp)}</span>
+      <div class="nums">${top.map(([m, n], i) => html`<p class="${cls(!i && 'is-acc')}" data-key="${m}"><small>${m}</small> <b>${fmtNum(n, 1)}</b></p>`)}</div>
       ${rest.length ? html`<p class="load-rest">Dazu ${rest.map(([m, n], i) => html`${i ? ' · ' : ''}${m}\u00a0<b>${fmtNum(n, 1)}</b>`)}</p>` : ''}
     </section>`;
 }
@@ -369,7 +385,7 @@ function openItem(split, k) {
         <output class="stepper-out" aria-live="polite"><b>${item.targetSets}</b> <span>${item.targetSets === 1 ? 'Arbeitssatz' : 'Arbeitssätze'}</span></output>
         <button type="button" class="stepper-btn" data-sets="1" aria-label="Ein Satz mehr" ${item.targetSets >= 12 ? raw('disabled') : ''}>${icon('plus')}</button>
       </div>
-      <span class="plan-item-band plan-item-band--big" aria-hidden="true">${Array.from({ length: 12 }, (_, n) => html`<i class="${cls(n < item.targetSets && 'is-in')}"></i>`)}</span>
+      ${bandMarkup(item.targetSets / 12)}
       <div class="btn-row item-move">
         ${[['up', 'arrow-up', 'Nach oben', i === 0], ['down', 'arrow-down', 'Nach unten', i === split.items.length - 1]].map(([v, ic, label, off]) => html`
           <button type="button" class="btn" data-item="${v}" ${off ? raw('disabled') : ''}>${icon(ic)}${label}</button>`)}

@@ -6,6 +6,7 @@ import { fmtSetShort } from './training-logic.js';
 import { S } from './state.js';
 import { renderView, enterSub, leaveSub, switchTab } from './ui.js';
 import { Actions } from './registry.js';
+import { bandMarkup } from './glut.js';
 
 const trail = [];
 
@@ -65,19 +66,8 @@ export const linkRow = (iconName, title, sub, act, attrs = '') => html`
 export const goRow = (title, sub, act, attrs = '') => html`
   <button type="button" class="go" data-act="${act}" ${raw(attrs)}><span class="go-title">${title}</span>${sub ? html`<span class="go-sub">${sub}</span>` : ''}${icon('chevron-right')}</button>`;
 
-/** Gemeinsame Länge der Satz-Bänder einer Liste: Ein Satz ist überall gleich breit, das längste Band füllt die Zeile. */
-export const bandScale = (rows) => Math.max(1, ...rows.map((r) => Math.max(Math.ceil(r.count), r.target)));
-/**
- * Lichtband für Sätze: ein Stück je Satz bis zum Ziel, was darüber hinausgeht, hängt gedämpft daran. Halbe Sätze (Nebenmuskel) füllen ein halbes Stück.
- * Bei sehr vielen Sätzen (vier Wochen) ein durchgehendes Band bis zum Ziel.
- */
-export function setsBand(count, target, scale) {
-  if (scale > 26) return html`<span class="band sband is-flow" aria-hidden="true"><i class="${cls(target > 0 && count >= target && 'is-on')}" style="--part:${(target ? Math.min(1, count / target) * 100 : count ? 100 : 0).toFixed(1)}%"></i></span>`;
-  return html`<span class="band sband" style="--n:${scale}" aria-hidden="true">${Array.from({ length: Math.max(target, Math.ceil(count)) }, (_, i) => {
-    const part = Math.min(1, Math.max(0, count - i));
-    return html`<i class="${cls(part === 1 && 'is-on', i >= target && target > 0 && 'is-more')}" style="--i:${i};--m:${(i / Math.max(1, scale - 1)).toFixed(2)}${part > 0 && part < 1 ? `;--part:${part * 100}%` : ''}"></i>`;
-  })}</span>`;
-}
+/** Balken bis zum Wochenziel, überall gleich lang. Was darüber hinausgeht, zeigt die Zahl daneben. */
+export const setsBand = (count, target) => bandMarkup(target ? count / target : count ? 1 : 0);
 
 /** Sätze einer Übung als eine Zeile: „82,5 × 8 · 82,5 × 7 +1“; Aufwärmsätze blass, Dropstufen mit Pfeil. */
 export function setsText(sets, unit) {

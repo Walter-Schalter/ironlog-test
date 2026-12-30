@@ -259,7 +259,7 @@ export const Sheets = {
             ${opts.subtitle ? html`<p class="panel-sub">${opts.subtitle}</p>` : ''}
           </div>
           ${opts.dismissible === false ? '' : html`
-            <button type="button" class="icon-btn icon-btn--soft" data-act="layer-close" aria-label="Schließen">${icon('x')}</button>`}
+            <button type="button" class="round" data-act="layer-close" aria-label="Schließen">${icon('x')}</button>`}
         </header>
         <div class="panel-body">${opts.body || ''}</div>
         ${opts.footer ? html`<footer class="panel-foot">${opts.footer}</footer>` : ''}
@@ -698,18 +698,32 @@ export function renderView(tab = S.ui.tab) {
   }
 }
 
-/** Kopfzeile: Titel, Untertitel (beide auch als Markup), Aktionen und Zusatzzeile. */
+/** Runder Knopf im Kopf, links wie rechts dieselbe Form. */
+export const roundBtn = (iconName, label, act, attrs = '') => html`<button type="button" class="round" data-act="${act}" ${raw(attrs)} aria-label="${label}">${icon(iconName)}</button>`;
+
+/**
+ * Kopfzeile, auf jeder Seite gleich hoch: links ein runder Knopf (lead, auf Unterseiten Zurück), in der Mitte Titel und Unterzeile,
+ * rechts ein runder Knopf oder die Uhr (actions). back: { act, label, attrs }.
+ */
 function renderAppBar() {
   const tab = S.ui.tab;
   const view = Views[tab] || {};
   const info = typeof view.header === 'function' ? view.header() : {};
-  patch($('#bar-title'), info.titleMarkup || html`${info.title || TABS[tab].title}`);
+  const title = $('#bar-title');
+  patch($('#bar-lead'), info.back
+    ? html`<button type="button" class="round bar-back" data-act="${info.back.act || 'sub-back'}" ${raw(info.back.attrs || '')} aria-label="${info.back.label || 'Zurück'}">${icon('chevron-left')}</button>`
+    : (info.lead || ''));
+  title.classList.remove('is-long');
+  patch(title, info.titleMarkup || html`<span>${info.title || TABS[tab].title}</span>`);
   const sub = $('#bar-sub');
   patch(sub, info.subMarkup || html`${info.subtitle || ''}`);
   sub.hidden = !info.subMarkup && !info.subtitle;
   patch($('#bar-actions'), info.actions || '');
   patch($('#bar-extra'), info.extra || '');
   $('#bar-extra').hidden = !info.extra;
+  // Passt der Name nicht in eine Zeile, bekommt er zwei kleinere
+  const inner = title.querySelector('.bar-pick') || title;
+  title.classList.toggle('is-long', inner.scrollWidth > inner.clientWidth + 1 || title.scrollWidth > title.clientWidth + 1);
   const bar = $('#appbar');
   const planTab = $('.tab[data-tab="plan"]');
   if (planTab && Views.plan && Views.plan.note) planTab.classList.toggle('has-note', Views.plan.note());

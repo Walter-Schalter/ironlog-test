@@ -1,7 +1,7 @@
 /* Ernährung: gemeinsame Bausteine (Tagesstand, Balken, Wertezeile) für Tag, Mengen-Dialog, Verlauf und Netto-Analyse. */
 
 import { raw, html, cls, clamp, fmtNum, icon } from './utils.js';
-import { stepRing } from './glut.js';
+import { ringMarkup } from './glut.js';
 import { NUTRI_KEYS, NUTRI_META, fmtN, goalGap } from './nutrition-logic.js';
 
 const share = (v, goal) => (goal ? clamp((Number(v) || 0) / goal, 0, 1) : 0);
@@ -13,47 +13,45 @@ export function barMarkup(value, goal, { add = 0, tone = '' } = {}) {
     ? html`<i class="is-add" style="width:${pct(value + add)}%"></i>` : ''}<i style="width:${pct(value)}%"></i></span>`;
 }
 
-/** Was steht da? Noch offen, erreicht oder drüber: Zahl und ein kurzer Zusatz für Kalorien und Eiweiß. */
+/** Was steht im Ring? Was noch offen ist; ist das Ziel erreicht oder überschritten, das Ergebnis. */
 function reading(key, total, goal) {
   const gap = goalGap(key, total, goal);
-  const good = key === 'protein';
-  const over = gap.state === 'over' && !good;
-  const val = gap.state === 'open' || over ? gap.value : total;
+  const over = gap.state === 'over' && key !== 'protein';
+  const open = gap.state === 'open';
   return {
-    state: gap.state, over, val,
-    foot: gap.state === 'nogoal' ? 'gegessen' : gap.state === 'open' ? `übrig von ${fmtN(key, goal)}` : over ? `über ${fmtN(key, goal)}` : `Ziel ${fmtN(key, goal)} erreicht`
+    state: gap.state, over,
+    val: open || over ? gap.value : total,
+    cap: open ? 'noch' : over ? 'drüber' : gap.state === 'nogoal' ? 'gegessen' : 'geschafft'
   };
 }
 
-/** Kachel für Kalorien oder Eiweiß: links, was noch fehlt, rechts der Stufenring. Mit add (Dialoge) zeigt der Ring heller, was gerade dazukommt. */
-export function goalTile(key, eaten, goal, { add = 0 } = {}) {
-  const total = eaten + (add || 0);
+/** Ring für Kalorien oder Eiweiß: in der Mitte, was noch offen ist, darunter gegessen von Ziel. Mit add (Dialoge) zeigt ein helleres Stück, was gerade dazukommt. */
+export function goalTile(key, eaten, goal, { add = null } = {}) {
+  const plus = Number(add) || 0;
+  const total = eaten + plus;
   const r = reading(key, total, goal);
   const kcal = key === 'kcal';
+  const unit = kcal ? 'kcal' : 'g';
+  const foot = add !== null ? `+${fmtN(key, plus)} ${unit}` : goal ? `${fmtN(key, eaten)} von ${fmtN(key, goal)}${kcal ? '' : ' g'}` : 'ohne Ziel';
   return html`
-    <span class="${cls('gtile', r.over && 'is-over')}" data-state="${r.state}" data-c="${key}">
-      <span class="gtile-text">
-        <span class="overline">${NUTRI_META[key].label}</span>
-        <span class="gtile-val"><b>${fmtN(key, r.val)}</b>${kcal ? '' : html`<small> g</small>`}</span>
-      </span>
-      ${goal ? stepRing(eaten / goal, { add: (add || 0) / goal, over: kcal && total > goal * 1.05 }) : ''}
-      <span class="gtile-foot">${r.foot}</span>
+    <span class="${cls('ringw gtile', r.over && 'is-over', !r.over && ['over', 'exact'].includes(r.state) && 'is-good')}" data-state="${r.state}" data-c="${key}">
+      ${ringMarkup(goal ? eaten / goal : 0, html`<span>${r.cap}</span><b class="gtile-val">${fmtN(key, r.val)}${kcal ? '' : ' g'}</b><span>${kcal ? 'kcal' : NUTRI_META[key].label}</span>`, { add: goal ? plus / goal : 0, over: kcal && Boolean(goal) && total > goal * 1.05 })}
+      <span class="ringw-foot">${foot}</span>
     </span>`;
 }
 
 export function macroMeter(key, eaten, goal) {
-  const m = NUTRI_META[key];
   return html`
     <span class="mac" data-k="${key}">
-      <span class="mac-name">${m.label.replace('Kohlenhydrate', 'Kohlen\u00adhydrate').replace('Ballaststoffe', 'Ballast\u00adstoffe')}</span>
-      <span class="mac-val"><b>${fmtN(key, eaten)}</b>${goal ? ` / ${fmtN(key, goal)}` : ''} g</span>
+      <small>${NUTRI_META[key].label}</small>
+      <b class="mac-val">${fmtN(key, eaten)}<s>${goal ? `/${fmtN(key, goal)}` : ' g'}</s></b>
       ${goal ? barMarkup(eaten, goal, { tone: 'quiet' }) : ''}
     </span>`;
 }
 
 /** Fünf Werte nebeneinander, immer in derselben Reihenfolge. */
 export function fiveValues(v) {
-  return html`<div class="five">${NUTRI_KEYS.map((k) => html`<span data-c="${k}"><b>${fmtN(k, v[k])}</b><small>${k === 'kcal' ? 'kcal' : `g ${NUTRI_META[k].short === 'Ballaststoffe' ? 'Ballastst.' : NUTRI_META[k].short}`}</small></span>`)}</div>`;
+  return html`<div class="nums five">${NUTRI_KEYS.map((k) => html`<span data-c="${k}"><small>${{ carbs: 'Kohlenh.', fiber: 'Ballastst.', kcal: 'kcal' }[k] || NUTRI_META[k].short}</small><b>${fmtN(k, v[k])}${k === 'kcal' ? '' : html`<s> g</s>`}</b></span>`)}</div>`;
 }
 
 /** Tabelle gegessen/Ziel/offen. */

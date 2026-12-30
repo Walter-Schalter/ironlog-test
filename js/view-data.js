@@ -16,7 +16,7 @@ import {
   reportError, toast, Sheets, confirmDialog, formSheet, switchTab, renderView, actionSheet
 } from './ui.js';
 import { Actions, Changes, Views } from './registry.js';
-import { bandMarkup, gaugeMarkup } from './glut.js';
+import { bandMarkup, ringMarkup } from './glut.js';
 import { choiceDialog, lineRow } from './dialogs.js';
 import { Nutri } from './nutrition-store.js';
 import { openNutritionImport } from './view-nutri-import.js';
@@ -61,7 +61,7 @@ function themesMarkup() {
       ${THEMES.map((t) => html`
         <button type="button" class="${cls('theme-opt', t.id === cur && 'is-active')}" role="radio" aria-checked="${t.id === cur ? 'true' : 'false'}"
                 data-act="theme" data-id="${t.id}" data-key="theme-${t.id}">
-          <span class="theme-prev" data-theme="${t.id}" ${raw(t.kind === 'light' ? 'data-kind="light"' : '')} aria-hidden="true">${gaugeMarkup(0.72, '', { ticks: 23, sweep: 220 })}${bandMarkup([{ total: 2, done: 2 }, { total: 3, done: 1 }])}</span>
+          <span class="theme-prev" data-theme="${t.id}" ${raw(t.kind === 'light' ? 'data-kind="light"' : '')} aria-hidden="true">${ringMarkup(0.72)}</span>
           <span class="theme-name">${t.name}</span>
         </button>`)}
     </div>
@@ -86,7 +86,7 @@ export function detectStandalone() {
 }
 
 Views.data = {
-  header() { return { title: 'Einstellungen', titleMarkup: html`<button type="button" class="bar-back" data-act="sub-back" aria-label="Zurück zum Plan">${icon('chevron-left')}<span>Einstellungen</span></button>` }; },
+  header() { return { title: 'Einstellungen', back: { act: 'sub-back', label: 'Zurück zum Plan' } }; },
   render() { patch($('#view-data'), dataMarkup()); }
 };
 
@@ -132,9 +132,9 @@ function dataMarkup() {
         <div class="notice-text"><b>${plural(orphans().count, 'weiterer Eintrag', 'weitere Einträge')} gefunden</b><span>Aus einer früheren Sitzung, in der die Datenbank nicht erreichbar war.</span></div>
         <button type="button" class="btn btn--sm btn--soft" data-act="ls-rescue">Ansehen</button>
       </div>` : ''}
-    <section class="${cls('box safe', b.due && 'is-due', b.left > 0 && 'is-fresh')}" aria-labelledby="sec-backup">
+    <section class="${cls('box lit safe', b.due && 'is-due', b.left > 0 && 'is-fresh')}" aria-labelledby="sec-backup">
       <h2 class="safe-title" id="sec-backup">${b.ago ? html`<span>Zuletzt gesichert</span> <b>${b.ago}</b>` : b.title === 'Backup' ? 'Noch nichts zu sichern' : b.title}</h2>
-      ${b.ago ? html`${bandMarkup([{ total: b.limit, done: b.left }], { className: 'safe-band' })}` : ''}
+      ${b.ago ? html`${bandMarkup(b.left / b.limit, { className: 'safe-band' })}` : ''}
       ${b.iosTab && b.due ? html`<p class="safe-text">Safari löscht Website-Daten nach 7 Tagen ohne Besuch. Sichere ein Backup oder leg IRONLOG auf den Home-Bildschirm.</p>` : b.ago && !b.left ? html`<p class="safe-text">Zeit für ein neues Backup</p>` : ''}
       <button type="button" class="btn btn--primary btn--lg btn--block" data-act="backup-export">${icon('download')}Backup sichern</button>
     </section>
@@ -150,7 +150,7 @@ function dataMarkup() {
     </div>
 
     <section class="box lines">
-      <div class="lines-head"><h2>App</h2></div>
+      <div class="list-head"><h2>App</h2></div>
       ${lineRow('Farbschema', '', 'theme-open', { ic: 'sliders', end: html`<span>${theme.name}</span><i class="theme-dot"></i>` })}
       ${lineRow('Was ist neu?', '', 'changelog', { ic: 'info', end: html`<span>${APP_VERSION}</span>` })}
       ${install}
@@ -161,7 +161,7 @@ function dataMarkup() {
     </section>
 
     <section class="box lines">
-      <div class="lines-head"><h2>Daten</h2></div>
+      <div class="list-head"><h2>Daten</h2></div>
       ${lineRow('Ernährung übernehmen', 'Samsung Health, JSON, Backup', 'nutri-import', { ic: 'download' })}
       ${hasDemoSessions() ? lineRow('Beispiel-Trainings entfernen', '', 'demo-toggle', { ic: 'flask' }) : lineRow('Beispiel-Trainings laden', '', 'demo-toggle', { ic: 'flask' })}
       ${lineRow('Daten löschen', '', 'delete-menu', { ic: 'trash', danger: true })}
