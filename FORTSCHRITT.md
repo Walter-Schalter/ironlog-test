@@ -80,7 +80,7 @@ Alte App zum Vergleich: `git worktree add ../alt472 origin/sicherung-4.7.2`, dan
 - 30.12.2026: **6.0.0 gefällt nicht, Gym Tracker „harmoniert perfekt“** (7.0.0): Kartenordnung und Ruhe von dort übernommen, eigener Stil in Stufen (Ring, Band, Stand-Kachel). Regeln in `docs/umbau/RICHTUNG.md`.
 - 30.12.2026: **7.0.0 hat noch zu viel Text, alles übersichtlicher** (7.1.0). Regeln unter „Wenig Text“ in `docs/umbau/RICHTUNG.md`.
 - 30.12.2026: **Alte Werte über den Sätzen raus, beide Timer genau wie in Gym Tracker** (7.2.0): Trainingszeit als Pille, Satz-Timer in der Satznummer.
-- 30.12.2026: **Optisch ansprechend, symmetrisch, aufeinander abgestimmt** (geplant als 8.0.0): Recherche, Messung und Plan in `docs/umbau/DESIGN-PLAN.md`, Umsetzung startet Leon mit `/goal`.
+- 30.12.2026: **Optisch ansprechend, symmetrisch, aufeinander abgestimmt** (geplant als 8.0.0): Recherche, Messung und Plan in `docs/umbau/DESIGN-PLAN.md`, weich und rund statt „blocky“. Von Leon freigegeben, gebaut im Chat „IRONLOG 12“.
 - 29.12.2026: Nicht mehr so viel prüfen, etwas schneller, aber trotzdem genau. **Neue Regel statt „zwei saubere Runden hintereinander“:** Runde 46 ist die letzte große Runde. Funde werden mit Test behoben und nur an der geänderten Stelle nachgeprüft, danach Abnahme und 5.0.0.
 
 ## Fehler aus 4.7.2, die mitbehoben werden

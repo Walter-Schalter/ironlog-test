@@ -7,6 +7,7 @@ Ab 8.0.0 ersetzt dieser Plan die Regeln in `RICHTUNG.md`, wo sie sich widersprec
 **Leitsatz: Jede Seite hat eine Mittelachse und genau eine leuchtende Karte. Das Licht zeigt, worum es gerade geht.**
 
 Das erste Zielbild (mittig, aber flach und graubraun, ohne Schein und Rand) gefiel Leon „nicht ganz“. Dazu: „ich stehe extrem auf Ästhetik und Funktionalität“, Entscheidung frei. Das jetzige Bild hat deshalb Tiefe, Licht, kräftigen Kontrast, das Ringpaar aus Gym Tracker und mehr Nutzen je Fläche.
+Das zweite war ihm „noch zu hart, sehr blocky“. Deshalb jetzt: **weich und rund, nichts Gestückeltes, nichts Eckiges, keine harten Ränder.** Damit Freigabe zum Bauen.
 
 ## 1. Befund: warum 7.2.0 unruhig wirkt
 Gemessen mit `node tests/werkzeug/design-messen.mjs` (6 Hauptseiten, 412 px, Orange):
@@ -15,7 +16,7 @@ Gemessen mit `node tests/werkzeug/design-messen.mjs` (6 Hauptseiten, 412 px, Ora
 | --- | --- | --- |
 | Schriftgrößen | 14 | 8 |
 | Schriftstärken | 15 | 3 |
-| Rundungen | 7 | 2 (dazu Kreis/Kapsel) |
+| Rundungen | 7 | 2 (32 und 36, sonst Kreis/Kapsel) |
 | linke Textkanten in Karten | 4 | 1 |
 | Abstände zwischen Karten | 12 und 18 | 12 |
 | Reiter unten | 58 bis 91 px breit | alle gleich |
@@ -36,7 +37,7 @@ Dazu auf den Bildern gesehen:
 | Erkenntnis | Folge für uns | Quelle |
 | --- | --- | --- |
 | Gelobt wird am häufigsten „clean, übersichtlich, intuitiv“ (Hevy, Yazio, MacroFactor, Boostcamp) | eine Hauptsache je Seite | [Hevy](https://apps.apple.com/us/app/hevy-workout-tracker-gym-log/id1458862350), [Yazio](https://apps.apple.com/at/app/yazio-kalorien-z%C3%A4hler-di%C3%A4t/id946099227), [MacroFactor](https://apps.apple.com/us/app/macrofactor-macro-tracker/id1553503471) |
-| Geliebt wird, was schön **und** eigen ist (Gentler Streak, Bevel) | Stufen als Erkennungszeichen, groß und mittig | [Gentler Streak](https://apps.apple.com/gb/app/1576857102), [Bevel](https://apps.apple.com/us/app/bevel-ai-health-coach/id6456176249) |
+| Geliebt wird, was schön **und** eigen ist (Gentler Streak, Bevel) | Erkennungszeichen: das Licht und die Muskelfigur | [Gentler Streak](https://apps.apple.com/gb/app/1576857102), [Bevel](https://apps.apple.com/us/app/bevel-ai-health-coach/id6456176249) |
 | Größter Ärger: Umbau mit mehr Tipps und versteckten Kernzahlen (MyFitnessPal, April 2026) | **kein einziger Tipp mehr als in 7.2.0**, keine Geste entfernen | [PiunikaWeb](https://piunikaweb.com/2026/04/24/myfitnesspal-new-update-complaints/) |
 | Ärger über Pop-ups und lange Animationen (Yazio) | nichts blockiert, höchstens 400 ms | [Trustpilot](https://nz.trustpilot.com/review/yazio.com) |
 | Wenig Komplexität und vertraute Formen wirken schon nach 50 ms schöner | bekannte Anordnung, weniger Arten von Elementen | [Tuch 2012](https://research.google/pubs/pub38315/), [Reinecke 2013](https://kgajos.seas.harvard.edu/papers/reinecke13aesthetics.pdf) |
@@ -47,33 +48,33 @@ Dazu auf den Bildern gesehen:
 
 ## 3. Stil (verbindlich, exakte Werte im CSS von `zielbild.html`)
 **Raster:** Seitenrand 16, Abstand zwischen allem 12, Innenabstand der Karte 16.
-**Formen:** Karte und Dialog 24, alles darin 12, Knöpfe und Umschalter volle Kapsel.
-**Karte:** neutraler Verlauf `#19191c → #101012`, Haarlinie `rgba(255,255,255,.055)`, helle Oberkante `rgba(255,255,255,.09)`. Kein Orange, kein Blaustich.
-**Leuchtende Karte (`.lit`), genau eine je Seite:** Licht mittig von oben (13 % Orange), orange Haarlinie, weicher Schein darunter. Training: offene Übung. Ernährung: Tagesstand. Körper: Trend. Fortschritt: Figur. Plan: heutiger Tag. Seiten ohne klare Hauptsache haben keine.
-**Flächen:** Seite `#000000` ohne Schein oben · Kachel `#232327` · Zahlenfeld vertieft `#0a0a0b` · leere Stufe `#2a2a2f` · gewählt `#2f2f35` · Text `#fafafa` · Nebentext `#a3a3ab`.
+**Formen:** Karte 32, Dialog oben 36, **alles andere ist rund oder eine Kapsel:** Zeilenkarten, Kacheln (Kreis 44), Zahlenfelder, Gerätefeld, Knöpfe, Umschalter. Mehrzeilige Textfelder und Zeilenkarten, die durch langen Text höher werden, nehmen 32.
+**Karte:** neutraler Verlauf `#19191c → #101012`, kaum sichtbare Haarlinie `rgba(255,255,255,.03)`, weiche Oberkante `rgba(255,255,255,.07)`. Kein Orange, kein Blaustich.
+**Leuchtende Karte (`.lit`), genau eine je Seite:** Licht mittig von oben (13 % Orange), kaum sichtbare orange Haarlinie, weiter weicher Schein darunter. Training: offene Übung. Ernährung: Tagesstand. Körper: Trend. Fortschritt: Figur. Plan: heutiger Tag. Seiten ohne klare Hauptsache haben keine.
+**Flächen:** Seite `#000000` ohne Schein oben · Kachel `#232327` · Zahlenfeld `#1f1f23` ohne Rand · Feld des nächsten Satzes `#2f2f35` · leere Spur `#26262b` · gewählt `#3a3a41` · Text `#fafafa` · Nebentext `#a3a3ab`.
 **Schrift (Inter):** 11 · 13 · 15 · 17 · 19 · 24 · 30 · 44, Stärken 500 · 600 · 700. 11 nur Reiter, Satz-Timer, Wochenleiste und Achse. Titel 24, Zahl im Ring 30, Hauptzahl 44. Texteingaben mindestens 16 (iPhone zoomt sonst), also 17.
-**Orange, drei Rollen:** (1) Verlauf `#ffbe3d → #ff6a13` mit Schein: der eine nächste Schritt und „heute“. (2) Leuchtende Stufen: geschafft. (3) Getönt mit oranger Schrift `#ff8a30`: weitere Knöpfe, aktiver Reiter, ausgewählt. Nährstofffarben nur als schmaler Balken.
-**Schein** nur an Dingen, die wirklich leuchten sollen: Stufen, Kurve, Muskeln, Hauptknopf, heute.
-**Bewegung:** 200 bis 400 ms, weich, ohne Nachfedern. Stufen gehen der Reihe nach an, Zahlen laufen hoch, das Licht wandert beim Wechsel der Übung zur nächsten Karte, Druck verkleinert auf 0,97. „Bewegung reduzieren“ schaltet alles ab. Muss auf dem Handy flüssig bleiben: Schein nicht animieren.
+**Orange, drei Rollen:** (1) Verlauf `#ffbe3d → #ff6a13` mit Schein: der eine nächste Schritt und „heute“. (2) Leuchtender Ring oder Balken: geschafft. (3) Getönt mit oranger Schrift `#ff8a30`: weitere Knöpfe, aktiver Reiter, ausgewählt. Nährstofffarben nur als schmaler Balken.
+**Schein** nur an Dingen, die wirklich leuchten sollen: Ring, Balken, Kurve, Muskeln, Hauptknopf, heute.
+**Bewegung:** 200 bis 400 ms, weich, ohne Nachfedern. Ring und Balken füllen sich fließend, Zahlen laufen hoch, das Licht wandert beim Wechsel der Übung zur nächsten Karte, Druck verkleinert auf 0,97. „Bewegung reduzieren“ schaltet alles ab. Muss auf dem Handy flüssig bleiben: Schein nicht animieren.
 **Andere acht Schemata:** erben Formen, Raster und Schrift; lesbar bleiben (Kontrast-Tests), Feinschliff nicht nötig.
 
 ## 4. Bausteine (einer je Aufgabe)
 1. **Kopf:** Spalten 88 · Mitte · 88, überall gleich hoch. Titel und eine nützliche Unterzeile mittig, links und rechts je ein runder Knopf (44) zu einer vorhandenen Unterseite. Unterseiten: links Zurück. Kein leerer Kopf.
-2. **Wochenleiste:** ein Baustein für Training und Ernährung, Montag bis Sonntag, darunter eine Stufe. Training zeigt zusätzlich den Tagesnamen. Wischen blättert wie bisher.
+2. **Wochenleiste:** ein Baustein für Training und Ernährung, Montag bis Sonntag, darunter ein kurzer Balken. Training zeigt zusätzlich den Tagesnamen. Wischen blättert wie bisher.
 3. **Zeile:** Kachel 44, Titel 15, Unterzeile 13, rechts ein Ding.
 4. **Satzzeile:** 44 · 1fr · 1fr · 44 · 48, bündig mit dem Gerätefeld. Der nächste Satz trägt den leuchtenden Haken.
 5. **Knopfreihe (`.acts`):** immer spiegelgleich. Drei: Hauptknopf in der Mitte und breiter. Zwei: gleich breit. Einer: volle Breite. Ausnahme nur unten im Dialog.
 6. **Zahlenreihe:** 3 oder 4 gleiche Spalten, mittig, Beschriftung oben, Zahl darunter.
-7. **Stufenring** (24 Stücke, 148 px, in der Mitte „noch …“) und **Stufenband** (volle Breite, Stückzahl = Ziel).
+7. **Ring** (durchgehend, 148 px, Strich 10, runde Enden, Verlauf Orange nach Amber, in der Mitte „noch …“) und **Balken** (durchgehend, 8 hoch, runde Enden, volle Breite). Ersetzt `stepRing` und `bandMarkup` überall, auch die gestückelten Kaloriensäulen im Verlauf (dort glatte Säulen mit runden Köpfen).
 8. **Umschalter** als Kapsel mit gleich breiten Feldern. **Tab-Leiste:** fünf gleiche Spalten, aktiv getönte Kapsel mit Licht von oben.
 9. **Dialog:** Titel mittig, Schließen rechts, Licht von oben, Hauptknopf unten.
 10. **Muskelfigur:** groß im Fortschritt, klein (64 px) in jeder Trainingszeile im Plan. Dieselbe Zeichnung, dieselben Farben.
 
 ## 5. Seite für Seite
-**Training:** Kalender · Tagesname (Tipp wechselt den Tag) · Uhr, darunter das Satzband. Offene Übung leuchtet, Name mittig, „1 von 3“ darüber. Zugeklappte Übungen behalten rechts den Haken (ein Tipp = ein Satz), fertige zeigen nur den Pfeil. Einstell-Notiz, Körpergewicht, Drop, Skip, Aufwärmen bleiben.
+**Training:** Kalender · Tagesname (Tipp wechselt den Tag) · Uhr, darunter der Satzbalken. Offene Übung leuchtet, Name mittig, „1 von 3“ darüber. Zugeklappte Übungen behalten rechts den Haken (ein Tipp = ein Satz), fertige zeigen nur den Pfeil. Einstell-Notiz, Körpergewicht, Drop, Skip, Aufwärmen bleiben.
 **Ernährung:** Verlauf · Heute mit Datum und Serie · ⋯. Zwei gleich große Ringe: was bei Kalorien und Eiweiß **noch offen** ist, darunter gegessen und Ziel. Kohlenhydrate, Fett, Ballaststoffe in drei Spalten. Schnell · **Eintragen** · Scan. Dailys zu zweit, Bearbeiten bleibt erreichbar, „Gewohnt“ und Mahlzeiten darunter.
-**Körper:** Alle Check-ins · Körper · So wird gerechnet. Heute | **Trend** | Woche, Kurve, Umschalter. Gewicht und Maße gleich breit. Ziel als Band mit Start, nächstem Ziel, Ziel. Tagesverbrauch in drei Spalten.
-**Fortschritt:** Einheiten · Fortschritt · Alle Übungen. Wochenwahl, zwei Figuren, drei Zahlen, Muskeln in zwei Spalten mit gleich langen Bändern. Mehr als das Ziel zeigt die Zahl.
+**Körper:** Alle Check-ins · Körper · So wird gerechnet. Heute | **Trend** | Woche, Kurve, Umschalter. Gewicht und Maße gleich breit. Ziel als Balken mit Start, nächstem Ziel, Ziel. Tagesverbrauch in drei Spalten.
+**Fortschritt:** Einheiten · Fortschritt · Alle Übungen. Wochenwahl, zwei Figuren, drei Zahlen, Muskeln in zwei Spalten mit gleich langen Balken. Mehr als das Ziel zeigt die Zahl.
 **Plan:** Übungen und Geräte · Plan · Einstellungen. Trainingstage mit kleiner Muskelfigur, Pausen niedriger, Samstag und Sonntag nebeneinander, darunter Wochenziele (nur was fehlt).
 **Menge eintragen (Dialog):** Vorschläge, große Zahl (Tipp öffnet die Tastatur wie bisher), Minus und Plus in 10-g-Schritten als neue Hilfe, Nährwerte, „Danach heute“ als Ringpaar.
 **Alle anderen Unterseiten, Dialoge, Einstellungen, leere Zustände:** nicht im Zielbild, aus denselben Bausteinen. Sie zählen genauso viel wie die Hauptseiten.
