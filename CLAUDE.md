@@ -30,6 +30,7 @@ Fünf Reiter: Training · Ernährung · Körper · Fortschritt · Plan. Einstell
 Rendering: `html`-Template maskiert alle Werte (`raw()` nur bewusst), `patch()` gleicht das DOM per `data-key` ab und erhält Fokus und Eingaben,
 Ereignisse laufen über `data-act` → `Actions`, `data-change` → `Changes`, `data-input` → `Inputs`.
 
+**Nächster Umbau (8.0.0):** `docs/umbau/DESIGN-PLAN.md` mit Zielbild `docs/umbau/zielbild/zielbild.png`; messen mit `node tests/werkzeug/design-messen.mjs` (`--streng`).
 **Gestaltung** (`docs/umbau/RICHTUNG.md`, vor jeder Änderung am Aussehen lesen): Leon findet Gym Tracker „perfekt harmonisch“, er ist der Maßstab, dazu ein eigener Stil. Orange auf echtem #000000.
 Leitsatz: wenig Text (Zahl vor Satz, Erklärung erst auf Tipp), eine Kartenform, eine Zeilenform, nichts schwebt; Fortschritt erscheint in Stufen (`bandMarkup`, `stepRing` in `js/glut.js`). Alter Stand: Zweig `sicherung-6.0.0`.
 
