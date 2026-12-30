@@ -165,7 +165,7 @@ export function openScanner({ mode = 'track', date = nutriDate(), onPick = null 
 
   const handle = Sheets.open({
     title: 'Barcode scannen',
-    subtitle: 'Strichcode ins Feld halten · etwa 15 bis 25 cm Abstand',
+    subtitle: 'Strichcode ins Feld halten · etwa 15 bis 25\u00a0cm\u00a0Abstand',
     className: 'layer--scan',
     body: html`
       <div class="nscan">

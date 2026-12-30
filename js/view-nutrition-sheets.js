@@ -10,7 +10,7 @@ import { toast, toastUnsaved, Sheets, amountBox, amountLen, actionSheet, renderV
 import { Actions } from './registry.js';
 import {
   NUTRI_KEYS, NUTRI_META, NUTRI_MAX_GRAMS, TIME_RE, r1, nowHHMM, fmtN, fmtG, nonNeg, typedAmount, normFood, entryValues,
-  sumEntries, valuesFor, maxAmountForKcal, amountText, entryAsNow, portionOf, kcalFromMacros, foldText, splitAmount, amountFor, namesPortion
+  sumEntries, valuesFor, maxAmountForKcal, amountText, amountNote, entryAsNow, portionOf, kcalFromMacros, foldText, splitAmount, amountFor, namesPortion
 } from './nutrition-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { nutriDate, logLike } from './view-nutrition.js';
@@ -920,7 +920,7 @@ Actions['nutri-copy'] = (el, ev, forDate) => {
               <span class="ncopy-check">${on ? icon('check') : ''}</span>
               <span class="row-text">
                 <span class="row-title">${e.name}</span>
-                <span class="row-sub num">${e.time} · ${amountText(e)}</span>
+                <span class="row-sub num">${[e.time, amountNote(e)].filter(Boolean).join(' · ')}</span>
               </span>
               <span class="row-end num">${fmtN('kcal', v.kcal)} kcal</span>
             </button>`;

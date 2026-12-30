@@ -120,6 +120,8 @@ function openDailyEditor(existing, date, onChanged) {
         if (previewEl) patch(previewEl, previewText());
       };
 
+      el.addEventListener('input', () => { if (errEl) errEl.hidden = true; });
+
       el.addEventListener('click', async (e) => {
         const sug = e.target.closest('[data-daily-suggest]');
         if (sug) {

@@ -10,7 +10,7 @@ import { toast, Sheets, actionSheet, formSheet, switchTab, renderView, emptyStat
 import { Actions, Changes, Views } from './registry.js';
 import { App } from './view-data.js';
 import {
-  TIME_RE, nowHHMM, fmtN, entryValues, sumEntries, mealsOf, usualFoods, amountText, entryAsNow
+  TIME_RE, nowHHMM, fmtN, entryValues, sumEntries, mealsOf, usualFoods, amountNote, entryAsNow
 } from './nutrition-logic.js';
 import { weightOn } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
@@ -111,7 +111,7 @@ function entryRow(e) {
       <button type="button" class="nrow-main" data-act="nutri-entry" data-id="${e.id}">
         <span class="nrow-text">
           <span class="nrow-title">${e.name}${e.kind === 'recipe' ? html` <span class="badge">Netto</span>` : ''}</span>
-          <span class="nrow-sub">${amountText(e)}</span>
+          ${amountNote(e) ? html`<span class="nrow-sub">${amountNote(e)}</span>` : ''}
         </span>
         <span class="nrow-end"><b>${fmtN('kcal', v.kcal)}<i> kcal</i></b><small>${fmtN('protein', v.protein)} g Eiweiß</small></span>
       </button>
@@ -157,7 +157,7 @@ function dayMarkup() {
       <section class="often" data-key="often">
         <p class="often-cap" id="often-cap">Gewohnt</p>
         <div class="usual" role="group" aria-labelledby="often-cap">
-          ${usual.map((e) => html`<button type="button" class="usual-btn" data-act="nutri-usual" data-id="${e.id}" data-key="u-${e.id}" aria-label="${e.name}, ${amountText(e)} eintragen">
+          ${usual.map((e) => html`<button type="button" class="usual-btn" data-act="nutri-usual" data-id="${e.id}" data-key="u-${e.id}" aria-label="${[e.name, amountNote(e)].filter(Boolean).join(', ')} eintragen">
             <span><b>${e.name}</b><small>${fmtN('kcal', entryValues(e).kcal)} kcal</small></span>${icon('plus')}</button>`)}
         </div>
       </section>` : ''}
@@ -262,7 +262,7 @@ export function openDayInfo(date, { full = false } = {}) {
     body: html`
       ${valueTable(sumEntries(entries), goal, { kg: weightOn(Nutri.weights, date) })}
       ${full ? html`
-        <ul class="day-list">${entries.map((e) => html`<li><span>${e.time}</span><span>${e.name}<small>${amountText(e)}</small></span><b>${fmtN('kcal', entryValues(e).kcal)} kcal</b></li>`)}</ul>
+        <ul class="day-list">${entries.map((e) => html`<li><span>${e.time}</span><span>${e.name}${amountNote(e) ? html`<small>${amountNote(e)}</small>` : ''}</span><b>${fmtN('kcal', entryValues(e).kcal)} kcal</b></li>`)}</ul>
         ${done.length ? html`<p class="hint day-dailies">${icon('check')}${done.map((d) => d.name).join(', ')}</p>` : ''}` : ''}
       <button type="button" class="btn btn--block ${full ? 'btn--primary' : ''}" data-day-go>${full ? 'Tag öffnen' : 'Ziele ändern'}</button>`,
     onMount(el, handle) {
@@ -345,7 +345,7 @@ export function logLike(e, date = todayIso()) {
   Nutri.saveEntries([next]);
   haptic('success');
   if (S.ui.tab === 'nutrition') renderView('nutrition');
-  toast(`${next.name} · ${amountText(next)} eingetragen`, { type: 'success', action: undo(() => Nutri.deleteEntries([next.id])) });
+  toast(`${[next.name, amountNote(next)].filter(Boolean).join(' · ')} eingetragen`, { type: 'success', action: undo(() => Nutri.deleteEntries([next.id])) });
   return next;
 }
 Actions['nutri-usual'] = (el) => {
