@@ -153,6 +153,7 @@ export const ExercisePage = {
       ${howBox('So wird gerechnet', html`${METRICS[metric].info || `${METRICS[metric].long}${metric === 'volume' ? ', samt Dropstufen' : ''}.`}${points.length > 1 ? ` Im Zeitraum ${signed(points[points.length - 1][metric] - points[0][metric], METRICS[metric].digits)}${unit === 'pin' ? '' : ' kg'}.` : ''}${metric !== 'volume' && isBwTotalSet(t.last && t.last.topSet) ? ' Rechnet mit Körpergewicht, Abnehmen senkt die Kurve.' : ''}${t.pct !== null ? ' Verglichen werden die zwei besten aus gleich vielen Einheiten, die letzten vier Wochen gegen davor.' : ''}`)}`;
   },
   after() {
+    showActiveChip();
     const st = progressState();
     const host = $('#prog-chart');
     if (!st || !host) return;
@@ -167,6 +168,20 @@ export const ExercisePage = {
     });
   }
 };
+
+/** Rollt nur die Geräte-Zeile, nie die Seite, und nur bei neuer Auswahl: selbst Verschobenes bleibt stehen. */
+let chipShown = { el: null, key: '' };
+function showActiveChip() {
+  const chip = $('#view-stats .chips .chip.is-active');
+  if (!chip) return;
+  const row = chip.parentElement;
+  const key = `${S.ui.prog.exerciseId}|${chip.dataset.v}`;
+  if (chipShown.el === row && chipShown.key === key) return;
+  chipShown = { el: row, key };
+  const r = row.getBoundingClientRect();
+  const c = chip.getBoundingClientRect();
+  if (c.left < r.left || c.right > r.right) row.scrollLeft += c.left + c.width / 2 - (r.left + r.width / 2);
+}
 
 Actions['stats-machine'] = (el) => { S.ui.prog.filter = el.dataset.v; S.ui.prog.listLimit = PAGE; haptic(); renderView('stats'); };
 Actions['prog-more'] = () => { S.ui.prog.listLimit = (S.ui.prog.listLimit || PAGE) + 40; renderView('stats'); };

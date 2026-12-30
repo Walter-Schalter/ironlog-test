@@ -145,7 +145,7 @@ function steadyBox() {
       <div class="nums">
         <p><small>28 Tage</small> <b>${t.workouts28}</b></p>
         <p><small>Längste Serie</small> <b>${t.bestStreakWeeks}<s> ${t.bestStreakWeeks === 1 ? 'Woche' : 'Wochen'}</s></b></p>
-        ${t.tonnage28Kg ? html`<p><small>${S.machines.some((m) => m.unit === 'pin') ? 'Bewegt, ohne Pin' : 'Bewegt'}</small> <b>${t.tonnage28Kg < 1000 ? fmtNum(t.tonnage28Kg, 0) : fmtNum(t.tonnage28Kg / 1000, 1)}<s> ${t.tonnage28Kg < 1000 ? 'kg' : 't'}</s></b></p>` : ''}
+        ${t.tonnage28Kg ? html`<p><small>${S.machines.some((m) => m.unit === 'pin') ? 'Ohne Pin' : 'Bewegt'}</small> <b>${t.tonnage28Kg < 1000 ? fmtNum(t.tonnage28Kg, 0) : fmtNum(t.tonnage28Kg / 1000, 1)}<s> ${t.tonnage28Kg < 1000 ? 'kg' : 't'}</s></b></p>` : ''}
       </div>
       ${t.tonnage28Kg && t.tonnageDeltaPct ? html`<p class="ctr">Bewegtes Gewicht ${signed(t.tonnageDeltaPct, 0, ' %')} zu den vier Wochen davor</p>` : ''}
     </section>`;
