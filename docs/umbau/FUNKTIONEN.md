@@ -17,11 +17,11 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | T2 | Datum wählen | Beliebiges Datum, auch Zukunft (`pick-date`). | nein | geändert | Training › Datum › Kalender | – |
 | T3 | Zurück zu heute | „Heute“-Knopf, wenn ein anderer Tag offen ist (`go-today`). | nein | geändert | Training, „Heute“ im Kopf | – |
 | T4 | Trainingstag wählen | Chips der Plan-Tage, eindeutige Kurznamen, zeigen „schon gespeichert“, Mond für Pause (`pick-split`). | nein | geändert | Training, Tipp auf den Titel | – |
-| T5 | Kopf der Einheit | Datum relativ, Tagesname, Status Entwurf/Gespeichert/Ungespeichert, Dauer, Ring x von y Sätzen, Fortschrittsbalken oben. | nein | geändert | Training, Kopf mit Zeit und Lichtband | – |
+| T5 | Kopf der Einheit | Datum relativ, Tagesname, Status Entwurf/Gespeichert/Ungespeichert, Dauer, Ring x von y Sätzen, Fortschrittsbalken oben. | nein | geändert | Training, Kopf mit Zeit und Stufenband | – |
 | T6 | Automatisch richtiger Tag | Zeigt gespeicherte Einheit, sonst angefangenen Entwurf, sonst Plan-Tag nach Wochentag. | nein | bleibt | Training | – |
 | T7 | Entwurf je Datum und Tag | Eingaben werden sofort gesichert; auch nach Schließen oder Neuladen da. Leere Ansichten werden nicht gespeichert. | ja | bleibt | Training | 4.57.0 |
 | T8 | Wiedereinstieg | Beim Start heute; anderer Tag nur, wenn vor weniger als 3 Stunden verlassen. | nein | bleibt | Training | – |
-| T9 | Ungespeichert-Hinweis | Bei Änderungen an gespeicherter Einheit, mit „Verwerfen“ (`discard-edits`). | nein | geändert | Training, Leiste unten | – |
+| T9 | Ungespeichert-Hinweis | Bei Änderungen an gespeicherter Einheit, mit „Verwerfen“ (`discard-edits`). | nein | geändert | Training, unter den Übungen | – |
 | T10 | Schutz beim Wechseln | Anderer Tag mit ungespeicherten Änderungen: Speichern, Verwerfen oder Zurück. | nein | bleibt | Training | – |
 | T11 | Speicher-Warnung | Hinweis, wenn nur Ersatzspeicher oder nur Arbeitsspeicher verfügbar ist. | ja | bleibt | Training, Hinweis oben | 4.57.0 |
 | T12 | iPhone-Safari-Hinweis | Warnt vor Datenverlust nach 7 Tagen; Anleitung; wegklicken für 14 Tage (`ios-hint-dismiss`). | nein | bleibt | Training, Hinweis oben | – |
@@ -58,7 +58,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | T43 | Trainingszeit starten | Erster Tipp startet; beim ersten abgehakten Satz automatisch; Haken alle weg setzt Autostart zurück. | ja | bleibt | Training, Kopf | 4.57.0 |
 | T44 | Timer-Menü | Pause/Weiter, Minuten ändern, zurücksetzen (`timer-menu`); Selbststopp nach 3,5 Stunden. | ja | bleibt | Training, Tipp auf die Zeit | 4.57.0, 3,5-Std.-Grenze nicht |
 | T45 | Trainingszeit nachtragen | Bei gespeicherter Einheit 0–360 min, 0 entfernt; wird sofort gespeichert. | nein | bleibt | Training › ⋯ der gespeicherten Einheit | – |
-| T46 | Abschließen | „Training abschließen“, „Tag ohne Sätze abhaken“ oder „Änderungen speichern“ (`finish`); danach Meldung mit Sätzen und Dauer. | ja | geändert | Training, Leiste unten | 4.57.0 |
+| T46 | Abschließen | „Training abschließen“, „Tag ohne Sätze abhaken“ oder „Änderungen speichern“ (`finish`); danach Meldung mit Sätzen und Dauer. | ja | geändert | Training, unter den Übungen | 4.57.0 |
 | T47 | Unvollständige Zeilen | Dialog: zurück und ergänzen (springt hin) oder ohne diese Zeile speichern. | ja | bleibt | Dialog beim Abschließen | 4.57.0 |
 | T48 | Nicht abgehakte Sätze | „Alle speichern“ (fehlende Werte aus grauen), „Nur abgehakte“ oder „Zurück“. | ja | bleibt | Dialog beim Abschließen | 4.57.0 |
 | T49 | Zukunftsdatum | Speichern fragt nach. | nein | bleibt | Dialog beim Abschließen | – |
@@ -75,7 +75,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
 | S1 | Unterbereiche | Übersicht, Fortschritt, Körper, Verlauf (`stats-tab`). | nein | neu | Reiter „Körper“ und „Fortschritt“ mit Unterseiten | – |
-| S2 | Diese Woche | Ring in %, x von y Arbeitssätzen, Muskelgruppen-Balken aufklappbar; Nebenmuskeln zählen 0,5. | nein | neu | Fortschritt, Muskelfigur und Lichtband je Muskel | – |
+| S2 | Diese Woche | Ring in %, x von y Arbeitssätzen, Muskelgruppen-Balken aufklappbar; Nebenmuskeln zählen 0,5. | nein | neu | Fortschritt, Muskelfigur und Stufenband je Muskel | – |
 | S3 | Wochenziele je Muskel | 0–60 Sätze je Gruppe, „Sonstiges“ ohne Ziel (`volume-targets`). | nein | bleibt | Fortschritt › Muskeln › Wochenziele ändern | – |
 | S4 | Beständigkeit und Balance | Wochen-Serie mit Bestwert, Einheiten 28 Tage, Tonnage, 12-Wochen-Balken, Push/Pull, Ober-/Unterkörper. | nein | neu | Fortschritt „… Wochen in Folge trainiert“ mit längster Serie und bewegtem Gewicht, Verhältnis unter Muskeln | – |
 | S5 | Sprung zur Heatmap | `goto-heatmap`. | nein | neu | Tipp auf die Muskelzeilen | – |
@@ -155,13 +155,13 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | N3 | Datum blättern | Heute/Gestern mit Datum, vor/zurück; vorwärts an heute gesperrt (`nutri-day`). | ja | umgebaut | 7-Tage-Leiste, Wischen | 4.57.0 |
 | N4 | Datum wählen | Höchstens heute; Zukunft wird auf heute gesetzt (`nutri-pick-date`). | ja | besser | Tipp aufs Datum: Kalender | 4.57.0 |
 | N5 | Mahlzeiten-Serie | Flamme; Meldung mit Anzahl und Bestwert; läuft ab gestern weiter, solange heute offen (`nutri-streak`). | ja | bleibt | Ernährung | 4.57.0 |
-| N6 | Kalorien und Eiweiß | Große Anzeige mit Ring in %, Rest oder „drüber +“; Eiweiß darüber gilt als gut. | ja | umgebaut | Tagesstand, Skala mit dem Rest | 4.57.0 |
+| N6 | Kalorien und Eiweiß | Große Anzeige mit Ring in %, Rest oder „drüber +“; Eiweiß darüber gilt als gut. | ja | umgebaut | Tagesstand, zwei Kacheln mit Stufenring | 4.57.0 |
 | N7 | Eiweiß pro kg | Mit dem Gewicht, das an diesem Tag galt. | ja | verschoben | Tipp auf den Tagesstand | 4.57.0 |
 | N8 | Anzeige antippen | Gegessen, Ziel, Erreicht, Offen/Über, pro kg; nur eine offen (`nutri-meter`). | ja | umgebaut | Tagesstand-Fenster mit Tabelle | 4.58.0 |
 | N9 | KH, Fett, Ballaststoffe | Kleine Werte mit Balken. | ja | bleibt | Ernährung | 4.57.0 |
 | N10 | Trainingstag-Ziel-Hinweis | Zeigt, wenn heute das Trainingstag-Ziel gilt. | ja | bleibt | neben dem Datum und im Tagesstand | 4.57.0 |
 | N11 | Ohne Ziele | „Tagesziele festlegen“ springt zu Plan › Ernährung (`nutri-goto-goals`). | ja | besser | direkt zu den Zielen | 4.57.0 |
-| N12 | Fünf Hauptknöpfe | Eintragen, Schnell, Scan, Daily, Import (`nutri-add`, `nutri-quick`, `nutri-scan`, `nutri-dailies`, `nutri-paste`). | ja | umgebaut | Eintragen/Schnell/Scan unten fest, Daily/Import unter ⋯ | 4.57.0 |
+| N12 | Fünf Hauptknöpfe | Eintragen, Schnell, Scan, Daily, Import (`nutri-add`, `nutri-quick`, `nutri-scan`, `nutri-dailies`, `nutri-paste`). | ja | umgebaut | Eintragen/Schnell/Scan unter dem Tagesstand, Daily/Import unter ⋯ | 4.57.0 |
 | N13 | Daily-Marke | Zeigt erledigt/fällig am Knopf; „fertig“-Zustand. | ja | besser | Haken direkt auf dem Tag | 4.57.0 |
 | N14 | Eintragsliste | Nach Uhrzeit sortiert: Zeit, Name, Netto-Marke, Menge/Portion/„Schnell eingetragen“, kcal, Eiweiß. | ja | besser | nach Mahlzeiten gruppiert | 4.57.0 |
 | N15 | Uhrzeit direkt ändern | Zeit antippen, Auswahlfeld, gilt sofort; ungültig wird zurückgesetzt (`nutri-time`). | ja | bleibt | Ernährung | 4.57.0 |

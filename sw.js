@@ -1,4 +1,4 @@
-/* IRONLOG · Service Worker · Build 6.0.0-pulse
+/* IRONLOG · Service Worker · Build 7.0.0-pulse
    ----------------------------------------------------------------------------
    Aufgabe: Die App startet auch ohne Netz (Studio-Keller) und aktualisiert
    sich selbst, sobald eine neue sw.js auf dem Server liegt.
@@ -28,7 +28,7 @@
    ---------------------------------------------------------------------------- */
 'use strict';
 
-const BUILD = '6.0.0-pulse';
+const BUILD = '7.0.0-pulse';
 const SW_MARK = 'IRONLOG · Service Worker';
 const SCOPE = self.registration.scope;                       // z. B. https://name.github.io/gym/
 const FAMILY = 'ironlog-app:' + new URL(SCOPE).pathname;     // je Installationsort eigene Caches …
@@ -48,7 +48,7 @@ const ASSETS = [
   'css/farben.css',
   'css/basis.css',
   'css/glut.css',
-  'fonts/figtree.woff2',
+  'fonts/inter.woff2',
   'css/training.css',
   'css/ernaehrung.css',
   'css/koerper.css',

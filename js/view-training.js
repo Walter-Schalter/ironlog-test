@@ -211,7 +211,7 @@ function resultMarkup(d) {
   const prs = sessionPRs(S.sessions, sess);
   const names = [...new Set(prs.map((p) => p.exerciseName || exerciseName(p.exerciseId, sess.entries.find((e) => e.exerciseId === p.exerciseId))))];
   return html`
-    <div class="result" data-key="result">
+    <div class="box result" data-key="result">
       <div class="result-sum">
         <span><b>${sum.exercises}</b>${sum.exercises === 1 ? 'Übung' : 'Übungen'}</span>
         <span><b>${sum.sets}</b>${sum.sets === 1 ? 'Satz' : 'Sätze'}</span>
@@ -417,12 +417,12 @@ function exerciseItem(entry, i, d, open) {
     <article class="${cls('ex', done && 'is-done')}" data-key="${entry.entryId}" data-entry="${i}" id="entry-${entry.entryId}">
       <div class="ex-row">
         <button type="button" class="ex-toggle" data-act="toggle-entry" aria-expanded="false">
-          <span class="ex-name">${name}</span>
-          <span class="ex-sub">${sub.split(' · ').map((x, k, all) => `${x}${k < all.length - 1 ? ' ·' : ''}`).flatMap((x) => x.split(/ (?=↓)/)).map((x) => html`<span>${x}</span> `)}</span>
+          <span class="${cls('tile ex-tile num', (done || nDone > 0) && 'is-acc')}" ${done ? raw('role="img" aria-label="erledigt"') : raw('aria-hidden="true"')}>${done ? icon('check') : html`<span>${nDone}<small>/${work.length}</small></span>`}</span>
+          <span class="ex-text"><span class="ex-name">${name}</span>
+          <span class="ex-sub">${sub.split(' · ').map((x, k, all) => `${x}${k < all.length - 1 ? ' ·' : ''}`).flatMap((x) => x.split(/ (?=↓)/)).map((x) => html`<span>${x}</span> `)}</span></span>
         </button>
         ${best ? html`<span class="ex-best" role="img" aria-label="Bestwert">${icon('trophy')}</span>` : ''}
-        ${done ? html`<span class="ex-state" role="img" aria-label="erledigt">${icon('check')}</span>`
-          : (d.editingSessionId || nextJ < 0 ? '' : html`<button type="button" class="ex-quick" data-act="quick-set" aria-label="Nächsten Satz von ${name} abhaken">${icon('check')}</button>`)}
+        ${done ? '' : (d.editingSessionId || nextJ < 0 ? '' : html`<button type="button" class="ex-quick" data-act="quick-set" aria-label="Nächsten Satz von ${name} abhaken">${icon('check')}</button>`)}
       </div>
     </article>`;
 }

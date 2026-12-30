@@ -26,7 +26,7 @@ function splitMarkup(v, label) {
   const sum = parts.reduce((n, p) => n + p.kcal, 0);
   if (!v.kcal && !sum) return '';
   return html`
-    <section class="gsplit" aria-label="${label}">
+    <section class="box gsplit" aria-label="${label}">
       <p class="gs-cap">${label}</p>
       <p class="gs-big"><b>${v.kcal ? fmtN('kcal', v.kcal) : '–'}</b> kcal</p>
       ${sum ? html`
@@ -64,7 +64,7 @@ export function nutriGoalsMarkup() {
   const isTrain = trainOn && isTrainingDay(today);
   return html`
     ${splitMarkup(isTrain ? eff : base, trainOn ? (isTrain ? 'Dein Ziel heute, Trainingstag' : 'Dein Ziel heute, Ruhetag') : 'Dein Ziel an jedem Tag')}
-    <section class="goals" aria-label="Tagesziele">
+    <section class="box goals" aria-label="Tagesziele">
       <div class="${cls('goal-grid', trainOn && 'has-train')}">
         <span class="goal-cap"></span><span class="goal-cap">${trainOn ? 'Ruhetag' : 'Jeden Tag'}</span>${trainOn ? html`<span class="goal-cap">Trainingstag</span>` : ''}
         ${NUTRI_KEYS.map((k) => html`
@@ -77,7 +77,7 @@ export function nutriGoalsMarkup() {
       </div>
     </section>
 
-    <section class="goal-plan">${goalPlanRow('Aus deinem Verbrauch und dem Tempo, das du willst')}</section>
+    <section class="box goal-plan">${goalPlanRow('Aus deinem Verbrauch und dem Tempo, das du willst')}</section>
 
     <label class="switch-row goal-switch">
       <span class="switch-text"><b>Eigenes Ziel an Trainingstagen</b>
@@ -88,7 +88,7 @@ export function nutriGoalsMarkup() {
     <p class="hint goal-since">${cur ? `Gültig seit ${cur.from === today ? 'heute' : fmtDate(cur.from, 'numeric')}. ` : (Nutri.goals.length ? '' : 'Noch keine Ziele festgelegt. ')}Änderungen gelten ab heute, frühere Tage behalten ihr damaliges Ziel.</p>
 
     ${hist.length ? html`
-      <section class="fold">
+      <section class="box fold">
         <button type="button" class="fold-head" data-act="nutri-goal-hist" aria-expanded="${open ? 'true' : 'false'}">
           <b>Frühere Ziele</b><span>${plural(hist.length, 'Zeitraum', 'Zeiträume')}</span>${icon('chevron-down')}
         </button>

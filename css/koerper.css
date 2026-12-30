@@ -1,101 +1,55 @@
-/* Körper: Gewicht mit Trendlinie (Blickfang), Weg zum Ziel, Verbrauch, Maße mit Figur, Check-ins und ihre Dialoge.
-   Alles liegt direkt auf dem Schwarz, getrennt durch Weißraum und feine Linien. */
+/* Körper: Gewicht mit Trendlinie, Weg zum Ziel, Verbrauch, Maße mit Figur, Check-ins und ihre Dialoge */
 
-#view-body { gap: 0; }
-#view-body .foot-row--two { grid-template-columns: minmax(0, 1fr) auto; }
-#view-body .foot-row .btn:not(.btn--primary) { background: var(--s2); box-shadow: none; color: var(--ink); }
-[data-kind="light"] #view-body .foot-row .btn:not(.btn--primary) { background: var(--s1); box-shadow: var(--card-sh); }
-.bsec { margin-top: 44px; padding: 0 4px; }
-#view-body .box.bsec { overflow: visible; border-radius: 0; background: none; box-shadow: none; }
+.bsec { padding: var(--pad); }
 .bsec .box-text { max-width: 44ch; }
-.blinks { margin-top: 14px; }
-.blinks .row { padding-inline: 4px; }
 .blinks .row + .row { border-top: 1px solid var(--line); }
-.bsec .blinks { margin: 10px -4px 0; }
-.blinks .row-icon { display: none; }                                    /* „Ziel ausrechnen“ hat nur in der Ernährung ein Symbol */
-.blinks:has(+ .foot) { margin-bottom: 18px; }
+.bsec .blinks { margin: 16px calc(-1 * var(--pad)) calc(-1 * var(--pad)); border-top: 1px solid var(--line); }
 
-/* ---------- Gewicht: Die Zahl steht am Ende der glühenden Linie ------------------------------------------ */
-.bw-top { display: flex; justify-content: space-between; gap: 14px; padding: 6px 4px 0; }
-.bw-side { flex: 0 1 auto; min-width: 0; align-self: flex-end; padding-bottom: 5px; color: var(--ink2); font-size: 0.90625rem; line-height: 1.4; }
-.bw-side > * { display: block; }
-.bw-side b { color: var(--ink); font-size: 1.1875rem; font-weight: 680; letter-spacing: -0.02em; line-height: 1.3; }
-.bw-now { flex: none; text-align: right; }
-.bw-when { display: block; color: var(--ink2); font-size: 0.90625rem; line-height: 1.35; }
-.bw-num { display: block; margin: 1px 0 3px; color: var(--ink2); font-size: 1.125rem; font-weight: 550; line-height: 1; white-space: nowrap; }
-.bw-num b { color: var(--ink); font-size: min(4.25rem, 19vw); font-weight: 700; letter-spacing: -0.055em; line-height: 0.98; }
-.bw-num.is-long b { font-size: min(3.75rem, 14.5vw); }
-.bw-chart { position: relative; height: 212px; margin-top: -4px; }
-.bw-chart.is-empty { height: auto; }
-.bw-defs { position: absolute; width: 0; height: 0; }
-.bw-defs stop { stop-color: var(--acc); }
-.bw-chart .chart { width: calc(100% + var(--gutter) + var(--ml, 40px)); margin: 0 0 0 calc(-1 * var(--gutter) - var(--ml, 40px)); }
-.bw-chart.is-empty .chart { width: 100%; margin: 0; }
-.bw-chart .chart-line { stroke: url(#bw-line); stroke-width: 3; }
-.bw-chart .chart-area { opacity: 0.62; }
-.bw-chart :is(.chart-grid, .chart-axis) { stroke: var(--line); }
-.bw-chart :is(.chart-goal-label, .chart-endlabel) { stroke: var(--bg); }
-.bw-chart .chart-goal-label { transform: translateX(44px); }
-.bw-chart .chart-endlabel { display: none; }                            /* steht groß darüber */
-.bw-chart .chart-dot { stroke: var(--bg); }
-.bw-chart .chart-dot.is-end { stroke: color-mix(in srgb, var(--acc) 34%, transparent); stroke-width: 9; }
-[data-kind="light"] .bw-chart .chart-dot.is-end { fill: var(--acc); }
-.bw-chart .chart-raw { fill: var(--ink3); opacity: 0.8; }
-/* Achse: Zahlen am Bildschirmrand auf ihrer Linie statt in einer eigenen Spalte */
-.bw-chart :is(.chart-axis, .chart-grid) + .chart-tick { transform: translate(28px, -9px); text-anchor: start; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
-.bw-chart .chart-tick[text-anchor="start"] { transform: translateX(20px); }
-.bw-chart .chart-tip { top: 14px; left: var(--ml, 0); max-width: 210px; }
-/* oberste Linie samt Zahl stieße an den Text darüber */
-.bw-chart .chart-grid:not(:has(~ .chart-grid)), .bw-chart .chart-grid:not(:has(~ .chart-grid)) + .chart-tick { display: none; }
-/* Der Strahl von der Zahl zum letzten Punkt der Linie */
-.bw-chart.has-beam::before { content: ""; position: absolute; top: 4px; right: calc(var(--end-x) - 1px); width: 2px; height: calc(var(--end-y) - 8px); border-radius: 1px; background: linear-gradient(to bottom, transparent, var(--acc)); opacity: 0.75; pointer-events: none; animation: beam-in 620ms var(--ease) backwards; transform-origin: 50% 100%; }
-@keyframes beam-in { from { opacity: 0; transform: scaleY(0); } }
-.bw--none { padding: 0 4px; }
-.bw-ghost { display: block; width: calc(100% + 2 * var(--gutter) + 8px); height: 150px; margin: 10px calc(-1 * var(--gutter) - 4px) 22px; }
+/* ---------- Gewicht ------------------------------------------ */
+.bw-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: var(--pad) var(--pad) 0; }
+.bw-when { display: block; color: var(--ink2); font-size: 0.8125rem; line-height: 1.4; }
+.bw-num { display: block; color: var(--ink2); font-size: 0.875rem; font-weight: 550; line-height: 1.3; white-space: nowrap; }
+.bw-num b { color: var(--ink); font-size: min(1.875rem, 8.4vw); font-weight: 700; letter-spacing: -0.045em; }
+.bw-chart { margin-top: 14px; }
+.bw--none { padding: var(--pad); }
+.bw-ghost { display: block; width: 100%; height: 120px; margin: 0 0 18px; }
 .bw-ghost path { fill: none; stroke: var(--s4); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1 8; vector-effect: non-scaling-stroke; }
 
-/* Zeitraum: nur Worte, unter dem gewählten liegt ein Licht */
-.bw-range { margin-top: 2px; }
-#view-body .bw-range .seg { display: flex; justify-content: center; gap: 6px; padding: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
-.bw-range .seg::before { display: none; }
-.bw-range .seg-btn { position: relative; padding: 0 12px; font-size: 0.9375rem; font-weight: 560; overflow: visible; }
-.bw-range .seg-btn.is-active { font-weight: 680; }
-.bw-range .seg-btn::after { content: ""; position: absolute; right: 50%; bottom: 6px; width: 18px; height: 3px; margin-right: -9px; border-radius: 2px; background: var(--acc); opacity: 0; transform: scaleX(0); transition: transform var(--t2) var(--ease), opacity var(--t2) ease; }
-.bw-range .seg-btn.is-active::after { opacity: 1; transform: none; }
+.bw-range { padding: 8px 14px 14px; }
 
 /* ---------- Der Weg zum Ziel -------------------------------------------------------------------------------- */
-.goal-row { display: block; width: 100%; margin-top: 24px; padding: 8px 4px; border-radius: 16px; text-align: left; transition: opacity var(--t1) ease; }
-.goal-row:active { opacity: 0.7; }
+.goal-row { display: block; width: 100%; padding: 15px var(--pad) 17px; border-top: 1px solid var(--line); text-align: left; transition: background-color var(--t1) ease; }
+.goal-row:active { background: var(--s2); }
 .goal-line { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
-.goal-line b { font-size: 1.3125rem; font-weight: 720; letter-spacing: -0.025em; }
-.goal-line span { color: var(--ink); font-weight: 600; white-space: nowrap; }
-.goal-row .row-sub { font-size: 0.9375rem; }
+.goal-line b { font-size: 1rem; font-weight: 680; letter-spacing: -0.02em; }
+.goal-line span { color: var(--ink2); font-size: 0.875rem; font-weight: 550; white-space: nowrap; }
+.goal-row .row-sub { font-size: 0.8125rem; }
 .way { display: block; padding: 18px 6px 0; }
-.wg-bar { position: relative; display: block; height: 4px; border-radius: 2px; background: var(--s3); }
-.wg-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 38%, var(--s2)), var(--acc)); box-shadow: 0 0 14px -1px color-mix(in srgb, var(--acc) 60%, transparent); transition: width 620ms var(--ease); }
-.way-stop { position: absolute; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 2.5px var(--edge), 0 0 0 4px var(--bg); }
-.panel .way-stop { background: var(--sheet); box-shadow: inset 0 0 0 2.5px var(--edge), 0 0 0 4px var(--sheet); }
-.way-stop.is-on { background: var(--acc); box-shadow: 0 0 0 4px var(--bg), 0 0 14px 3px color-mix(in srgb, var(--acc) 60%, transparent); }
-.panel .way-stop.is-on { background: var(--acc); box-shadow: 0 0 0 4px var(--sheet), 0 0 14px 3px color-mix(in srgb, var(--acc) 60%, transparent); }
+.wg-bar { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--s3); }
+.wg-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--bar-fill); transition: width 620ms var(--ease); }
+.way-stop { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--s1); box-shadow: inset 0 0 0 2.5px var(--edge), 0 0 0 3px var(--s1); }
+.panel .way-stop { background: var(--sheet); box-shadow: inset 0 0 0 2.5px var(--edge), 0 0 0 3px var(--sheet); }
+.way-stop.is-on { background: var(--acc); box-shadow: 0 0 0 3px var(--s1); }
+.panel .way-stop.is-on { background: var(--acc); box-shadow: 0 0 0 3px var(--sheet); }
 .way-goal { width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; }
-.way-head { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: color-mix(in srgb, var(--acc2) 45%, #ffffff); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acc) 34%, transparent), 0 0 18px 4px var(--acc); }
+.way-head { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--acc); }
 [data-kind="light"] .way-head { background: var(--acc); }
-.way-names { position: relative; display: flex; justify-content: space-between; margin: 13px -6px 0; color: var(--ink2); font-size: 0.875rem; font-weight: 560; line-height: 1.3; }
+.way-names { position: relative; display: flex; justify-content: space-between; margin: 13px -6px 0; color: var(--ink2); font-size: 0.8125rem; font-weight: 560; line-height: 1.3; }
 .way-names span[style] { position: absolute; transform: translateX(-50%); }
 .way-names :is(.is-on, span:last-child) { color: var(--ink); }
 
 /* ---------- Tagesverbrauch: eine Aussage, eine Zahl ------------------------------------------------------------ */
-.burn-lead { color: var(--ink2); font-size: 1rem; font-weight: 500; letter-spacing: -0.008em; line-height: 1.4; }
-.burn-num { display: block; margin-top: 1px; font-size: 1.0625rem; font-weight: 550; line-height: 1.1; }
-.burn-num b { color: var(--ink); font-size: 2.75rem; font-weight: 700; letter-spacing: -0.045em; }
-.burn { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 7px; color: var(--ink2); font-size: 0.9375rem; line-height: 1.5; }
+.burn-lead { color: var(--ink2); font-size: 0.875rem; font-weight: 500; line-height: 1.4; }
+.burn-num { display: block; font-size: 0.875rem; font-weight: 550; line-height: 1.3; }
+.burn-num b { color: var(--ink); font-size: 1.875rem; font-weight: 700; letter-spacing: -0.045em; }
+.burn { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 4px; color: var(--ink2); font-size: 0.875rem; line-height: 1.5; }
 .burn b { color: var(--ink); font-weight: 640; }
-.burn-goal { max-width: 40ch; margin-top: 14px; color: var(--ink2); font-size: 1.0625rem; line-height: 1.5; }
+.burn-goal { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink2); font-size: 0.875rem; line-height: 1.55; }
 .burn-goal b { color: var(--ink); font-weight: 660; }
 
 /* ---------- Maße und Figur --------------------------------------------------------------------------------------- */
 .bsec-head .box-sub { margin-top: 4px; }
-.measure { display: grid; grid-template-columns: minmax(0, 0.58fr) minmax(0, 1fr); align-items: center; gap: 14px; margin-top: 14px; }
+.measure { display: grid; grid-template-columns: minmax(0, 0.58fr) minmax(0, 1fr); align-items: center; gap: 14px; margin-top: 10px; }
 @container (max-width: 21rem) { .measure { grid-template-columns: 92px minmax(0, 1fr); gap: 8px; } }
 @container (max-width: 17rem) { .measure { grid-template-columns: minmax(0, 1fr); } .measure .fig, .fig-only { display: none; } }
 .box:has(> .measure) { container-type: inline-size; }
@@ -111,7 +65,7 @@
 .fig-ring { fill: none; stroke: var(--edge); stroke-width: 1.1; transition: stroke var(--t2) ease, stroke-width var(--t2) ease; }
 .fig-ring.is-good { stroke: color-mix(in srgb, var(--acc2) 45%, #ffffff); stroke-width: 1.5; filter: drop-shadow(0 0 2px var(--acc)) drop-shadow(0 0 5px var(--acc)); }
 [data-kind="light"] .fig-ring.is-good { stroke: var(--acc); filter: none; }
-.mline { display: grid; grid-template-columns: minmax(0, 1fr) auto 2.6rem; align-items: baseline; align-content: center; gap: 7px; width: 100%; min-height: 46px; padding: 0 2px; font-size: 1rem; text-align: left; }
+.mline { display: grid; grid-template-columns: minmax(0, 1fr) auto 2.6rem; align-items: baseline; align-content: center; gap: 7px; width: 100%; min-height: 44px; padding: 0 2px; font-size: 0.9375rem; text-align: left; }
 .mline > :first-child { overflow-wrap: anywhere; hyphens: auto; }
 .mline + .mline { border-top: 1px solid var(--line); }
 .mline:active { opacity: 0.6; }
@@ -124,15 +78,15 @@
 .mline b { font-weight: 700; white-space: nowrap; }
 .mline b small { color: var(--ink2); font-size: 0.8125rem; font-weight: 450; }
 .mline b small + small { margin-left: 4px; }
-.md, .bdelta { white-space: nowrap; color: var(--ink2); font-size: 0.90625rem; font-style: normal; font-weight: 520; text-align: right; }
+.md, .bdelta { white-space: nowrap; color: var(--ink2); font-size: 0.8125rem; font-style: normal; font-weight: 520; text-align: right; }
 .md.is-good { color: var(--acc-ink); font-weight: 700; }
 .bdelta:is(.is-down, .is-good) { color: var(--acc-ink); font-weight: 650; }
 .bdelta.is-up { color: var(--warn); font-weight: 650; }
-.bsec .facts-in { max-width: 46ch; padding: 18px 0 0; }
+.bsec .facts-in { max-width: 46ch; padding: 14px 0 0; }
 
 /* Verlauf eines Maßes */
 .part-now { color: var(--ink2); font-size: 1.125rem; font-weight: 550; line-height: 1.1; }
-.part-now b { color: var(--ink); font-size: 3.25rem; font-weight: 700; letter-spacing: -0.05em; }
+.part-now b { color: var(--ink); font-size: 2.125rem; font-weight: 700; letter-spacing: -0.05em; }
 .part-now + .chart { width: calc(100% + 16px); margin: 0 -8px 6px; }
 .panel .chart-endlabel { display: none; }
 .panel .chart-dot { stroke: var(--sheet); }
@@ -142,25 +96,22 @@
 .vals.mtable td { color: var(--ink); font-weight: 640; }
 
 /* ---------- Alle Check-ins: nach Monaten, ohne Kästchen --------------------------------------------------------- */
-.cmonth + .cmonth { margin-top: 30px; }
-.cmonth h2 { padding: 0 4px 8px; font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.02em; }
+.cmonth h2 { padding: 16px var(--pad) 10px; font-size: 1.0625rem; font-weight: 680; letter-spacing: -0.02em; }
 .cmonth h2 span { color: var(--ink2); font-weight: 500; }
-.crow { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 7px 4px; border-top: 1px solid var(--line); text-align: left; }
+.crow { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 62px; padding: 9px var(--pad); border-top: 1px solid var(--line); text-align: left; }
 .crow:active { opacity: 0.6; }
-.crow-day { color: var(--ink2); font-size: 0.875rem; white-space: nowrap; }
+.crow-day { color: var(--ink2); font-size: 0.8125rem; white-space: nowrap; }
 .crow-day b { display: inline-block; min-width: 1.55em; color: var(--ink2); font-size: 1rem; font-weight: 600; }
-.crow-main b { font-size: 1.1875rem; font-weight: 680; letter-spacing: -0.015em; }
+.crow-main b { font-size: 1rem; font-weight: 680; letter-spacing: -0.015em; }
 .crow-main b small { color: var(--ink2); font-size: 0.875rem; font-weight: 450; letter-spacing: 0; }
-.crow-main > span { display: block; color: var(--ink2); font-size: 0.875rem; line-height: 1.35; overflow-wrap: anywhere; }
+.crow-main > span { display: block; color: var(--ink2); font-size: 0.8125rem; line-height: 1.35; overflow-wrap: anywhere; }
 .crow-end { color: var(--ink2); font-size: 0.9375rem; }
-#view-body .cmonth ~ .btn { margin-top: 22px; }
 
 /* ---------- Kurzfassung in der Ernährung ------------------------------------------------------------------------- */
-.bteaser { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 4px; text-align: left; }
-.box.bteaser { border-block: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
+.bteaser { display: flex; align-items: center; gap: 14px; width: 100%; padding: 15px var(--pad); text-align: left; }
 .bteaser-col { flex: 1; min-width: 0; }
-.bteaser-col b { display: block; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; }
-.bteaser-col small { display: block; color: var(--ink2); font-size: 0.875rem; line-height: 1.4; }
+.bteaser-col b { display: block; font-size: 1.125rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; }
+.bteaser-col small { display: block; color: var(--ink2); font-size: 0.8125rem; line-height: 1.4; }
 .bteaser > .icon { width: 18px; height: 18px; color: var(--ink2); }
 
 /* ---------- Geteilt mit Fortschritt und Training ------------------------------------------------------------------ */
@@ -228,9 +179,9 @@
 /* ---------- Dialog: Gewichtsziele ------------------------------------------------------------------------------------ */
 .wg { display: flex; flex-direction: column; gap: 20px; }
 .wg-card { padding-top: 2px; }
-.wg-now { color: var(--ink2); font-size: 1.125rem; font-weight: 550; line-height: 1; }
-.wg-now span { color: var(--ink); font-size: 3.75rem; font-weight: 700; letter-spacing: -0.055em; }
-.wg-prog, .wg-trend { color: var(--ink2); font-size: 0.96875rem; line-height: 1.5; }
+.wg-now { color: var(--ink2); font-size: 0.9375rem; font-weight: 550; line-height: 1; }
+.wg-now span { color: var(--ink); font-size: 2.25rem; font-weight: 700; letter-spacing: -0.055em; }
+.wg-prog, .wg-trend { color: var(--ink2); font-size: 0.875rem; line-height: 1.5; }
 .wg-prog { margin-top: 6px; }
 .wg-prog b, .wg-trend b, .wg-info b { color: var(--ink); }
 .wg-card .way { padding-top: 24px; }
@@ -280,8 +231,6 @@
   .bm-fig { display: none; }
 }
 @media (max-width: 21.875em) {
-  .bw-top { gap: 8px; }
-  .bw-side { font-size: 0.875rem; }
   .mline { grid-template-columns: minmax(0, 1fr) auto 2.4rem; gap: 5px; }
   .mline--pair { gap: 0 5px; }
 }

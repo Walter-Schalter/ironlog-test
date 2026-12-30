@@ -922,25 +922,27 @@ check('Ziel ausrechnen ohne Gewicht, Größe und Geschlecht: alles in einem Fens
   assert.deepEqual(got.w, [82.5]); assert.equal(got.p.heightCm, 183); assert.equal(got.p.sex, 'm');
 });
 
-check('Seiten mit fester Leiste unten: Der letzte Eintrag lässt sich immer hervorholen', async (p) => {
+check('Hauptknöpfe sind ohne Scrollen da, und der letzte Eintrag jeder Seite kommt über die Tab-Leiste', async (p) => {
   await openDemo(p);
-  const frei = async (wo) => {
+  const frei = async (wo, knopf) => {
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(150);
+    const h = knopf ? await p.locator(knopf).boundingBox() : { y: 1, height: 1 }; const bar = await p.locator('.tabbar').boundingBox();
+    assert.ok(h && h.y > 0 && h.y + h.height <= bar.y, `${wo}: Hauptknopf endet bei ${h && Math.round(h.y + h.height)}, die Tab-Leiste beginnt bei ${Math.round(bar.y)}`);
     await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(350);
     const m = await p.evaluate(() => {
-      const foot = [...document.querySelectorAll('.view:not([hidden]) .foot')].pop();
-      const last = [...foot.parentElement.children].filter((el) => el !== foot && el.offsetHeight).pop();
-      return { ende: last.getBoundingClientRect().bottom, knopf: foot.querySelector('.foot-row').getBoundingClientRect().top };
+      const last = [...document.querySelector('.view:not([hidden])').children].filter((el) => el.offsetHeight).pop();
+      return { ende: last.getBoundingClientRect().bottom, knopf: document.querySelector('.tabbar').getBoundingClientRect().top };
     });
-    assert.ok(m.ende <= m.knopf + 1, `${wo}: letzter Eintrag endet bei ${Math.round(m.ende)}, die Knöpfe beginnen bei ${Math.round(m.knopf)}`);
+    assert.ok(m.ende <= m.knopf + 1, `${wo}: letzter Eintrag endet bei ${Math.round(m.ende)}, die Tab-Leiste beginnt bei ${Math.round(m.knopf)}`);
   };
   for (const size of [{ width: 412, height: 891 }, { width: 360, height: 780 }]) {
     await p.setViewportSize(size);
-    await p.click('.tabbar [data-tab="nutrition"]'); await p.waitForTimeout(300); await frei('Ernährung');
-    await p.click('.tabbar [data-tab="body"]'); await p.waitForTimeout(300); await frei('Körper');
+    await p.click('.tabbar [data-tab="nutrition"]'); await p.waitForTimeout(300); await frei('Ernährung', '[data-act="nutri-add"]');
+    await p.click('.tabbar [data-tab="body"]'); await p.waitForTimeout(300); await frei('Körper', '[data-act="body-checkin"]');
     await p.click('.tabbar [data-tab="plan"]'); await p.waitForTimeout(300);
     await p.locator('#view-plan .row', { hasText: 'Schultern & Arme' }).first().click(); await p.waitForTimeout(350); await frei('Plan-Tag');
     await p.goBack(); await p.waitForTimeout(300);
-    await p.locator('#view-plan .row', { hasText: 'Übungen und Geräte' }).first().click(); await p.waitForTimeout(350); await frei('Übungen und Geräte');
+    await p.locator('#view-plan .row', { hasText: 'Übungen und Geräte' }).first().click(); await p.waitForTimeout(350); await frei('Übungen und Geräte', '[data-act="lib-add-ex"]');
     await p.goBack(); await p.waitForTimeout(300);
   }
 });
@@ -955,13 +957,13 @@ check('Tagesliste: Vorschläge sind oben ohne Scrollen da, beim Lesen verdecken 
     Nutri.saveEntries([1, 2, 3].map((n) => ({ id: `u${n}`, date: addDays(todayIso(), -n), time: nowHHMM(), foodId: f.id, name: f.name, grams: 100, per100: { ...f.per100 }, createdAt: Date.now() - n * 864e5 }))); renderView('nutrition');
   });
   await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200);
-  const frei = () => p.evaluate(() => { const u = document.querySelector('.usual').getBoundingClientRect(); return u.top > 0 && u.bottom <= document.querySelector('.foot-row').getBoundingClientRect().top; });
+  const frei = () => p.evaluate(() => { const u = document.querySelector('.usual').getBoundingClientRect(); return u.top > 0 && u.bottom <= document.querySelector('.tabbar').getBoundingClientRect().top; });
   assert.ok(await usual.isVisible()); assert.ok(await frei(), 'ganz oben zu sehen');
   const h0 = await p.evaluate(() => document.documentElement.scrollHeight);
   if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}-oben.png` });
   await p.evaluate(() => window.scrollTo(0, 200)); await p.waitForTimeout(500);
   if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}-lesen.png` });
-  assert.ok(await p.evaluate(() => document.querySelector('.foot').offsetHeight <= 110 && !document.querySelector('.foot .usual')), 'unten bleibt nur eine Knopfreihe');
+  assert.ok(await p.evaluate(() => [...document.querySelectorAll('#view-nutrition *')].every((el) => getComputedStyle(el).position !== 'fixed')), 'nichts schwebt über den Einträgen');
   assert.equal(await p.evaluate(() => document.documentElement.scrollHeight), h0, 'die Seite springt nicht');
   assert.ok(await p.locator('[data-act="nutri-add"]').isVisible());
   await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(500);
@@ -972,7 +974,7 @@ check('Tagesliste: Vorschläge sind oben ohne Scrollen da, beim Lesen verdecken 
     await p.evaluate(() => window.scrollTo(0, 9999)); await p.waitForTimeout(500);
     await p.evaluate(async () => { const { renderView } = await import('/js/ui.js'); renderView('nutrition'); }); await p.waitForTimeout(400);
     await p.evaluate(() => window.scrollTo(0, 9999)); await p.waitForTimeout(500);
-    const gap = await p.evaluate(() => { const rows = document.querySelectorAll('#view-nutrition [data-act="nutri-entry"]'); const last = rows[rows.length - 1].getBoundingClientRect().bottom; return document.querySelector('.foot-row').getBoundingClientRect().top - last; });
+    const gap = await p.evaluate(() => { const rows = document.querySelectorAll('#view-nutrition [data-act="nutri-entry"]'); const last = rows[rows.length - 1].getBoundingClientRect().bottom; return document.querySelector('.tabbar').getBoundingClientRect().top - last; });
     assert.ok(gap >= 0, `letzter Eintrag ${gap} px über der Leiste`);
   }
 });
@@ -1433,18 +1435,19 @@ for (const [w, h] of [[320, 640], [390, 844], [1024, 768]]) {
 }
 
 for (const w of [320, 390, 412]) {
-  check(`Breite Handy-Schrift (${w} px): Reiter ungekürzt, die Skala überdeckt keine Zahl`, async (p) => {
+  check(`Breite Handy-Schrift (${w} px): Reiter ungekürzt, die Ringe überdecken keine Zahl`, async (p) => {
     await openDemo(p);
     await p.addStyleTag({ content: ':root { --font: "DejaVu Sans", Verdana, sans-serif !important; --font-num: "DejaVu Sans", Verdana, sans-serif !important; }' });
     await toTab(p, 'nutrition'); await p.waitForTimeout(400);
     const bad = await p.evaluate(() => {
       const out = [...document.querySelectorAll('.tab-label')].filter((l) => l.scrollWidth > l.clientWidth + 1).map((l) => l.textContent);
-      document.querySelectorAll('.stand .gauge').forEach((g) => {
-        const r = document.createRange(); r.selectNodeContents(g.querySelector('.kg-val b'));
-        const n = r.getBoundingClientRect(), y = n.top + n.height / 2;
-        const ticks = [...g.querySelectorAll('line')].map((l) => l.getBoundingClientRect()).filter((t) => t.bottom > n.top && t.top < n.bottom);
-        const left = Math.max(...ticks.filter((t) => t.right < innerWidth / 2).map((t) => t.right)), right = Math.min(...ticks.filter((t) => t.left > innerWidth / 2).map((t) => t.left));
-        if (!ticks.length || n.left < left || n.right > right) out.push(`Skala: Zahl ${n.left} bis ${n.right} (Höhe ${y}), frei ist ${left} bis ${right}`);
+      const box = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+      const tiles = [...document.querySelectorAll('.stand .gtile')];
+      if (tiles.length !== 2) out.push('zwei Kacheln erwartet');
+      tiles.forEach((g) => {
+        const ring = g.querySelector('.ring-steps').getBoundingClientRect();
+        for (const el of g.querySelectorAll('.overline, .gtile-val b, .gtile-unit')) { const n = box(el); if (n.right > ring.left) out.push(`${el.textContent}: endet bei ${n.right}, der Ring beginnt bei ${ring.left}`); }
+        const inner = box(g.querySelector('.ring-steps .gauge-body')); if (inner.width > ring.width * 0.72) out.push(`Prozent zu breit: ${inner.width} von ${ring.width}`);
       });
       return out;
     });
@@ -1704,7 +1707,7 @@ function ean13Modules(code) {
       const p = await ctx.newPage();
       await open(p); await closeChangelog(p);
       assert.deepEqual(await pixel(p, 3, 400), expBg, `${theme}: Seitengrund unverändert`);
-      const tag = p.locator('.wday.is-selected');
+      const tag = p.locator('.wday.is-selected .wday-num');
       const r = await tag.boundingBox();
       const soll = await tag.evaluate((e) => getComputedStyle(e).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
       const got = await pixel(p, Math.round(r.x + 6), Math.round(r.y + r.height / 2));
@@ -2195,7 +2198,7 @@ check('Kalorien mit Tausenderpunkt: Tagesziel „2.500“ und Schnell-Eintrag �
   await p.goBack(); await p.waitForTimeout(250);           // Zurück-Taste führt von den Zielen zum Tag
   await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(300);
   await top(p).locator('input[data-k="kcal"]').fill('1.200'); await p.waitForTimeout(200);
-  assert.match(await top(p).locator('.after').innerText(), /Noch\s+1\.300 kcal\s+1\.200 von 2\.500/);
+  assert.match(await top(p).locator('.after').innerText(), /Noch\s+1\.300\s+kcal\s+48\s?%\s+1\.200 von 2\.500/i);
   await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(300);
   assert.equal(await p.locator('.nrow-end b').first().innerText(), '1.200 kcal', 'gespeichert wie angezeigt');
   assert.match(await p.locator('.stand').innerText(), /1\.200 von 2\.500/);
@@ -2807,7 +2810,7 @@ check('Fortschritt: lange Übungsnamen stehen als Titel ganz da', async (p) => {
 
 check('Netto: Zutat mit Menge suchen trägt das Gewicht gleich ein; Muskelverteilung mit Komma', async (p) => {
   await openDemo(p); await toTab(p, 'nutrition');
-  await p.locator('.foot [data-act="nutri-add"], .foot .btn--primary').first().click(); await p.waitForTimeout(350);
+  await p.locator('[data-act="nutri-add"]').first().click(); await p.waitForTimeout(350);
   await top(p).locator('[data-n="net"]').click(); await p.waitForTimeout(350);
   await top(p).locator('[data-n="add"]').click(); await p.waitForTimeout(350);
   await top(p).locator('[data-n-input="q"]').fill('magerquark 500'); await p.waitForTimeout(250);
@@ -3047,7 +3050,7 @@ check('Schnellstart: Symbol-Kurzwege und geteilter Text landen im richtigen Dial
 check('Maße eintragen: Unterschied zum letzten Wert steht beim Tippen im Feld', async (p) => {
   await openDemo(p);
   await toTab(p, 'body');
-  await p.locator('.foot button', { hasText: 'Maße' }).click(); await p.waitForTimeout(350);
+  await p.locator('.acts button', { hasText: 'Maße' }).click(); await p.waitForTimeout(350);
   const field = top(p).locator('[data-n-input="m"][data-k="neck"], [data-n-input="m"]').filter({ visible: true });
   let i = 0;
   while (!(await field.nth(i).getAttribute('placeholder'))) i++;                      // erstes Maß mit einem alten Wert

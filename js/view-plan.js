@@ -117,23 +117,23 @@ function weekMarkup() {
         const all = total > 0 && done >= total;
         return html`
           <button type="button" class="${cls('row pday', sp.isRest && 'is-rest', today && 'is-today', all && 'is-done')}" data-act="plan-day" data-id="${sp.id}" data-key="${sp.id}">
-            <span class="${cls('pday-wd', days.length > 1 && !full && 'is-many')}">${full ? html`<i>${days.length}×</i>` : days.length ? days.map((d) => html`<i>${WEEKDAYS_SHORT[d - 1]}</i>`) : html`<i>–</i>`}</span>
+            <span class="${cls('tile pday-wd', today ? 'is-hot' : !sp.isRest && 'is-acc', days.length > 1 && !full && 'is-many')}">${full ? html`<i>${days.length}×</i>` : days.length ? days.map((d) => html`<i>${WEEKDAYS_SHORT[d - 1]}</i>`) : html`<i>–</i>`}</span>
             <span class="row-text"><span class="row-title">${title}${today ? html` <span class="pday-now">Heute</span>${facts.length ? html`<span class="sr-only">${full ? ' · ' : ', '}</span>` : ''}` : ''}</span>${facts.length ? html`<span class="row-sub">${facts.join(' · ')}</span>` : ''}
               ${total ? html`<span class="pday-band" style="width:${(total / most * 100).toFixed(1)}%">${bandMarkup(groups, { next: today && !all, max: 60 })}</span>` : ''}
               ${done ? html`<span class="sr-only">, diese Woche ${done} von ${total} Sätzen geschafft</span>` : ''}</span>
             ${sp.isRest ? '' : html`<span class="row-end">${icon(all ? 'check' : 'chevron-right')}</span>`}
           </button>`;
       })}
-      <button type="button" class="pday-add" data-act="plan-add-day" data-key="add"><span class="pday-plus">${icon('plus')}</span><span>Trainingstag hinzufügen</span></button>
+      <button type="button" class="btn btn--tonal btn--lg btn--block" data-act="plan-add-day" data-key="add">${icon('plus')}Trainingstag hinzufügen</button>
     </section>
     ${coverageBox()}
-    <div class="lines">
-      ${lineRow('Übungen und Geräte', `${plural(S.exercises.length, 'Übung', 'Übungen')}, ${plural(S.machines.length, 'Gerät', 'Geräte')}`, 'plan-library')}
-      ${lineRow('Einstellungen und Backup', backup.title === 'Backup' ? 'Farben, Sicherung, Speicher' : backup.title, 'open-data', { warn: backup.due })}
+    <div class="box lines">
+      ${lineRow('Übungen und Geräte', `${plural(S.exercises.length, 'Übung', 'Übungen')}, ${plural(S.machines.length, 'Gerät', 'Geräte')}`, 'plan-library', { ic: 'dumbbell' })}
+      ${lineRow('Einstellungen und Backup', backup.title === 'Backup' ? 'Farben, Sicherung, Speicher' : backup.title, 'open-data', { ic: 'gear', warn: backup.due })}
     </div>`;
 }
 
-/** Sätze als Stücke bis zum Ziel. Halbe Sätze (Nebenmuskeln) füllen ein Stück halb. Silber heißt geplant, nicht geschafft. */
+/** Sätze als Stücke bis zum Ziel. Halbe Sätze (Nebenmuskeln) füllen ein Stück halb. Grau heißt geplant, nicht geschafft. */
 const planPieces = (count, total) => html`<span class="${cls('band band--plan', total > 24 && 'band--fine')}" aria-hidden="true"><span class="band-g">${Array.from({ length: Math.ceil(total) }, (_, i) => html`<i style="--part:${clamp(count - i, 0, 1) * 100}%"></i>`)}</span></span>`;
 
 /** Reicht der Plan für die Wochenziele? Rechnet eine Woche genau nach Plan durch. */
@@ -145,7 +145,7 @@ function coverageBox() {
   const short = aimed.filter((r) => r.count < r.target).sort((a, b) => (b.target - b.count) - (a.target - a.count));
   const gap = short[0] && short[0].target - short[0].count;
   return html`
-    <section class="cover" aria-labelledby="plan-woche">
+    <section class="box cover" aria-labelledby="plan-woche">
       <h2 class="cover-title" id="plan-woche">${!aimed.length ? 'Sätze je Woche' : short.length ? `Plan reicht für ${aimed.length - short.length} von ${aimed.length} ${aimed.length === 1 ? 'Ziel' : 'Zielen'}` : 'Plan reicht für alle Wochenziele'}</h2>
       <p class="cover-sub">${short.length ? html`Am meisten fehlt ${short[0].name}: ${fmtNum(gap, 1)} ${gap === 1 ? 'Satz' : 'Sätze'} pro Woche.` : 'So viele Arbeitssätze macht eine Woche genau nach Plan.'}</p>
       <div class="cover-rows">
@@ -178,7 +178,7 @@ function dayMuscles(sp) {
   const top = muscles.slice(0, 3);
   const rest = muscles.slice(3);
   return html`
-    <section class="load" aria-label="Sätze je Muskel an diesem Tag">
+    <section class="box load" aria-label="Sätze je Muskel an diesem Tag">
       <div class="load-top">${top.map(([m, n]) => html`<div class="load-m" data-key="${m}"><b>${fmtNum(n, 1)}</b><span>${m}</span>${planPieces(n, Math.max(top[0][1], 1))}</div>`)}</div>
       ${rest.length ? html`<p class="load-rest">Dazu ${rest.map(([m, n], i) => html`${i ? ' · ' : ''}${m}\u00a0<b>${fmtNum(n, 1)}</b>`)}</p>` : ''}
     </section>`;
@@ -188,11 +188,11 @@ function dayMarkup() {
   const sp = splitById(S.ui.plan.splitId);
   return html`
     ${sp.isRest ? sp.items.length
-        ? html`<p class="plan-rest">Ein Pausentag. Seine Übungen kommen im Training nicht vor, bis du ihn über ⋯ wieder zum Trainingstag machst.</p>`
+        ? html`<p class="box plan-rest">Ein Pausentag. Seine Übungen kommen im Training nicht vor, bis du ihn über ⋯ wieder zum Trainingstag machst.</p>`
         : emptyState({ iconName: 'moon', title: 'Pause', text: 'Hier ist kein Training geplant. Fügst du eine Übung hinzu, wird ein Trainingstag daraus.' }) : ''}
     ${sp.items.length ? html`
       ${sp.isRest ? '' : dayMuscles(sp)}
-      <ol class="plan-items" data-sortable="${sp.id}">
+      <ol class="box plan-items" data-sortable="${sp.id}">
         ${sp.items.map((it, k) => {
           const name = exerciseName(it.exerciseId, it);
           const mach = pickMachineId(it.exerciseId, it.defaultMachineId, todayIso());
@@ -207,9 +207,7 @@ function dayMarkup() {
         })}
       </ol>`
       : sp.isRest ? '' : emptyState({ iconName: 'dumbbell', title: 'Noch leer', text: 'Füge die Übungen in der Reihenfolge hinzu, in der du sie trainierst. Verschieben geht jederzeit.' })}
-    <div class="foot"><div class="foot-row">
-      <button type="button" class="${cls('btn btn--lg btn--block', !sp.isRest && 'btn--primary')}" data-act="plan-add-item" data-id="${sp.id}">${icon('plus')}Übung hinzufügen</button>
-    </div></div>`;
+    <button type="button" class="${cls('btn btn--lg btn--block', !sp.isRest && 'btn--tonal')}" data-act="plan-add-item" data-id="${sp.id}">${icon('plus')}Übung hinzufügen</button>`;
 }
 
 function afterPlanChange(split, opts = {}) {

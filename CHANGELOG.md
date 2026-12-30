@@ -2,6 +2,16 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 7.0.0 – 30.12.2026 (Harmonie wie in Gym Tracker, eigener Stil)
+Alle fünf Reiter, Unterseiten und Dialoge folgen jetzt derselben Ordnung, Grundlage ist `docs/umbau/RICHTUNG.md`. Funktionen, Rechnungen, Datenbank und Backup sind unverändert.
+- **Gemeinsam:** Alles liegt in Karten einer einzigen Art mit gleichen Abständen, jede Zeile hat denselben Aufbau, keine schwebende Knopfleiste mehr. Schrift Inter (lokal, OFL), Verlauf von Amber nach Orange.
+- **Eigener Stil:** Fortschritt erscheint in Stufen, als Ring (`stepRing`) und als Band.
+- **Training:** Jede Übung ist eine eigene Karte mit Stand-Kachel („1/3“, fertig mit Haken).
+- **Ernährung:** zwei Kacheln mit Stufenring für Kalorien und Eiweiß, Eintragen, Schnell und Scan direkt darunter, Mahlzeiten in einer Karte mit Uhrzeit-Kacheln.
+- **Körper:** Gewogen und Trend nebeneinander, Diagramm, Zeitraum und Weg zum Ziel in einer Karte.
+- **Fortschritt, Plan, Einstellungen:** alles in Karten, jeder Plantag mit Wochentag-Kachel, Symbolkacheln vor den Menüzeilen.
+- Alter Stand: Zweig `sicherung-6.0.0`.
+
 ## 6.0.0 – 30.12.2026 (Neues Design „Glut“)
 Alle fünf Reiter und ihre Dialoge neu gestaltet, Grundlage ist `docs/umbau/RICHTUNG.md`. Funktionen, Rechnungen, Datenbank und Backup sind unverändert.
 - **Gemeinsam:** #000000 mit neutralen Flächen, eine Lichtfarbe, Schrift Figtree (lokal, OFL), Lichtband und Skala (`js/glut.js`), geglättete Trendlinie, neues App-Symbol und Startbild.

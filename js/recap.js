@@ -101,8 +101,8 @@ const INK = {
 /** Schrift der Karte vor dem Zeichnen laden (Canvas wartet nicht von selbst darauf). true, wenn sie erst jetzt dazukam. */
 export async function loadRecapFont() {
   const fonts = typeof document !== 'undefined' && document.fonts;
-  if (!fonts || !fonts.load || fonts.check('700 40px Figtree', 'Aä')) return false;
-  try { await fonts.load('700 40px Figtree', 'Aä'); return true; } catch (_) { return false; }
+  if (!fonts || !fonts.load || fonts.check('700 40px Inter', 'Aä')) return false;
+  try { await fonts.load('700 40px Inter', 'Aä'); return true; } catch (_) { return false; }
 }
 /** Mischt zwei Farben (#rrggbb), t = Anteil der ersten. */
 const mix = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * t + parseInt(b.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('')}`;
@@ -121,7 +121,7 @@ export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3dd
   const c = INK[style] || INK.dark;
   const dark = style !== 'light';
   const font = (weight, size) => {
-    ctx.font = `${weight} ${size}px Figtree, -apple-system, system-ui, Roboto, "Segoe UI", sans-serif`;
+    ctx.font = `${weight} ${size}px Inter, -apple-system, system-ui, Roboto, "Segoe UI", sans-serif`;
     if ('letterSpacing' in ctx) ctx.letterSpacing = `${(size >= 60 ? -0.035 : size >= 36 ? -0.015 : 0) * size}px`;
   };
   const text = (t, x, y, { color = c.ink, align = 'left' } = {}) => { ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(t, x, y); };

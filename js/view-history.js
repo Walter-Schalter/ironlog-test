@@ -58,7 +58,7 @@ export const SessionsPage = {
     const list = S.sessions.filter((s) => s.date.startsWith(key));
     const facts = [cal.rate === null ? plural(cal.workouts, 'Training', 'Trainings') : '', cal.skipped ? `${cal.skipped} geskippt` : '', cal.sick ? `${cal.sick} krank` : ''].filter(Boolean).map((x) => x.replace(" ", "\u00a0")).join(' · ');
     return html`
-      <section class="fcal" aria-label="Kalender">
+      <section class="box fcal" aria-label="Kalender">
         <div class="fnav">
           <button type="button" class="icon-btn" data-act="cal-shift" data-dir="-1" aria-label="Ein Monat zurück">${icon('chevron-left')}</button>
           <button type="button" class="week-choose" data-act="cal-pick" aria-label="${MONTHS[m]} ${y}. Monat wählen"><span>${MONTHS[m]} ${y}${icon('chevron-down')}</span>${facts ? html`<small>${facts}</small>` : ''}</button>
@@ -76,10 +76,10 @@ export const SessionsPage = {
           ${cal.sick ? html`<p class="hint month-hint">Krank und Pausen zählen nicht gegen die Quote.</p>` : ''}`}
       </section>
       ${list.length ? html`
-        <section class="flist srecs" aria-label="Einträge im ${MONTHS[m]}">
+        <section class="box flist srecs" aria-label="Einträge im ${MONTHS[m]}">
           ${list.map((s) => html`
             <button type="button" class="${cls('row srec', s.skipKind && `is-${s.skipKind}`)}" data-act="cal-day" data-date="${s.date}" data-key="r-${s.id}" aria-label="${fmtDate(s.date, 'full')}: ${sessionTitle(s)}, ${sessionFacts(s)}">
-              <span class="srec-day"><b>${parseIso(s.date).getDate()}</b>${WEEKDAYS_SHORT[weekdayOf(s.date) - 1]}</span>
+              <span class="tile srec-day"><b>${parseIso(s.date).getDate()}</b>${WEEKDAYS_SHORT[weekdayOf(s.date) - 1]}</span>
               <span class="row-text"><span class="row-title">${sessionTitle(s)}${s.demo ? html` <span class="badge">Demo</span>` : ''}</span><span class="row-sub">${sessionFacts(s)}</span></span>
               <span class="row-end">${icon('chevron-right')}</span>
             </button>`)}

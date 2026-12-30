@@ -1,48 +1,56 @@
-/* „Glut“: Lichtband und Skala (js/glut.js). Licht heißt immer: geschafft. Nichts anderes leuchtet. */
-@font-face { font-family: "Figtree"; src: url("../fonts/figtree.woff2") format("woff2"); font-weight: 300 900; font-style: normal; font-display: swap; }
+/* Eigene Bausteine von IRONLOG (js/glut.js): Stufenband und Stufenring. Jede Stufe ist ein Stück geschafft. */
+@font-face { font-family: "Inter"; src: url("../fonts/inter.woff2") format("woff2"); font-weight: 300 900; font-style: normal; font-display: swap; }
 
 .band { display: flex; align-items: center; gap: 8px; width: 100%; height: 6px; }
 .band-g { display: flex; flex: 1 1 0; gap: 3px; min-width: 0; height: 100%; }
 .band i { position: relative; flex: 1 1 0; min-width: 0; border-radius: 3px; background: linear-gradient(var(--acc), var(--acc)) 0 0 / var(--part, 0) 100% no-repeat var(--s3); transition: background-color var(--t2) ease; }
-.band i.is-on { background: var(--acc); box-shadow: 0 0 10px -1px color-mix(in srgb, var(--acc) 62%, transparent); animation: ignite 620ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 16ms); }
-.band i.is-next { background: color-mix(in srgb, var(--acc) 34%, var(--s2)); }
+.band i.is-on { background: color-mix(in srgb, var(--acc2) calc(var(--m, 0) * 100%), var(--acc)); animation: ignite 460ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 14ms); }
+.band i.is-next { background: color-mix(in srgb, var(--acc) 42%, var(--s2)); }
 .band--fine { gap: 5px; } .band--fine .band-g { gap: 2px; }
-/* Ein Stück geht an: erst weißglühend, dann orange */
-@keyframes ignite { 0% { background: var(--s3); box-shadow: none; } 28% { background: #fff3e6; box-shadow: 0 0 18px 2px var(--acc); } }
+@keyframes ignite { from { background: var(--s3); transform: scaleY(0.4); } }
 
 /* Gespeichert: Das Licht läuft einmal durchs ganze Band */
 .band--saved i.is-on { animation: sweep 700ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 34ms); }
-@keyframes sweep { 0% { background: color-mix(in srgb, var(--acc) 40%, var(--s3)); } 35% { background: #fff3e6; box-shadow: 0 0 20px 3px var(--acc); } }
+@keyframes sweep { from { background: var(--s3); } 40% { background: var(--acc2); } }
 
 .gauge { position: relative; display: block; width: 100%; aspect-ratio: var(--gauge-ratio, 1); }
 .gauge svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .gauge line { stroke: var(--s3); stroke-width: 3; stroke-linecap: round; transition: stroke 360ms ease calc(var(--i) * 5ms); }
-.gauge line.is-on { stroke: color-mix(in srgb, var(--acc) calc(var(--l) * 100%), var(--s2)); }
-.gauge line.is-head { stroke: color-mix(in srgb, var(--acc2) 62%, #ffffff); stroke-width: 3.6; filter: drop-shadow(0 0 5px var(--acc)); }
+.gauge line.is-on { stroke: color-mix(in srgb, var(--acc2) calc(var(--l) * 100%), var(--acc)); }
 .gauge line.is-add { stroke: color-mix(in srgb, var(--acc) 30%, var(--s3)); }
-.gauge.is-over line.is-on { stroke: var(--warn); } .gauge.is-over line.is-head { stroke: var(--warn); filter: none; }
+.gauge.is-over line.is-on { stroke: var(--warn); }
 .gauge-body { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+/* Stufenring: kleiner Ring aus Stücken, in der Mitte die Zahl */
+.ring-steps { flex: none; width: 60px; }
+.ring-steps line { stroke-width: 11; stroke-linecap: butt; }
+.ring-steps .gauge-body { font-size: 0.8125rem; font-weight: 750; letter-spacing: -0.03em; }
+.ring-steps small { color: var(--ink2); font-size: 0.6875rem; font-weight: 600; }
 
-/* ---------- Karten und Listen, gemeinsam für alle Ansichten --------------------- */
-.pad { padding: 17px 16px 16px; }
-.box-title { font-size: 1.3125rem; font-weight: 750; line-height: 1.22; letter-spacing: -0.025em; }
+/* ---------- Karten und Listen, gemeinsam für alle Ansichten ---------------------
+   Ein Maß für alles: Innenabstand --pad, Titel 17, Unterzeile 13, Zahl 23 oder 34. */
+.pad { padding: var(--pad); }
+.box-title { font-size: 1.0625rem; font-weight: 680; line-height: 1.3; letter-spacing: -0.02em; }
 .box-title.is-up { color: var(--acc-ink); }
-.box-head { padding: 16px 16px 10px; }
-.box-sub { margin-top: 2px; color: var(--ink2); font-size: 0.90625rem; line-height: 1.4; }
-.box-text { margin-top: 6px; color: var(--ink2); font-size: 0.96875rem; line-height: 1.45; }
+.box-head { padding: var(--pad) var(--pad) 12px; }
+.box-sub { margin-top: 2px; color: var(--ink2); font-size: 0.8125rem; line-height: 1.45; }
+.box-text { margin-top: 5px; color: var(--ink2); font-size: 0.875rem; line-height: 1.5; }
 .box-text b { color: var(--ink); }
 .box > .row, .list > .row { border-top: 1px solid var(--line); }
 .list > .row:first-child { border-top: 0; }
-.list { overflow: hidden; }
-.box { overflow: hidden; }
+.list, .box { overflow: hidden; }
 .box:has(.chart) { overflow: visible; }
-.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; padding: 15px 16px 8px; }
-.list-head h2 { flex: 1 1 7em; min-width: 0; font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.012em; overflow-wrap: anywhere; }
-.list-head span { flex: none; max-width: 100%; color: var(--ink2); font-size: 0.90625rem; }
-.list-note { margin: -6px 0 0; padding: 0 16px 9px; color: var(--ink2); font-size: 0.90625rem; line-height: 1.4; }
-.list-cap { padding: 10px 16px 3px; color: var(--ink2); font-size: 0.875rem; font-weight: 600; line-height: 1.4; }
-.facts-in { padding: 0 16px 14px; color: var(--ink2); font-size: 0.9375rem; line-height: 1.45; }
+.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; padding: 16px var(--pad) 10px; }
+.list-head h2 { flex: 1 1 7em; min-width: 0; font-size: 1.0625rem; font-weight: 680; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.list-head span { flex: none; max-width: 100%; color: var(--ink2); font-size: 0.8125rem; }
+.list-note { margin: -8px 0 0; padding: 0 var(--pad) 12px; color: var(--ink2); font-size: 0.8125rem; line-height: 1.45; }
+.list-cap { padding: 14px var(--pad) 4px; color: var(--ink2); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.095em; line-height: 1.4; text-transform: uppercase; }
+.facts-in { padding: 0 var(--pad) var(--pad); color: var(--ink2); font-size: 0.875rem; line-height: 1.5; }
 .facts-in b { color: var(--ink); }
+/* Kachel: die eine Form am Anfang jeder Zeile (Tag, Uhrzeit, Stand, Symbol) */
+.tile { position: relative; display: grid; place-items: center; align-content: center; flex: none; width: 46px; height: 46px; border-radius: 14px; background: var(--s2); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink2); font-size: 0.9375rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; text-align: center; }
+.tile .icon { width: 20px; height: 20px; }
+.tile.is-acc { background: var(--pill); box-shadow: inset 0 0 0 1px var(--pill-line); color: var(--acc-ink); }
+.tile.is-hot { background: var(--acc) var(--hot); box-shadow: var(--sheen); color: var(--on-acc); }
 .bar-back { display: flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -10px; max-width: 100%; font: inherit; letter-spacing: inherit; }
 .bar-back .icon { width: 26px; height: 26px; color: var(--ink2); }
 .bar-back span { overflow: hidden; text-overflow: ellipsis; padding: 0.16em 0; margin: -0.16em 0; }
@@ -59,7 +67,7 @@
 .chart-tick { fill: var(--ink2); font-size: 13px; font-family: var(--font); }
 .chart-line { fill: none; stroke: var(--acc); filter: drop-shadow(0 3px 9px color-mix(in srgb, var(--acc) 48%, transparent)); stroke-width: 2.75; stroke-linecap: round; stroke-linejoin: round; }
 .chart-area { fill: url(#g-area); }
-.chart-dot.is-end { fill: color-mix(in srgb, var(--acc2) 55%, #ffffff); stroke: color-mix(in srgb, var(--acc) 40%, transparent); stroke-width: 7; paint-order: stroke; }
+.chart-dot.is-end { fill: var(--acc); stroke: color-mix(in srgb, var(--acc) 30%, transparent); stroke-width: 7; paint-order: stroke; }
 .chart-dot { fill: var(--acc); stroke: var(--s1); stroke-width: 2; }
 .chart-dot.is-raw { fill: var(--ink2); }
 .chart-raw { fill: var(--ink3); }

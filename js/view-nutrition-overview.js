@@ -116,11 +116,11 @@ export function nutriOverviewMarkup() {
     ${rangeCtl}
     ${nutriChartMarkup(days, avg, goalAvg, tracked.length)}
 
-    <section class="avgs" aria-label="Durchschnitt je Tag">
+    <section class="box avgs" aria-label="Durchschnitt je Tag">
       <p class="avgs-head"><b>Durchschnitt je Tag</b><span>${plural(tracked.length, 'Tag', 'Tage')}${skipsToday ? ', heute zählt noch nicht' : ' mit Einträgen'}</span></p>
       ${rows}
     </section>
-    ${tracked.length ? html`<div class="facts">
+    ${tracked.length ? html`<div class="box facts">
       ${balance.days ? html`<p>${Math.abs(balance.sum) < 0.5 ? `${both} genau am Kalorienziel.` : html`${both} <b>${fmtNum(Math.abs(Math.round(balance.sum)), 0)} kcal ${balance.sum > 0 ? 'über' : 'unter'} dem Ziel</b>${balance.days > 1 ? `, ${fmtNum(Math.abs(Math.round(perDay)), 0)} je Tag` : ''}.`}</p>` : ''}
       ${perKgAvg ? html`<p>Eiweiß: <b>${fmtNum(perKgAvg, 2)} g je Kilo</b> Körpergewicht${goalAvg.protein && kgEnd ? `, Ziel ${fmtNum(goalAvg.protein / kgEnd, 2)} g` : ''}.</p>` : ''}
     </div>` : ''}
@@ -245,7 +245,7 @@ function nutriChartMarkup(days, avg, goalAvg, count) {
   const anyVal = buckets.some((b) => b.val !== null);
 
   return html`
-    <section class="nchart-box" aria-labelledby="nchart-title">
+    <section class="box nchart-box" aria-labelledby="nchart-title">
       <div class="nchart-head">
         <h2 id="nchart-title"><button type="button" class="nchart-pick" data-act="nutri-metric-pick" aria-label="${m.label}. Anderen Wert zeigen">${m.label}${icon('chevron-down')}</button></h2>
         <div aria-live="polite">
@@ -276,8 +276,8 @@ function nutriDayListMarkup(days) {
   const shown = tracked.slice(0, limit);
   const peak = Math.max(1, ...shown.map((d) => d.totals.kcal));
   return html`
-    <h2 class="section-title">Tageswerte</h2>
-    <section class="dvals" aria-label="Tageswerte">
+    <section class="box dvals" aria-label="Tageswerte">
+      <h2 class="box-title">Tageswerte</h2>
       ${shown.map((d) => html`
         <button type="button" class="${cls('dval', d.goal && d.goal.kcal && d.totals.kcal > d.goal.kcal * 1.05 && 'is-over')}" data-act="nutri-day-open" data-date="${d.date}" data-key="${d.date}">
           <span class="dval-day"><b>${relativeDay(d.date) || fmtDate(d.date, 'day', true)}</b>${isLongAgo(d.date) ? html`<small>${d.date.slice(0, 4)}</small>` : ''}</span>

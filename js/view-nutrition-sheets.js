@@ -14,7 +14,7 @@ import {
 } from './nutrition-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { nutriDate, logLike } from './view-nutrition.js';
-import { bigMeter, kcalGauge, fiveValues } from './nutri-parts.js';
+import { goalTile, fiveValues } from './nutri-parts.js';
 import { searchOpenFoodFacts, openScanner, enterMovesOn } from './view-scanner.js';
 import { openNetAnalysis } from './view-net-analysis.js';
 
@@ -363,13 +363,13 @@ const nutriDayWord = (date) => {
   return rel ? rel.toLowerCase() : `am ${fmtDate(date, 'numeric')}`;
 };
 
-/** Live-Vorschau: So steht der Tag danach da. Die glimmenden Striche und der helle Teil des Balkens sind dieser Eintrag. */
+/** Live-Vorschau: So steht der Tag danach da. Die helleren Stufen im Ring sind dieser Eintrag. */
 export function nutriImpactMarkup({ date, base, add, lead = '' }) {
   const goal = Nutri.goalFor(date) || {};
   return html`
     <div class="after">
       <p class="after-head">Danach ${nutriDayWord(date)}${lead ? html`<span>${lead}</span>` : ''}</p>
-      <div class="after-two">${kcalGauge(base.kcal, goal.kcal, { add: add.kcal })}${bigMeter('protein', base.protein, goal.protein, { add: add.protein })}</div>
+      <div class="stand-two">${goalTile('kcal', base.kcal, goal.kcal, { add: add.kcal })}${goalTile('protein', base.protein, goal.protein, { add: add.protein })}</div>
     </div>`;
 }
 

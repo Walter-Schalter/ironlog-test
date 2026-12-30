@@ -4,7 +4,7 @@ Gym- und Ernährungs-Tracker als **Offline-Web-App (PWA)** ohne Build-Schritt.
 Online: https://walter-schalter.github.io/ironlog-test/ (GitHub Pages, Branch `main`, Wurzelordner).
 Besitzer: Leon (Android, Galaxy S25 Ultra). Die App muss auch auf dem iPhone laufen.
 Das ist der **Teststand**. Die Hauptversion `Walter-Schalter/Gym-Tracker` ist auf dem Stand vor dem Umbau (4.7.x); nie ganze Dateien hinüberkopieren.
-Der Umbau auf 5.0.0 ist fertig, beschrieben in `BAUPLAN.md` (Auftrag; **Abschnitt 2 „Was fest ist“ gilt weiter**) und `FORTSCHRITT.md`. Seit 6.0.0 gilt das Design „Glut“, fein abgestimmt nur für Orange. Alter Stand: Branch `sicherung-4.7.2` (nie verändern).
+Der Umbau auf 5.0.0 ist fertig, beschrieben in `BAUPLAN.md` (Auftrag; **Abschnitt 2 „Was fest ist“ gilt weiter**) und `FORTSCHRITT.md`. Seit 7.0.0 gilt: Karten und Ruhe wie in Gym Tracker, eigener Stil in Stufen; fein abgestimmt nur für Orange. Alter Stand: Branch `sicherung-4.7.2` (nie verändern).
 
 ## Sprache und Zusammenarbeit
 - Antworten, Commit-Texte, CHANGELOG und Texte in der App auf **Deutsch** (du-Form, Zahlen deutsch: 62,5 · 2.500, in der App keine Gedankenstriche).
@@ -19,7 +19,7 @@ Fünf Reiter: Training · Ernährung · Körper · Fortschritt · Plan. Einstell
 | --- | --- |
 | `index.html` | Gerüst, SVG-Symbole, Tab-Leiste, Start-Skript fürs Farbschema (kein Aufblitzen) |
 | `css/farben.css` | die 9 Farbschemata; Maßstab ist Orange auf Schwarz |
-| `css/basis.css` | Maße, alle gemeinsamen Bausteine; `glut.css` Lichtband, Skala, Karten, Liniendiagramm; dazu je Bereich `training`, `ernaehrung`, `koerper`, `fortschritt`, `plan`. Schrift Figtree in `fonts/` |
+| `css/basis.css` | Maße, alle gemeinsamen Bausteine; `glut.css` Stufenband, Stufenring, Kacheln, Karten, Liniendiagramm; dazu je Bereich `training`, `ernaehrung`, `koerper`, `fortschritt`, `plan`. Schrift Inter in `fonts/` |
 | `js/view-*.js` | Ansichten und Dialoge; `ui.js`, `dialogs.js`, `stats-parts.js`, `nutri-parts.js` gemeinsame Bausteine |
 | `js/*-logic.js`, `workout-math.js`, `trend.js`, `week-review.js`, `heatmap.js`, `goal-plan.js` | Rechnen ohne Oberfläche. Formeln mit Grund und Quelle: `docs/umbau/RECHNUNGEN.md` |
 | `js/state.js`, `storage.js`, `nutrition-store.js`, `backup.js` | Zustand `S`, Speicher, Ernährung `Nutri`, Backup |
@@ -30,8 +30,8 @@ Fünf Reiter: Training · Ernährung · Körper · Fortschritt · Plan. Einstell
 Rendering: `html`-Template maskiert alle Werte (`raw()` nur bewusst), `patch()` gleicht das DOM per `data-key` ab und erhält Fokus und Eingaben,
 Ereignisse laufen über `data-act` → `Actions`, `data-change` → `Changes`, `data-input` → `Inputs`.
 
-**Gestaltung „Glut“** (`docs/umbau/RICHTUNG.md`, vor jeder Änderung am Aussehen lesen): Leon wollte am 29.12.2026 ausdrücklich ein neues, stimmiges, modernes Design mit freier Hand: Orange auf echtem #000000.
-Leitsatz: Alles ist schwarz, Licht heißt geschafft, ein Blickfang je Seite. Bausteine Lichtband und Skala in `js/glut.js`. Alter Stand: Zweig `sicherung-5.0.0`.
+**Gestaltung** (`docs/umbau/RICHTUNG.md`, vor jeder Änderung am Aussehen lesen): Leon findet Gym Tracker „perfekt harmonisch“, er ist der Maßstab, dazu ein eigener Stil. Orange auf echtem #000000.
+Leitsatz: eine Kartenform, eine Zeilenform, nichts schwebt; Fortschritt erscheint in Stufen (`bandMarkup`, `stepRing` in `js/glut.js`). Alter Stand: Zweig `sicherung-6.0.0`.
 
 ## Feste Regeln
 1. **Datenbank:** IndexedDB `IronlogTestDB` Version 1 und localStorage-Schlüssel mit `ironlogtest_`. Die Hauptversion liegt unter derselben Adresse und nutzt

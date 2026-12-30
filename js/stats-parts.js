@@ -75,7 +75,7 @@ export function setsBand(count, target, scale) {
   if (scale > 26) return html`<span class="band sband is-flow" aria-hidden="true"><i class="${cls(target > 0 && count >= target && 'is-on')}" style="--part:${(target ? Math.min(1, count / target) * 100 : count ? 100 : 0).toFixed(1)}%"></i></span>`;
   return html`<span class="band sband" style="--n:${scale}" aria-hidden="true">${Array.from({ length: Math.max(target, Math.ceil(count)) }, (_, i) => {
     const part = Math.min(1, Math.max(0, count - i));
-    return html`<i class="${cls(part === 1 && 'is-on', i >= target && target > 0 && 'is-more')}" style="--i:${i}${part > 0 && part < 1 ? `;--part:${part * 100}%` : ''}"></i>`;
+    return html`<i class="${cls(part === 1 && 'is-on', i >= target && target > 0 && 'is-more')}" style="--i:${i};--m:${(i / Math.max(1, scale - 1)).toFixed(2)}${part > 0 && part < 1 ? `;--part:${part * 100}%` : ''}"></i>`;
   })}</span>`;
 }
 

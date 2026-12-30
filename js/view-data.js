@@ -122,8 +122,8 @@ function dataMarkup() {
   const store = storageInfo();
   const theme = activeTheme();
   const install = App.isStandalone ? '' : App.installPrompt
-    ? lineRow('Als App installieren', 'Startet vom Home-Bildschirm, auch ohne Internet', 'install-app')
-    : lineRow('Zum Home-Bildschirm', 'So wird IRONLOG zur App', 'install-help');
+    ? lineRow('Als App installieren', 'Startet vom Home-Bildschirm, auch ohne Internet', 'install-app', { ic: 'phone' })
+    : lineRow('Zum Home-Bildschirm', 'So wird IRONLOG zur App', 'install-help', { ic: 'phone' });
   return html`
     ${App.updateReady ? html`<button type="button" class="btn btn--tonal btn--lg btn--block" data-act="app-reload">${icon('refresh')}Neue Version laden</button>` : ''}
     ${orphans() ? html`
@@ -132,7 +132,7 @@ function dataMarkup() {
         <div class="notice-text"><b>${plural(orphans().count, 'weiterer Eintrag', 'weitere Einträge')} gefunden</b><span>Aus einer früheren Sitzung, in der die Datenbank nicht erreichbar war.</span></div>
         <button type="button" class="btn btn--sm btn--soft" data-act="ls-rescue">Ansehen</button>
       </div>` : ''}
-    <section class="${cls('safe', b.due && 'is-due', b.left > 0 && 'is-fresh')}" aria-labelledby="sec-backup">
+    <section class="${cls('box safe', b.due && 'is-due', b.left > 0 && 'is-fresh')}" aria-labelledby="sec-backup">
       <h2 class="safe-title" id="sec-backup">${b.ago ? html`<span>Zuletzt gesichert</span> <b>${b.ago}</b>` : b.title === 'Backup' ? 'Noch nichts zu sichern' : b.title}</h2>
       ${b.ago ? html`${bandMarkup([{ total: b.limit, done: b.left }], { className: 'safe-band' })}
         <p class="safe-left">${b.left ? `Frisch genug für noch ${plural(b.left, 'Tag', 'Tage')}` : 'Zeit für ein neues Backup'}</p>` : ''}
@@ -141,31 +141,33 @@ function dataMarkup() {
         : 'Training, Ernährung, Gewicht und Plan liegen nur auf diesem Gerät, ohne Konto. Mit einem Backup ziehst du auch auf ein neues Handy um.'}</p>
       <button type="button" class="btn btn--primary btn--lg btn--block" data-act="backup-export">${icon('download')}Backup sichern</button>
     </section>
-    <div class="lines">
+    <div class="box lines">
       <label class="row file-row">
+        <span class="row-icon">${icon('upload')}</span>
         <span class="row-text"><span class="row-title">Backup laden</span><span class="row-sub">Du siehst vorher, was sich ändert</span></span>
         <span class="row-end">${icon('chevron-right')}</span>
         <input type="file" ${App.isIos ? '' : raw('accept=".json,.txt,application/json,text/plain"')} data-change="backup-file" aria-label="Backup-Datei auswählen">
       </label>
-      ${lineRow('Backup als Text einfügen', '', 'backup-paste')}
-      ${S.preUpdate ? lineRow('Sicherung vor dem Update', `${fmtDate(toIso(new Date(S.preUpdate.takenAt)), 'numeric')}, ${plural(S.preUpdate.sessions, 'Eintrag', 'Einträge')}`, 'preupdate-open') : ''}
+      ${lineRow('Backup als Text einfügen', '', 'backup-paste', { ic: 'clipboard' })}
+      ${S.preUpdate ? lineRow('Sicherung vor dem Update', `${fmtDate(toIso(new Date(S.preUpdate.takenAt)), 'numeric')}, ${plural(S.preUpdate.sessions, 'Eintrag', 'Einträge')}`, 'preupdate-open', { ic: 'history' }) : ''}
     </div>
 
-    <section class="lines">
+    <section class="box lines">
       <div class="lines-head"><h2>App</h2></div>
-      ${lineRow('Farbschema', '', 'theme-open', { end: html`<span>${theme.name}</span><i class="theme-dot"></i>` })}
-      ${lineRow('Was ist neu?', '', 'changelog', { end: html`<span>${APP_VERSION}</span>` })}
+      ${lineRow('Farbschema', '', 'theme-open', { ic: 'sliders', end: html`<span>${theme.name}</span><i class="theme-dot"></i>` })}
+      ${lineRow('Was ist neu?', '', 'changelog', { ic: 'info', end: html`<span>${APP_VERSION}</span>` })}
       ${install}
       <div class="row">
+        <span class="row-icon">${icon('shield')}</span>
         <span class="row-text"><span class="row-title">${App.isStandalone ? 'Installiert, Daten lokal' : 'Speicher'}</span><span class="${cls('row-sub', store.bad && 'is-warn')}">${store.text}</span></span>
       </div>
     </section>
 
-    <section class="lines">
+    <section class="box lines">
       <div class="lines-head"><h2>Daten</h2></div>
-      ${lineRow('Ernährung und Gewicht übernehmen', 'Aus Samsung Health (CSV), JSON oder einem Backup. Vorhandenes bleibt.', 'nutri-import')}
-      ${hasDemoSessions() ? lineRow('Beispiel-Trainings entfernen', 'Deine eigenen bleiben', 'demo-toggle') : lineRow('Beispiel-Trainings laden', 'Zum Ausprobieren, jederzeit wieder weg', 'demo-toggle')}
-      ${lineRow('Daten löschen', 'Training, Ernährung oder alles', 'delete-menu', { danger: true })}
+      ${lineRow('Ernährung und Gewicht übernehmen', 'Aus Samsung Health (CSV), JSON oder einem Backup. Vorhandenes bleibt.', 'nutri-import', { ic: 'download' })}
+      ${hasDemoSessions() ? lineRow('Beispiel-Trainings entfernen', 'Deine eigenen bleiben', 'demo-toggle', { ic: 'flask' }) : lineRow('Beispiel-Trainings laden', 'Zum Ausprobieren, jederzeit wieder weg', 'demo-toggle', { ic: 'flask' })}
+      ${lineRow('Daten löschen', 'Training, Ernährung oder alles', 'delete-menu', { ic: 'trash', danger: true })}
     </section>
 
     <p class="app-foot">${plural(S.sessions.filter(isWorkoutSession).length, 'Training', 'Trainings')} · ${plural(S.exercises.length, 'Übung', 'Übungen')} · ${Nutri.foods.length} Lebensmittel</p>`;

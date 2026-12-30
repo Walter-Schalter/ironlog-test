@@ -1,38 +1,32 @@
-# Gestaltung: „Glut“ (ab 6.0.0)
+# Gestaltung (ab 7.0.0)
 
-Auftrag von Leon (29.12.2026): „Ich möchte, dass das Design insgesamt stimmiger wirkt, moderner aussieht. Du hast künstlerische Freiheit vom Feinsten. Wichtig ist orange, schwarz. Tiefes Schwarz, also wirklich 000000.“
-Vorher fand er die App „unordentlich und chaotisch, da herrscht keine Harmonie“. Der alte Stand liegt im Zweig `sicherung-5.0.0`.
+Leon (30.12.2026) über 6.0.0: gefällt noch nicht. „Schau dir doch bitte nochmal Gym-Tracker genau an. Da harmoniert alles wirklich perfekt miteinander. Passe das doch bitte ähnlich darauf an, aber mit einem eigenen Stil noch.“
+Vorher: 5.0.0 „unordentlich und chaotisch, da herrscht keine Harmonie“. Fest bleibt: „Wichtig ist orange, schwarz. Tiefes Schwarz, also wirklich 000000.“ Alte Stände: Zweige `sicherung-5.0.0`, `sicherung-6.0.0`.
 
-**Leitsatz: Alles ist schwarz, und Licht heißt geschafft.** Es gibt eine Lichtfarbe (Akzent). Was leuchtet, ist erledigt, erreicht oder der eine nächste Schritt. Nichts anderes leuchtet.
+**Leitsatz: Gym Tracker ist der Maßstab für Ruhe und Harmonie. Wenige gleiche Formen, überall gleich benutzt. Eigen ist, wie Fortschritt aussieht: in Stufen.**
 
-## Ruhe
-- **Ein Blickfang je Seite** (offene Übung, Kalorien-Skala, Gewichtslinie, Muskelfigur). Nur er darf groß sein, eine Karte mit `--hero` haben oder glühen. Alles andere tritt zurück.
-- **Listen liegen direkt auf dem Schwarz**, getrennt durch feine Linien (`--line`), nicht jede Zeile in einer eigenen Karte. Nie Karte in Karte.
-- Höchstens ein voller Akzent-Knopf je Ansicht. Zweite Aktionen neutral (`.btn`), dritte nur Text.
-- Lieber weglassen, zusammenfassen oder ins „…“ verschieben als noch ein Kästchen. Keine Funktion darf verschwinden.
+## Harmonie (von Gym Tracker gelernt)
+- **Alles liegt in Karten einer einzigen Art** (`.box`): Radius `--r-box`, Innenabstand `--pad` (18), feiner Rand, warmes Licht oben. Abstand zwischen Karten 18, zwischen gleichartigen Karten einer Liste 12.
+- **Eine Zeile sieht überall gleich aus:** Kachel links (`.tile` oder `.row-icon`), Titel und Unterzeile, rechts Wert oder Pfeil. Zeilen in einer Karte trennt eine feine Linie.
+- **Nichts schwebt über dem Inhalt** außer der Tab-Leiste. Hauptaktionen stehen als Knopfreihe `.acts` im Fluss, ohne Scrollen sichtbar.
+- Ein voller Akzent-Knopf je Seite (`.btn--primary`), Geschwister getönt (`.btn--tonal`), der Rest neutral.
+- Auswahl immer als Umschalter mit Kapsel (`segmented`, `.rtabs`), nie als bloße Wörter.
+- Keine Karte in der Karte. Erlaubt sind Kacheln auf `--s2` für zwei bis drei gleichrangige Zahlen.
 
-## Farbe (`css/farben.css`)
-- Dunkel: Grund `#000000` ohne Schein. Flächen neutral, ohne Blaustich: `s1` Karte → `s2` Feld → `s3` Bedienelement/leere Spur → `s4` gedrückt.
-- Akzent nur für: Geschafftes, den nächsten Schritt, den Hauptknopf, die aktuelle Auswahl. Nicht für Zierrat, Überschriften oder jede zweite Zahl.
-- Verläufe nur innerhalb der Lichtfarbe (`--hot`, `--bar-fill`). Kein Gelb-Pink.
-- Nährstoffe gedämpft: `--kh`, `--prot`, `--fat`, `--fib` über `data-k`, Kalorien im Akzent. `--warn` Gelb: Aufwärmen, Skip, drüber. `--danger` nur Löschen und Fehler.
-- Text ≥ 4,5 : 1. Die anderen Schemata und Hell erben die Regeln, Orange auf Schwarz ist der Maßstab.
+## Eigener Stil
+- **Stufenring** `stepRing(frac, { add, over })`: 20 Stücke, Prozent in der Mitte, Verlauf von Orange nach Amber. In Dialogen zeigen helle Stufen, was der Eintrag dazugibt.
+- **Stufenband** `bandMarkup(groups, { next })`: ein Stück je Satz, Training oder Tag. Dieselbe Sprache wie der Ring, auch bei Sätzen je Muskel, Wochen und Kaloriensäulen.
+- **Stand-Kachel** vor jeder Übung: „0/3“, angefangen getönt, fertig mit Haken.
+- **Muskelfigur**, die mit den Sätzen heller wird, und die Maßfigur mit leuchtenden Bändern.
+- Verlauf `--hot` von Amber nach Orange, ohne Rosa.
+- Orange heißt geschafft, ausgewählt oder nächster Schritt. Geplantes ist grau.
 
-## Schrift: Figtree (`fonts/`, OFL, lokal)
-Titel 32/700, große Zahl 44 bis 64/700 eng gesetzt (nur im Blickfang), Kartentitel 21/750, Zeile 17/620, Nebentext 14 bis 15 in `--ink2`, nie unter 13. Einheit klein und blass neben der Zahl. Keine Großbuchstaben-Beschriftungen.
-
-## Form
-Karten 26, Felder 16, Knöpfe rund, Dialoge 28. Abstand zwischen Blöcken 16 bis 28: zusammen gehört, was eng steht. Keine gestrichelten Rahmen, keine Pillen um bloße Texte.
-
-## Bausteine
-- **Lichtband** `bandMarkup(groups, { next })` (`js/glut.js`): zählbare Dinge, ein Stück je Satz, Training oder Tag, gruppiert. Sätze je Muskel, Trainings der Woche, Dailys.
-- **Skala** `gaugeMarkup(frac, body, { ticks, sweep, add, over })`: Bogen aus feinen Strichen für eine Menge zum Ziel, große Zahl in der Mitte. Eine je Seite.
-- **Balken** nur, wo es weder zählbar noch der Blickfang ist (Nährstoffe): dünn, 4 bis 6 px.
-- **Liniendiagramm** `js/charts.js`: weiche, glühende Linie, heller Endpunkt.
-- Wochenleiste ohne Karte, der gewählte Tag ist eine volle, glühende Kapsel (`.week`/`.wday`).
-- Reiterleiste: Licht unter dem Symbol, das zum neuen Reiter gleitet.
+## Farbe und Schrift
+- `css/farben.css`: Grund `#000000`, Flächen `s1` Karte → `s2` Feld und Kachel → `s3` leere Spur → `s4` gedrückt. Fein abgestimmt für Orange, die anderen Schemata erben die Regeln.
+- Nährstoffe farbig über `data-k` (`--kh`, `--prot`, `--fat`, `--fib`), Kalorien im Akzent. `--warn` Gelb: Aufwärmen, Skip, drüber. `--danger` nur Löschen und Fehler. Text ≥ 4,5 : 1.
+- **Inter** (`fonts/`, OFL, lokal). Seitentitel 29/700, große Zahl 24 bis 36/700, Kartentitel 17/680, Zeile 16/650, Nebentext 13 in `--ink2`, Beschriftung über Zahlen 11 in Großbuchstaben (`.overline`).
 
 ## Bewegung
-170 bis 400 ms, weich auslaufend. Licht geht an: erst weißglühend, dann orange (`ignite`). Karten steigen leicht versetzt ein. Keine Dauerbewegung, „Bewegung reduzieren“ schaltet alles ab. Nur `transform`, `opacity` und kleine Flächen animieren (Handy!).
+170 bis 400 ms, weich auslaufend. Karten steigen nacheinander ein, Stufen gehen der Reihe nach an. Keine Dauerbewegung, „Bewegung reduzieren“ schaltet alles ab. Nur `transform`, `opacity` und kleine Flächen animieren.
 
-**Abgelehnt, nicht wieder bringen:** Gewichtsblock zum Ziehen, wachsender Stein, Plakat mit riesigen Zahlen, schwarz-weiße „Ziellinie“, flache „Strichliste“.
+**Abgelehnt, nicht wieder bringen:** Gewichtsblock zum Ziehen, wachsender Stein, Plakat mit riesigen Zahlen, schwarz-weiße „Ziellinie“, flache „Strichliste“, Inhalte ohne Karten direkt auf dem Schwarz („Glut“ 6.0.0), schwebende Knopfleiste.

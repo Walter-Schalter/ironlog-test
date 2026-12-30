@@ -57,11 +57,11 @@ export const MusclesPage = {
     return html`
       <div class="rtabs rtabs--top" role="group" aria-label="Zeitraum">${[['week', weekName(mon)], ['4w', 'Vier Wochen']].map(([v, label]) => html`
         <button type="button" class="${cls('rtab', (ui.muscleRange === '4w') === (v === '4w') && 'is-active')}" data-act="muscle-range" data-v="${v}" aria-pressed="${(ui.muscleRange === '4w') === (v === '4w') ? 'true' : 'false'}">${label}</button>`)}</div>
-      <section aria-label="Körper">
+      <section class="box fsec" aria-label="Körper">
         <div class="ana-two ana-two--lg">${bodyFigure(data, { selected: sel, pick: true })}</div>
         <p class="ana-key"><span>0 Sätze</span><i></i><span>${month ? 'Ziel' : 'Wochenziel'} erreicht</span></p>
       </section>
-      <section class="flist mlist" aria-label="Sätze je Muskel">
+      <section class="box flist mlist" aria-label="Sätze je Muskel">
         ${HEATMAP_MUSCLES.map((m) => {
           const d = data.muscles[m.id];
           const open = sel === m.id;
@@ -80,12 +80,12 @@ export const MusclesPage = {
             </div>`;
         })}
       </section>
-      <section class="fsec" aria-label="Verhältnis">
+      <section class="box fsec" aria-label="Verhältnis">
         <h2 class="fsec-title">Verhältnis in vier Wochen</h2>
         ${pair('Drücken', sym.push, 'Ziehen', sym.pull, sym.pushPullStatus)}
         ${pair('Oberkörper', sym.upper, 'Unterkörper', sym.lower, sym.upperLowerStatus)}
       </section>
-      ${goRow('Wochenziele ändern', '', 'volume-targets')}`;
+      <div class="box">${goRow('Wochenziele ändern', '', 'volume-targets')}</div>`;
   }
 };
 Actions['muscle-range'] = (el) => { S.ui.body.muscleRange = el.dataset.v === '4w' ? '4w' : 'week'; haptic(); renderView('stats'); };

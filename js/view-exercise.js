@@ -73,11 +73,11 @@ export const ExercisesPage = {
     const groups = cats.map((c) => { const r = c.items.filter((x) => x.trend.pct !== null); return { total: r.length, done: r.filter(isUp).length }; });
     return html`
       ${rated.length ? html`
-        <section class="fhero" aria-label="Ergebnis">
+        <section class="box fhero" aria-label="Ergebnis">
           <p class="fbig"><b>${rated.filter(isUp).length}</b><span>von ${plural(rated.length, 'Übung', 'Übungen')} stärker</span></p>
           ${bandMarkup(groups, { className: 'fband' })}
         </section>` : ''}
-      ${cats.map((c) => html`<section class="fgroup" data-key="c-${c.id}"><div class="fgroup-head"><h2>${c.name}</h2></div><div class="flist">${c.items.map(strengthRow)}</div></section>`)}`;
+      ${cats.map((c) => html`<section class="box fgroup" data-key="c-${c.id}"><div class="fgroup-head"><h2>${c.name}</h2></div><div class="flist">${c.items.map(strengthRow)}</div></section>`)}`;
   }
 };
 Actions['stats-exercise'] = (el) => {
@@ -126,7 +126,7 @@ export const ExercisePage = {
     return html`
       ${groups.length > 1 ? html`<div class="chips chips--bleed" role="group" aria-label="Gerät">${groups.map((g) => html`
         <button type="button" class="${cls('chip', g === group && 'is-active')}" data-act="stats-machine" data-v="${g.machineId}" aria-pressed="${g === group ? 'true' : 'false'}">${g.name}</button>`)}</div>` : ''}
-      <section class="fchart" aria-labelledby="chart-title">
+      <section class="box fchart" aria-labelledby="chart-title">
           <h2 class="fstate" id="chart-title">${title}</h2>
           <p class="fsub">${t.state === 'new' ? 'Dafür braucht es je zwei Einheiten in den letzten vier Wochen und davor.' : t.state === 'noload' ? 'Trag ein Gewicht oder dein Körpergewicht ein, dann schätzt IRONLOG deine Kraft. Deine Wiederholungen vergleicht die Wochenseite.' : t.pct === null ? METRICS[metric].long : `Die zwei besten aus gleich vielen Einheiten: ${fmtMetric('e1rm', t.cur, unit)}${t.until < addDays(todayIso(), -35) ? `. Davor (bis ${fmtDate(t.until, 'dayMonth')}):` : ', in den vier Wochen davor'} ${fmtMetric('e1rm', t.prev, unit)}`}</p>
         <div class="mtabs" role="group" aria-label="Messwert">${Object.entries(METRICS).map(([v, m]) => html`
@@ -137,11 +137,11 @@ export const ExercisePage = {
         <p class="hint">${METRICS[metric].info || `${METRICS[metric].long}${metric === 'volume' ? ', samt Dropstufen' : ''}.`}${points.length > 1 ? ` Im Zeitraum ${signed(points[points.length - 1][metric] - points[0][metric], METRICS[metric].digits)}${unit === 'pin' ? '' : ' kg'}.` : ''}${metric !== 'volume' && isBwTotalSet(t.last && t.last.topSet) ? ' Rechnet mit Körpergewicht, Abnehmen senkt die Kurve.' : ''}</p>
       </section>
       ${mach && mach.setupNote ? html`<p class="note-line">${icon('sliders')}<span>${mach.setupNote}</span></p>` : ''}
-      <section class="fgroup">
+      <section class="box fgroup">
         <div class="fgroup-head"><h2>Bestwerte</h2></div>
         <div class="flist">${bests.map(([k, label]) => { const p = top(k); return html`<div class="best"><span>${label}</span><b>${fmtMetric(k, p[k], unit)}</b><small>${fmtDate(p.date, 'medium')}${k !== 'volume' && isBwTotalSet(p.bestSet) ? ` · Körpergewicht zählte ${fmtNum(Number(p.bestSet.bwBase), 1)} kg` : ''}</small></div>`; })}</div>
       </section>
-      <section class="fgroup">
+      <section class="box fgroup">
         <div class="fgroup-head"><h2>${plural(all.length, 'Einheit', 'Einheiten').replace(/^1 .*/, 'Einheiten')}</h2><span>Kraft, Volumen</span></div>
         <div class="flist">${rows.map((p, i) => html`
           ${p.date.slice(0, 4) !== (i ? rows[i - 1].date : todayIso()).slice(0, 4) ? html`<p class="unit-year" data-key="y-${p.date.slice(0, 4)}">${p.date.slice(0, 4)}</p>` : ''}

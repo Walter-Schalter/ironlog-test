@@ -43,7 +43,7 @@ export const WeekPage = {
     const volPct = kg ? t.compKgPct : t.compPinPct;
     const compared = t.upCount + t.sameCount + t.downCount;
     return html`
-      <div class="week-pick">
+      <div class="box week-pick">
         <div class="fnav">
           <button type="button" class="icon-btn" data-act="stats-week" data-dir="-1" aria-label="Eine Woche zurück">${icon('chevron-left')}</button>
           <button type="button" class="week-choose" data-act="week-choose" aria-label="${fmtWeekRange(mon)}. Andere Woche wählen"><span>${fmtWeekRange(mon)}${icon('chevron-down')}</span></button>
@@ -52,8 +52,8 @@ export const WeekPage = {
         <button type="button" class="week-base" data-act="week-base"><span>Vergleich: ${baseName(r)}</span>${icon('chevron-down')}</button>
       </div>
       ${!t.workouts ? html`
-        <section class="fempty"><h2 class="fsec-title">Kein Training in dieser Woche</h2><p class="fsub">${isNow ? 'Nach dem ersten Training steht hier der Vergleich.' : 'Blättere mit den Pfeilen weiter.'}</p></section>` : html`
-        <section class="fhero" aria-label="Ergebnis">
+        <section class="box fempty"><h2 class="fsec-title">Kein Training in dieser Woche</h2><p class="fsub">${isNow ? 'Nach dem ersten Training steht hier der Vergleich.' : 'Blättere mit den Pfeilen weiter.'}</p></section>` : html`
+        <section class="box fhero" aria-label="Ergebnis">
           <div class="score">
             ${FILTERS.filter(([v, n]) => v === 'up' || n).map(([v, n, label]) => html`
               <button type="button" class="${cls('score-btn', `is-${v}`, filter === v && 'is-on')}" data-act="week-filter" data-v="${v}" aria-pressed="${filter === v ? 'true' : 'false'}" ${n ? '' : raw('disabled')}>
@@ -70,7 +70,7 @@ export const WeekPage = {
           ].filter(Boolean).map((x, i) => html`${i ? '\u00a0· ' : ''}${x}`)}</p>
         </section>
         ${groups.map((g) => html`
-          <section class="fgroup" data-key="g-${g.sessionId}">
+          <section class="box fgroup" data-key="g-${g.sessionId}">
             <div class="fgroup-head"><h2>${g.splitName}</h2><span>${g.wdLabel}, ${fmtDate(g.date, 'short')}</span></div>
             ${g.catchupLabel ? html`<p class="fgroup-note">${g.catchupLabel}</p>` : ''}
             <div class="flist">${g.items.map((it) => html`
@@ -83,13 +83,13 @@ export const WeekPage = {
               </button>`)}</div>
           </section>`)}`}
       ${r.plan.items.length ? html`
-        <section class="fgroup">
+        <section class="box fgroup">
           <div class="fgroup-head"><h2>${r.plan.loose && t.workouts ? 'Trainings' : 'Geplant'}</h2><span>${r.plan.loose && t.workouts ? t.workouts : `${r.plan.doneCount} von ${r.plan.plannedCount}`}</span></div>
           <div class="flist">${r.plan.items.map((p) => html`
             <div class="${cls('plan-line', `is-${p.status}`)}"><span class="plan-line-mark">${PLAN_ICON[p.status] ? icon(PLAN_ICON[p.status]) : ''}</span><b>${p.name}</b><span>${p.note}</span></div>`)}</div>
         </section>` : ''}
       ${r.muscleRows.length && t.workouts ? html`
-        <section class="fgroup">
+        <section class="box fgroup">
           <div class="fgroup-head"><h2>Sätze je Muskel</h2><span>gegen ${baseName(r)}</span></div>
           <div class="mcmps">${r.muscleRows.map((m) => html`<div class="mcmp"><span>${m.name}</span><b>${fmtNum(m.curSets, 1)}</b><span class="${cls(m.delta > 0 && 'is-up')}">${m.delta ? signed(m.delta, 1) : '±0'}</span></div>`)}</div>
         </section>` : ''}

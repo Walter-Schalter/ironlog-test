@@ -710,12 +710,6 @@ function renderAppBar() {
   patch($('#bar-actions'), info.actions || '');
   patch($('#bar-extra'), info.extra || '');
   $('#bar-extra').hidden = !info.extra;
-  // Feste Leiste unten in der Ansicht (.foot): Meldungen erscheinen darüber
-  const foot = $(`#view-${tab} .foot`);
-  // Volle Höhe, auch wenn die Vorschläge beim Scrollen gerade Platz machen: Sonst käme der letzte Eintrag nicht mehr hervor
-  const usual = foot && foot.querySelector('.usual');
-  const away = usual ? 8 - (parseFloat(getComputedStyle(usual).marginBottom) || 0) : 0;
-  document.documentElement.style.setProperty('--foot-h', `${foot ? Math.round(foot.offsetHeight + away) : 0}px`);
   const bar = $('#appbar');
   const planTab = $('.tab[data-tab="plan"]');
   if (planTab && Views.plan && Views.plan.note) planTab.classList.toggle('has-note', Views.plan.note());

@@ -1,7 +1,7 @@
 /* Ernährung: gemeinsame Bausteine (Tagesstand, Balken, Wertezeile) für Tag, Mengen-Dialog, Verlauf und Netto-Analyse. */
 
 import { raw, html, cls, clamp, fmtNum, icon } from './utils.js';
-import { gaugeMarkup } from './glut.js';
+import { stepRing } from './glut.js';
 import { NUTRI_KEYS, NUTRI_META, fmtN, goalGap } from './nutrition-logic.js';
 
 const share = (v, goal) => (goal ? clamp((Number(v) || 0) / goal, 0, 1) : 0);
@@ -26,42 +26,21 @@ function reading(key, total, goal, live = false) {
   };
 }
 
-/** Angabe für Kalorien oder Eiweiß in Dialogen: was danach noch fehlt, darunter ein Balken, der zeigt, was dazukommt (add). */
-export function bigMeter(key, eaten, goal, { add = 0 } = {}) {
-  const r = reading(key, eaten + (add || 0), goal, true);
-  return html`
-    <span class="${cls('big', `big--${key}`, r.over && 'is-over')}" data-state="${r.state}" data-c="${key}">
-      <span class="big-head">${r.head}</span>
-      <span class="big-val"><b>${fmtN(key, r.val)}</b> ${key === 'kcal' ? 'kcal' : 'g Eiweiß'}</span>
-      ${goal ? barMarkup(eaten, goal, { add }) : ''}
-      <span class="big-foot">${r.foot}</span>
-    </span>`;
-}
-
-/** Kalorien als Skala: der Blickfang des Tages. Mit add (Dialoge) glimmen die Striche, die gerade dazukommen. */
-export function kcalGauge(eaten, goal, { add = null } = {}) {
+/** Kachel für Kalorien oder Eiweiß: links, was noch fehlt, rechts der Stufenring. Mit add (Dialoge) zeigt der Ring heller, was gerade dazukommt. */
+export function goalTile(key, eaten, goal, { add = null } = {}) {
   const live = add !== null;
   const total = eaten + (add || 0);
-  const r = reading('kcal', total, goal, live);
-  const f = goal ? eaten / goal : 0;
+  const r = reading(key, total, goal, live);
+  const kcal = key === 'kcal';
   return html`
-    <span class="${cls('kgauge', live && 'kgauge--live', r.over && 'is-over')}" data-state="${r.state}" style="--lit:${clamp(goal ? total / goal : 0, 0, 1).toFixed(2)}">
-      ${gaugeMarkup(f, html`
-        <span class="kg-head">${r.head}</span>
-        <span class="kg-val"><b>${fmtN('kcal', r.val)}</b> kcal</span>
-        <span class="kg-foot">${r.foot}</span>`, { ticks: live ? 47 : 61, add: goal ? (add || 0) / goal : 0, over: Boolean(goal) && total > goal * 1.05 })}
-    </span>`;
-}
-
-/** Eiweiß des Tages: eigene Zeile über den anderen Nährstoffen, mit dem, was noch fehlt. */
-export function proteinRow(eaten, goal) {
-  const r = reading('protein', eaten, goal);
-  const done = r.state === 'over' || r.state === 'exact';
-  return html`
-    <span class="${cls('prot', done && 'is-done')}" data-c="protein">
-      <span class="prot-name">Eiweiß</span>
-      <span class="prot-val"><b>${fmtN('protein', eaten)}</b>${goal ? ` / ${fmtN('protein', goal)}` : ''} g</span>
-      ${goal ? html`<span class="prot-left">${done ? html`${icon('check')}erreicht` : html`noch <b>${fmtN('protein', r.val)} g</b>`}</span>${barMarkup(eaten, goal)}` : ''}
+    <span class="${cls('gtile', r.over && 'is-over')}" data-state="${r.state}" data-c="${key}">
+      <span class="gtile-text">
+        <span class="overline">${r.head}</span>
+        <span class="gtile-val"><b>${fmtN(key, r.val)}</b></span>
+        <span class="gtile-unit">${kcal ? 'kcal' : 'g Eiweiß'}</span>
+      </span>
+      ${goal ? stepRing(eaten / goal, { add: (add || 0) / goal, over: kcal && total > goal * 1.05 }) : ''}
+      <span class="gtile-foot">${r.foot}</span>
     </span>`;
 }
 

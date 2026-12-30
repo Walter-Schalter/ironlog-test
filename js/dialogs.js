@@ -19,8 +19,9 @@ import { Nutri } from './nutrition-store.js';
 /* Gemeinsame Dialoge für Training und Plan: Übung auswählen, anlegen, bearbeiten; Geräte bearbeiten. */
 
 /** Schlichte Zeile direkt auf dem Grund, ohne Symbol-Kachel. end: eigener Inhalt rechts vor dem Pfeil. */
-export const lineRow = (title, sub, act, { attrs = '', warn = false, danger = false, end = '' } = {}) => html`
+export const lineRow = (title, sub, act, { attrs = '', warn = false, danger = false, end = '', ic = '' } = {}) => html`
   <button type="button" class="${cls('row', danger && 'is-danger')}" data-act="${act}" ${raw(attrs)}>
+    ${ic ? html`<span class="${cls('row-icon', danger && 'row-icon--danger')}">${icon(ic)}</span>` : ''}
     <span class="row-text"><span class="row-title">${title}</span>${sub ? html`<span class="${cls('row-sub', warn && 'is-warn')}">${sub}</span>` : ''}</span>
     <span class="row-end">${end}${icon('chevron-right')}</span>
   </button>`;
