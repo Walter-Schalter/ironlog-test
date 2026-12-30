@@ -55,7 +55,7 @@
 .ana-m.t1 { --f: color-mix(in srgb, var(--acc) 46%, var(--ana0, #2b2b31)); }
 .ana-m.t2 { --f: color-mix(in srgb, var(--acc) 70%, #1a0c04); }
 .ana-m.t3 { --f: var(--acc); }
-.ana-m.t4 { --f: color-mix(in srgb, var(--acc2) 82%, var(--acc)); }
+.ana-m.t4 { --f: color-mix(in srgb, var(--acc2) 34%, var(--acc)); }
 .ana-two .ana:has(.t2, .t3, .t4) { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--acc) 45%, transparent)); }
 [data-kind="light"] { --ana0: color-mix(in srgb, var(--ink) 20%, var(--s1)); --ana1: color-mix(in srgb, var(--ink) 12%, var(--s1)); --ana-line: var(--s1); }
 [data-kind="light"] .ana-m.t2 { --f: color-mix(in srgb, var(--acc) 66%, var(--s1)); }
@@ -173,11 +173,11 @@
 .cmp-two dt { display: flex; justify-content: space-between; gap: 12px; color: var(--ink2); font-size: 0.9375rem; }
 .cmp-two dd { margin: 3px 0 0; font-size: 1.0625rem; line-height: 1.5; }
 .cmp-two + .fsub { padding-top: 14px; }
-.sets { font-weight: 600; }
+span.sets { font-weight: 600; }
 span.sets span { white-space: pre; }
-.sets .is-warmup { color: var(--ink2); font-weight: 500; }
-.sets .sep { color: var(--ink3); font-style: normal; }
-.sets small { color: var(--ink2); font-size: 0.8125rem; font-weight: 500; }
+span.sets .is-warmup { color: var(--ink2); font-weight: 500; }
+span.sets .sep { color: var(--ink3); font-style: normal; }
+span.sets small { color: var(--ink2); font-size: 0.8125rem; font-weight: 500; }
 
 /* ---------- Übung: die Linie --------------------------------------------------------------------------- */
 .fchart .chart-endlabel { font-size: 15px; }

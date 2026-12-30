@@ -165,7 +165,7 @@ export function openScanner({ mode = 'track', date = nutriDate(), onPick = null 
 
   const handle = Sheets.open({
     title: 'Barcode scannen',
-    subtitle: 'Strichcode ins Feld halten · etwa 15–25 cm Abstand',
+    subtitle: 'Strichcode ins Feld halten · etwa 15 bis 25 cm Abstand',
     className: 'layer--scan',
     body: html`
       <div class="nscan">
@@ -313,7 +313,7 @@ export function openScanner({ mode = 'track', date = nutriDate(), onPick = null 
           }
         };
         // Nach ein paar Sekunden ohne Treffer: Tipp zum Abstand (häufigster Grund – zu nah, die Kamera stellt nicht scharf)
-        hintTimer = setTimeout(() => { if (!stopped && !status.textContent) setStatus('Unscharf? Etwas weiter weg halten (15–25 cm) oder die Nummer unten eintippen.'); }, 6000);
+        hintTimer = setTimeout(() => { if (!stopped && !status.textContent) setStatus('Unscharf? Etwas weiter weg halten (15 bis 25 cm) oder die Nummer unten eintippen.'); }, 6000);
 
         let detector = null;
         if ('BarcodeDetector' in window) {

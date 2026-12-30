@@ -49,9 +49,13 @@ async function trainingDay(p) {
 
 /** Tests werden gesammelt und am Ende drei auf einmal ausgeführt (eigener Browser-Kontext je Test). */
 const queue = [];
+/** E2E_TEIL=1/2 und E2E_TEIL=2/2 teilen alle Tests auf zwei gleichzeitige Läufe auf */
+const [part, parts] = (process.env.E2E_TEIL || '1/1').split('/').map(Number);
+let counter = 0;
 function check(name, fn, ctxOptions = {}) {
   // Einzelne Tests gezielt starten: E2E_ONLY="Gewichtsziele" npm run test:e2e
   if (process.env.E2E_ONLY && !name.includes(process.env.E2E_ONLY)) return;
+  if (counter++ % parts !== part - 1) return;
   queue.push(() => run(name, fn, ctxOptions));
 }
 async function run(name, fn, ctxOptions) {
@@ -1687,7 +1691,7 @@ function ean13Modules(code) {
   const name = 'Barcode-Scanner: mitgelieferte Erkennung liest einen EAN-13 von der Kamera';
   const CODE = '4006381333931';
   let cam = null;
-  if (!process.env.E2E_ONLY || name.includes(process.env.E2E_ONLY)) try {
+  if (part === parts && (!process.env.E2E_ONLY || name.includes(process.env.E2E_ONLY))) try {
     const helper = await browser.newPage();
     const jpegB64 = await helper.evaluate((bits) => {
       const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
@@ -1737,7 +1741,7 @@ function ean13Modules(code) {
   // weder der helle Grund von „Papier“ noch der gewählte Tag in „Rot“ (Meldung von Android, 4.2.2)
   const name = 'Erzwungener Dunkelmodus des Browsers färbt die Schemata nicht um (hell und dunkel)';
   let fd = null;
-  if (!process.env.E2E_ONLY || name.includes(process.env.E2E_ONLY)) try {
+  if (part === parts && (!process.env.E2E_ONLY || name.includes(process.env.E2E_ONLY))) try {
     fd = await chromium.launch({
       ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
       args: ['--no-sandbox', '--blink-settings=forceDarkModeEnabled=true']

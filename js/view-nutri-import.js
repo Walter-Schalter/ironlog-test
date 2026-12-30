@@ -78,7 +78,7 @@ export function openNutritionImport({ presetText = '', presetName = '' } = {}) {
             ${r.profile ? html`<li><span>Größe & Geschlecht</span><b>${r.takeProfile ? 'werden übernommen' : 'bleiben unverändert'}</b></li>` : ''}
             ${r.weightGoals ? html`<li><span>Gewichtsziele</span><b>${r.takeWeightGoals ? 'werden übernommen' : 'bleiben unverändert'}</b></li>` : ''}
             ${r.preview.counts.filledCheckins ? html`<li><span>Check-ins ergänzt</span><b>${fmtNum(r.preview.counts.filledCheckins, 0)}</b></li>` : ''}
-            ${r.range ? html`<li><span>Zeitraum</span><b class="num">${fmtDate(r.range[0], 'numeric')} – ${fmtDate(r.range[1], 'numeric')}</b></li>` : ''}
+            ${r.range ? html`<li><span>Zeitraum</span><b class="num">${fmtDate(r.range[0], 'numeric')} bis ${fmtDate(r.range[1], 'numeric')}</b></li>` : ''}
           </ul>
           ${r.skipped ? html`<p class="hint">${plural(r.skipped, 'Zeile ohne verwertbare Werte wird', 'Zeilen ohne verwertbare Werte werden')} übersprungen.</p>` : ''}
           ${r.errors.length ? html`<p class="hint" style="color:var(--warn)">${r.errors.join(' · ')}</p>` : ''}

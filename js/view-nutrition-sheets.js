@@ -2,11 +2,11 @@
 
 import {
   raw, html, cls, icon, todayIso, isValidIso, addDays, fmtDate, relativeDay, fmtNum, numToInput, parseKcal,
-  plural, uid, clone, haptic, patch
+  plural, uid, clone, clamp, haptic, patch
 } from './utils.js';
 import { readNutriText } from './nutri-paste.js';
 import { S } from './state.js';
-import { toast, toastUnsaved, Sheets, actionSheet, renderView } from './ui.js';
+import { toast, toastUnsaved, Sheets, amountBox, amountLen, actionSheet, renderView } from './ui.js';
 import { Actions } from './registry.js';
 import {
   NUTRI_KEYS, NUTRI_META, NUTRI_MAX_GRAMS, TIME_RE, r1, nowHHMM, fmtN, fmtG, nonNeg, typedAmount, normFood, entryValues,
@@ -369,7 +369,7 @@ export function nutriImpactMarkup({ date, base, add, lead = '' }) {
   const goal = Nutri.goalFor(date) || {};
   return html`
     <div class="after">
-      <p class="after-head">Danach ${nutriDayWord(date)}${lead ? html`<span>${lead}</span>` : ''}</p>
+      <p class="ctr">Danach ${nutriDayWord(date)}${lead ? `, ${lead}` : ''}</p>
       <div class="stand-two">${goalTile('kcal', base.kcal, goal.kcal, { add: add.kcal })}${goalTile('protein', base.protein, goal.protein, { add: add.protein })}</div>
     </div>`;
 }
@@ -391,11 +391,10 @@ export function nutriMaxMarkup({ date, base, per100, perPortion = false, current
   // Der Knopf übernimmt höchstens, was ein einzelner Eintrag fassen darf
   const chipVal = Math.min(max, perPortion ? 50 : NUTRI_MAX_GRAMS);
   const same = current !== null && Math.abs(current - chipVal) < (perPortion ? 0.05 : 0.5);
-  return html`
-    <div class="${cls('nmax', over && 'is-over')}">
-      <span>Bis zum Ziel <b>${amount(max)}</b>${suffix}</span>
-      ${chip && max > 0 && !same ? html`<button type="button" class="btn btn--sm" data-n="max-chip" data-g="${String(chipVal)}" aria-label="${amount(chipVal)} übernehmen">Übernehmen</button>` : ''}
-    </div>`;
+  const text = html`<span>Bis zum Ziel <b>${amount(max)}</b>${suffix}</span>`;
+  return chip && max > 0 && !same
+    ? html`<button type="button" class="${cls('nmax', over && 'is-over')}" data-n="max-chip" data-g="${String(chipVal)}" aria-label="Bis zum Ziel ${amount(max)}, ${amount(chipVal)} übernehmen">${text}<em>Übernehmen</em></button>`
+    : html`<p class="${cls('nmax', over && 'is-over')}">${text}</p>`;
 }
 
 /** Zuletzt frei abgewogene Grammzahlen dieses Lebensmittels (ohne 100 g und ohne Portionsgrößen). */
@@ -460,55 +459,46 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
   const preview = () => {
     const v = valuesFor(per100, gramsOf());
     return html`
-      ${fiveValues(v)}
+      ${fiveValues(v, { kcal: false })}
       <div class="nlive" aria-live="polite">
         ${nutriImpactMarkup({ date, base, add: v })}
         ${nutriMaxMarkup({ date, base, per100, perPortion, current: perPortion ? (nonNeg(st.grams) || 0) : gramsOf(), chip: true })}
       </div>`;
   };
   const gNum = () => typedAmount(st.grams);
+  const chipCount = 1 + portions.length + recent.length;
+  const gramChip = (g) => html`<button type="button" class="${cls('chip', !st.portion && gNum() === g && 'is-selected')}" data-n="grams-chip" data-g="${g}" ${g === 100 ? '' : raw(`aria-label="Zuletzt: ${fmtG(g)}"`)}>${fmtNum(g, 1)} g</button>`;
   const chips = () => (perPortion ? '' : html`
-    <div class="chips namount-chips" role="group" aria-label="Menge wählen">
-      <button type="button" class="${cls('chip', !st.portion && gNum() === 100 && 'is-selected')}" data-n="grams-chip" data-g="100">100 g</button>
+    <div class="${cls('chips namount-chips', chipCount <= 3 && 'is-even')}" role="group" aria-label="Menge wählen">
+      ${gramChip(100)}
+      ${recent.slice(0, 1).map(gramChip)}
       ${portions.map((p) => {
         const sel = st.portion && st.portion.id === p.id;
         return html`<button type="button" class="${cls('chip', sel && 'is-selected')}" data-n="portion" data-id="${p.id}"
                     aria-label="${p.label}, ${fmtG(p.grams)}${sel ? `, Faktor ${fmtNum(factorOf(), 2)}` : ''}">
-            <span>${p.label}</span><small class="num">${fmtNum(p.grams, 1)} g</small></button>`;
+            <span>${p.label}</span>${chipCount <= 3 ? '' : html`<small class="num">${fmtNum(p.grams, 1)} g</small>`}</button>`;
       })}
-      ${recent.map((g) => html`<button type="button" class="${cls('chip chip--recent', !st.portion && gNum() === g && 'is-selected')}" data-n="grams-chip" data-g="${g}"
-            aria-label="Zuletzt: ${fmtG(g)}">${icon('history')}<span class="num">${fmtNum(g, 1)} g</span></button>`)}
+      ${recent.slice(1).map(gramChip)}
     </div>`);
 
   const body = () => html`
     <form class="form namount" novalidate>
       ${chips()}
-      <div class="${cls('namount-row', st.portion && !perPortion && 'has-factor')}">
+      <div class="namount-num">
+        ${amountBox({ id: 'namount-g', name: 'grams', label: perPortion ? 'Portionen' : 'Menge in Gramm', value: st.grams, unit: perPortion ? '×' : 'g', input: 'grams', step: perPortion ? 0.5 : 10, stepLabel: perPortion ? 'Halbe Portion' : '10 g' })}
         ${/* Faktor-Feld immer im DOM (nur ausgeblendet): so verschiebt das Morphing nie das fokussierte Grammfeld */ ''}
-        <div class="field namount-factor" data-key="factor" ${st.portion && !perPortion ? '' : raw('hidden')}>
-          <label class="field-label" for="namount-f">${st.portion ? st.portion.label : 'Portion'}</label>
-          <div class="input-unit input-unit--lead">
-            <span>×</span>
-            <input class="input num" id="namount-f" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"
-                   value="${st.factor}" data-select-on-focus data-n-input="factor" aria-label="Faktor für ${st.portion ? st.portion.label : 'die Portion'}">
-          </div>
-        </div>
-        <div class="field namount-grams" data-key="grams">
-          <label class="field-label" for="namount-g">${perPortion ? 'Portionen' : 'Menge'}</label>
-          <div class="input-unit input-unit--tight">
-            <input class="input num" id="namount-g" name="grams" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"
-                   value="${st.grams}" data-autofocus="select" data-select-on-focus data-n-input="grams">
-            <span>${perPortion ? '×' : 'g'}</span>
-          </div>
-        </div>
-        <div class="field namount-time" data-key="time">
-          <label class="field-label" for="namount-t">Uhrzeit</label>
-          <input class="input num" id="namount-t" name="time" type="time" data-act="open-picker" value="${st.time}" data-n-input="time">
+        <div class="namount-factor" data-key="factor" ${st.portion && !perPortion ? '' : raw('hidden')}>
+          <input class="input num" id="namount-f" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"
+                 value="${st.factor}" data-select-on-focus data-n-input="factor" aria-label="Faktor für ${st.portion ? st.portion.label : 'die Portion'}">
+          <span aria-hidden="true">× ${st.portion ? st.portion.label : 'Portion'}</span>
         </div>
       </div>
       ${preview()}
       <p class="form-error" role="alert" hidden></p>
-      <button type="submit" class="btn btn--primary btn--lg btn--block">${entry ? 'Speichern' : 'Eintragen'}</button>
+      <div class="acts acts--foot">
+        <span class="time-btn">${icon('clock')}<input class="input num" name="time" type="time" data-act="open-picker" value="${st.time}" data-n-input="time" aria-label="Uhrzeit"></span>
+        <button type="submit" class="btn btn--primary btn--lg">${entry ? 'Speichern' : 'Eintragen'}</button>
+      </div>
       ${entry ? html`
         <div class="btn-row namount-more">
           <button type="button" class="btn btn--lg" data-n="repeat">${icon('copy')}Nochmal</button>
@@ -518,30 +508,35 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
 
   Sheets.open({
     title: name,
-    subtitle: `${entry ? '' : (date !== todayIso() ? fmtDate(date, 'day') + ' · ' : '')}${perPortion ? '1 Portion' : '100 g'}: ${fmtN('kcal', per100.kcal)} kcal`,
+    subtitle: `${entry ? '' : (date !== todayIso() ? fmtDate(date, 'day') + ' · ' : '')}${fmtN('kcal', per100.kcal)} kcal je ${perPortion ? 'Portion' : '100 g'}`,
     body: body(),
     onMount(el, handle) {
       const rerender = () => handle.setBody(body());
       // Morphing lässt fokussierte Felder in Ruhe – berechnete Werte daher gezielt setzen
       const setField = (sel, v) => { const f = el.querySelector(sel); if (f && f.value !== v) f.value = v; };
+      const setLen = () => { const box = el.querySelector('.amt'); if (box) box.style.setProperty('--len', amountLen(st.grams)); };
+      const setGrams = (v) => {
+        st.grams = v;
+        if (perPortion || !st.portion) return;
+        // Portion bleibt aktiv, solange die Menge einem (Komma-)Vielfachen entspricht, sonst sauber lösen
+        const g = typedAmount(v) || 0;
+        const f = Math.round((g / st.portion.grams) * 100) / 100;
+        if (g > 0 && f > 0 && Math.abs(f * st.portion.grams - g) <= 0.05) st.factor = numToInput(f);
+        else { st.portion = null; st.factor = '1'; }
+      };
       el.addEventListener('input', (e) => {
         const t = e.target;
         if (t.matches('[data-n-input="grams"]')) {
-          st.grams = t.value;
-          if (!perPortion && st.portion) {
-            // Portion bleibt aktiv, solange die Menge einem (Komma-)Vielfachen entspricht – sonst sauber lösen
-            const g = typedAmount(t.value) || 0;
-            const f = Math.round((g / st.portion.grams) * 100) / 100;
-            if (g > 0 && f > 0 && Math.abs(f * st.portion.grams - g) <= 0.05) st.factor = numToInput(f);
-            else { st.portion = null; st.factor = '1'; }
-          }
+          setGrams(t.value);
           rerender();
+          setLen();
         } else if (t.matches('[data-n-input="factor"]')) {
           st.factor = t.value;
           const f = factorOf();
           if (f > 0 && st.portion) st.grams = numToInput(r1(st.portion.grams * f));
           rerender();
           setField('#namount-g', st.grams);
+          setLen();
         } else if (t.matches('[data-n-input="time"]')) {
           st.time = t.value;
         }
@@ -552,6 +547,9 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
         e.preventDefault();          // Morphing kann den Knopf umbauen – kein versehentliches Absenden
         if (b.dataset.n === 'grams-chip' || b.dataset.n === 'max-chip') {
           st.portion = null; st.factor = '1'; st.grams = numToInput(Number(b.dataset.g));
+        } else if (b.dataset.n === 'step') {
+          const now = (perPortion ? nonNeg(st.grams, 99) : typedAmount(st.grams)) || 0;
+          setGrams(numToInput(clamp(r1(now + Number(b.dataset.d)), 0, perPortion ? 50 : NUTRI_MAX_GRAMS)));
         } else if (b.dataset.n === 'portion') {
           const p = portions.find((x) => x.id === b.dataset.id);
           if (!p) return;
@@ -572,6 +570,7 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
         rerender();
         setField('#namount-g', st.grams);
         setField('#namount-f', st.factor);
+        setLen();
       });
       el.addEventListener('submit', (e) => {
         e.preventDefault();

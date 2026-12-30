@@ -113,21 +113,15 @@
 
 /* ---------- Dialog: Gewicht und Maße eintragen --------------------------------------------------------------------- */
 .panel .bcheck { gap: 18px; }
-/* Das Gewicht ist die Zahl selbst, kein Kasten. Die Breite folgt den Ziffern, darunter glüht die Schreiblinie */
-.bkg { padding: 10px 0 2px; text-align: center; }
-.bkg-line { position: relative; display: inline-flex; align-items: baseline; justify-content: center; gap: 7px; max-width: 100%; padding: 0 10px 8px; }
-.bkg-line::after { content: ""; position: absolute; right: 0; bottom: 0; left: 0; height: 3px; border-radius: 2px; background: var(--s4); transition: background-color var(--t2) ease, box-shadow var(--t2) ease; }
-.bkg-line:focus-within::after { background: var(--acc); box-shadow: 0 0 18px 1px color-mix(in srgb, var(--acc) 62%, transparent); }
-.bkg-line > span { color: var(--ink2); font-size: 1.1875rem; font-weight: 500; }
-.panel .bkg .input { width: calc(var(--len, 3) * 0.56em + 6px); min-width: 0; min-height: 76px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: min(2.75rem, 17vw); font-weight: 700; letter-spacing: -0.045em; line-height: 1.15; text-align: right; caret-color: var(--acc); }
+.bkg { text-align: center; }
 .bc-line { min-height: 1.4em; margin-top: 10px; color: var(--ink2); font-size: 0.9375rem; }
-/* Weitere Angaben: Wort links, Wert rechts, feine Linie dazwischen */
-.bline { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 56px; font-size: 1.0625rem; font-weight: 600; text-align: left; }
-.bline + .bline { border-top: 1px solid var(--line2); }
+/* Weitere Angaben: je eine Kapsel, Wort links, Wert rechts */
+.blines { display: grid; gap: 8px; }
+.bline { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 56px; padding: 0 20px; border-radius: var(--r-full); background: var(--field); font-size: 0.9375rem; font-weight: 600; text-align: left; }
 .bline > :is(label, span:first-child) { flex: none; }
 .bline label small { display: block; color: var(--ink2); font-size: 0.8125rem; font-weight: 500; }
 .panel .bline .input { flex: 1 1 auto; width: auto; min-width: 0; min-height: 50px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 1.0625rem; font-weight: 500; text-align: right; caret-color: var(--acc); }
-.panel .bline:focus-within { border-color: var(--acc-line); }
+.bline:focus-within { box-shadow: inset 0 0 0 1.5px var(--acc-line); }
 .panel .bline .input[type="date"] { display: inline-flex; flex: 0 1 auto; justify-content: flex-end; }
 .panel .bline .input[type="date"]::-webkit-date-and-time-value { text-align: right; }
 .bline-unit { display: flex; flex: 1; align-items: baseline; justify-content: flex-end; gap: 6px; min-width: 0; color: var(--ink2); font-size: 0.9375rem; }
@@ -141,26 +135,23 @@
 .bm-stage { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: start; gap: 14px; }
 .bm-fig { position: sticky; top: 8px; padding-top: 6px; }
 .bm-row { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px; }
-.bm-row + .bm-row { border-top: 1px solid var(--line); }
-.bm-row--head + .bm-row, .bm-row.bm-row--more { border-top: 0; }
+.bm-row + .bm-row { margin-top: 8px; }
 .bm-colhead { color: var(--ink2); font-size: min(0.8125rem, 3.5vw); line-height: 1.6; text-align: center; }
 .bm-pname { font-size: 0.9375rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
 .bm-pname small { color: var(--ink2); font-size: 0.8125rem; font-weight: 500; }
 .bm-cell { position: relative; display: block; min-width: 0; }
-.panel .bm-cell .bm-in { min-height: 52px; padding: 0 0 6px; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: 1.0625rem; font-weight: 600; text-align: center; caret-color: var(--acc); }
-.bm-cell::after { content: ""; position: absolute; right: 18%; bottom: 9px; left: 18%; height: 2px; border-radius: 1px; background: var(--s3); transition: background-color var(--t1) ease, box-shadow var(--t1) ease; }
-.bm-cell:focus-within::after { background: var(--acc); box-shadow: 0 0 12px 1px color-mix(in srgb, var(--acc) 60%, transparent); }
+.panel .bm-cell .bm-in { min-height: 48px; padding: 0 4px; font-size: 1.0625rem; font-weight: 600; text-align: center; }
 /* Unterschied zum letzten Wert: steht im Feld unter der Zahl, so springt beim Tippen nichts */
-.bm-delta { position: absolute; inset: auto 0 1px; z-index: 1; text-align: center; line-height: 1; pointer-events: none; }
+.bm-delta { position: absolute; inset: auto 0 5px; z-index: 1; text-align: center; line-height: 1; pointer-events: none; }
 .bm-delta .bdelta { font-size: 0.8125rem; line-height: 1; }
-.bm-cell:has(.bdelta)::after { opacity: 0; }
-.panel .bm-cell:has(.bdelta) .bm-in { padding-bottom: 12px; }
-.bm-switch { margin-top: 8px; border-top: 1px solid var(--line2); cursor: pointer; }
+.panel .bm-cell:has(.bdelta) .bm-in { padding-bottom: 15px; }
+.bm-switch { margin-top: 14px; border-radius: 28px; padding-block: 8px; cursor: pointer; }
 .bm-switch > span:first-child { flex: 1; font-size: 0.9375rem; line-height: 1.3; }
 
 /* ---------- Dialog: Gewichtsziele ------------------------------------------------------------------------------------ */
 .wg { display: flex; flex-direction: column; gap: 20px; }
-.wg-card { padding-top: 2px; }
+.wg-card { padding-top: 2px; text-align: center; }
+.wg-trend { text-align: center; text-wrap: balance; }
 .wg-now { color: var(--ink2); font-size: 0.9375rem; font-weight: 500; line-height: 1; }
 .wg-now span { color: var(--ink); font-size: 1.875rem; font-weight: 700; letter-spacing: -0.055em; }
 .wg-prog, .wg-trend { color: var(--ink2); font-size: 0.8125rem; line-height: 1.5; }
@@ -168,14 +159,13 @@
 .wg-prog b, .wg-trend b, .wg-info b { color: var(--ink); }
 .wg-card .way { padding-top: 24px; }
 .wg-ends { display: flex; justify-content: space-between; color: var(--ink2); font-size: 0.8125rem; line-height: 1.35; }
-.wg-list { border-top: 1px solid var(--line); }
 .wg-list .row { padding-inline: 0; }
 .wg-dot { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--edge); }
 .wg-dot.is-on { background: var(--acc); box-shadow: 0 0 14px -1px color-mix(in srgb, var(--acc) 70%, transparent); color: var(--on-acc); }
 .wg-dot .icon { width: 15px; height: 15px; stroke-width: 3; }
 .wg-row.is-off :is(.row-title, .row-sub) { color: var(--ink3); }
 .wg-tag { margin-left: 8px; color: var(--ink2); font-size: 0.9375rem; font-weight: 500; }
-.wg-add { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; border-top: 1px solid var(--line); font-size: 1.0625rem; font-weight: 600; }
+.wg-add { display: flex; align-items: center; gap: 12px; width: 100%; justify-content: center; min-height: 48px; margin-top: 8px; border-radius: var(--r-full); background: var(--s2); font-size: 0.9375rem; font-weight: 600; }
 .wg-add .icon { width: 24px; height: 24px; padding: 2px; color: var(--ink2); }
 .wg-add:active { opacity: 0.6; }
 .panel .wg .notice { padding: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink2); }
@@ -185,13 +175,12 @@
 .binfo .hint + .hint { margin-top: 10px; }
 
 /* ---------- Dialog: Ziel ausrechnen --------------------------------------------------------------------------------- */
-.gp-pace { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 16px; }
-.gp-pace button { position: relative; min-height: 64px; padding: 4px 4px 10px; color: var(--ink2); text-align: center; }
+.gp-pace { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 16px; }
+.gp-pace button { position: relative; min-height: 64px; padding: 8px 4px; border-radius: 28px; color: var(--ink2); text-align: center; transition: background-color var(--t2) ease; }
 .gp-pace span { display: block; font-size: 0.8125rem; line-height: 1.4; }
 .gp-pace b { display: block; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.25; }
-.gp-pace .is-active b { color: var(--ink); font-weight: 700; }
-.gp-pace button::after { content: ""; position: absolute; right: 3px; bottom: 3px; left: 3px; height: 4px; border-radius: 2px; background: var(--s3); transition: background-color var(--t2) ease, box-shadow var(--t2) ease; }
-.gp-pace .is-active::after { background: var(--acc); box-shadow: 0 0 12px -1px color-mix(in srgb, var(--acc) 62%, transparent); }
+.gp-pace .is-active { background: var(--pill); }
+.gp-pace .is-active :is(b, span) { color: var(--acc-ink); }
 .gp-unit { margin-top: 3px; color: var(--ink2); font-size: 0.8125rem; text-align: center; }
 .vals.gp-vals { margin: 20px 0 12px; }
 .gp-vals tr[data-k="kcal"] { border-top: 0; }
@@ -200,11 +189,11 @@
 .gp-vals tr[data-k="kcal"] th::before { display: none; }
 .gp-vals tr[data-k="kcal"] td b { font-size: min(1.875rem, 8vw); font-weight: 700; letter-spacing: -0.045em; line-height: 1.1; }
 .vals.gp-vals thead th { padding-bottom: 0; }
-.panel .gp-switch { margin-top: 4px; padding: 12px 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.panel .gp-switch { margin-top: 4px; }
 
 /* ---------- Dialog: So wird gerechnet ------------------------------------------------------------------------------- */
 .explain { margin-top: 20px; }
-.explain p { padding: 14px 0; border-top: 1px solid var(--line); color: var(--ink2); line-height: 1.5; }
+.explain p { padding: 10px 0; color: var(--ink2); line-height: 1.5; }
 .explain p > b:first-child { display: block; margin-bottom: 1px; color: var(--ink); font-weight: 600; }
 .explain p:last-child { padding-bottom: 0; }
 

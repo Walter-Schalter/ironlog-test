@@ -107,7 +107,7 @@ export async function loadRecapFont() {
 /** Mischt zwei Farben (#rrggbb), t = Anteil der ersten. */
 const mix = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * t + parseInt(b.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('')}`;
 
-/** Zeichnet die Karte auf ein Canvas: links Tag und Name, rechts die glühenden Muskeln, darunter ein Lichtstück je Satz und jede Übung mit ihrem besten Satz. */
+/** Zeichnet die Karte auf ein Canvas: links Tag und Name, rechts die glühenden Muskeln, darunter ein Lichtband und jede Übung mit ihrem besten Satz. */
 export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3ddc97' } = {}) {
   if (!canvas || !data) return;
   const W = 1080;
@@ -204,16 +204,14 @@ export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3dd
   const foot = 470;                                                        // Grundlinie: Name und Füße der Figur stehen auf einer Höhe
   lines.forEach((t, i) => text(fit(t, headW), L - 4, foot - (lines.length - 1 - i) * size * 1.0));
 
-  // Lichtband: ein Stück je Arbeitssatz, nach Übungen gruppiert
-  const groups = data.setGroups && data.setGroups.length ? data.setGroups : data.topExercises.map((x) => x.sets);
-  const total = groups.reduce((n, g) => n + g, 0);
-  const small = total > 30 ? 4 : 7;
-  const big = total > 30 ? 10 : 18;
-  const piece = (R - L - (total - groups.length) * small - (groups.length - 1) * big) / Math.max(1, total);
-  let x = L;
+  // Lichtband über die ganze Breite, wie der Balken über dem Training
+  const band = ctx.createLinearGradient(L, 0, R, 0);
+  band.addColorStop(0, accent);
+  band.addColorStop(1, dark ? mix(accent, c.hot, 0.55) : accent);
   glow(26);
-  ctx.fillStyle = accent;
-  groups.forEach((g) => { for (let k = 0; k < g; k++) { box(x, 534, Math.max(2, piece), 14, Math.min(7, piece / 2)); ctx.fill(); x += piece + small; } x += big - small; });
+  ctx.fillStyle = band;
+  box(L, 534, R - L, 14, 7);
+  ctx.fill();
   calm();
 
   // Eckdaten: große Zahl, kleine Einheit, nur was es wirklich gibt
@@ -229,7 +227,7 @@ export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3dd
   while (num > 40 && measure(num).reduce((a, [, w]) => a + w, 0) + (facts.length - 1) * 40 > R - L) num -= 2;
   const ws = measure(num);
   const spare = Math.min(84, facts.length > 1 ? (R - L - ws.reduce((a, [, w]) => a + w, 0)) / (facts.length - 1) : 0);
-  x = L;
+  let x = L;
   facts.forEach(([v, u], i) => {
     font(720, num); text(v, x, 632);
     font(500, num * 0.5); text(u, x + ws[i][0] + 10, 632, { color: c.ink2 });

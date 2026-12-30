@@ -698,6 +698,22 @@ export function renderView(tab = S.ui.tab) {
   }
 }
 
+/** Breite einer großen Zahl in Ziffern, ein Komma zählt halb. */
+export const amountLen = (v, placeholder = '') => {
+  const t = String(v || '') || String(placeholder || '');
+  return t ? Math.max(1, t.length - 0.5 * (t.match(/[,.]/g) || []).length) : 1;
+};
+
+/** Eine Menge als große Zahl in der Mitte, links Minus, rechts Plus. Ein Tipp auf die Zahl öffnet die Tastatur. step: Schrittweite der Knöpfe (data-n="step"). */
+export const amountBox = ({ id, label, value, unit, input, step, placeholder = '0', name = '', focus = true, stepLabel = '' }) => html`
+  <div class="amt" style="--len:${amountLen(value, placeholder)}">
+    <button type="button" class="amt-btn" data-n="step" data-d="${-step}" aria-label="${stepLabel} weniger">${icon('minus')}</button>
+    <span class="amt-val"><label class="sr-only" for="${id}">${label}</label>
+      <input class="input num" id="${id}" ${name ? raw(`name="${name}"`) : ''} type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${value}" placeholder="${placeholder}"
+             ${focus ? raw('data-autofocus="select"') : ''} data-select-on-focus data-n-input="${input}"><span class="amt-unit" aria-hidden="true">${unit}</span></span>
+    <button type="button" class="amt-btn" data-n="step" data-d="${step}" aria-label="${stepLabel} mehr">${icon('plus')}</button>
+  </div>`;
+
 /** Runder Knopf im Kopf, links wie rechts dieselbe Form. */
 export const roundBtn = (iconName, label, act, attrs = '') => html`<button type="button" class="round" data-act="${act}" ${raw(attrs)} aria-label="${label}">${icon(iconName)}</button>`;
 
@@ -723,7 +739,10 @@ function renderAppBar() {
   $('#bar-extra').hidden = !info.extra;
   // Passt der Name nicht in eine Zeile, bekommt er zwei kleinere
   const inner = title.querySelector('.bar-pick') || title;
-  title.classList.toggle('is-long', inner.scrollWidth > inner.clientWidth + 1 || title.scrollWidth > title.clientWidth + 1);
+  title.classList.add('is-measuring');                                 // der Pfeil hängt über den Rand und zählt nicht mit
+  const long = inner.scrollWidth > inner.clientWidth + 1 || title.scrollWidth > title.clientWidth + 1;
+  title.classList.remove('is-measuring');
+  title.classList.toggle('is-long', long);
   const bar = $('#appbar');
   const planTab = $('.tab[data-tab="plan"]');
   if (planTab && Views.plan && Views.plan.note) planTab.classList.toggle('has-note', Views.plan.note());

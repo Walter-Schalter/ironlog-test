@@ -28,7 +28,7 @@ export const LibraryPage = {
       <button type="button" class="btn btn--tonal btn--lg btn--block" data-act="lib-add-ex">${icon('plus')}Neue Übung</button>
       ${groups.map((g) => html`
         <section class="box lines lines--lib" data-key="lib-${g.c.id}" data-lib-group>
-          <div class="lines-head"><h2>${g.c.name}</h2><span>${plural(g.items.length, 'Übung', 'Übungen')}</span></div>
+          <div class="list-head"><h2>${g.c.name}</h2><span>${plural(g.items.length, 'Übung', 'Übungen')}</span></div>
           ${g.items.map((ex) => {
             const machines = Idx.machinesOf(ex.id).map((m) => m.name);
             return html`

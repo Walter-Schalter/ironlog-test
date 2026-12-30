@@ -458,11 +458,11 @@ export function fmtForecastSpan(days, restKg = 0) {
   const name = (v) => (months ? (v === 1 ? 'Monat' : 'Monate') : (v === 1 ? 'Woche' : 'Wochen'));
   const lo = Math.max(1, Math.round(days.min / unit));
   const mid = Math.max(1, Math.round(days.mid / unit));
-  const vague = `ca. ${mid} ${name(mid)}, noch unsicher`;                    // eine Spanne wie „3–59 Wochen“ hilft niemandem
+  const vague = `etwa ${mid} ${name(mid)}, noch unsicher`;                    // eine Spanne wie „3–59 Wochen“ hilft niemandem
   if (!Number.isFinite(days.max)) return vague;
   const hi = Math.max(lo, Math.round(days.max / unit));
   if (hi > Math.max(3 * lo, lo + 6)) return vague;
-  return lo === hi ? `ca. ${lo} ${name(lo)}` : `ca. ${lo}–${hi} ${name(hi)}`;
+  return lo === hi ? `etwa ${lo} ${name(lo)}` : `etwa ${lo} bis ${hi} ${name(hi)}`;
 }
 /** Ungefähres Datum: nah „um den 28. Dez.“, fern „Mitte April 2027“. */
 export function fmtApproxDate(iso, today) {

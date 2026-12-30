@@ -118,8 +118,8 @@ export function fmtWeekRange(monday) {
   const a = parseIso(monday);
   const b = parseIso(addDays(monday, 6));
   const year = isLongAgo(toIso(b)) ? ` ${b.getFullYear()}` : '';
-  if (a.getMonth() === b.getMonth()) return `${a.getDate()}.–${b.getDate()}. ${MONTHS_SHORT[b.getMonth()]}${year}`;
-  return `${a.getDate()}. ${MONTHS_SHORT[a.getMonth()]} – ${b.getDate()}. ${MONTHS_SHORT[b.getMonth()]}${year}`;
+  if (a.getMonth() === b.getMonth()) return `${a.getDate()}. bis ${b.getDate()}. ${MONTHS_SHORT[b.getMonth()]}${year}`;
+  return `${a.getDate()}. ${MONTHS_SHORT[a.getMonth()]} bis ${b.getDate()}. ${MONTHS_SHORT[b.getMonth()]}${year}`;
 }
 
 export function fmtAgo(ts) {

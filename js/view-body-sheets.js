@@ -4,7 +4,7 @@ import {
   raw, html, cls, icon, todayIso, isValidIso, parseIso, fmtDate, relativeDay, fmtNum, numToInput, parseNum, clamp, plural, uid, haptic, patch
 } from './utils.js';
 import { MONTHS } from './constants.js';
-import { toast, toastUnsaved, Sheets, confirmDialog, formSheet, renderView } from './ui.js';
+import { toast, toastUnsaved, Sheets, amountBox, amountLen, confirmDialog, formSheet, renderView } from './ui.js';
 import {
   WEIGHT_MIN, WEIGHT_MAX, CM_MIN, CM_MAX, BODY_SINGLE, BODY_PAIRS, BODY_KEYS, hasSidedMeasures, prevBodyValue,
   WG, weightGoalStatus, weightTrend, weightForecast, fmtKg, fmtForecastSpan, fmtApproxDate, fmtKgRate, forecastHint,
@@ -190,7 +190,7 @@ export async function openWeightGoals() {
           <p class="hint"><b>Prognose:</b> Wer leichter wird, verbraucht weniger, deshalb lässt das Tempo mit der Zeit nach. Das rechnet IRONLOG ein.${v.finalFc && v.finalFc.status === 'ok' && v.finalFc.days.mid >= 14
             ? ` Bis zu deinem Ziel sind es so etwa ${plural(Math.round(v.finalFc.days.mid / 7), 'Woche', 'Wochen')}, bei gleichem Tempo wären es ${fmtNum(Math.round(v.finalFc.linearDays / 7), 0)}.` : ''} Fehlende Kalorien-Einträge stören nicht, gerechnet wird nur mit dem Gewicht.</p>
           <p class="hint"><b>Spanne:</b> So unsicher ist dein Tempo noch. Sie wird kleiner, je öfter du dich wiegst, und gilt, solange du isst und trainierst wie zuletzt.</p>
-          <p class="hint"><b>Quelle:</b> Hall u. a., The Lancet 2011, 378: 826–837, Grundlage des Body Weight Planner der US-Gesundheitsinstitute (NIH).</p>
+          <p class="hint"><b>Quelle:</b> Hall u. a., The Lancet 2011, 378: 826 bis 837, Grundlage des Body Weight Planner der US-Gesundheitsinstitute (NIH).</p>
         </div>` : ''}`;
 
     if (!s.hasTarget) {
@@ -370,8 +370,6 @@ export function openCheckinSheet({ checkin = null, measures = false, resume = nu
     return v === null || p === null ? '' : deltaChip(v - p, unit, deltaKind(key));
   };
   const kgPlace = () => (prevOf('kg') === null ? '0,0' : fmtNum(prevOf('kg'), 2));
-  /** Breite des Gewichts in Ziffern, ein Komma zählt halb */
-  const len = () => { const t = String(st.kg || '') || kgPlace(); return t ? Math.max(1.5, t.length - 0.5 * (t.match(/[,.]/g) || []).length) : 3; };
   const mInput = (key, label, focus = false) => html`
     <span class="bm-cell"><input class="input num bm-in" type="text" inputmode="decimal" autocomplete="off" value="${st.m[key] || ''}" placeholder="${prevOf(key) === null ? '' : numToInput(prevOf(key))}"
            data-n-input="m" data-k="${key}" data-select-on-focus ${focus ? raw('data-autofocus') : ''} aria-label="${label} in cm"><span class="bm-delta" data-delta="${key}">${liveDelta(key, st.m[key] || '', 'cm')}</span></span>`;
@@ -382,10 +380,8 @@ export function openCheckinSheet({ checkin = null, measures = false, resume = nu
           <input class="input num" id="bc-date" type="date" value="${st.date}" max="${today}" data-n-input="date">
         </div>`;
   const kgRow = () => (kgFirst ? html`
-        <div class="bkg" style="--len:${len()}">
-          <label class="sr-only" for="bc-kg">Gewicht in kg</label>
-          <span class="bkg-line"><input class="input num" id="bc-kg" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"
-                 value="${st.kg}" data-autofocus="select" data-select-on-focus data-n-input="kg" placeholder="${kgPlace()}"><span aria-hidden="true">kg</span></span>
+        <div class="bkg">
+          ${amountBox({ id: 'bc-kg', label: 'Gewicht in kg', value: st.kg, unit: 'kg', input: 'kg', step: 0.1, placeholder: kgPlace(), stepLabel: '0,1 kg' })}
           <p class="bc-line"><span>${hintPrev('kg', 'kg')}</span> <span data-delta="kg">${liveDelta('kg', st.kg, 'kg')}</span></p>
         </div>` : html`
         <div class="bline">
@@ -465,7 +461,7 @@ export function openCheckinSheet({ checkin = null, measures = false, resume = nu
         const t = e.target;
         const k = t.dataset.nInput;
         unsaved = true;
-        if (k === 'kg') { st.kg = t.value; updDelta('kg', t.value, 'kg'); if (kgFirst) t.closest('.bkg').style.setProperty('--len', len()); }
+        if (k === 'kg') { st.kg = t.value; updDelta('kg', t.value, 'kg'); if (kgFirst) t.closest('.amt').style.setProperty('--len', amountLen(t.value, kgPlace())); }
         else if (k === 'note') st.note = t.value;
         else if (k === 'm') { st.m[t.dataset.k] = t.value; updDelta(t.dataset.k, t.value, 'cm'); }
       });
@@ -478,7 +474,17 @@ export function openCheckinSheet({ checkin = null, measures = false, resume = nu
         const b = e.target.closest('[data-n]');
         if (!b) return;
         e.preventDefault();          // Morphing kann den Knopf umbauen – kein versehentliches Absenden
-        if (b.dataset.n === 'measures') {
+        if (b.dataset.n === 'step') {
+          // Leeres Feld: ab dem letzten Gewicht weiterzählen
+          const now = parseNum(st.kg) ?? prevOf('kg');
+          if (now === null) return;
+          st.kg = numToInput(clamp(Math.round((now + Number(b.dataset.d)) * 100) / 100, WEIGHT_MIN, WEIGHT_MAX));
+          unsaved = true;
+          el.querySelector('#bc-kg').value = st.kg;
+          el.querySelector('.amt').style.setProperty('--len', amountLen(st.kg));
+          updDelta('kg', st.kg, 'kg');
+          haptic();
+        } else if (b.dataset.n === 'measures') {
           st.showMeasures = true;
           rerender();
           const f = el.querySelector('[data-k="neck"]') || el.querySelector('[data-k="waist_r"]');

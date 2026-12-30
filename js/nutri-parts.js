@@ -25,6 +25,9 @@ function reading(key, total, goal) {
   };
 }
 
+/** In Kacheln und Ringen reichen ganze Zahlen; unter 10 bleibt die Nachkommastelle stehen. Genau steht es in der Tabelle. */
+const short = (k, v) => fmtN(k, Math.abs(v) >= 10 ? Math.round(v) : v);
+
 /** Ring für Kalorien oder Eiweiß: in der Mitte, was noch offen ist, darunter gegessen von Ziel. Mit add (Dialoge) zeigt ein helleres Stück, was gerade dazukommt. */
 export function goalTile(key, eaten, goal, { add = null } = {}) {
   const plus = Number(add) || 0;
@@ -32,10 +35,10 @@ export function goalTile(key, eaten, goal, { add = null } = {}) {
   const r = reading(key, total, goal);
   const kcal = key === 'kcal';
   const unit = kcal ? 'kcal' : 'g';
-  const foot = add !== null ? `+${fmtN(key, plus)} ${unit}` : goal ? `${fmtN(key, eaten)} von ${fmtN(key, goal)}${kcal ? '' : ' g'}` : 'ohne Ziel';
+  const foot = add !== null ? `+${short(key, plus)} ${unit}` : goal ? `${short(key, eaten)} von ${fmtN(key, goal)}${kcal ? '' : ' g'}` : 'ohne Ziel';
   return html`
     <span class="${cls('ringw gtile', r.over && 'is-over', !r.over && ['over', 'exact'].includes(r.state) && 'is-good')}" data-state="${r.state}" data-c="${key}">
-      ${ringMarkup(goal ? eaten / goal : 0, html`<span>${r.cap}</span><b class="gtile-val">${fmtN(key, r.val)}${kcal ? '' : ' g'}</b><span>${kcal ? 'kcal' : NUTRI_META[key].label}</span>`, { add: goal ? plus / goal : 0, over: kcal && Boolean(goal) && total > goal * 1.05 })}
+      ${ringMarkup(goal ? eaten / goal : 0, html`<span>${r.cap}</span><b class="gtile-val">${short(key, r.val)}${kcal ? '' : ' g'}</b><span>${kcal ? 'kcal' : NUTRI_META[key].label}</span>`, { add: goal ? plus / goal : 0, over: kcal && Boolean(goal) && total > goal * 1.05 })}
       <span class="ringw-foot">${foot}</span>
     </span>`;
 }
@@ -44,14 +47,16 @@ export function macroMeter(key, eaten, goal) {
   return html`
     <span class="mac" data-k="${key}">
       <small>${NUTRI_META[key].label}</small>
-      <b class="mac-val">${fmtN(key, eaten)}<s>${goal ? `/${fmtN(key, goal)}` : ' g'}</s></b>
+      <b class="mac-val">${short(key, eaten)}<s>${goal ? `/${fmtN(key, goal)}` : ' g'}</s></b>
       ${goal ? barMarkup(eaten, goal, { tone: 'quiet' }) : ''}
     </span>`;
 }
 
-/** Fünf Werte nebeneinander, immer in derselben Reihenfolge. */
-export function fiveValues(v) {
-  return html`<div class="nums five">${NUTRI_KEYS.map((k) => html`<span data-c="${k}"><small>${{ carbs: 'Kohlenh.', fiber: 'Ballastst.', kcal: 'kcal' }[k] || NUTRI_META[k].short}</small><b>${fmtN(k, v[k])}${k === 'kcal' ? '' : html`<s> g</s>`}</b></span>`)}</div>`;
+/** Die Nährwerte nebeneinander, immer in derselben Reihenfolge. kcal: false, wenn die Kalorien schon unter dem Ring stehen. */
+export function fiveValues(v, { kcal = true } = {}) {
+  // Der Balken zeigt, woraus es besteht: gemessen am größten der vier Nährstoffe
+  const most = Math.max(1, ...NUTRI_KEYS.filter((k) => k !== 'kcal').map((k) => v[k] || 0));
+  return html`<div class="${cls('nums five', !kcal && 'is-four')}">${NUTRI_KEYS.filter((k) => kcal || k !== 'kcal').map((k) => html`<span data-c="${k}" style="--p:${k === 'kcal' ? 1 : Math.min(1, (v[k] || 0) / most).toFixed(3)}"><small>${{ carbs: 'Kohlenh.', fiber: 'Ballastst.', kcal: 'kcal' }[k] || NUTRI_META[k].short}</small><b>${fmtN(k, v[k])}${k === 'kcal' ? '' : html`<s> g</s>`}</b></span>`)}</div>`;
 }
 
 /** Tabelle gegessen/Ziel/offen. */

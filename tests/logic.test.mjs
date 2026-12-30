@@ -1934,7 +1934,7 @@ describe('Gewichtsziele und Prognose (3.4)', () => {
       assert.ok(f.days.min < f.days.mid && f.days.mid < f.days.max);
       near(f.linearDays, 70, 1e-6);
       assert.ok(f.days.mid > f.linearDays, 'mit nachlassendem Tempo dauert es länger');
-      assert.equal(app.fmtForecastSpan(f.days), 'ca. 10–12 Wochen');
+      assert.equal(app.fmtForecastSpan(f.days), 'etwa 10 bis 12 Wochen');
       assert.equal(f.date, app.addDays(TODAY, Math.round(f.days.mid)));
       assert.equal(app.fmtApproxDate(f.date, TODAY), 'Mitte Februar 2027');
     });
@@ -1942,7 +1942,7 @@ describe('Gewichtsziele und Prognose (3.4)', () => {
       const f = app.weightForecast(trend(0.25, 0.03, 70), 72, TODAY, 1);
       assert.equal(f.status, 'ok');
       near(f.towardPerWeek, 0.25);
-      assert.equal(app.fmtForecastSpan(f.days), 'ca. 8–10 Wochen');
+      assert.equal(app.fmtForecastSpan(f.days), 'etwa 8 bis 10 Wochen');
     });
     test('Stillstand unter 0,1 kg/Woche', () => {
       for (const r of [0, 0.05, -0.09]) assert.equal(app.weightForecast(trend(r), 85, TODAY, -1).status, 'stall', String(r));
@@ -1978,7 +1978,7 @@ describe('Gewichtsziele und Prognose (3.4)', () => {
       const f = app.weightForecast(trend(-0.2, 0.25), 88, TODAY, -1);     // langsamster Fall: kein Fortschritt
       assert.equal(f.status, 'ok');
       assert.equal(f.days.max, Infinity);
-      assert.match(app.fmtForecastSpan(f.days), /^ca\. \d+ Wochen, noch unsicher$/);
+      assert.match(app.fmtForecastSpan(f.days), /^etwa \d+ Wochen, noch unsicher$/);
     });
     test('letzter Check-in liegt zurück: Restzeit zählt ab heute', () => {
       const today = app.addDays(TODAY, 7);
@@ -1988,10 +1988,10 @@ describe('Gewichtsziele und Prognose (3.4)', () => {
     });
     test('Texte: Wochen, Monate, „in den nächsten Tagen“, Datum nah und fern', () => {
       assert.equal(app.fmtForecastSpan({ min: 1, mid: 2, max: 3 }), 'in den nächsten Tagen');
-      assert.equal(app.fmtForecastSpan({ min: 6, mid: 7, max: 8 }), 'ca. 1 Woche');
-      assert.equal(app.fmtForecastSpan({ min: 60, mid: 70, max: 80 }), 'ca. 9–11 Wochen');
-      assert.equal(app.fmtForecastSpan({ min: 200, mid: 240, max: 290 }), 'ca. 7–10 Monate');
-      assert.equal(app.fmtForecastSpan({ min: 200, mid: 240, max: Infinity }), 'ca. 8 Monate, noch unsicher');
+      assert.equal(app.fmtForecastSpan({ min: 6, mid: 7, max: 8 }), 'etwa 1 Woche');
+      assert.equal(app.fmtForecastSpan({ min: 60, mid: 70, max: 80 }), 'etwa 9 bis 11 Wochen');
+      assert.equal(app.fmtForecastSpan({ min: 200, mid: 240, max: 290 }), 'etwa 7 bis 10 Monate');
+      assert.equal(app.fmtForecastSpan({ min: 200, mid: 240, max: Infinity }), 'etwa 8 Monate, noch unsicher');
       assert.equal(app.fmtApproxDate(app.addDays(TODAY, 2), TODAY), '');
       assert.equal(app.fmtApproxDate('2026-12-20', TODAY), 'um den 20. Dez.');
       assert.equal(app.fmtApproxDate('2027-01-04', TODAY), 'um den 4. Jan. 2027');
@@ -2006,7 +2006,7 @@ describe('Gewichtsziele und Prognose (3.4)', () => {
       assert.equal(near1.status, 'ok');
       assert.equal(final.status, 'ok');
       assert.ok(near1.days.mid < final.days.mid);
-      assert.match(app.fmtForecastSpan(final.days), /^ca\. \d+(–\d+)? Wochen$/);
+      assert.match(app.fmtForecastSpan(final.days), /^etwa \d+( bis \d+)? Wochen$/);
     });
   });
 

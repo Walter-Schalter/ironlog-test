@@ -116,13 +116,13 @@ function goalBox(v) {
   const n = s.next;
   const span = n ? (v.nextFc.status === 'ok' ? fmtForecastSpan(v.nextFc.days, n.restKg) : forecastHint(v.nextFc, v.trend).short) : '';
   const step = n && n.kind !== 'target';
-  const rest = s.reached ? 'Neues Ziel festlegen' : [n.restKg ? `noch ${fmtKg(n.restKg)}` : '', span.replace(', noch unsicher', '')].filter(Boolean).join(' · ');
+  const rest = s.reached ? 'Neues Ziel festlegen' : [n.restKg ? `noch ${fix1(n.restKg)} kg` : '', span.replace(', noch unsicher', '')].filter(Boolean).join(' · ');
   return html`
     <button type="button" class="${cls('box goal-row', s.reached && 'is-reached')}" data-act="weight-goals">
       <span class="nums">
-        ${s.startKg !== null ? html`<span><small>Start</small> <b>${fmtNum(s.startKg, 1)}</b></span>` : ''}
-        ${step ? html`<span class="is-acc"><small>Nächstes Ziel</small> <b>${fmtNum(n.kg, 1)}<s> kg</s></b></span>` : ''}
-        <span class="${cls(!step && 'is-acc')}"><small>${s.reached ? 'Ziel erreicht' : 'Ziel'}</small> <b>${fmtNum(s.targetKg, 1)}${step ? '' : html`<s> kg</s>`}</b></span>
+        ${s.startKg !== null ? html`<span><small>Start</small> <b>${fix1(s.startKg)}</b></span>` : ''}
+        ${step ? html`<span class="is-acc"><small>Nächstes Ziel</small> <b>${fix1(n.kg)}<s> kg</s></b></span>` : ''}
+        <span class="${cls(!step && 'is-acc')}"><small>${s.reached ? 'Ziel erreicht' : 'Ziel'}</small> <b>${fix1(s.targetKg)}${step ? '' : html`<s> kg</s>`}</b></span>
       </span>
       ${s.startKg !== null && s.totalKg > 0 ? bandMarkup(s.reached ? 1 : s.progress || 0) : ''}
       ${rest ? html`<span class="ctr">${rest}</span>` : ''}

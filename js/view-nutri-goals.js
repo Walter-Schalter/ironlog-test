@@ -31,7 +31,7 @@ function splitMarkup(v, label) {
       <p class="gs-cap">${label}</p>
       <p class="gs-big"><b>${v.kcal ? fmtN('kcal', v.kcal) : '–'}</b> kcal</p>
       ${sum ? html`
-        <div class="gs-bar" aria-hidden="true">${parts.map((p) => html`<span data-k="${p.k}">${Array.from({ length: Math.max(1, Math.round(p.kcal / sum * 60)) }, () => html`<i></i>`)}</span>`)}</div>
+        <div class="gs-bar" aria-hidden="true">${parts.map((p) => html`<i data-k="${p.k}" style="flex-grow:${(p.kcal / sum * 100).toFixed(1)}"></i>`)}</div>
         <div class="gs-key">${parts.map((p) => html`<span data-k="${p.k}">${NUTRI_META[p.k].label} <b>${fmtNum(Math.round(p.kcal / sum * 100), 0)}${'\u00a0'}%</b></span>`)}</div>` : ''}
     </section>`;
 }
@@ -92,7 +92,7 @@ export function nutriGoalsMarkup() {
         </button>
         ${open ? html`<ul class="goal-hist">${hist.map((g, i) => {
           const until = i > 0 ? addDays(hist[i - 1].from, -1) : null;
-          return html`<li><b>${fmtDate(g.from, 'numeric')}${until ? ` – ${fmtDate(until, 'numeric')}` : ' – heute'}</b>
+          return html`<li><b>${fmtDate(g.from, 'numeric')}${until ? ` bis ${fmtDate(until, 'numeric')}` : ' bis heute'}</b>
             <span>${goalLine(g)}</span>
             ${g.trainOn ? html`<span>Trainingstag: ${goalLine(Object.fromEntries(NUTRI_KEYS.map((k) => [k, g.train[k] || g[k]])))}</span>` : ''}</li>`;
         })}</ul>` : ''}

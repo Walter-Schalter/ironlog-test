@@ -13,6 +13,7 @@
 /* ---------- Die Woche: je Tag eine Karte, Pausen niedriger und zu zweit ------------------------ */
 .plan-days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
 .pday.row { grid-column: 1 / -1; min-height: 84px; padding: 10px 16px 10px 14px; background: var(--card); box-shadow: var(--card-edge); transition: transform var(--t1) var(--ease); }
+.pday.row.lit { background: var(--lit); box-shadow: var(--lit-edge); }
 .pday.row:active { transform: scale(0.985); }
 .pday-wd i { font-style: normal; }
 .pday-wd.is-many { font-size: 0.8125rem; line-height: 14px; }
@@ -58,8 +59,7 @@
 .drag-handle .icon { width: 19px; height: 19px; }
 
 /* Dialog einer Übung: Die Satzzahl ist der Blickfang */
-.stepper--sets { grid-template-columns: 56px 1fr 56px; padding: 4px 0 14px; }
-.stepper--sets .stepper-btn { width: 56px; height: 56px; }
+.stepper--sets { min-height: 92px; padding: 0 16px; }
 .stepper-out { color: var(--ink2); font-size: 0.9375rem; text-align: center; }
 .stepper-out b { display: block; color: var(--ink); font-family: var(--font-num); font-size: 2.75rem; font-weight: 700; letter-spacing: -0.05em; line-height: 1; }
 .stepper-btn:disabled { opacity: 0.35; }

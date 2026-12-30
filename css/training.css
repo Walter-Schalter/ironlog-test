@@ -5,6 +5,7 @@
 .bar-pick::after { content: ""; position: absolute; inset: -14px -10px 0; }
 .bar-pick .icon { display: inline-block; width: 18px; height: 18px; margin: 0 -20px 0 2px; vertical-align: -1px; color: var(--ink2); }
 .appbar-title:has(.bar-pick .icon) { padding-right: 20px; padding-left: 20px; margin-right: -20px; margin-left: -20px; max-width: calc(100% + 40px); }
+.is-measuring .bar-pick .icon, .is-measuring .bar-pick::after { display: none; }
 .is-long .bar-pick .icon { margin-right: 0; }
 .bar-date { position: relative; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; font: inherit; }
 button.bar-date::after, .bar-date button::after { content: ""; position: absolute; inset: -6px -8px -20px; }
@@ -112,7 +113,7 @@ button.bar-date::after, .bar-date button::after { content: ""; position: absolut
 .one { white-space: pre; }
 
 /* ---------- Satz-Tabelle: schließt links und rechts mit dem Gerätefeld ab ---------------------------------- */
-.sets { display: grid; gap: 8px; }
+div.sets { display: grid; gap: 8px; }
 .set-cols, .drop-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr) 44px 48px; align-items: center; gap: 8px; }
 .set-head { min-height: 16px; color: var(--ink2); font-size: 0.8125rem; font-weight: 500; line-height: 16px; text-align: center; }
 .set-head button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font: inherit; }
