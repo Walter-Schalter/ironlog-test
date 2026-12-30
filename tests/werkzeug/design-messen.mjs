@@ -66,7 +66,7 @@ const measure = () => {
   out.primary = [...view.querySelectorAll('.btn--primary')].filter(seen).length;
   const all = [...view.querySelectorAll(CARD)].filter((c) => seen(c) && !c.parentElement.closest(CARD)).map((c) => c.getBoundingClientRect());
   out.first = all.length ? Math.round(Math.min(...all.map((c) => c.top)) + scrollY) : null;
-  out.edge = Math.max(0, ...all.map((c) => Math.abs(c.left - (innerWidth - c.right))));
+  out.edge = all.length ? Math.abs(Math.min(...all.map((c) => c.left)) - (innerWidth - Math.max(...all.map((c) => c.right)))) : 0;
   const title = document.querySelector('#appbar h1'); const range = document.createRange(); range.selectNodeContents(title);
   const t = range.getBoundingClientRect(); out.title = Math.round(Math.abs((t.left + t.right) / 2 - innerWidth / 2));
   out.mirror = Math.round(Math.max(0, ...[...view.querySelectorAll('.acts')].filter(seen).map((row) => {
@@ -103,7 +103,7 @@ await browser.close();
 server.close();
 
 const LIMITS = [
-  ['Schriftgrößen', uniq(all.sizes), 6], ['Schriftstärken', uniq(all.weights), 3], ['Rundungen', uniq(all.radii), 2],
+  ['Schriftgrößen', uniq(all.sizes), 8], ['Schriftstärken', uniq(all.weights), 3], ['Rundungen', uniq(all.radii), 2],
   ['Linke Textkanten in Karten', uniq(all.left), 1], ['Abstände zwischen Karten', uniq(all.gaps), 1]
 ];
 let bad = 0;

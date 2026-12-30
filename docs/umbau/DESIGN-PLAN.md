@@ -4,14 +4,16 @@ Auftrag (Leon, 30.12.2026): „pass endlich das Design an, dass es optisch anspr
 **Maßstab ist das Zielbild:** `docs/umbau/zielbild/zielbild.png` (Quelle `zielbild.html`, 412 px, Demo-Zahlen). Exakte Werte stehen im CSS der HTML-Datei.
 Ab 8.0.0 ersetzt dieser Plan die Regeln in `RICHTUNG.md`, wo sie sich widersprechen. „Wenig Text“ und „Abgelehnt“ gelten weiter.
 
-**Leitsatz: Jede Seite hat eine Mittelachse, eine Hauptsache und ein Orange. Alles andere ist ruhig und gleich.**
+**Leitsatz: Jede Seite hat eine Mittelachse und genau eine leuchtende Karte. Das Licht zeigt, worum es gerade geht.**
+
+Das erste Zielbild (mittig, aber flach und graubraun, ohne Schein und Rand) gefiel Leon „nicht ganz“. Dazu: „ich stehe extrem auf Ästhetik und Funktionalität“, Entscheidung frei. Das jetzige Bild hat deshalb Tiefe, Licht, kräftigen Kontrast, das Ringpaar aus Gym Tracker und mehr Nutzen je Fläche.
 
 ## 1. Befund: warum 7.2.0 unruhig wirkt
 Gemessen mit `node tests/werkzeug/design-messen.mjs` (6 Hauptseiten, 412 px, Orange):
 
 | Was | 7.2.0 | Ziel |
 | --- | --- | --- |
-| Schriftgrößen | 14 | 6 |
+| Schriftgrößen | 14 | 8 |
 | Schriftstärken | 15 | 3 |
 | Rundungen | 7 | 2 (dazu Kreis/Kapsel) |
 | linke Textkanten in Karten | 4 | 1 |
@@ -41,36 +43,40 @@ Dazu auf den Bildern gesehen:
 | Symmetrie hängt mit schnellen Schönheitsurteilen zusammen (eine Studie fand das nur bei Männern) | Mittelachse als Grundregel | [Zheng 2009](https://www.microsoft.com/en-us/research/?p=693099) |
 | Größe, Farbe und Fläche lenken zum Wichtigsten; Knöpfe ohne Wort werden schlechter gefunden | Hauptknopf groß und mittig, Wörter bleiben | [Google](https://design.google/library/expressive-material-design-google-research) |
 | Weniger Markenfarbe in den Grautönen, exakte Ausrichtung („man spürt es, man sieht es nicht“) | ein neutraler Grauton, Orange nur mit Bedeutung | [Linear](https://linear.app/now/how-we-redesigned-the-linear-ui) |
-| Im Dunkeln entsteht Tiefe durch hellere Flächen, nicht durch Schatten | drei Flächenstufen, keine Glanzverläufe | [Material](https://m2.material.io/design/color/dark-theme.html) |
+| Im Dunkeln entsteht Tiefe durch hellere Flächen, nicht durch Schatten | Karten heben sich durch Fläche und eine helle Oberkante ab | [Material](https://m2.material.io/design/color/dark-theme.html) |
 
-## 3. Stil (verbindlich)
-**Raster:** Seitenrand 16, Abstand zwischen allem 12, Innenabstand der Karte 16. Weitere Abstände nur 4 und 8.
-**Formen:** Karte 28, alles in der Karte 12, Knöpfe und Umschalter volle Kapsel. Keine Ränder um Karten, nur 1 px Licht oben (`rgba(255,255,255,.06)`).
-**Schrift (Inter):** 11 · 13 · 15 · 17 · 22 · 40, Stärken 500 · 600 · 700. 11 nur für Reiter und Satz-Timer. 40 nur für die eine Hauptzahl der Seite. Eingabefelder 22, sonst mindestens 16 (Ausnahme zur Reihe, iPhone zoomt sonst).
-**Farben:** Grund `#000000` ohne Schein · Karte `#141210` · Feld und Kachel `#211e1b` · leere Spur `#2b2825` · gewählt `#3a3530` · Text `#faf7f4` · Nebentext `#a8a19a`.
-**Orange** `#ff7a1a` in genau drei Rollen: (1) Verlauf `135deg #ffb52e → #ff6f14` nur auf dem einen nächsten Schritt und auf „heute“, (2) volle Stufen = geschafft, (3) Symbol oder Zahl, die hervorgehoben ist. Nie als Umrandung oder braune Fläche (Ausnahme: abgehakter Satz).
-Nährstofffarben bleiben, aber nur als schmaler Balken.
-**Bewegung:** 200 bis 400 ms, weich, ohne Nachfedern. Stufen gehen der Reihe nach an, Zahlen laufen hoch, Druck verkleinert auf 0,97. „Bewegung reduzieren“ schaltet alles ab.
-**Andere acht Schemata:** erben Formen, Raster und Schrift; Farben müssen lesbar bleiben (Kontrast-Tests), Feinschliff ist nicht nötig.
+## 3. Stil (verbindlich, exakte Werte im CSS von `zielbild.html`)
+**Raster:** Seitenrand 16, Abstand zwischen allem 12, Innenabstand der Karte 16.
+**Formen:** Karte und Dialog 24, alles darin 12, Knöpfe und Umschalter volle Kapsel.
+**Karte:** neutraler Verlauf `#19191c → #101012`, Haarlinie `rgba(255,255,255,.055)`, helle Oberkante `rgba(255,255,255,.09)`. Kein Orange, kein Blaustich.
+**Leuchtende Karte (`.lit`), genau eine je Seite:** Licht mittig von oben (13 % Orange), orange Haarlinie, weicher Schein darunter. Training: offene Übung. Ernährung: Tagesstand. Körper: Trend. Fortschritt: Figur. Plan: heutiger Tag. Seiten ohne klare Hauptsache haben keine.
+**Flächen:** Seite `#000000` ohne Schein oben · Kachel `#232327` · Zahlenfeld vertieft `#0a0a0b` · leere Stufe `#2a2a2f` · gewählt `#2f2f35` · Text `#fafafa` · Nebentext `#a3a3ab`.
+**Schrift (Inter):** 11 · 13 · 15 · 17 · 19 · 24 · 30 · 44, Stärken 500 · 600 · 700. 11 nur Reiter, Satz-Timer, Wochenleiste und Achse. Titel 24, Zahl im Ring 30, Hauptzahl 44. Texteingaben mindestens 16 (iPhone zoomt sonst), also 17.
+**Orange, drei Rollen:** (1) Verlauf `#ffbe3d → #ff6a13` mit Schein: der eine nächste Schritt und „heute“. (2) Leuchtende Stufen: geschafft. (3) Getönt mit oranger Schrift `#ff8a30`: weitere Knöpfe, aktiver Reiter, ausgewählt. Nährstofffarben nur als schmaler Balken.
+**Schein** nur an Dingen, die wirklich leuchten sollen: Stufen, Kurve, Muskeln, Hauptknopf, heute.
+**Bewegung:** 200 bis 400 ms, weich, ohne Nachfedern. Stufen gehen der Reihe nach an, Zahlen laufen hoch, das Licht wandert beim Wechsel der Übung zur nächsten Karte, Druck verkleinert auf 0,97. „Bewegung reduzieren“ schaltet alles ab. Muss auf dem Handy flüssig bleiben: Schein nicht animieren.
+**Andere acht Schemata:** erben Formen, Raster und Schrift; lesbar bleiben (Kontrast-Tests), Feinschliff nicht nötig.
 
 ## 4. Bausteine (einer je Aufgabe)
-1. **Kopf:** Spalten 88 · Mitte · 88. Titel und Unterzeile mittig, links und rechts je höchstens ein runder Knopf (44) oder die Uhr. Auf jeder Seite gleich hoch. Unterseiten: links Zurück.
-2. **Wochenleiste:** ein Baustein für Training und Ernährung, Montag bis Sonntag, 7 gleiche Spalten, darunter eine Stufe. Wischen blättert wie bisher.
-3. **Zeile:** Kachel 44, Titel 15, Unterzeile 13, rechts ein Ding. Karte 76 hoch.
-4. **Satzzeile:** 44 · 1fr · 1fr · 44 · 48, bündig mit dem Gerätefeld. Der nächste Satz trägt den Verlauf auf dem Haken.
-5. **Hauptknöpfe:** immer spiegelgleich. Drei: Hauptknopf in der Mitte. Zwei: gleich breit. Einer: volle Breite.
+1. **Kopf:** Spalten 88 · Mitte · 88, überall gleich hoch. Titel und eine nützliche Unterzeile mittig, links und rechts je ein runder Knopf (44) zu einer vorhandenen Unterseite. Unterseiten: links Zurück. Kein leerer Kopf.
+2. **Wochenleiste:** ein Baustein für Training und Ernährung, Montag bis Sonntag, darunter eine Stufe. Training zeigt zusätzlich den Tagesnamen. Wischen blättert wie bisher.
+3. **Zeile:** Kachel 44, Titel 15, Unterzeile 13, rechts ein Ding.
+4. **Satzzeile:** 44 · 1fr · 1fr · 44 · 48, bündig mit dem Gerätefeld. Der nächste Satz trägt den leuchtenden Haken.
+5. **Knopfreihe (`.acts`):** immer spiegelgleich. Drei: Hauptknopf in der Mitte und breiter. Zwei: gleich breit. Einer: volle Breite. Ausnahme nur unten im Dialog.
 6. **Zahlenreihe:** 3 oder 4 gleiche Spalten, mittig, Beschriftung oben, Zahl darunter.
-7. **Stufenring groß** (60 Striche) und **Stufenband** (immer volle Breite, Stückzahl = Ziel).
-8. **Umschalter:** Kapsel mit gleich breiten Feldern. **Tab-Leiste:** fünf gleiche Spalten, aktiv nur orange Symbol und Wort.
-9. **Dialog:** Titel mittig, Schließen rechts, ein Hauptknopf unten in voller Breite.
+7. **Stufenring** (24 Stücke, 148 px, in der Mitte „noch …“) und **Stufenband** (volle Breite, Stückzahl = Ziel).
+8. **Umschalter** als Kapsel mit gleich breiten Feldern. **Tab-Leiste:** fünf gleiche Spalten, aktiv getönte Kapsel mit Licht von oben.
+9. **Dialog:** Titel mittig, Schließen rechts, Licht von oben, Hauptknopf unten.
+10. **Muskelfigur:** groß im Fortschritt, klein (64 px) in jeder Trainingszeile im Plan. Dieselbe Zeichnung, dieselben Farben.
 
 ## 5. Seite für Seite
-**Training:** Kalender links, Tagesname mittig (Tipp wechselt den Tag), Uhr rechts, Satzband unter dem Titel. Offene Übung mit mittigem Namen. **Zugeklappte Übungen behalten rechts den Haken** (ein Tipp = ein Satz), im Zielbild steht dort nur ein Pfeil. Gerätehinweis („Sitz auf 4“), Körpergewicht, Drop, Skip, Aufwärmen bleiben.
-**Ernährung:** Verlauf links, ⋯ rechts, Serie als „🔥 12“ mit dem vorhandenen Symbol in der Unterzeile. Großer Ring „noch 1.048“, darunter Kohlenhydrate, Eiweiß, Fett, Ballaststoffe in vier Spalten. Schnell · **Eintragen** · Scan. Dailys zu zweit nebeneinander, Bearbeiten bleibt erreichbar, „Gewohnt“ und Mahlzeiten darunter.
-**Körper:** Trend groß in der Mitte, Kurve über die volle Breite, Umschalter. Gewicht und Maße gleich breit. Heute gewogen bleibt sichtbar. Ziel als Band mit Start, Zwischenziel, Ziel.
-**Fortschritt:** Wochenwahl, zwei Figuren spiegelgleich, drei Zahlen, darunter gleich lange Bänder. Mehr als das Ziel zeigt die Zahl, nicht ein längeres Band.
-**Plan:** sieben gleiche Zeilen (Sa und So dürfen zusammengefasst bleiben), keine grauen Bänder.
-**Unterseiten, Dialoge, Einstellungen, leere Zustände:** nicht im Zielbild, aus denselben Bausteinen. Sie zählen genauso viel wie die Hauptseiten.
+**Training:** Kalender · Tagesname (Tipp wechselt den Tag) · Uhr, darunter das Satzband. Offene Übung leuchtet, Name mittig, „1 von 3“ darüber. Zugeklappte Übungen behalten rechts den Haken (ein Tipp = ein Satz), fertige zeigen nur den Pfeil. Einstell-Notiz, Körpergewicht, Drop, Skip, Aufwärmen bleiben.
+**Ernährung:** Verlauf · Heute mit Datum und Serie · ⋯. Zwei gleich große Ringe: was bei Kalorien und Eiweiß **noch offen** ist, darunter gegessen und Ziel. Kohlenhydrate, Fett, Ballaststoffe in drei Spalten. Schnell · **Eintragen** · Scan. Dailys zu zweit, Bearbeiten bleibt erreichbar, „Gewohnt“ und Mahlzeiten darunter.
+**Körper:** Alle Check-ins · Körper · So wird gerechnet. Heute | **Trend** | Woche, Kurve, Umschalter. Gewicht und Maße gleich breit. Ziel als Band mit Start, nächstem Ziel, Ziel. Tagesverbrauch in drei Spalten.
+**Fortschritt:** Einheiten · Fortschritt · Alle Übungen. Wochenwahl, zwei Figuren, drei Zahlen, Muskeln in zwei Spalten mit gleich langen Bändern. Mehr als das Ziel zeigt die Zahl.
+**Plan:** Übungen und Geräte · Plan · Einstellungen. Trainingstage mit kleiner Muskelfigur, Pausen niedriger, Samstag und Sonntag nebeneinander, darunter Wochenziele (nur was fehlt).
+**Menge eintragen (Dialog):** Vorschläge, große Zahl (Tipp öffnet die Tastatur wie bisher), Minus und Plus in 10-g-Schritten als neue Hilfe, Nährwerte, „Danach heute“ als Ringpaar.
+**Alle anderen Unterseiten, Dialoge, Einstellungen, leere Zustände:** nicht im Zielbild, aus denselben Bausteinen. Sie zählen genauso viel wie die Hauptseiten.
 
 ## 6. Reihenfolge
 Ein Chat baut alles selbst, nacheinander. Grund: 5.0.0 und 6.0.0 wurden aufgeteilt und wirkten uneinheitlich. Unteragenten (höchstens 3 gleichzeitig) nur zum Testen und Fehlersuchen, nie zum Gestalten.
@@ -91,7 +97,7 @@ Zwischenstände auf dem Zweig `design-8` sichern und hochladen. `main` erst mit 
 1. `node tests/werkzeug/design-messen.mjs --streng` endet mit „Alle Design-Grenzen eingehalten“. Grenzen nicht lockern; ändert sich ein Klassenname, das Werkzeug anpassen.
 2. `npm test` und alle Browser-Tests grün. Tests nur ändern, wenn sich die Bedienung laut Plan bewusst geändert hat, nie abschalten.
 3. Jede Zeile in `FUNKTIONEN.md` ist noch erreichbar, mit höchstens so vielen Tipps wie in 7.2.0.
-4. Alle fünf Hauptseiten neben dem Zielbild verglichen, Abweichungen begründet.
+4. Alle fünf Hauptseiten und der Dialog neben dem Zielbild verglichen, Abweichungen begründet.
 5. Bilder bei 320, 390, 412 und 440 px geprüft: nichts abgeschnitten, nichts überlappt.
 6. Update von 7.2.0 ohne Datenverlust, offline startet die App.
 7. Live zeigt `sw.js` die Kennung `8.0.0-pulse`.
