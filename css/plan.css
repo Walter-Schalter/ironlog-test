@@ -47,6 +47,10 @@
 .load-rest { color: var(--ink2); font-size: 0.8125rem; font-weight: 500; line-height: 18px; text-align: center; text-wrap: balance; }
 .load-rest b { color: var(--ink); font-weight: 600; }
 .plan-rest { padding: var(--pad); color: var(--ink2); font-size: 0.8125rem; line-height: 1.5; }
+/* Unterzeile im Tag: lieber zwei Zeilen als unter die Kopfknöpfe. Umbruch nur zwischen Wochentagen und Umfang */
+.bar-day--all { min-width: 0; white-space: normal; text-align: center; text-wrap: balance; }
+.bar-day--all span { white-space: nowrap; }
+.bar-day--all .icon { display: inline-block; margin-left: 1px; vertical-align: -2px; }
 .plan-items { position: relative; margin: 0; padding: 8px 0; list-style: none; }
 .plan-item { position: relative; display: flex; align-items: stretch; touch-action: pan-y; }
 .plan-item.is-shifting { transition: transform var(--t2) var(--ease); }
@@ -105,7 +109,7 @@
 .theme-opt.is-active .theme-name { color: var(--ink); font-weight: 600; }
 .bk-ways { margin-top: 10px; }
 .steps { padding: 0; list-style: none; counter-reset: s; }
-.steps li { position: relative; min-height: 44px; padding: 12px 0 12px 58px; counter-increment: s; line-height: 20px; }
+.steps li { position: relative; min-height: 52px; padding: 12px 0 12px 58px; counter-increment: s; line-height: 20px; }
 .steps li::before { content: counter(s); position: absolute; top: 2px; left: 2px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--pill); color: var(--acc-ink); font-size: 1.0625rem; font-weight: 600; }
 
 /* ---------- Was ist neu ----------------------------------------------------------------- */

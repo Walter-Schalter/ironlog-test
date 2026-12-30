@@ -319,7 +319,7 @@ function openBackupSaveSheet({ json, filename, title = 'Backup sichern', subtitl
       </div>` : ''}
     ${inWebView && !native ? html`
       <div class="notice notice--warn" style="margin-bottom:12px">${icon('info')}<div class="notice-text"><b>Hier geht nur Kopieren</b><span>Diese App-Hülle kann keine Dateien herunterladen. Nutze „Als Text kopieren“ oder öffne IRONLOG im Browser (walter-schalter.github.io/ironlog-test).</span></div></div>` : ''}
-    ${ways().map((w, i) => (i ? '' : html`<button type="button" class="btn btn--primary btn--lg btn--block" data-bk="${w[0]}" style="margin-top:${st.status || st.pendingDownload || st.pendingCopy ? '14px' : '0'}" ${w[3] ? raw('disabled') : ''}>${icon(w[1])}${w[2]}</button>`))}
+    ${ways().map((w, i) => (i ? '' : html`<button type="button" class="${cls('btn btn--lg btn--block', st.pendingDownload || st.pendingCopy ? 'btn--tonal' : 'btn--primary')}" data-bk="${w[0]}" style="margin-top:${st.status || st.pendingDownload || st.pendingCopy ? '14px' : '0'}" ${w[3] ? raw('disabled') : ''}>${icon(w[1])}${w[2]}</button>`))}
     <div class="menu-list bk-ways">${ways().slice(1).map((w) => html`
       <button type="button" class="menu-item" data-bk="${w[0]}">${icon(w[1], 'menu-icon')}<span class="menu-label">${w[2]}</span></button>`)}</div>
     ${parts && st.showParts ? html`

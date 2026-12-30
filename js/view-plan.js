@@ -179,7 +179,7 @@ function dayHeader() {
   const { days, title } = splitParts(sp);
   return {
     title,
-    subMarkup: html`<button type="button" class="bar-date" data-act="plan-day-edit" data-id="${sp.id}" aria-label="${daysText(days)}, ${dayFacts(sp)}. Name und Wochentage ändern"><span class="bar-day bar-day--all"><span>${daysText(days)}</span> · <span>${dayFacts(sp)}</span></span>${icon('pencil')}</button>`,
+    subMarkup: html`<button type="button" class="bar-date" data-act="plan-day-edit" data-id="${sp.id}" aria-label="${daysText(days)}, ${dayFacts(sp)}. Name und Wochentage ändern"><span class="bar-day bar-day--all"><span>${daysText(days)}</span>\u00a0· <span>${dayFacts(sp)} ${icon('pencil')}</span></span></button>`,
     actions: roundBtn('more', `Aktionen für ${title}`, 'plan-day-menu', `data-id="${sp.id}"`)
   };
 }
@@ -234,7 +234,7 @@ function afterPlanChange(split, opts = {}) {
 async function editSplitForm(split = null) {
   const cur = split ? splitParts(split) : { days: [], title: '' };
   const owner = new Map();
-  for (const sp of S.splits) if (sp !== split) { const p = splitParts(sp); p.days.forEach((d) => owner.set(d, p.title)); }
+  for (const sp of S.splits) if (sp !== split) { const p = splitParts(sp); p.days.forEach((d) => owner.set(d, { sp, title: p.title })); }
   return formSheet({
     title: split ? 'Tag bearbeiten' : 'Neuer Trainingstag',
     submitLabel: split ? 'Speichern' : 'Tag anlegen',
@@ -260,11 +260,12 @@ async function editSplitForm(split = null) {
         const days = [...form.querySelectorAll('input[name="wd"]:checked')].map((x) => Number(x.value));
         const moved = days.filter((d) => owner.has(d));
         hint.textContent = moved.length
-          ? [...new Set(moved.map((d) => owner.get(d)))].map((name) => {
-            const wd = moved.filter((d) => owner.get(d) === name).map((d) => WEEKDAYS_SHORT[d - 1]);
+          ? [...new Set(moved.map((d) => owner.get(d).title))].map((name) => {
+            const wd = moved.filter((d) => owner.get(d).title === name).map((d) => WEEKDAYS_SHORT[d - 1]);
             return wd.length > 1 ? `${wd.slice(0, -1).join(', ')} und ${wd[wd.length - 1]} gehören zu „${name}“ und wechseln hierher.` : `${wd[0]} gehört zu „${name}“ und wechselt hierher.`;
-          }).concat([...new Set(owner.values())].filter((name) => [...owner].every(([d, n]) => n !== name || days.includes(d)))
-            .map((name) => `„${name}“ hat dann keinen festen Tag mehr.`)).join(' ')
+          }).concat([...new Set([...owner].filter(([, o]) => [...owner].every(([d, x]) => x.sp !== o.sp || days.includes(d)))
+            // Ein Pausentag ohne Wochentag wird gelöscht (setSplitDays)
+            .map(([, o]) => (o.sp.isRest ? `„${o.title}“ fällt dann weg.` : `„${o.title}“ hat dann keinen festen Tag mehr.`)))]).join(' ')
           : form.querySelector('[name="isRest"]').checked ? '' : days.length ? 'An diesen Tagen steht das Training von selbst bereit.' : 'Ohne festen Tag wählst du das Training selbst aus.';
       };
       form.addEventListener('change', update);
