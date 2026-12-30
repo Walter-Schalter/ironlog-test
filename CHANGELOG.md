@@ -2,6 +2,9 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 8.0.2 – 30.12.2026 (Ohne „Gewohnt“)
+- **Ernährung:** Die Vorschläge „Gewohnt“ sind auf Leons Wunsch weg (`usualFoods`, `nutri-usual`). „+“ in der Suche trägt weiter die zuletzt genutzte Menge ein.
+
 ## 8.0.1 – 30.12.2026 (Alle Seiten durchgeprüft)
 Rechnungen, Datenbank und Backup sind unverändert. Alle Befunde: `docs/umbau/PRUEFUNG-8.0.1.md`.
 - **Ernährung:** „Text“ steht als Knopf neben „Eintragen“, „Schnell eintragen“ liegt im Menü ⋯. Zahlen im Verlauf wieder ordentlich gesetzt.

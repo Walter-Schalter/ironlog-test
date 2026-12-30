@@ -49,7 +49,7 @@ Leitsatz: wenig Text (Zahl vor Satz, Erklärung erst auf Tipp), alles auf der Mi
 9. Android (Chrome, Samsung Internet) zuerst, iPhone muss weiter gehen: Tippflächen ≥ 44, Eingabefelder ≥ 16 px Schrift, Safe Areas, prüfen bei 320/390/412/440, hell und dunkel.
    Helle Schemata: `color-scheme: only light` (sonst färben Android-Browser die Seite selbst um).
 10. Kontraste: Text ≥ 4,5 : 1 in **jedem** der 9 Farbschemata (die Browser-Tests messen das).
-11. Schon verworfen, nicht wieder bauen: Scheibenrechner, Vorschläge für mehr Gewicht, Restbudget-Vorschläge, dazu die Entwürfe unter „Abgelehnt“ in `BAUPLAN.md`.
+11. Schon verworfen, nicht wieder bauen: Scheibenrechner, Vorschläge für mehr Gewicht, Restbudget-Vorschläge, „Gewohnt“ (Essensvorschläge nach Uhrzeit), dazu die Entwürfe unter „Abgelehnt“ in `BAUPLAN.md`.
 
 ## Tests
 ```bash

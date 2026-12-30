@@ -1456,18 +1456,11 @@ check('Hauptknöpfe sind ohne Scrollen da, und der letzte Eintrag jeder Seite ko
   }
 });
 
-check('Tagesliste: Vorschläge sind oben ohne Scrollen da, beim Lesen verdecken sie nichts', async (p) => {
+check('Tagesliste: Mahlzeiten folgen direkt auf Knöpfe und Dailys, beim Lesen verdeckt nichts die Einträge', async (p) => {
   await openDemo(p);
   await toTab(p, 'nutrition');
-  const usual = p.locator('#view-nutrition .usual');
-  if (!(await usual.count())) await p.evaluate(async () => {
-    const { Nutri } = await import('/js/nutrition-store.js'); const { renderView } = await import('/js/ui.js');
-    const f = Nutri.foods.find((x) => /Banane/.test(x.name)); const { nowHHMM } = await import('/js/nutrition-logic.js'); const { addDays, todayIso } = await import('/js/utils.js');
-    Nutri.saveEntries([1, 2, 3].map((n) => ({ id: `u${n}`, date: addDays(todayIso(), -n), time: nowHHMM(), foodId: f.id, name: f.name, grams: 100, per100: { ...f.per100 }, createdAt: Date.now() - n * 864e5 }))); renderView('nutrition');
-  });
-  await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(200);
-  const frei = () => p.evaluate(() => { const u = document.querySelector('.usual').getBoundingClientRect(); return u.top > 0 && u.bottom <= document.querySelector('.tabbar').getBoundingClientRect().top; });
-  assert.ok(await usual.isVisible()); assert.ok(await frei(), 'ganz oben zu sehen');
+  assert.equal(await p.locator('#view-nutrition', { hasText: 'Gewohnt' }).count(), 0);
+  assert.ok(await p.evaluate(() => document.querySelector('.meals').previousElementSibling.matches('.dailies, .acts--food')), 'nichts dazwischen');
   const h0 = await p.evaluate(() => document.documentElement.scrollHeight);
   if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}-oben.png` });
   await p.evaluate(() => window.scrollTo(0, 200)); await p.waitForTimeout(500);
@@ -1476,8 +1469,7 @@ check('Tagesliste: Vorschläge sind oben ohne Scrollen da, beim Lesen verdecken 
   assert.equal(await p.evaluate(() => document.documentElement.scrollHeight), h0, 'die Seite springt nicht');
   assert.ok(await p.locator('[data-act="nutri-add"]').isVisible());
   await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(500);
-  assert.ok(await usual.isVisible() && await frei());
-  // Kurzer Tag: Unten etwas ändern, während die Vorschläge weg sind. Der letzte Eintrag kommt trotzdem ganz hervor
+  // Kurzer Tag: Unten etwas ändern. Der letzte Eintrag kommt trotzdem ganz hervor
   await p.evaluate(async () => { const { Nutri } = await import('/js/nutrition-store.js'); const { renderView } = await import('/js/ui.js'); const { todayIso } = await import('/js/utils.js'); Nutri.deleteEntries(Nutri.entriesOn(todayIso()).slice(3).map((e) => e.id)); renderView('nutrition'); });
   for (let i = 0; i < 2; i++) {
     await p.evaluate(() => window.scrollTo(0, 9999)); await p.waitForTimeout(500);
@@ -2786,24 +2778,19 @@ check('Ernährung: Daily-Menü ersetzt Vorlagen (Alle 2 Tage sperrt Zwischentag)
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
 });
 
-check('Ernährung: Gewohntes mit einem Tipp, Mahlzeit als Ganzes, Uhrzeit direkt, Portionen bleiben beim Ändern', async (p) => {
+check('Ernährung: übliche Menge mit einem Tipp, Mahlzeit als Ganzes, Uhrzeit direkt, Portionen bleiben beim Ändern', async (p) => {
   await openDemo(p);
   await p.click('.tab[data-tab="nutrition"]'); await p.waitForTimeout(300);
   const rows = () => p.locator('.nrow').count();
   const before = await rows();
-  // „Sonst um diese Zeit“: ein Tipp trägt ein, Rückgängig nimmt es zurück
-  const name = await p.locator('.usual-btn b').first().innerText();
-  await p.locator('.usual-btn').first().click(); await p.waitForTimeout(300);
-  assert.equal(await rows(), before + 1);
-  assert.match(await p.locator('.toast-msg').innerText(), new RegExp(`${name}.*eingetragen`));
-  assert.ok(!(await p.locator('.usual-btn b').allInnerTexts()).includes(name), 'schon gegessen: nicht nochmal vorgeschlagen');
-  await p.locator('.toast-action').click(); await p.waitForTimeout(300);
-  assert.equal(await rows(), before);
   // „+“ in der Suche trägt die übliche Menge sofort ein
   await p.click('[data-act="nutri-add"]'); await p.waitForTimeout(400);
   await top(p).locator('[data-n="log"]').first().click(); await p.waitForTimeout(400);
   assert.equal(await rows(), before + 1);
   assert.equal(await p.locator('#sheet-root .layer.is-open').count(), 0);
+  assert.match(await p.locator('.toast-msg').innerText(), /eingetragen/);
+  await p.locator('.toast-action').click(); await p.waitForTimeout(300);
+  assert.equal(await rows(), before, 'Rückgängig');
   // Uhrzeit direkt an der Zeile
   await p.evaluate(() => { const i = document.querySelector('.ntime-input'); i.value = '06:15'; i.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(300);
   assert.ok((await p.locator('.ntime-text').allInnerTexts()).includes('06:15'));
@@ -3045,17 +3032,20 @@ check('Körpergewicht-Übungen: nachträglich bearbeiten, variable Prozente, Bas
   assert.equal(await editCard.locator('.set').nth(1).locator('[data-field="weight"]').inputValue(), '0');
 });
 
-check('Doppeltipp trifft nichts Nachgerücktes: Gewohntes nur einmal, Fenster zu ohne Reiterwechsel', async (p) => {
+check('Doppeltipp trifft nichts Nachgerücktes: Fenster zu ohne Reiterwechsel', async (p) => {
   await openDemo(p);
-  await p.click('.tab[data-tab="nutrition"]'); await p.waitForTimeout(300);
-  const rows = () => p.locator('.nrow').count();
-  const before = await rows();
-  const at = async (sel) => { const b = await sel.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
-  const [x, y] = await at(p.locator('.usual-btn').first());
+  await toTab(p, 'nutrition');
+  const meals = () => p.locator('.meal').count();
+  const before = await meals();
+  await p.locator('.meal-head').first().click(); await p.waitForTimeout(400);
+  // „Mahlzeit löschen“ liegt genau über der Leiste mit den Reitern
+  const b = await top(p).locator('[data-value="delete"]').boundingBox(); const x = b.x + b.width / 2; const y = b.y + b.height / 2;
+  assert.ok(await p.evaluate(([x, y]) => { const r = document.querySelector('.tabbar').getBoundingClientRect(); return y > r.top && y < r.bottom && x > r.left; }, [x, y]));
   await p.mouse.click(x, y); await p.waitForTimeout(150); await p.mouse.click(x, y); await p.waitForTimeout(400);
-  assert.equal(await rows(), before + 1, 'der zweite Tipp trägt nicht die nachgerückte Kachel ein');
-  await p.waitForTimeout(300); await p.locator('.usual-btn').first().click(); await p.waitForTimeout(300);
-  assert.equal(await rows(), before + 2, 'danach geht es normal weiter');
+  assert.equal(await meals(), before - 1);
+  assert.equal(await p.locator('.tab.is-active').getAttribute('data-tab'), 'nutrition', 'der zweite Tipp wechselt nicht den Reiter');
+  await p.locator('.tab[data-tab="body"]').click(); await p.waitForTimeout(300);
+  assert.equal(await p.locator('.tab.is-active').getAttribute('data-tab'), 'body', 'danach geht es normal weiter');
 }, { hasTouch: true });
 
 check('Körpergewicht: Kopieren nimmt nur das Zusatzgewicht, Tauschen in alter Einheit rechnet es nicht weiter mit', async (p) => {
@@ -3676,7 +3666,7 @@ check('Schmale Handys: Tabellen, Ziele und Geräteliste passen von 320 bis 375 g
         const out = [];
         if (document.documentElement.scrollWidth > innerWidth + 1) out.push('Seite lässt sich quer schieben');
         for (const e of host.querySelectorAll('.panel-body, td, th, .big-foot, .row-sub, .goal-name, .goal-cap')) {
-          if (!e.offsetParent || e.closest('.usual')) continue;
+          if (!e.offsetParent) continue;
           if (e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth + 1) out.push(`${e.className || e.tagName}: ${e.textContent.trim().slice(0, 30)}`);
         }
         return out;

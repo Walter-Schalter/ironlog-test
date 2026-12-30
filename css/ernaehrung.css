@@ -52,18 +52,6 @@
 .daily.is-done i, .ndaily-row.is-done .ndaily-check, .ncopy-row.is-on .ncopy-check { background: var(--acc); color: var(--on-acc); box-shadow: none; }
 .daily.is-done i, .ndaily-row.is-done .ndaily-check { animation: check-pop 320ms var(--ease); }
 
-/* ---------- Gewohntes um diese Zeit ---------------------------------------------------- */
-.often { display: flex; flex-direction: column; gap: 8px; }
-.often-cap { color: var(--ink2); font-size: 0.8125rem; font-weight: 500; line-height: 18px; text-align: center; }
-.usual { display: flex; gap: 8px; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; scroll-padding: 0 var(--gutter); }
-.usual::-webkit-scrollbar { display: none; }
-.usual-btn { flex: none; display: flex; align-items: center; gap: 12px; min-height: 56px; max-width: min(78vw, 19rem); padding: 8px 18px 8px 20px; border-radius: var(--r-full); background: var(--card); box-shadow: var(--card-edge); transition: transform var(--t1) var(--ease); }
-.usual-btn:active { transform: scale(0.97); }
-.usual-btn span { min-width: 0; }
-.usual-btn b { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.usual-btn small { display: block; color: var(--ink2); font-size: 0.8125rem; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.usual-btn .icon { width: 20px; height: 20px; color: var(--acc-ink); }
-
 /* ---------- Mahlzeiten: eine Karte für den Tag ------------------------------------------- */
 .meals { padding: 6px 0 8px; }
 .meal { display: flex; flex-direction: column; }

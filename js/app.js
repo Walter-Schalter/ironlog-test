@@ -39,7 +39,7 @@ import { initSortable } from './view-plan.js';
 import { storedTheme, applyTheme, App, detectStandalone } from './view-data.js';
 import {
   RECIPE_MAX_GRAMS, normPortion, normFood, normNutriEntry, normGoal, isTrainingDay, normGoalList, entryValues,
-  sumEntries, valuesFor, maxAmountForKcal, goalGap, normNetDraft, netAnalysisCalc, mealsOf, usualFoods, amountText,
+  sumEntries, valuesFor, maxAmountForKcal, goalGap, normNetDraft, netAnalysisCalc, mealsOf, amountText,
   splitAmount, amountFor, namesPortion
 } from './nutrition-logic.js';
 import {
@@ -403,7 +403,7 @@ if (window.__IRONLOG_TEST__ && typeof window.__IRONLOG_TEST__ === 'object') {
     maxAmountForKcal, netAnalysisCalc,
     normWeight, normWeightList, weightOn, weightStats, estimateTdee, proteinPerKg, linSlope,
     prevBodyValue, checkinDeltas, latestBodyValues, mergeCheckins, BODY_KEYS,
-    trendCurve, sessionEnergy, eatByDate, ENERGY, parseKcal, splitParts, joinSplitName, setSplitDays, createSplit, deleteSplit, plannedMuscleSets, suggestSets, goalTile, mealsOf, usualFoods, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor,
+    trendCurve, sessionEnergy, eatByDate, ENERGY, parseKcal, splitParts, joinSplitName, setSplitDays, createSplit, deleteSplit, plannedMuscleSets, suggestSets, goalTile, mealsOf, amountText, goalGap, normNetDraft, normBodyProfile, bodyFigureModel, bodyFigureGeometry, smoothPath, navyBodyFat, rfmBodyFat, hybridBodyFat, bodyAnchor,
     parseCsv, importDateTime, parseNutritionImport, mergeNutritionImport, parseJsonLenient,
     CHANGELOG, THEMES, themeById, WG, normWeightGoals, withWeightTarget, weightGoalStatus, linFit, weightTrend, hallDays, weightForecast, fmtForecastSpan, fmtApproxDate, forecastHint,
     finishDraft, calendarMonth, dayStatus, openDay, splitForDate, uncompleteSet, pendingRows, restoreView, lastSetDoneAt, sinceSetEntry, fmtSinceSet, upsertSession,

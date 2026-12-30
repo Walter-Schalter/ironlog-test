@@ -10,7 +10,7 @@ import { toast, Sheets, actionSheet, formSheet, switchTab, renderView, emptyStat
 import { Actions, Changes, Views } from './registry.js';
 import { App } from './view-data.js';
 import {
-  TIME_RE, nowHHMM, fmtN, entryValues, sumEntries, mealsOf, usualFoods, amountNote, entryAsNow
+  TIME_RE, nowHHMM, fmtN, entryValues, sumEntries, mealsOf, amountNote, entryAsNow
 } from './nutrition-logic.js';
 import { weightOn } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
@@ -127,7 +127,6 @@ function dayMarkup() {
   const { due } = Nutri.dailyStatusOn(date);
   const meals = mealsOf(entries);
   const before = Nutri.entriesOn(addDays(date, -1)).length;
-  const usual = date === today ? usualFoods(Nutri.log, date, nowHHMM()).map((e) => entryAsNow(e, Nutri.food(e.foodId))) : [];
 
   return html`
     ${weekStrip(date)}
@@ -152,15 +151,6 @@ function dayMarkup() {
         })}
         <button type="button" class="daily daily--edit" data-act="nutri-dailies" aria-label="Dailys verwalten">${icon('pencil')}${due.length % 2 ? html`<span>Ändern</span>` : ''}</button>
       </div>` : ''}
-
-    ${usual.length ? html`
-      <section class="often" data-key="often">
-        <p class="often-cap" id="often-cap">Gewohnt</p>
-        <div class="usual" role="group" aria-labelledby="often-cap">
-          ${usual.map((e) => html`<button type="button" class="usual-btn" data-act="nutri-usual" data-id="${e.id}" data-key="u-${e.id}" aria-label="${[e.name, amountNote(e)].filter(Boolean).join(', ')} eintragen">
-            <span><b>${e.name}</b><small>${fmtN('kcal', entryValues(e).kcal)} kcal</small></span>${icon('plus')}</button>`)}
-        </div>
-      </section>` : ''}
 
     ${meals.length ? html`<div class="box meals" data-key="meals">${meals.map((m) => html`
       <section class="meal" data-key="m-${m.id}">
@@ -297,7 +287,7 @@ Actions['nutri-more'] = async () => {
   else if (pick === 'copy') Actions['nutri-copy']();
 };
 
-/* ---------- Mahlzeit als Ganzes, Gewohntes mit einem Tipp -------------------------------- */
+/* ---------- Mahlzeit als Ganzes ---------------------------------------------------------- */
 const undo = (run) => ({ label: 'Rückgängig', run: () => { run(); renderView('nutrition'); } });
 
 Actions['nutri-meal'] = async (el) => {
@@ -348,10 +338,6 @@ export function logLike(e, date = todayIso()) {
   toast(`${[next.name, amountNote(next)].filter(Boolean).join(' · ')} eingetragen`, { type: 'success', action: undo(() => Nutri.deleteEntries([next.id])) });
   return next;
 }
-Actions['nutri-usual'] = (el) => {
-  const e = Nutri.log.find((x) => x.id === el.dataset.id);
-  if (e) logLike(e);
-};
 
 Changes['nutri-time'] = (el) => {
   const e = Nutri.log.find((x) => x.id === el.dataset.id);

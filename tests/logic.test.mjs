@@ -504,18 +504,6 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
     const m = app.mealsOf([e('a', '01:20', 50), e('b', '07:00', 300), e('c', '10:59', 100), e('d', '11:00', 700), e('f', '18:00', 600)]);
     same(m.map((x) => [x.label, x.entries.map((y) => y.id).join(''), x.totals.kcal]), [['Abends', 'f', 600], ['Mittags', 'd', 700], ['Morgens', 'bc', 400], ['Nachts', 'a', 50]]);
   });
-  test('Gewohntes um diese Zeit: zwei Tage nötig, heute Gegessenes fällt weg, jüngste Menge gilt', () => {
-    let n = 0;
-    const e = (foodId, date, time, grams = 100) => ({ id: `${foodId}${++n}`, foodId, name: foodId, date, time, grams, createdAt: n, per100: { kcal: 100 } });
-    const log = [
-      e('skyr', '2026-12-10', '07:30', 200), e('skyr', '2026-12-12', '07:40', 250), e('hafer', '2026-12-12', '07:40', 80), e('hafer', '2026-12-13', '08:00', 90),
-      e('einmal', '2026-12-13', '07:30'), e('abends', '2026-12-12', '19:00'), e('abends', '2026-12-13', '19:00'),
-      e('kaffee', '2026-12-12', '07:30'), e('kaffee', '2026-12-13', '07:30'), e('kaffee', '2026-12-14', '07:10'),
-      e('alt', '2026-10-01', '07:30'), e('alt', '2026-10-02', '07:30')
-    ];
-    same(app.usualFoods(log, '2026-12-14', '07:45').map((x) => [x.foodId, x.grams]), [['hafer', 90], ['skyr', 250]]);
-    same(app.usualFoods(log, '2026-12-14', '19:30').map((x) => x.foodId), ['abends']);
-  });
   test('Mengenangabe: Gramm, Portion, Schnell-Eintrag', () => {
     assert.equal(app.amountText({ grams: 120.5 }), '120,5\u00a0g');
     assert.equal(app.amountText({ grams: 360, portion: { label: 'Becher', count: 0.8 } }), '0,8 × Becher · 360\u00a0g');

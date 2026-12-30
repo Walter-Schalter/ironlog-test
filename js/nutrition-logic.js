@@ -1,7 +1,7 @@
 /* Reine Ernährungs-Berechnungen (ohne DOM). */
 
 import {
-  pad2, todayIso, isValidIso, addDays, isoTs, fmtNum, parseNum, parseKcal, clamp, uid
+  pad2, todayIso, isValidIso, isoTs, fmtNum, parseNum, parseKcal, clamp, uid
 } from './utils.js';
 import { isWorkoutSession, planCalendar } from './workout-math.js';
 import { S, Idx, str, dedupeById } from './state.js';
@@ -273,39 +273,6 @@ export function mealsOf(entries) {
   return Array.from(map.values())
     .sort((a, b) => order.indexOf(b.id) - order.indexOf(a.id))
     .map((m) => ({ ...m, totals: sumEntries(m.entries) }));
-}
-
-const minutes = (t) => Number(String(t).slice(0, 2)) * 60 + Number(String(t).slice(3, 5));
-export const foodKey = (e) => e.foodId || `n:${String(e.name || '').trim().toLowerCase()}`;
-
-/**
- * Was isst du sonst um diese Zeit? Einträge der letzten 28 Tage, höchstens zwei Stunden neben der Uhrzeit.
- * Jüngere und zeitlich nähere zählen mehr. Mindestens an zwei Tagen gegessen, und heute um diese Zeit noch nicht.
- * Rückgabe: jeweils der jüngste Eintrag des Lebensmittels als Vorlage (Menge und Portion).
- */
-export function usualFoods(log, date, time, limit = 4) {
-  const now = minutes(time);
-  const from = addDays(date, -28);
-  const eaten = new Set();
-  const map = new Map();
-  for (const e of log) {
-    if (e.date < from || e.date > date) continue;
-    const off = Math.abs(minutes(e.time) - now);
-    if (off > 120) continue;
-    const key = foodKey(e);
-    if (e.date === date) { eaten.add(key); continue; }
-    const age = Math.round((isoTs(date) - isoTs(e.date)) / 86400000);
-    const hit = map.get(key) || { score: 0, days: new Set(), last: e };
-    hit.score += Math.pow(0.5, age / 10) * (1 - off / 240);
-    hit.days.add(e.date);
-    if (e.date > hit.last.date || (e.date === hit.last.date && e.createdAt > hit.last.createdAt)) hit.last = e;
-    map.set(key, hit);
-  }
-  return Array.from(map.entries())
-    .filter(([key, h]) => h.days.size >= 2 && !eaten.has(key))
-    .sort((a, b) => b[1].score - a[1].score)
-    .slice(0, limit)
-    .map(([, h]) => h.last);
 }
 
 /** Energie aus den Makros (4/4/9, Ballaststoffe 2). */

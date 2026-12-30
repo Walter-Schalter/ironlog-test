@@ -72,7 +72,7 @@ Dazu auf den Bildern gesehen:
 
 ## 5. Seite für Seite
 **Training:** Kalender · Tagesname (Tipp wechselt den Tag) · Uhr, darunter der Satzbalken. Offene Übung leuchtet, Name mittig, „1 von 3“ darüber. Zugeklappte Übungen behalten rechts den Haken (ein Tipp = ein Satz), fertige zeigen nur den Pfeil. Einstell-Notiz, Körpergewicht, Drop, Skip, Aufwärmen bleiben.
-**Ernährung:** Verlauf · Heute mit Datum und Serie · ⋯. Zwei gleich große Ringe: was bei Kalorien und Eiweiß **noch offen** ist, darunter gegessen und Ziel. Kohlenhydrate, Fett, Ballaststoffe in drei Spalten. Schnell · **Eintragen** · Scan. Dailys zu zweit, Bearbeiten bleibt erreichbar, „Gewohnt“ und Mahlzeiten darunter.
+**Ernährung:** Verlauf · Heute mit Datum und Serie · ⋯. Zwei gleich große Ringe: was bei Kalorien und Eiweiß **noch offen** ist, darunter gegessen und Ziel. Kohlenhydrate, Fett, Ballaststoffe in drei Spalten. Schnell · **Eintragen** · Scan. Dailys zu zweit, Bearbeiten bleibt erreichbar, Mahlzeiten darunter (ohne „Gewohnt“ seit 8.0.2).
 **Körper:** Alle Check-ins · Körper · So wird gerechnet. Heute | **Trend** | Woche, Kurve, Umschalter. Gewicht und Maße gleich breit. Ziel als Balken mit Start, nächstem Ziel, Ziel. Tagesverbrauch in drei Spalten.
 **Fortschritt:** Einheiten · Fortschritt · Alle Übungen. Wochenwahl, zwei Figuren, drei Zahlen, Muskeln in zwei Spalten mit gleich langen Balken. Mehr als das Ziel zeigt die Zahl.
 **Plan:** Übungen und Geräte · Plan · Einstellungen. Trainingstage mit kleiner Muskelfigur, Pausen niedriger, Samstag und Sonntag nebeneinander, darunter Wochenziele (nur was fehlt).
