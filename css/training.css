@@ -188,7 +188,8 @@ div.sets { display: grid; gap: 8px; }
 :is(.cal-day.is-open b, .cal-mark.is-open) { box-shadow: inset 0 0 0 1.5px var(--edge); }
 .cal-day.is-planned, .cal-day.is-none { color: var(--ink3); }
 .cal-day.is-today:not(.is-workout) b { color: var(--ink); background: var(--s2); font-weight: 700; }
-.cal-day.is-selected b { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 50%; }
+.cal-day.is-selected b { outline: 2px solid var(--acc); outline-offset: -2px; border-radius: 50%; }
+.cal-day.is-workout.is-selected b { outline-color: var(--ink); }
 .cal-day:active { background: var(--s3) padding-box; }
 .month-hint { margin-top: 8px; text-align: center; }
 .cal-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 12px; color: var(--ink2); font-size: 0.8125rem; }

@@ -121,7 +121,7 @@
 .day-list small { display: block; }
 .day-list li > span:first-child { font-size: min(0.8125rem, 4.4vw); white-space: nowrap; }
 .day-list li > span { overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 12 5 4; }
-.nsource { padding: 10px 14px 2px; border-radius: var(--r-ctl); background: var(--s2); box-shadow: inset 0 0 0 1px var(--line); }
+.nsource { padding: 14px 20px 6px; border-radius: 24px; background: var(--s2); }
 .nsource .text-btn { margin-left: -4px; }
 .nsource-text { display: block; width: 100%; color: var(--ink2); font-size: 0.9375rem; line-height: 1.4; text-align: left; overflow-wrap: anywhere; white-space: pre-line; }
 .nsource-text > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
@@ -147,7 +147,7 @@
 .pick-tool:active { background: var(--s2); transform: scale(0.96); }
 .pick-tool:disabled { opacity: 0.4; }
 .pick-row { display: flex; align-items: center; }
-.pick-food { flex: 1; min-width: 0; min-height: 60px; padding: 8px 6px 8px 0; background: none; box-shadow: none; border-radius: 0; }
+.pick-food { flex: 1; min-width: 0; min-height: 60px; padding: 8px 6px 8px 0; background: none !important; box-shadow: none; border-radius: var(--r-box); }
 .pick-food:active { opacity: 0.6; }
 .pick-add { position: relative; z-index: 0; color: var(--ink); }
 .pick-add::before { content: ""; position: absolute; inset: 4px; z-index: -1; border-radius: 50%; background: var(--s2); }
@@ -404,3 +404,4 @@ fieldset.field > legend { margin-bottom: 5px; }
 @media (max-width: 21.5em) { .goals { padding-inline: 14px; } .goal-grid .goal-name { font-size: 0.8125rem; letter-spacing: -0.03em; } }
 .avgs .figs { margin: 6px 0 10px; }
 @media (max-width: 23em) { .dailies { gap: 8px; } .daily:not(.daily--edit) { gap: 6px; padding: 0 10px; font-size: 0.8125rem; } }
+@media (max-width: 23em) { .view > .acts:has(> :nth-child(3)) .btn { gap: 4px; padding-inline: 4px; font-size: 0.8125rem; } }

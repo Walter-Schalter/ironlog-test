@@ -126,3 +126,4 @@
 .cl-list .icon { flex: none; width: 26px; height: 26px; padding: 2px; color: var(--acc-ink); }
 .cl-list b { display: block; color: var(--ink); font-size: 1.0625rem; font-weight: 600; }
 @media (max-width: 23em) { .pday.is-half { padding-inline: 8px 12px; gap: 8px; } .pday.is-half .row-end { display: none; } .pday .row-title { overflow-wrap: normal; } }
+@media (max-width: 23em) { .pday:not(.is-rest) { gap: 9px; padding-right: 10px; } .pday .mini { gap: 2px; } .pday .mini .ana { height: 50px; } .pday .row-sub { letter-spacing: -0.03em; } }

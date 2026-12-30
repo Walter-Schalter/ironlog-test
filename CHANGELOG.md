@@ -2,6 +2,16 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 8.0.0 – 30.12.2026 („Achse“: rund, weich, auf der Mitte)
+Funktionen, Rechnungen, Datenbank und Backup sind unverändert, keine Bedienung braucht mehr Tipps. Auftrag: `docs/umbau/DESIGN-PLAN.md`.
+- **Alle Seiten:** gleiche Kopfzeile mit mittigem Titel und je einem runden Knopf links und rechts, ein Raster (Rand 16, Abstand 12), eine Kartenform (Radius 32), genau eine leuchtende Karte je Seite. Acht Schriftgrößen und drei Stärken statt vieler.
+- **Ringe und Balken** sind durchgehend mit runden Enden, Stufen und Stücke sind weg. Kalorien im Verlauf als glatte Säulen.
+- **Training:** nächster Satz mit leuchtendem Haken, Wochenleiste mit Balken je Tag.
+- **Ernährung:** Ringe mit „noch …“, Woche Montag bis Sonntag wie im Training. Zurückwischen führt zum letzten Tag der Woche davor.
+- **Körper:** Trend groß in der Mitte, Heute und Woche daneben. **Fortschritt:** Figur und drei Zahlen in einer Karte. **Plan:** kleine Muskelfigur je Tag, Ring um den Wochentag zeigt die geschafften Sätze.
+- **Dialoge:** Menge und Gewicht mit großer Zahl, Minus und Plus. Speichern bleibt unten immer sichtbar.
+- **Bewegung:** Ringe füllen sich, große Zahlen laufen hoch; „Bewegung reduzieren“ schaltet beides ab.
+
 ## 7.2.0 – 30.12.2026 (Zwei Timer wie in Gym Tracker)
 - **Trainingszeit** als Pille im Kopf mit Punkt, orange wenn sie läuft, gelb wenn sie angehalten ist, an jedem Tag sichtbar.
 - **Satz-Timer** unter der Satznummer (bei zugeklappter Übung in der Kachel). Läuft beim nächsten offenen Satz, bleibt nach dem Haken stehen, still und ohne Vorgabe. Ersetzt die blasse Zeit neben der Trainingszeit.

@@ -14,10 +14,10 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
 | T1 | Wochenleiste | „KW n“ mit Datumsbereich, Woche vor/zurück (`week-shift`), sieben Tage (`pick-day`) mit Marken für Training, Pause, Skip, Krank, Entwurf, heute. | nein | geändert | Training, Leiste oben (wischen) | – |
-| T2 | Datum wählen | Beliebiges Datum, auch Zukunft (`pick-date`). | nein | geändert | Training › Datum › Kalender | – |
+| T2 | Datum wählen | Beliebiges Datum, auch Zukunft (`pick-date`). | nein | geändert | Training, Knopf links oben | – |
 | T3 | Zurück zu heute | „Heute“-Knopf, wenn ein anderer Tag offen ist (`go-today`). | nein | geändert | Training, „Heute“ im Kopf | – |
 | T4 | Trainingstag wählen | Chips der Plan-Tage, eindeutige Kurznamen, zeigen „schon gespeichert“, Mond für Pause (`pick-split`). | nein | geändert | Training, Tipp auf den Titel | – |
-| T5 | Kopf der Einheit | Datum relativ, Tagesname, Status Entwurf/Gespeichert/Ungespeichert, Dauer, Ring x von y Sätzen, Fortschrittsbalken oben. | nein | geändert | Training, Kopf mit Zeit und Stufenband | – |
+| T5 | Kopf der Einheit | Datum relativ, Tagesname, Status Entwurf/Gespeichert/Ungespeichert, Dauer, Ring x von y Sätzen, Fortschrittsbalken oben. | nein | geändert | Training, Kopf mit Zeit und Balken | – |
 | T6 | Automatisch richtiger Tag | Zeigt gespeicherte Einheit, sonst angefangenen Entwurf, sonst Plan-Tag nach Wochentag. | nein | bleibt | Training | – |
 | T7 | Entwurf je Datum und Tag | Eingaben werden sofort gesichert; auch nach Schließen oder Neuladen da. Leere Ansichten werden nicht gespeichert. | ja | bleibt | Training | 4.57.0 |
 | T8 | Wiedereinstieg | Beim Start heute; anderer Tag nur, wenn vor weniger als 3 Stunden verlassen. | nein | bleibt | Training | – |
@@ -77,7 +77,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | Nr. | Funktion | Was sie genau kann (auch Randfälle) | Pflicht | Urteil | Neuer Ort | Geprüft |
 | --- | --- | --- | --- | --- | --- | --- |
 | S1 | Unterbereiche | Übersicht, Fortschritt, Körper, Verlauf (`stats-tab`). | nein | neu | Reiter „Körper“ und „Fortschritt“ mit Unterseiten | – |
-| S2 | Diese Woche | Ring in %, x von y Arbeitssätzen, Muskelgruppen-Balken aufklappbar; Nebenmuskeln zählen 0,5. | nein | neu | Fortschritt, Muskelfigur und Stufenband je Muskel | – |
+| S2 | Diese Woche | Ring in %, x von y Arbeitssätzen, Muskelgruppen-Balken aufklappbar; Nebenmuskeln zählen 0,5. | nein | neu | Fortschritt, Muskelfigur, drei Zahlen und Balken je Muskel | – |
 | S3 | Wochenziele je Muskel | 0–60 Sätze je Gruppe, „Sonstiges“ ohne Ziel (`volume-targets`). | nein | bleibt | Fortschritt › Muskeln › Wochenziele ändern, Plan › Stift neben den Wochenzielen | – |
 | S4 | Beständigkeit und Balance | Wochen-Serie mit Bestwert, Einheiten 28 Tage, Tonnage, 12-Wochen-Balken, Push/Pull, Ober-/Unterkörper. | nein | neu | Fortschritt „… Wochen in Folge trainiert“ mit längster Serie und bewegtem Gewicht, Verhältnis unter Muskeln | – |
 | S5 | Sprung zur Heatmap | `goto-heatmap`. | nein | neu | Tipp auf die Muskelzeilen | – |
@@ -154,10 +154,10 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | --- | --- | --- | --- | --- | --- | --- |
 | N1 | Kopf | Untertitel mit Anzahl Einträge, „Heute“-Knopf (`nutri-today`), Umschalter Tracking/Übersicht (`nutri-tab`). | ja | umgebaut | Kopf; Verlauf über Diagramm-Symbol | 4.58.0, Anzahl im Tagesstand-Fenster |
 | N2 | Ladefehler | Meldung mit „Erneut versuchen“ (`nutri-retry`). | ja | bleibt | Ernährung | 4.57.0 |
-| N3 | Datum blättern | Heute/Gestern mit Datum, vor/zurück; vorwärts an heute gesperrt (`nutri-day`). | ja | umgebaut | 7-Tage-Leiste, Wischen | 4.57.0 |
+| N3 | Datum blättern | Heute/Gestern mit Datum, vor/zurück; vorwärts an heute gesperrt (`nutri-day`). | ja | umgebaut | Woche Montag bis Sonntag, Wischen | 4.57.0 |
 | N4 | Datum wählen | Höchstens heute; Zukunft wird auf heute gesetzt (`nutri-pick-date`). | ja | besser | Tipp aufs Datum: Kalender | 4.57.0 |
 | N5 | Mahlzeiten-Serie | Flamme; Meldung mit Anzahl und Bestwert; läuft ab gestern weiter, solange heute offen (`nutri-streak`). | ja | bleibt | Ernährung | 4.57.0 |
-| N6 | Kalorien und Eiweiß | Große Anzeige mit Ring in %, Rest oder „drüber +“; Eiweiß darüber gilt als gut. | ja | umgebaut | Tagesstand, zwei Kacheln mit Stufenring | 4.57.0 |
+| N6 | Kalorien und Eiweiß | Große Anzeige mit Ring in %, Rest oder „drüber +“; Eiweiß darüber gilt als gut. | ja | umgebaut | Tagesstand, zwei Ringe | 4.57.0 |
 | N7 | Eiweiß pro kg | Mit dem Gewicht, das an diesem Tag galt. | ja | verschoben | Tipp auf den Tagesstand | 4.57.0 |
 | N8 | Anzeige antippen | Gegessen, Ziel, Erreicht, Offen/Über, pro kg; nur eine offen (`nutri-meter`). | ja | umgebaut | Tagesstand-Fenster mit Tabelle | 4.58.0 |
 | N9 | KH, Fett, Ballaststoffe | Kleine Werte mit Balken. | ja | bleibt | Ernährung | 4.57.0 |
@@ -260,7 +260,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | P1 | Unterbereiche | Training, Übungen, Ernährung (`plan-tab`). | nein | geändert | Plan, Unterseiten statt Umschalter; Ziele unter Ernährung | – |
 | P2 | Wochentag aus Namen | „Montag – …“ setzt Vorschlag für den Tag; Erklärung sichtbar. | nein | geändert | Plan › Tag › ⋯, Knöpfe Mo bis So; im Namen gespeichert wie bisher | – |
 | P3 | Tageskarten | Wochentags-Marke, „Heute“, aufklappen (`plan-toggle`). | nein | geändert | Plan, Liste der Woche; ein Tag ist eine eigene Seite | – |
-| P4 | Tag anlegen | Name, Schalter Pausentag; wird nach Wochentag einsortiert (`plan-add-day`). | nein | geändert | Plan, „Trainingstag hinzufügen“ | – |
+| P4 | Tag anlegen | Name, Schalter Pausentag; wird nach Wochentag einsortiert (`plan-add-day`). | nein | geändert | Plan, „Trainingstag“ | – |
 | P5 | Tag ändern | Umbenennen/Art, hoch, runter, löschen (min. 1 Tag, Verlauf bleibt) (`plan-day-menu`). | nein | bleibt | Plan › Tag › ⋯ | – |
 | P6 | Übung zum Tag | Übung wählen, Zielsätze 1–12 (`plan-add-item`). | ja | geändert | Plan › Tag, Satzzahl wird vorgeschlagen | 4.57.0 |
 | P7 | Übung im Plan | Sätze ändern, dauerhaft tauschen, hoch/runter, entfernen mit Rückgängig (`plan-item-menu`). | nein | geändert | Plan › Tag, Tipp auf die Übung: ein Dialog für alles | – |
@@ -269,7 +269,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | P10 | Körpergewicht-Einstellung | Anteil 1–200 %, Kleidung 0–20 kg, Gürtel +1 kg, Vorschau; nur bei kg. | ja | bleibt | Übung oder Gerät bearbeiten | 4.57.0 |
 | P11 | Übung bearbeiten | Name, Gruppe, Nebenmuskeln, Körpergewicht. | ja | bleibt | Plan › Übungen und Geräte › Übung | 4.57.0 |
 | P12 | Übung löschen | Rückfrage mit Zahlen; Verlauf bleibt lesbar; aus Plan entfernt. | nein | bleibt | Plan › Übungen und Geräte › Übung | – |
-| P13 | Übungsbibliothek | Nach Muskelgruppe, aufklappen, Marken, „Neue Übung“. | nein | geändert | Plan › Übungen und Geräte, mit Suche und eigener Seite je Übung | – |
+| P13 | Übungsbibliothek | Nach Muskelgruppe, aufklappen, Marken, „Neue Übung“. | nein | geändert | Plan, Knopf links oben, mit Suche und eigener Seite je Übung | – |
 | P14 | Gerät anlegen | Name, Einheit, Körpergewicht, Einstell-Notiz (`lib-add-machine`). | ja | bleibt | Plan › Übungen und Geräte › Übung | 4.57.0 |
 | P15 | Gerät bearbeiten | Name, Notiz, Einheit (gilt auch für alte Sätze), Körpergewicht. | ja | bleibt | Plan › Übungen und Geräte › Übung | 4.57.0 |
 | P16 | Gerät löschen | Verlauf behält Namen; letztes Gerät wird durch „Standard-Gerät“ ersetzt. | nein | bleibt | Plan › Übungen und Geräte › Übung › Gerät | – |
