@@ -178,17 +178,22 @@ export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3dd
   });
   calm();
 
-  // Kopf links: Tag, darunter der Name in höchstens zwei Zeilen
+  // Kopf links: Tag, darunter der Name in höchstens zwei, bei sehr langen Namen drei Zeilen
   const headW = R - figW * 2 - 6 - L - 14;
   font(500, 32);
   const [day, date] = data.dateLabel.split(/, (.+)/);
   text(day, L, 118, { color: c.ink2 });
   if (date) text(date, L, 160, { color: c.ink2 });
-  const wrap = (t) => {
+  const wrap = (t, n = 2) => {
     const words = t.split(' ');
     let best = [t];
     let least = width(t);
-    for (let i = 1; i < words.length; i++) { const two = [words.slice(0, i).join(' '), words.slice(i).join(' ')]; const w = Math.max(...two.map(width)); if (w < least - 1) { least = w; best = two; } }
+    for (let i = 1; i < words.length; i++) {
+      const rest = words.slice(i).join(' ');
+      const next = [words.slice(0, i).join(' '), ...(n > 2 ? wrap(rest, n - 1) : [rest])];
+      const w = Math.max(...next.map(width));
+      if (w < least - 1) { least = w; best = next; }
+    }
     return best;
   };
   let size = 116;
@@ -200,6 +205,12 @@ export function renderRecapCanvas(canvas, data, { style = 'dark', accent = '#3dd
     font(750, size);
     lines = wrap(data.splitTitle);
     while (size > 48 && Math.max(...lines.map(width)) > headW) { size -= 4; font(750, size); }
+    if (Math.max(...lines.map(width)) > headW) {                          // zwei Zeilen reichen nicht: drei, sonst wird doppelt gekürzt
+      size = 84;
+      font(750, size);
+      lines = wrap(data.splitTitle, 3);
+      while (size > 40 && Math.max(...lines.map(width)) > headW) { size -= 4; font(750, size); }
+    }
   }
   const foot = 470;                                                        // Grundlinie: Name und Füße der Figur stehen auf einer Höhe
   lines.forEach((t, i) => text(fit(t, headW), L - 4, foot - (lines.length - 1 - i) * size * 1.0));

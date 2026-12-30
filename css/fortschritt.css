@@ -214,8 +214,14 @@ span.sets small { color: var(--ink2); font-size: 0.8125rem; font-weight: 500; }
 .day-rec-list { margin: 10px 0 14px; }
 .day-rec-list { display: grid; gap: 8px; }
 .day-rec-list p { padding: 12px 18px; border-radius: var(--r-box); background: var(--field); line-height: 1.45; overflow-wrap: anywhere; }
+.day-rec-sub + .acts { margin-top: 14px; }
 .day-rec-list b { display: block; font-weight: 600; }
 .day-rec-list p > small { display: block; margin: -1px 0 1px; color: var(--ink2); font-size: 0.9375rem; }
+@media (max-width: 21.875em) {
+  .day-rec .acts:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); gap: 6px; }
+  .day-rec .acts > .btn { gap: 4px; padding-inline: 2px; font-size: 0.8125rem; }
+  .day-rec .acts .icon { width: 16px; height: 16px; }
+}
 /* Nachtrag: Trainingstage zum Antippen */
 .quick { margin-top: 14px; }
 .quick .pick-end { color: var(--acc-ink); }
