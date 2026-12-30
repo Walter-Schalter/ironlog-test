@@ -2,6 +2,15 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 8.0.1 – 30.12.2026 (Alle Seiten durchgeprüft)
+Rechnungen, Datenbank und Backup sind unverändert. Alle Befunde: `docs/umbau/PRUEFUNG-8.0.1.md`.
+- **Ernährung:** „Text“ steht als Knopf neben „Eintragen“, „Schnell eintragen“ liegt im Menü ⋯. Zahlen im Verlauf wieder ordentlich gesetzt.
+- **Training:** Zeit über einer Stunde passt in die Kapsel („1:23 Std.“). Beim Verschieben über ⋯ bleibt die offene Übung offen. Auch mit „Bewegung reduzieren“ läuft kein Name in die Zeit.
+- **Körper:** Umschalten auf links/rechts löscht keine Maße mehr, die Vorgabe folgt dem letzten Check-in, Plus und Minus zählen ab dem heutigen Wert.
+- **Fortschritt:** Das gewählte Gerät ist immer zu sehen, nichts ragt bei schmalen Handys aus der Karte.
+- **Plan:** Die Zeile mit Wochentagen bricht um, statt unter die Knöpfe zu laufen.
+- **Dialoge:** Hinter Uhrzeit und Speichern scheint nichts mehr durch, rote Meldungen verschwinden beim Tippen.
+
 ## 8.0.0 – 30.12.2026 („Achse“: rund, weich, auf der Mitte)
 Funktionen, Rechnungen, Datenbank und Backup sind unverändert, keine Bedienung braucht mehr Tipps. Auftrag: `docs/umbau/DESIGN-PLAN.md`.
 - **Alle Seiten:** gleiche Kopfzeile mit mittigem Titel und je einem runden Knopf links und rechts, ein Raster (Rand 16, Abstand 12), eine Kartenform (Radius 32), genau eine leuchtende Karte je Seite. Acht Schriftgrößen und drei Stärken statt vieler.

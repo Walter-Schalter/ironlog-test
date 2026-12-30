@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '8.0.0';
-export const APP_BUILD = '8.0.0-pulse';
+export const APP_VERSION = '8.0.1';
+export const APP_BUILD = '8.0.1-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,15 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '8.0.1',
+    date: '2026-12-30',
+    items: [
+      'Ernährung: „Text“ ist jetzt der Knopf neben „Eintragen“, „Schnell eintragen“ steht im Menü mit den drei Punkten.',
+      'Alle fünf Seiten durchgeprüft und viele Kleinigkeiten behoben, zum Beispiel die Zeit oben bei Trainings über einer Stunde und das Feld für die Uhrzeit bei offener Tastatur.',
+      'Körper: Wer beim Ändern auf links und rechts umschaltet, verliert keine Maße mehr.'
+    ]
+  },
   {
     v: '8.0.0',
     date: '2026-12-30',

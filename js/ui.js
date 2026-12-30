@@ -75,6 +75,11 @@ export function initDelegation() {
     const el = e.target.closest('[data-input]');
     if (el) runHandler(Inputs, el.dataset.input, el, e);
   });
+  // Rote Meldung im Formular: Sobald du etwas änderst, ist sie erledigt. Vor allen anderen, damit ein Feld beim Tippen selbst neu melden kann
+  document.addEventListener('input', (e) => {
+    const error = e.target.form && e.target.form.querySelector('.form-error');
+    if (error) error.hidden = true;
+  }, true);
   // Zahlenfelder: beim Antippen alles markieren → neuer Wert überschreibt direkt
   document.addEventListener('focusin', (e) => {
     const el = e.target;
@@ -206,7 +211,7 @@ export function toast(message, { type = 'info', action = null, duration = null }
   const el = host.firstElementChild;
   // Offener, hoher Dialog: Die Meldung steht über seinem Hauptknopf, Kopf und Kreuz bleiben frei
   const layer = Sheets.top();
-  const tops = layer ? [...layer.el.querySelectorAll('.panel-foot, .btn--primary')].map((x) => x.getBoundingClientRect()).filter((r) => r.height && r.top < window.innerHeight) : [];
+  const tops = layer ? [...layer.el.querySelectorAll('.panel-foot, .btn--primary, .nscan-manual')].map((x) => x.getBoundingClientRect()).filter((r) => r.height && r.top < window.innerHeight) : [];
   const lift = tops.length ? Math.max(0, window.innerHeight - Math.min(...tops.map((r) => r.top))) : 0;
   document.documentElement.style.setProperty('--toast-lift', `${lift}px`);
   // Kurzer Dialog: Darüber ist Platz, dort verdeckt sie gar nichts

@@ -535,6 +535,33 @@ check('Training: Zeit über einer Stunde passt in die Kapsel oben, Tagesnamen we
   }
 });
 
+check('Bewegung reduzieren: Langer Tagesname wird sofort klein gesetzt und läuft nicht in die Zeit', async (p) => {
+  await openDemo(p);
+  await p.locator('.week [data-date="2026-12-18"]').click(); await p.waitForTimeout(300);
+  // Jedes Neuzeichnen misst neu: Gleitet die Schriftgröße noch, war der Name jedes zweite Mal zu groß
+  for (let i = 0; i < 3; i++) {
+    const seen = await p.evaluate(async () => { const { renderView } = await import('./js/ui.js'); renderView(); const t = document.querySelector('#bar-title'); return { klein: t.classList.contains('is-long'), frei: t.querySelector('.bar-pick').getBoundingClientRect().right <= document.querySelector('.clock').getBoundingClientRect().left }; });
+    assert.deepEqual(seen, { klein: true, frei: true }, `Durchgang ${i + 1}`);
+    await p.waitForTimeout(50);
+  }
+}, { viewport: { width: 412, height: 915 }, reducedMotion: 'reduce' });
+
+check('Rote Meldung im Formular verschwindet beim Tippen, Scanner-Meldung lässt das Nummernfeld frei', async (p) => {
+  await openDemo(p); await toTab(p, 'plan');
+  await p.locator('[data-act="plan-add-day"]').first().click(); await p.waitForTimeout(350);
+  const error = top(p).locator('.form-error');
+  await top(p).locator('button[type="submit"]').click();
+  assert.equal(await error.isVisible(), true);
+  await top(p).locator('input[type="text"]').first().pressSequentially('B');
+  assert.equal(await error.isVisible(), false);
+  await p.reload(); await p.waitForSelector('html.is-ready'); await toTab(p, 'nutrition');
+  await p.locator('[data-act="nutri-scan"]').first().click(); await p.waitForTimeout(500);
+  const number = top(p).locator('.nscan-manual input');
+  await number.fill('123'); await keyboard(p, 380); await number.press('Enter'); await p.waitForTimeout(400);
+  const [msg, form] = await p.evaluate(() => ['.toast', '.nscan-manual'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; }));
+  assert.ok(msg.bottom <= form.top || msg.top >= form.bottom, JSON.stringify({ msg, form }));
+}, { viewport: { width: 412, height: 915 } });
+
 check('Netto-Analyse: Enter im Grammfeld speichert nicht ungewollt', async (p) => {
   await open(p);
   await putMeta(p, [['seenChangelogV2', true], ['nutriFoods', [{ id: 'f1', name: 'Reis', per100: { kcal: 350 } }]]]);

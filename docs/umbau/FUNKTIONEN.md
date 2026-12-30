@@ -163,7 +163,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | N9 | KH, Fett, Ballaststoffe | Kleine Werte mit Balken. | ja | bleibt | Ernährung | 4.57.0 |
 | N10 | Trainingstag-Ziel-Hinweis | Zeigt, wenn heute das Trainingstag-Ziel gilt. | ja | bleibt | neben dem Datum und im Tagesstand | 4.57.0 |
 | N11 | Ohne Ziele | „Tagesziele festlegen“ springt zu Plan › Ernährung (`nutri-goto-goals`). | ja | besser | direkt zu den Zielen | 4.57.0 |
-| N12 | Fünf Hauptknöpfe | Eintragen, Schnell, Scan, Daily, Import (`nutri-add`, `nutri-quick`, `nutri-scan`, `nutri-dailies`, `nutri-paste`). | ja | umgebaut | Eintragen/Schnell/Scan unter dem Tagesstand, Daily/Import unter ⋯ | 4.57.0 |
+| N12 | Fünf Hauptknöpfe | Eintragen, Schnell, Scan, Daily, Import (`nutri-add`, `nutri-quick`, `nutri-scan`, `nutri-dailies`, `nutri-paste`). | ja | umgebaut | Text/Eintragen/Scan unter dem Tagesstand (seit 8.0.1), Schnell unter ⋯ und im Suchfenster | 4.57.0 |
 | N13 | Daily-Marke | Zeigt erledigt/fällig am Knopf; „fertig“-Zustand. | ja | besser | Haken direkt auf dem Tag | 4.57.0 |
 | N14 | Eintragsliste | Nach Uhrzeit sortiert: Zeit, Name, Netto-Marke, Menge/Portion/„Schnell eingetragen“, kcal, Eiweiß. | ja | besser | nach Mahlzeiten gruppiert | 4.57.0 |
 | N15 | Uhrzeit direkt ändern | Zeit antippen, Auswahlfeld, gilt sofort; ungültig wird zurückgesetzt (`nutri-time`). | ja | bleibt | Ernährung | 4.57.0 |
@@ -199,13 +199,13 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | D22 | Eintrag ändern | Menge und Zeit ändern; rechnet mit den damals gespeicherten Werten. | ja | bleibt | Ernährung | 4.57.0 |
 | D23 | Nochmal eintragen | Gleicher Tag, jetzige Zeit, mit Rückgängig. | ja | bleibt | Ernährung | 4.57.0 |
 | D24 | Eintrag löschen | Mit Rückgängig. | ja | bleibt | Ernährung | 4.57.0 |
-| D25 | Schnell-Eintrag | Name optional; kcal bis 9000 („1.200“ = 1200), KH/Eiweiß/Fett/Ballaststoffe bis 1000; mindestens ein Wert. | ja | bleibt | Ernährung | 4.57.0 |
+| D25 | Schnell-Eintrag | Name optional; kcal bis 9000 („1.200“ = 1200), KH/Eiweiß/Fett/Ballaststoffe bis 1000; mindestens ein Wert. | ja | verschoben | ⋯ › Schnell eintragen (seit 8.0.1) | 4.57.0 |
 | D26 | Als Gericht merken | Schalter speichert Schnell-Gericht mit Portionen; Live-Wirkung wird angezeigt. | ja | bleibt | Ernährung | 4.57.0 |
 | D27 | Schnell-Eintrag bearbeiten | Zeigt Gesamtwerte, nochmal/löschen; Speichern setzt auf 1 Portion. | ja | besser | Portionszahl bleibt | 4.57.0 |
 | D28 | Gemerktes Gericht bearbeiten | „Gericht bearbeiten“; frühere Einträge unverändert. | ja | bleibt | Ernährung | 4.57.0 |
 | D29 | Schnell-Eintrag antippen | Mit gemerktem Gericht: Mengen-Fenster; ohne: Schnell-Fenster. | ja | bleibt | Ernährung | 4.57.0 |
-| D30 | Import: Zwischenablage | „Aus Zwischenablage einfügen“ prüft sofort; Meldungen bei blockiert oder leer. | ja | verschoben | ⋯ › Aus Text einfügen | 4.57.0 |
-| D31 | Import: Text | Textfeld; Bezeichnungen (de/en), Tabellen mit Kopfzeile oder Kurzform „kcal, KH, Eiweiß, Fett, Ballaststoffe“. | ja | verschoben | ⋯ › Aus Text einfügen | 4.57.0 |
+| D30 | Import: Zwischenablage | „Aus Zwischenablage einfügen“ prüft sofort; Meldungen bei blockiert oder leer. | ja | verschoben | Knopf „Text“ (seit 8.0.1) | 4.57.0 |
+| D31 | Import: Text | Textfeld; Bezeichnungen (de/en), Tabellen mit Kopfzeile oder Kurzform „kcal, KH, Eiweiß, Fett, Ballaststoffe“. | ja | verschoben | Knopf „Text“ (seit 8.0.1) | 4.57.0 |
 | D32 | Import: Erkennung | Erste Zeile als Name; kJ, mg, ml, %, „pro 100 g“ werden ignoriert. | ja | bleibt | Ernährung | 4.57.0 |
 | D33 | Import: Prüfen | Öffnet vorbelegtes Fenster „Import prüfen“, erst dann gespeichert. | ja | bleibt | Ernährung | 4.57.0 |
 | D34 | Vortag übernehmen | Vom Tag vor dem angezeigten; Einzelne oder Alle/Keine; heute jetzige Zeit, sonst Originalzeit; Rückgängig. | ja | bleibt | Ernährung | 4.57.0 |
