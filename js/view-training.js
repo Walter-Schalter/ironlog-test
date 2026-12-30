@@ -45,6 +45,20 @@ const isRestView = (d) => {
 /** Als Skip oder Krank eingetragener Tag, der gerade offen ist, sonst null. */
 const dayMark = (d) => (S.sessions.find((x) => x.id === d.editingSessionId) || {}).skipKind || null;
 
+/** Gespeicherter Trainingstag, der ohne Sätze abgehakt wurde (kein Pausentag). */
+const tickedOff = (d) => Boolean(d.editingSessionId && d.splitName && !/pause|rest/i.test(d.splitName));
+
+/**
+ * Laut Plan liegt hier ein Trainingstag, der noch keine Übungen hat, sonst null. In seiner ersten Woche zählt er noch nicht
+ * als geplant, der Entwurf ist dann eine Pause.
+ */
+function emptyPlanned(d) {
+  if (d.editingSessionId || !isRestView(d)) return null;
+  const { split } = dayStatus(d.date);
+  const now = split && splitById(split.id);
+  return now && !now.isRest && !now.items.length ? now : null;
+}
+
 /** Kurzer Tagesname: „Push“ statt „Montag – Push“. */
 const splitTitle = (d) => {
   const split = splitById(d.splitId);
@@ -75,7 +89,9 @@ Views.workout = {
     const d = S.draft;
     if (!d) return {};
     const rest = isRestView(d);
-    const name = rest && !dayMark(d) ? 'Pausentag' : splitTitle(d);          // Skip und Krank gehören zu ihrem Trainingstag
+    const empty = emptyPlanned(d);
+    // Skip, Krank und ohne Sätze Abgehaktes gehören zu ihrem Trainingstag
+    const name = empty ? shortSplitName(empty.name) : rest && !dayMark(d) && !tickedOff(d) ? 'Pausentag' : splitTitle(d);
     const today = todayIso();
     const away = d.date !== today;
     const state = d.editDirty ? 'geändert' : d.editingSessionId && !rest && !away ? 'gespeichert' : '';
@@ -208,7 +224,7 @@ function workoutMarkup() {
     ${madeUpBy ? html`<div class="box madeup-note" data-key="madeup"><div><h2 class="box-title">Schon erledigt</h2><p class="box-text">Gemacht am ${fmtDate(madeUpBy, 'day')}</p></div><button type="button" class="btn btn--sm" data-act="cal-go" data-date="${madeUpBy}" data-id="${d.splitId}">Ansehen</button></div>` : ''}
     ${saved && !rest ? resultMarkup(d) : ''}
     ${rest ? restMarkup(d, saved) : (d.entries.length === 0
-      ? html`<div class="box">${emptyState({ iconName: 'dumbbell', title: 'Noch keine Übungen', text: d.free ? 'Füge unten hinzu, was du machst. Dein Plan bleibt, wie er ist.' : 'Füge unten Übungen für heute hinzu. Dauerhaft geht das im Reiter Plan.' })}</div>`
+      ? html`<div class="box">${emptyState({ iconName: 'dumbbell', title: 'Noch keine Übungen', text: d.free ? 'Füge unten hinzu, was du machst. Dein Plan bleibt, wie er ist.' : `Füge unten Übungen für ${d.date === todayIso() ? 'heute' : 'diesen Tag'} hinzu. Dauerhaft geht das im Reiter Plan.` })}</div>`
       : html`<div class="ex-list" data-key="ex-list">${d.entries.map((e, i) => safeItem(e, i, d, i === open))}</div>`)}
     <div class="workout-actions" data-key="workout-actions">${actionsMarkup(d, counts, rest)}</div>`;
 }
@@ -335,7 +351,7 @@ function restMarkup(d, saved) {
         ${by ? html`<button type="button" class="btn" data-act="cal-go" data-date="${by}" data-id="${d.splitId}">Ansehen</button>` : html`<button type="button" class="btn" data-act="rest-unlog">Doch trainiert</button>`}
       </div>`;
   }
-  if (sess && d.splitName && !/pause|rest/i.test(d.splitName)) {
+  if (sess && tickedOff(d)) {
     return html`
       <div class="box rest">
         <h2>Als erledigt eingetragen</h2>
@@ -352,7 +368,8 @@ function restMarkup(d, saved) {
   const missed = missedLately(d.date).filter((m) => !(left && left.date === m.iso && left.splitId === m.split.id));
   const missedIds = new Set(missed.map((m) => m.split.id));
   const noPlan = !S.splits.some((s) => !s.isRest);
-  const others = S.splits.filter((s) => !s.isRest && !missedIds.has(s.id));
+  const empty = emptyPlanned(d);
+  const others = S.splits.filter((s) => !s.isRest && !missedIds.has(s.id) && s !== empty);
   const rowOf = (split, sub) => html`
     <button type="button" class="row" data-act="pick-split" data-id="${split.id}" data-key="rs-${split.id}">
       <span class="row-icon">${icon('dumbbell')}</span>
@@ -360,16 +377,22 @@ function restMarkup(d, saved) {
       <span class="row-end">${icon('chevron-right')}</span>
     </button>`;
   return html`
+    ${empty ? html`
+    <div class="box rest">
+      <h2>Noch keine Übungen</h2>
+      <p>Trag sie im Plan bei ${shortSplitName(empty.name)} ein.</p>
+      <button type="button" class="btn btn--primary btn--block" data-act="tab" data-tab="plan" style="margin-top:14px">Zum Plan</button>
+    </div>` : html`
     <div class="box rest">
       <h2>${d.date === todayIso() ? 'Heute ist Pause' : 'Pausentag'}</h2>
       <p>${next ? html`Als Nächstes: <b>${shortSplitName(next.split.name)}</b> am ${fmtDate(next.iso, 'weekday')}. ` : ''}${noPlan ? 'Dein Plan hat noch keinen Trainingstag.' : 'Pausentage zählen von selbst, du musst nichts abhaken.'}</p>
       ${noPlan ? html`<button type="button" class="btn btn--primary btn--block" data-act="tab" data-tab="plan" style="margin-top:14px">Zum Plan</button>` : ''}
-    </div>
+    </div>`}
     ${missed.length ? html`
       <h3 class="section-title">Nachholen</h3>
       <div class="group">${missed.filter((m, i) => missed.findIndex((x) => x.split.id === m.split.id) === i).map((m) => rowOf(m.split, `${m.kind === 'open' ? 'offen' : SKIP_META[m.kind].short || SKIP_META[m.kind].label} seit ${fmtDate(m.iso, 'weekday')}`))}</div>` : ''}
     ${others.length ? html`
-      <h3 class="section-title">Trotzdem trainieren</h3>
+      <h3 class="section-title">${empty ? 'Anderes trainieren' : 'Trotzdem trainieren'}</h3>
       <div class="group">${others.map((s) => { const l = lastDone(s.id, d.date); return rowOf(s, l ? `zuletzt ${agoText(l, d.date)}` : `${plural(s.items.length, 'Übung', 'Übungen')}, noch nie trainiert`); })}</div>` : ''}`;
 }
 
@@ -432,7 +455,7 @@ function exerciseItem(entry, i, d, open) {
     <article class="${cls('ex', done && 'is-done')}" data-key="${entry.entryId}" data-entry="${i}" id="entry-${entry.entryId}">
       <div class="ex-row">
         <button type="button" class="ex-toggle" data-act="toggle-entry" aria-expanded="false">
-          <span class="${cls('tile ex-tile num', (done || nDone > 0) && 'is-acc')}" ${done ? raw('role="img" aria-label="erledigt"') : raw('aria-hidden="true"')}>${done ? icon('check') : html`<span>${nDone}<small>/${work.length}</small></span>${sinceSetLabel(entry, entry.sets[nextJ])}`}</span>
+          <span class="${cls('tile ex-tile num', (done || nDone > 0) && 'is-acc')}" ${done ? raw('role="img" aria-label="erledigt"') : raw('aria-hidden="true"')}>${done ? icon('check') : html`<span>${!work.length && entry.sets.length ? 'W' : html`${nDone}<small>/${work.length}</small>`}</span>${sinceSetLabel(entry, entry.sets[nextJ])}`}</span>
           <span class="ex-text"><span class="ex-name">${name}${best ? html`<span class="ex-best" role="img" aria-label="Bestwert">${icon('trophy')}</span>` : ''}</span>
           <span class="ex-sub">${sub.split(' · ').map((x, k, all) => `${x}${k < all.length - 1 ? ' ·' : ''}`).flatMap((x) => x.split(/ (?=↓)/)).map((x) => html`<span>${x}</span> `)}</span></span>
         </button>
@@ -567,6 +590,7 @@ function setRow(entry, s, j, chipText, unit, bw = null, isNext = false) {
   const last = s.completed && !prInfo.isPR ? lastPerformance(entry.exerciseId, entry.machineId, d.date, d.editingSessionId || null) : null;
   const gain = last && last.date < d.date ? gainLabel(s, ghost, unit, bwBase, last.date) : '';
   const pr = prChipLabel(prInfo, unit);
+  const note = [pr || gain, bwLine].filter(Boolean).join(' · ').split(' · ');     // Umbruch nur zwischen den Angaben
 
   return html`
     <div class="${cls('set', `set--${s.type}`, s.completed && 'is-done', isNext && 'is-next')}" data-key="${s.sid}" data-set="${j}">
@@ -585,7 +609,7 @@ function setRow(entry, s, j, chipText, unit, bw = null, isNext = false) {
         <button type="button" class="set-check" data-act="set-toggle" aria-pressed="${s.completed ? 'true' : 'false'}"
                 aria-label="${s.completed ? `Satz ${n} wieder öffnen` : `Satz ${n} abhaken`}">${icon('check')}</button>
       </div>
-      ${pr || gain || bwLine ? html`<p class="${cls('set-note', pr && 'is-pr', gain && 'is-gain')}">${pr ? icon('trophy') : ''}<span>${[pr || gain, bwLine].filter(Boolean).join(' · ')}</span></p>` : ''}
+      ${pr || gain || bwLine ? html`<p class="${cls('set-note', pr && 'is-pr', gain && 'is-gain')}">${pr ? icon('trophy') : ''}<span>${note.map((x, k) => html`<span class="one">${x}${k < note.length - 1 ? ' ·' : ''}</span> `)}</span></p>` : ''}
       ${s.type === 'dropset' ? html`
         <div class="drops">
           ${(s.drops || []).map((dr, k) => {
@@ -823,6 +847,7 @@ Actions['cal-go'] = (el) => { Sheets.closeAll(); haptic(); const { date, id } = 
 
 /** Tagesname für schmale Spalten: „Schultern & Arme“ → „Schult.“ (nie mitten im Buchstaben abgeschnitten). */
 function shortTag(name) {
+  if (name === 'Freies Training') return 'Frei';
   const first = String(name || '').split(/ & |\/| und |, /)[0].trim();
   if (first.length <= 8) return first;
   const word = first.split(/\s+/)[0];                                        // „Pause Samstag“ → „Pause“
@@ -967,6 +992,8 @@ Actions['entry-menu'] = async (el) => {
     if (mach) { setEntryMachine(entry, mach.id); renderView('workout'); }
   } else if (choice === 'up' || choice === 'down') {
     const target = i + (choice === 'up' ? -1 : 1);
+    const open = d.entries[openIndex(d)];
+    if (open) openEntry(open);                                                   // sonst klappt von selbst eine andere auf
     [d.entries[i], d.entries[target]] = [d.entries[target], d.entries[i]];
     touchDraft();
     renderView('workout');
