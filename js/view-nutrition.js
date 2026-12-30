@@ -139,7 +139,7 @@ function dayMarkup() {
     ${Nutri.hasGoals() ? '' : html`<button type="button" class="btn btn--tonal btn--block" data-act="nutri-page" data-v="goals">${icon('target')}Tagesziele festlegen</button>`}
 
     <div class="acts acts--food">
-      <button type="button" class="btn btn--tonal" data-act="nutri-quick" aria-label="Schnell: nur Nährwerte eingeben">${icon('bolt')}<span>Schnell</span></button>
+      <button type="button" class="btn btn--tonal" data-act="nutri-paste" aria-label="Nährwerte aus Text einfügen">${icon('clipboard')}<span>Text</span></button>
       <button type="button" class="btn btn--primary" data-act="nutri-add">${icon('plus')}<span>Eintragen</span></button>
       <button type="button" class="btn btn--tonal" data-act="nutri-scan" aria-label="Barcode scannen">${icon('scan')}<span>Scan</span></button>
     </div>
@@ -286,14 +286,14 @@ Actions['nutri-more'] = async () => {
       { value: 'calendar', label: 'Kalender', icon: 'calendar' },
       { value: 'goals', label: 'Tagesziele', icon: 'target' },
       { value: 'dailies', label: 'Dailys', icon: 'check-circle', hint: '' },
-      { value: 'paste', label: 'Nährwerte aus Text', icon: 'clipboard', hint: '' },
+      { value: 'quick', label: 'Schnell eintragen', icon: 'bolt', hint: '' },
       { value: 'copy', label: 'Vom Vortag übernehmen', icon: 'copy', disabled: !before, hint: before ? plural(before, 'Eintrag', 'Einträge') : 'Am Vortag ist nichts eingetragen' }
     ]
   });
   if (pick === 'goals') openNutriPage('goals');
   else if (pick === 'calendar') Actions['nutri-calendar']();
   else if (pick === 'dailies') Actions['nutri-dailies']();
-  else if (pick === 'paste') Actions['nutri-paste']();
+  else if (pick === 'quick') Actions['nutri-quick']();
   else if (pick === 'copy') Actions['nutri-copy']();
 };
 

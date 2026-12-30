@@ -81,6 +81,8 @@ async function run(name, fn, ctxOptions) {
 }
 
 const top = (p) => p.locator('#sheet-root .layer.is-open').last();
+/** Schnell eintragen liegt im Menü ⋯ der Ernährung */
+async function openQuick(p) { await p.click('[data-act="nutri-more"]'); await p.waitForTimeout(300); await top(p).locator('[data-value="quick"]').click(); }
 /** Ernährung: zum Tag davor. Montags liegt er in der Woche davor, ein Wischen führt genau dorthin. */
 async function foodYesterday(p) {
   const wd = await p.evaluate(() => new Date().getDay());
@@ -498,6 +500,41 @@ check('Training: Woche wischen, Kalender springt zum Tag, Nachholen am Pausentag
   assert.ok(await p.locator('.ex').count() > 3);
 });
 
+/** Bildschirmtastatur wie auf Android: Der sichtbare Bereich schrumpft, die Seite bleibt gleich hoch */
+const keyboard = async (p, h) => { await p.evaluate((k) => { Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => innerHeight - k }); visualViewport.dispatchEvent(new Event('resize')); }, h); await p.waitForTimeout(250); };
+
+check('Menge mit offener Tastatur: Hinter Uhrzeit und Speichern scheint nichts durch', async (p) => {
+  await openDemo(p); await toTab(p, 'nutrition');
+  await p.locator('.nrow').first().click(); await p.waitForTimeout(350); await keyboard(p, 380);
+  // Die Uhrzeit ist nur getönt: Ohne deckenden Grund über die ganze Breite stünde der Ring mitten in ihr
+  const seen = await top(p).locator('.acts--foot').evaluate((foot) => {
+    const bg = getComputedStyle(foot, '::before'); const r = foot.getBoundingClientRect(); const ring = document.querySelector('.layer.is-open .ringo').getBoundingClientRect();
+    return { deckt: bg.backgroundImage.includes('gradient') && parseFloat(bg.left) < 0 && parseFloat(bg.right) < 0 && parseFloat(bg.bottom) < 0, ringDahinter: ring.bottom > r.top && ring.top < r.bottom, unten: r.bottom <= innerHeight - 380 };
+  });
+  assert.deepEqual(seen, { deckt: true, ringDahinter: true, unten: true });
+}, { viewport: { width: 412, height: 915 } });
+
+check('Training: Zeit über einer Stunde passt in die Kapsel oben, Tagesnamen werden am ganzen Wort gekürzt', async (p) => {
+  await openDemo(p);
+  await p.evaluate(async () => {
+    const db = await new Promise((ok) => { const r = indexedDB.open('IronlogTestDB'); r.onsuccess = () => ok(r.result); });
+    const all = (s) => new Promise((ok) => { const r = db.transaction(s).objectStore(s).getAll(); r.onsuccess = () => ok(r.result); });
+    const sessions = await all('sessions'); const splits = await all('splits');
+    const tx = db.transaction(['sessions', 'splits'], 'readwrite');
+    for (const x of sessions) tx.objectStore('sessions').put({ ...x, duration: 4980 });
+    for (const x of splits.filter((s) => s.name.includes('Push'))) tx.objectStore('splits').put({ ...x, name: x.name.replace('Push', 'Pause mit Push') });
+    await new Promise((ok) => { tx.oncomplete = ok; }); db.close();
+  });
+  for (const width of [412, 320]) {
+    await p.setViewportSize({ width, height: 800 }); await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
+    assert.deepEqual((await p.locator('.wday-name').allInnerTexts()).filter((x) => /Pau/.test(x)), ['Pause'], 'am ganzen Wort gekürzt, ohne Punkt');
+    await p.click('[data-act="open-calendar"]'); await p.waitForTimeout(350);
+    await top(p).locator('[data-date="2026-12-11"]').click(); await p.waitForTimeout(400);
+    const c = await p.locator('.clock').evaluate((e) => ({ text: e.innerText.trim(), rand: e.querySelector('b').offsetWidth <= e.clientWidth - 12, zeile: e.querySelector('b').offsetHeight < 26 }));
+    assert.deepEqual(c, { text: '1:23 Std.', rand: true, zeile: true }, `${width}`);
+  }
+});
+
 check('Netto-Analyse: Enter im Grammfeld speichert nicht ungewollt', async (p) => {
   await open(p);
   await putMeta(p, [['seenChangelogV2', true], ['nutriFoods', [{ id: 'f1', name: 'Reis', per100: { kcal: 350 } }]]]);
@@ -801,7 +838,7 @@ check('Ernährung und Körper in zwei Fenstern: Es wird nur geschrieben, was hie
   await b.clock.setFixedTime(DEMO_NOW); await b.goto(a.url()); await b.waitForSelector('html.is-ready'); await b.waitForTimeout(300);
   const store = (p, fn, arg) => p.evaluate(`(async (arg) => { const { Nutri } = await import('/js/nutrition-store.js'); return (${fn})(Nutri, arg); })(${JSON.stringify(arg ?? null)})`);
   // Fenster B hat einen Dialog offen und kennt deshalb nur den alten Stand, A ändert dazwischen, dann speichert B
-  await toTab(b, 'nutrition'); await b.click('[data-act="nutri-quick"]'); await b.waitForTimeout(350);
+  await toTab(b, 'nutrition'); await openQuick(b); await b.waitForTimeout(350);
   const seen = await store(b, `(N) => ({ w: N.weights.find((x) => x.date === '2026-12-14'), e: N.log.find((x) => /Lachs/.test(x.name) && x.date === '2026-12-14'), f: N.foods.find((x) => /Skyr/.test(x.name)), g: N.goalRecord('2026-12-14') })`);
   await store(a, `(N, s) => {
     N.saveWeight({ ...s.w, m: { ...(s.w.m || {}), waist_r: 84.2 } });
@@ -831,7 +868,7 @@ check('Ernährung und Körper in zwei Fenstern: Es wird nur geschrieben, was hie
 check('Schnell eintragen und Text aus Versehen geschlossen: „Weiter eintragen“ holt alles zurück', async (p) => {
   await openDemo(p);
   await toTab(p, 'nutrition');
-  await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(350);
+  await openQuick(p); await p.waitForTimeout(350);
   await top(p).locator('[data-n-input="name"]').fill('Döner'); await top(p).locator('[data-k="protein"]').fill('38');
   await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   assert.match(await p.locator('.toast').innerText(), /Nicht gespeichert/);
@@ -850,7 +887,7 @@ check('Schnell eintragen und Text aus Versehen geschlossen: „Weiter eintragen�
   await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(500);
   // Leer geschlossen: keine Meldung
   await p.locator('.toast button').click(); await p.waitForTimeout(400);
-  await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(350); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  await openQuick(p); await p.waitForTimeout(350); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   assert.equal(await p.locator('.toast', { hasText: 'Nicht gespeichert' }).count(), 0);
 });
 
@@ -1558,7 +1595,7 @@ check('Kontrast im gerenderten DOM: alle Bereiche in allen 9 Farbschemata (Text 
   await putMeta(p, [['nutriFoods', [{ id: 'f1', name: 'Magerquark', per100: { kcal: 67, protein: 12, carbs: 4, fat: 0.3 } }]], ['nutriGoals', [{ from: '2026-01-01', kcal: 2400, protein: 160 }]]]);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
   await p.click('.tab[data-tab="nutrition"]'); await p.waitForTimeout(300);
-  await foodMenu(p, 'paste');
+  await p.click('[data-act="nutri-paste"]'); await p.waitForTimeout(350);
   await top(p).locator('#np-text').fill('Quark: 134, 8, 24, 1, 0');
   await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
   await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(300);
@@ -2170,7 +2207,7 @@ for (const width of [320, 390, 440]) {
 
     // Zwischenablage blockiert → Hinweis, Textfeld bleibt nutzbar
     await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: () => Promise.reject(new Error('blockiert')) } }); });
-    await foodMenu(p, 'paste');
+    await p.click('[data-act="nutri-paste"]'); await p.waitForTimeout(350);
     await top(p).locator('[data-n="clip"]').click();
     assert.match(await top(p).locator('.form-error').innerText(), /Kein Zugriff auf die Zwischenablage/);
     // Unbrauchbarer Text → Hinweis, kein Eintrag
@@ -2189,7 +2226,7 @@ for (const width of [320, 390, 440]) {
 
     // Text mit Labels aus der Zwischenablage, Wert in der Vorschau korrigieren
     await p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: async () => 'Weihnachtsessen\nKalorien: 1250\nKohlenhydrate: 110\nEiweiß: 45\nFett: 55\nBallaststoffe: 8' } }); });
-    await foodMenu(p, 'paste');
+    await p.click('[data-act="nutri-paste"]'); await p.waitForTimeout(350);
     await top(p).locator('[data-n="clip"]').click(); await p.waitForTimeout(400);
     assert.equal(await top(p).locator('[data-n-input="name"]').inputValue(), 'Weihnachtsessen');
     assert.deepEqual(await vals(), ['1250', '110', '45', '55', '8']);
@@ -2201,7 +2238,7 @@ for (const width of [320, 390, 440]) {
     for (const re of [/2\.250/, /220/, /90/, /110/, /16/]) assert.match(summary, re);
 
     // Kurzform ohne Kalorien: aus den Makros gerechnet und so benannt, nie still 0 kcal
-    await foodMenu(p, 'paste');
+    await p.click('[data-act="nutri-paste"]'); await p.waitForTimeout(350);
     await top(p).locator('#np-text').fill('35P 18F 50C');
     await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
     assert.deepEqual(await vals(), ['502', '50', '35', '18', '']);
@@ -2218,7 +2255,7 @@ for (const width of [320, 390, 440]) {
     // Anderer Tag: Eintrag landet dort
     await foodYesterday(p); await p.waitForTimeout(300);
     assert.equal(await p.locator('.nrow').count(), 0);
-    await foodMenu(p, 'paste');
+    await p.click('[data-act="nutri-paste"]'); await p.waitForTimeout(350);
     await top(p).locator('[data-n="clip"]').click(); await p.waitForTimeout(400);
     await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
     assert.equal(await p.locator('.nrow').count(), 1);
@@ -2263,7 +2300,7 @@ check('Kalorien mit Tausenderpunkt: Tagesziel „2.500“ und Schnell-Eintrag �
   await kcal.fill('2.500'); await kcal.press('Tab'); await p.waitForTimeout(300);
   assert.equal(await kcal.inputValue(), '2.500', 'Ziel 2.500 kcal, nicht 3, geschrieben wie überall');
   await p.goBack(); await p.waitForTimeout(250);           // Zurück-Taste führt von den Zielen zum Tag
-  await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(300);
+  await openQuick(p); await p.waitForTimeout(300);
   await top(p).locator('input[data-k="kcal"]').fill('1.200'); await p.waitForTimeout(200);
   assert.match(await top(p).locator('.after').innerText(), /noch\s+1\.300\s+kcal\s+\+1\.200 kcal/i);
   await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(300);
@@ -2319,7 +2356,7 @@ check('Ernährung: Daily-Menü ersetzt Vorlagen (Alle 2 Tage sperrt Zwischentag)
 
   // Zurück zu Heute -> Mahlzeit eintragen -> Serie springt auf 1 (heute aktiv)
   await p.click('[data-act="nutri-today"]'); await p.waitForTimeout(250);
-  await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(300);
+  await openQuick(p); await p.waitForTimeout(300);
   await top(p).locator('#nq-name').fill('Skyr');
   await top(p).locator('input[data-k="kcal"]').fill('150');
   await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(300);
@@ -3053,7 +3090,7 @@ check('Dropsatz mit drei Stufen: im Verlauf der Übung bleibt jede Zahl ganz im 
 
 check('Schnell eintragen nur mit Makros: Kalorien werden gerechnet statt still 0 gespeichert', async (p) => {
   await openDemo(p); await toTab(p, 'nutrition');
-  await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(300);
+  await openQuick(p); await p.waitForTimeout(300);
   await top(p).locator('[data-n-input="name"]').fill('Nur Makros');
   for (const [k, v] of [['carbs', '20'], ['protein', '30'], ['fat', '10']]) await top(p).locator(`input[data-k="${k}"]`).fill(v);
   await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
@@ -3151,7 +3188,7 @@ check('Ernährung: Eintragen mit Rückgängig, Chip „Text“, Netto-Marke; Por
   await openDemo(p);
   await toTab(p, 'nutrition');
   const n = await p.locator('.nrow').count();
-  await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(350);
+  await openQuick(p); await p.waitForTimeout(350);
   await top(p).locator('input[data-k="kcal"]').fill('321');
   await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
   assert.equal(await p.locator('.nrow').count(), n + 1);
@@ -3302,7 +3339,7 @@ check('Text-Import: der eingefügte Text steht über den Werten, lässt sich auf
   await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(400);
   assert.match(await p.locator('#view-nutrition').innerText(), /Skyr\s/);
   // Von Hand eingetragen gibt es keinen Text
-  await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(350);
+  await openQuick(p); await p.waitForTimeout(350);
   assert.equal(await top(p).locator('.nsource').count(), 0);
 });
 

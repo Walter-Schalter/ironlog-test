@@ -199,6 +199,12 @@ export function fmtDurationShort(sec) {
   return `${totalMin} Min.`;
 }
 
+/** Für die schmale Kapsel im Kopf: „57 Min.“, ab einer Stunde „1:23 Std.“ */
+export function fmtDurationPill(sec) {
+  const min = Math.round(Math.max(0, Number(sec) || 0) / 60);
+  return min < 60 ? fmtDurationShort(sec) : `${Math.floor(min / 60)}:${pad2(min % 60)} Std.`;
+}
+
 export function fmtDurationText(sec) {
   const s = Math.max(0, Math.floor(Number(sec) || 0));
   if (s < 60) return `${s} Sek.`;

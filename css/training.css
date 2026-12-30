@@ -18,7 +18,7 @@ button.bar-date::after, .bar-date button::after { content: ""; position: absolut
 .bar-date > b::before, .bar-jump::before, .streak::before { content: "·"; margin-right: 4px; color: var(--ink2); font-weight: 500; }
 .bar-short { display: none; }
 @media (max-width: 24em) { .bar-long { display: none; } .bar-short { display: inline; } }
-.clock { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; width: 88px; height: 44px; border-radius: var(--r-full); background: var(--card); box-shadow: var(--card-edge); color: var(--ink); font-size: 0.9375rem; font-variant-numeric: tabular-nums; transition: color var(--t2) ease, transform var(--t1) var(--ease); }
+.clock { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; width: 88px; height: 44px; border-radius: var(--r-full); background: var(--card); box-shadow: var(--card-edge); color: var(--ink); font-size: 0.9375rem; font-variant-numeric: tabular-nums; white-space: nowrap; transition: color var(--t2) ease, transform var(--t1) var(--ease); }
 .clock::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; }
 .clock:active { transform: scale(0.97); }
 .clock b { font-weight: 600; }

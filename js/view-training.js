@@ -9,7 +9,7 @@ import {
 import { bandMarkup } from './glut.js';
 import { Storage } from './storage.js';
 import {
-  isWorkoutSession, unitLabel, readBwFields, calcBodyweightTotal, fmtTimer, fmtSinceSet, lastSetDoneAt, sinceSetEntry, fmtDurationShort, fmtDurationText,
+  isWorkoutSession, unitLabel, readBwFields, calcBodyweightTotal, fmtTimer, fmtSinceSet, lastSetDoneAt, sinceSetEntry, fmtDurationShort, fmtDurationPill, fmtDurationText,
   shortSplitName, detectSetPR, sessionPRs, calcE1RM
 } from './workout-math.js';
 import {
@@ -107,7 +107,7 @@ function clockMarkup(d) {
   syncTimerInterval();
   if (d.editingSessionId) {
     const dur = Number(d.duration) || 0;
-    return html`<button type="button" class="clock is-saved" data-act="timer-menu" aria-label="${dur > 0 ? `Trainingszeit ${fmtDurationText(dur)}. Tippen zum Ändern` : 'Trainingszeit nachtragen'}"><b>${dur > 0 ? fmtDurationShort(dur) : 'Zeit +'}</b></button>`;
+    return html`<button type="button" class="clock is-saved" data-act="timer-menu" aria-label="${dur > 0 ? `Trainingszeit ${fmtDurationText(dur)}. Tippen zum Ändern` : 'Trainingszeit nachtragen'}"><b>${dur > 0 ? fmtDurationPill(dur) : 'Zeit +'}</b></button>`;
   }
   const sec = draftElapsedSec(d);
   const running = Boolean(d.timerStartedAt);
@@ -823,8 +823,11 @@ Actions['cal-go'] = (el) => { Sheets.closeAll(); haptic(); const { date, id } = 
 
 /** Tagesname für schmale Spalten: „Schultern & Arme“ → „Schult.“ (nie mitten im Buchstaben abgeschnitten). */
 function shortTag(name) {
-  const first = String(name || '').split(/ & |\/| und |, /)[0];
-  return first.length > 8 ? `${first.slice(0, 6).trimEnd()}.` : first;
+  const first = String(name || '').split(/ & |\/| und |, /)[0].trim();
+  if (first.length <= 8) return first;
+  const word = first.split(/\s+/)[0];                                        // „Pause Samstag“ → „Pause“
+  if (word.length >= 3 && word.length <= 8) return word;
+  return `${first.slice(0, 6).trimEnd()}.`;
 }
 
 /** Monatsraster (Training-Kalender und Fortschritt › Kalender). */
