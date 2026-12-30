@@ -1011,7 +1011,7 @@ export function finishDraft(mode = 'all', skipKind = null) {
     date: draft.date,
     timestamp: existing ? existing.timestamp : Date.now(),
     splitId: draft.splitId || (entries.length ? '' : 'rest_day'),
-    splitName: entries.length ? (isRestSplit ? 'Training' : baseName) : (isRestSplit ? (baseName || 'Pausentag') : `${baseName} (Abgehakt)`),
+    splitName: entries.length ? (isRestSplit ? (existing && existing.entries.length ? existing.splitName : 'Freies Training') : baseName) : (isRestSplit ? (baseName || 'Pausentag') : `${baseName} (Abgehakt)`),
     isRestDay: entries.length === 0,
     entries
   };
