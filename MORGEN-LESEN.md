@@ -1,10 +1,11 @@
 # Für Leon
 
-**Stand: 7.0.0, alles aus einem Guss.** Alter Look: Zweig `sicherung-6.0.0`.
+**Stand: 7.1.0, viel weniger Text.** Alter Look: Zweig `sicherung-6.0.0`.
 https://walter-schalter.github.io/ironlog-test/
 App öffnen, bei „Neue Version“ auf **Neu starten** tippen. Deine Daten bleiben, wie sie sind.
 
 ## Neu
+- **Weniger Text:** Zahlen zuerst, Erklärungen erst nach einem Tipp.
 - **Neues Design:** Karten und Ruhe wie in Gym Tracker, dazu ein eigener Stil: Fortschritt erscheint in Stufen, als Ring und als Band. Alle 9 Farbschemata sind noch da, fein abgestimmt ist bisher Orange.
 - **Training:** Nur die aktuelle Übung ist offen, die nächste klappt von selbst auf. Ein Tipp je Satz. Die Pause läuft blass neben der Zeit mit.
 - **Ernährung:** Gewohntes mit einem Tipp, Suche mit Menge („skyr 250“, „2 stück banane“).

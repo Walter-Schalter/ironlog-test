@@ -35,7 +35,7 @@ function figure(side, data, selected, pick) {
 export const bodyFigure = (data, { selected = null, pick = false } = {}) => html`${figure('front', data, selected, pick)}${figure('back', data, selected, pick)}`;
 
 /* ---------- Seite --------------------------------------------------------------------------------- */
-const balanceText = (st) => ({ 'Zu wenig Daten': 'Noch zu wenig Sätze', Ausgewogen: 'Ausgewogen', 'Push-lastig': 'Mehr Drücken als Ziehen, gut ist etwa gleich viel', 'Pull-lastig': 'Mehr Ziehen als Drücken, gut ist etwa gleich viel', 'Oberkörper-lastig': 'Viel Oberkörper', 'Unterkörper-lastig': 'Viel Unterkörper' }[st] || st);
+const balanceText = (st) => ({ 'Zu wenig Daten': 'Noch zu wenig Sätze', Ausgewogen: 'Ausgewogen', 'Push-lastig': 'Mehr Drücken als Ziehen', 'Pull-lastig': 'Mehr Ziehen als Drücken', 'Oberkörper-lastig': 'Viel Oberkörper', 'Unterkörper-lastig': 'Viel Unterkörper' }[st] || st);
 
 export const MusclesPage = {
   header() { return { title: 'Muskeln' }; },
@@ -52,7 +52,7 @@ export const MusclesPage = {
       <div class="pair">
         <span class="pair-names"><span>${a} <b>${fmtNum(va, 1)}</b></span><span><b>${fmtNum(vb, 1)}</b> ${b}</span></span>
         <span class="pair-bar" aria-hidden="true">${va || vb ? html`<i style="flex:${va || 0.01}"></i><i style="flex:${vb || 0.01}"></i>` : html`<i class="is-empty"></i>`}</span>
-        <small>${status === 'Ausgewogen' && a === 'Oberkörper' ? 'Ausgewogen, oben sind mehr Sätze üblich' : balanceText(status)}</small>
+        <small>${balanceText(status)}</small>
       </div>`;
     return html`
       <div class="rtabs rtabs--top" role="group" aria-label="Zeitraum">${[['week', weekName(mon)], ['4w', 'Vier Wochen']].map(([v, label]) => html`

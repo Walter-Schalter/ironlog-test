@@ -31,7 +31,7 @@ Rendering: `html`-Template maskiert alle Werte (`raw()` nur bewusst), `patch()` 
 Ereignisse laufen über `data-act` → `Actions`, `data-change` → `Changes`, `data-input` → `Inputs`.
 
 **Gestaltung** (`docs/umbau/RICHTUNG.md`, vor jeder Änderung am Aussehen lesen): Leon findet Gym Tracker „perfekt harmonisch“, er ist der Maßstab, dazu ein eigener Stil. Orange auf echtem #000000.
-Leitsatz: eine Kartenform, eine Zeilenform, nichts schwebt; Fortschritt erscheint in Stufen (`bandMarkup`, `stepRing` in `js/glut.js`). Alter Stand: Zweig `sicherung-6.0.0`.
+Leitsatz: wenig Text (Zahl vor Satz, Erklärung erst auf Tipp), eine Kartenform, eine Zeilenform, nichts schwebt; Fortschritt erscheint in Stufen (`bandMarkup`, `stepRing` in `js/glut.js`). Alter Stand: Zweig `sicherung-6.0.0`.
 
 ## Feste Regeln
 1. **Datenbank:** IndexedDB `IronlogTestDB` Version 1 und localStorage-Schlüssel mit `ironlogtest_`. Die Hauptversion liegt unter derselben Adresse und nutzt

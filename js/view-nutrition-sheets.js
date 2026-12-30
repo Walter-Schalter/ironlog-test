@@ -57,16 +57,17 @@ function lastEntries() {
 
 /** Zeile der Suche: Tipp auf den Namen öffnet die Menge, „+“ trägt sofort die zuletzt genutzte Menge ein. */
 function foodRow(f, last, quickAdd, typed = null) {
+  const twin = f.brand && Nutri.foods.some((x) => x.id !== f.id && x.name === f.name);    // die Marke hilft nur, wo derselbe Name zweimal steht
   const p = f.per100;
   last = typed || entryAsNow(last, f);                                                   // mitgetippte Menge schlägt die letzte
   const v = last ? valuesFor(p, last.grams) : null;
-  const per = `${fmtN('kcal', p.kcal)} kcal · ${fmtN('protein', p.protein)}\u00a0g\u00a0Eiweiß je ${f.quick ? 'Portion' : '100 g'}`;
-  const sub = quickAdd && last ? `${amountText({ ...last, quick: f.quick })} · ${fmtN('kcal', v.kcal)}\u00a0kcal · ${fmtN('protein', v.protein)}\u00a0g\u00a0Eiweiß` : per;
+  const per = `${fmtN('kcal', p.kcal)} kcal je ${f.quick ? 'Portion' : '100 g'}`;
+  const sub = quickAdd && last ? `${amountText({ ...last, quick: f.quick })} · ${fmtN('kcal', v.kcal)}\u00a0kcal` : per;
   return html`
     <div class="pick-row" data-key="${f.id}">
       <button type="button" class="pick-food" data-n="pick" data-id="${f.id}">
         <span class="row-title">${f.name}${f.kind === 'recipe' ? html` <span class="badge">Netto</span>` : ''}</span>
-        <span class="row-sub">${f.brand ? `${f.brand} · ` : ''}${sub}</span>
+        <span class="row-sub">${twin ? `${f.brand} · ` : ''}${sub}</span>
       </button>
       ${quickAdd && last ? html`<button type="button" class="icon-btn pick-add" data-n="log" data-id="${f.id}" aria-label="${f.name}, ${amountText({ ...last, quick: f.quick })} sofort eintragen">${icon('plus')}</button>` : ''}
       <button type="button" class="icon-btn pick-more-btn" data-n="food-menu" data-id="${f.id}" aria-label="Aktionen für ${f.name}">${icon('more')}</button>
@@ -135,7 +136,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
     const shown = found.slice(0, limit);
     let local;
     if (!Nutri.foods.length) {
-      local = html`<p class="pick-empty">Noch keine eigenen Lebensmittel. Scanne einen Barcode, suche online oder lege ein Produkt an. Es steht danach hier offline zur Verfügung.</p>`;
+      local = html`<p class="pick-empty">Noch keine eigenen Lebensmittel. Scanne einen Barcode oder suche online.</p>`;
     } else if (!found.length) {
       local = html`<p class="pick-empty">${qTrim() ? `Nichts Gespeichertes für „${nameOnly()}“.` : (f === 'recipe' ? 'Noch keine Netto-Analysen.' : 'Noch keine Produkte.')}</p>`;
     } else {
@@ -307,7 +308,7 @@ export function openFoodPicker({ mode = 'track', date = nutriDate(), onPick = nu
             subtitle: food.kind === 'recipe' ? 'Netto-Analyse' : (food.brand || 'Produkt'),
             actions: [
               { value: 'edit', label: food.kind === 'recipe' ? 'Netto-Analyse bearbeiten' : 'Werte bearbeiten', icon: 'pencil', hint: 'Frühere Einträge bleiben unverändert' },
-              ...(food.kind === 'recipe' ? [{ value: 'dup', label: 'Duplizieren', icon: 'copy', hint: 'Kopie mit allen Zutaten, das Original bleibt unverändert' }] : []),
+              ...(food.kind === 'recipe' ? [{ value: 'dup', label: 'Duplizieren', icon: 'copy', hint: '' }] : []),
               { value: 'delete', label: 'Aus der Liste löschen', icon: 'trash', danger: true, hint: 'Einträge im Tagebuch bleiben erhalten' }
             ]
           });
@@ -382,8 +383,8 @@ export function nutriMaxMarkup({ date, base, per100, perPortion = false, current
   const goal = Nutri.goalFor(date);
   if (!goal || !goal.kcal) return '';
   const r = maxAmountForKcal(goal.kcal, base.kcal, per100.kcal, perPortion);
-  if (r.state === 'full') return html`<p class="nmax is-full">Das Kalorienziel ist schon erreicht.</p>`;
-  if (r.state === 'nokcal') return chip ? html`<p class="nmax is-full">Enthält keine Kalorien, die Menge ändert am Ziel nichts.</p>` : '';
+  if (r.state === 'full') return html`<p class="nmax is-full">Kalorienziel erreicht</p>`;
+  if (r.state === 'nokcal') return chip ? html`<p class="nmax is-full">Ohne Kalorien</p>` : '';
   const max = r.max;
   const over = current !== null && current > max + (perPortion ? 0.05 : 0.5);
   const amount = (n) => (perPortion ? `${fmtNum(n, 1)} ${n === 1 ? 'Portion' : 'Portionen'}` : `${fmtNum(n, 0)} g`);
@@ -392,7 +393,7 @@ export function nutriMaxMarkup({ date, base, per100, perPortion = false, current
   const same = current !== null && Math.abs(current - chipVal) < (perPortion ? 0.05 : 0.5);
   return html`
     <div class="${cls('nmax', over && 'is-over')}">
-      <span>Bis zum Kalorienziel passen <b>${amount(max)}</b>${suffix}</span>
+      <span>Bis zum Ziel <b>${amount(max)}</b>${suffix}</span>
       ${chip && max > 0 && !same ? html`<button type="button" class="btn btn--sm" data-n="max-chip" data-g="${String(chipVal)}" aria-label="${amount(chipVal)} übernehmen">Übernehmen</button>` : ''}
     </div>`;
 }
@@ -517,7 +518,7 @@ export function openAmountSheet({ food = null, entry = null, date = nutriDate(),
 
   Sheets.open({
     title: name,
-    subtitle: `${entry ? fmtDate(entry.date, 'day') + ' · ' : (date !== todayIso() ? fmtDate(date, 'day') + ' · ' : '')}${perPortion ? '1 Portion' : '100 g'}: ${fmtN('kcal', per100.kcal)} kcal, ${fmtN('protein', per100.protein)} g Eiweiß`,
+    subtitle: `${entry ? '' : (date !== todayIso() ? fmtDate(date, 'day') + ' · ' : '')}${perPortion ? '1 Portion' : '100 g'}: ${fmtN('kcal', per100.kcal)} kcal`,
     body: body(),
     onMount(el, handle) {
       const rerender = () => handle.setBody(body());
@@ -696,11 +697,11 @@ function openQuickAdd({ date = nutriDate(), name = '', entry = null, food = null
               </span>
             </label>`)}
         </div>
-        ${guess() && !entry ? html`<p class="hint">Kalorien leer: Es zählen ${fmtNum(guess(), 0)} kcal aus den Makros.</p>` : ''}
+        ${guess() && !entry ? html`<p class="hint">Aus den Makros: ${fmtNum(guess(), 0)} kcal</p>` : ''}
         ${guess() && entry ? html`<button type="button" class="text-btn" data-n="guess" data-g="${guess()}">Aus den Makros: ${fmtNum(guess(), 0)} kcal übernehmen</button>` : ''}
         ${note ? html`<p class="hint nread">${note.split('\n').map((l) => html`<span class="${cls(/^(?:Nicht|Achtung)/.test(l) && 'is-strong')}">${l}</span>`)}</p>` : ''}
         ${other ? html`<button type="button" class="text-btn" data-n="other">${other.label}</button>` : ''}
-        ${filled ? html`<p class="hint">Im Text standen keine Kalorien. Sie sind aus den Makros gerechnet.</p>` : ''}
+        ${filled ? html`<p class="hint">Kalorien aus den Makros gerechnet</p>` : ''}
       </fieldset>
       <div class="${cls('nquick-row', food && 'is-alone', multi && 'has-count')}">
         <div class="field">
@@ -864,7 +865,7 @@ function openPaste({ text = '', date = nutriDate(), failed = false } = {}) {
         <div class="field">
           <label class="field-label" for="np-text">Oder Text hier einfügen</label>
           <textarea class="input input--area" id="np-text" rows="6" autocomplete="off" aria-describedby="np-hint" placeholder="Weihnachtsessen&#10;Kalorien: 1250&#10;Kohlenhydrate: 110&#10;Eiweiß: 45&#10;Fett: 55&#10;Ballaststoffe: 8">${text}</textarea>
-          <p class="field-hint" id="np-hint">Kurzform: 1250, 110, 45, 55, 8 (Kalorien, Kohlenhydrate, Eiweiß, Fett, Ballaststoffe)</p>
+          <p class="field-hint" id="np-hint">Kurzform: 1250, 110, 45, 55, 8</p>
         </div>
         <p class="form-error" role="alert" hidden></p>
         <button type="submit" class="btn btn--primary btn--lg btn--block">Werte prüfen</button>
@@ -909,7 +910,6 @@ Actions['nutri-copy'] = (el, ev, forDate) => {
   const body = () => html`
     <div class="ncopy">
       <div class="ncopy-head">
-        <span class="hint">Tipp an, was du übernehmen willst.</span>
         <button type="button" class="text-btn" data-n="all">${picked.size === source.length ? 'Keine' : 'Alle'}</button>
       </div>
       <div class="group">
@@ -933,7 +933,7 @@ Actions['nutri-copy'] = (el, ev, forDate) => {
     </div>`;
   Sheets.open({
     title: 'Vom Vortag übernehmen',
-    subtitle: `${fmtDate(from, 'full')} → ${relativeDay(date) || fmtDate(date, 'day')}${date === todayIso() ? ', mit der jetzigen Uhrzeit' : ''}`,
+    subtitle: `${fmtDate(from, 'full')} → ${relativeDay(date) || fmtDate(date, 'day')}`,
     body: body(),
     onMount(el, handle) {
       el.addEventListener('click', (e) => {

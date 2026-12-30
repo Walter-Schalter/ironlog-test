@@ -46,10 +46,10 @@ function overviewMarkup() {
       <section class="box fstart">
         <div class="ana-two" aria-hidden="true">${bodyFigure(emptyWeek())}</div>
         <h2 class="fstate">Hier geht dein Licht an</h2>
-        <p class="fsub">Nach deinem ersten Training leuchten die Muskeln, die du trainiert hast. Ab dem zweiten siehst du auch, wo du stärker wirst.</p>
+        <p class="fsub">Nach dem ersten Training leuchten deine Muskeln.</p>
         <button type="button" class="btn btn--primary btn--lg" data-act="tab" data-tab="workout">Zum Training</button>
       </section>
-      <div class="box">${goRow('Wochenziele', 'Sätze je Muskel', 'volume-targets')}</div>`;
+      <div class="box">${goRow('Wochenziele', '', 'volume-targets')}</div>`;
   }
   return html`${weekBox()}${strengthBox()}${steadyBox()}`;
 }
@@ -84,7 +84,7 @@ function weekBox() {
           </span>`)}
         ${vol.other > 0 ? html`<span class="mrow"><span class="mrow-name">Sonstiges</span><span></span><span class="mrow-val"><b>${fmtNum(vol.other, 1)}</b></span></span>` : ''}
       </button>
-      ${review.totals.workouts ? goRow('Vergleich mit der Vorwoche', countsText(review), 'stats-page', `data-v="week" data-monday="${monday}"`) : ''}
+      ${review.totals.workouts ? goRow('Vergleich zur Vorwoche', countsText(review), 'stats-page', `data-v="week" data-monday="${monday}"`) : ''}
     </section>`;
 }
 Actions['stats-week'] = (el) => {
@@ -107,12 +107,12 @@ function strengthBox() {
   return html`
     <section class="box fsec" aria-labelledby="kraft-title">
       <h2 class="fsec-title" id="kraft-title">${rated.length ? `${up.length} von ${plural(rated.length, 'Übung', 'Übungen')} stärker` : 'Kraft'}</h2>
-      <p class="fsub">${rated.length ? 'Letzte vier Wochen gegen die vier davor' : list.some((x) => x.trend.state === 'noload') ? 'Dafür braucht es ein Gewicht. Deine Wiederholungen vergleicht die Wochenseite.' : S.sessions.some((s) => isWorkoutSession(s) && s.date <= addDays(todayIso(), -28))
-          ? 'Dafür brauchst du Training in den letzten vier Wochen und in den vier davor, je Übung mindestens zweimal.' : 'Der Vergleich startet, sobald du eine Übung länger als vier Wochen trainierst.'}</p>
+      <p class="fsub">${rated.length ? 'In vier Wochen' : list.some((x) => x.trend.state === 'noload') ? 'Dafür braucht es ein Gewicht.' : S.sessions.some((s) => isWorkoutSession(s) && s.date <= addDays(todayIso(), -28))
+          ? 'Zu wenig Training in den letzten acht Wochen.' : 'Startet nach vier Wochen.'}</p>
       ${rated.length ? bandMarkup([{ total: rated.length, done: up.length }], { className: 'fband' }) : ''}
       <div class="flist">
-        ${best.length ? html`${stuck.length ? html`<h3 class="fcap">Läuft am besten</h3>` : ''}${best.slice(0, 3).map(strengthRow)}` : ''}
-        ${stuck.length ? html`<h3 class="fcap">Gleich geblieben oder schwächer</h3>${stuck.slice(0, 3).map(strengthRow)}` : ''}
+        ${best.length ? html`${stuck.length ? html`<h3 class="fcap">Am stärksten</h3>` : ''}${best.slice(0, 3).map(strengthRow)}` : ''}
+        ${stuck.length ? html`<h3 class="fcap">Ohne Zuwachs</h3>${stuck.slice(0, 3).map(strengthRow)}` : ''}
         ${!rated.length ? list.slice(0, 4).map(strengthRow) : ''}
       </div>
       ${goRow(list.length === 1 ? 'Deine Übung' : `Alle ${list.length} Übungen`, '', 'stats-page', 'data-v="exercises"')}
@@ -127,7 +127,7 @@ function steadyBox() {
   return html`
     <section class="box fsec" aria-labelledby="dran-title">
       <h2 class="fsec-title" id="dran-title">${t.currentStreakWeeks > 1 ? `${t.currentStreakWeeks} Wochen in Folge trainiert` : 'Regelmäßigkeit'}</h2>
-      <p class="fsub">${plural(t.workouts28, 'Training', 'Trainings')} in 28 Tagen${t.prevWorkouts28 ? `, davor ${t.prevWorkouts28}` : ''}</p>
+      <p class="fsub">${plural(t.workouts28, 'Training', 'Trainings')} in 28 Tagen</p>
       <div class="weeks" role="img" aria-label="Trainings je Woche in den letzten 12 Wochen: ${t.weekGrid.map((w) => w.workouts).join(', ')}">
         ${t.weekGrid.map((w, i) => html`
           <span class="${cls('weeks-col', i === 11 && 'is-now')}">
@@ -137,10 +137,9 @@ function steadyBox() {
       </div>
       <dl class="figs">
         <div><dt>Längste Serie</dt><dd>${t.bestStreakWeeks}<small> ${t.bestStreakWeeks === 1 ? 'Woche' : 'Wochen'}</small></dd></div>
-        ${t.tonnage28Kg ? html`<div><dt>In 28 Tagen bewegt</dt><dd>${t.tonnage28Kg < 1000 ? fmtNum(t.tonnage28Kg, 0) : fmtNum(t.tonnage28Kg / 1000, 1)}<small> ${t.tonnage28Kg < 1000 ? 'kg' : 't'}${t.tonnageDeltaPct ? html`, ${signed(t.tonnageDeltaPct, 0, ' %')}` : ''}</small></dd></div>` : ''}
+        ${t.tonnage28Kg ? html`<div><dt>${S.machines.some((m) => m.unit === 'pin') ? 'Bewegt, ohne Pin' : 'Bewegt'}</dt><dd>${t.tonnage28Kg < 1000 ? fmtNum(t.tonnage28Kg, 0) : fmtNum(t.tonnage28Kg / 1000, 1)}<small> ${t.tonnage28Kg < 1000 ? 'kg' : 't'}${t.tonnageDeltaPct ? html`, ${signed(t.tonnageDeltaPct, 0, ' %')}` : ''}</small></dd></div>` : ''}
       </dl>
-      ${t.tonnage28Kg && S.machines.some((m) => m.unit === 'pin') ? html`<p class="hint">Bewegt zählt nur Geräte mit Kilo, Pin-Stufen haben kein Gewicht.</p>` : ''}
-      ${goRow('Kalender und alle Einheiten', '', 'stats-page', 'data-v="sessions"')}
+      ${goRow('Kalender', '', 'stats-page', 'data-v="sessions"')}
     </section>`;
 }
 
@@ -149,7 +148,7 @@ Actions['volume-targets'] = (el) => {
   const focusCat = el.dataset.cat || null;
   Sheets.open({
     title: 'Wochenziele',
-    subtitle: 'Arbeitssätze je Woche. Nebenmuskeln zählen halb.',
+    subtitle: 'Sätze je Woche',
     body: html`
       <div class="target-list">
         ${TARGET_CATEGORIES.map((c) => html`

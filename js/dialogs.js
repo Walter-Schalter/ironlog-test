@@ -26,6 +26,9 @@ export const lineRow = (title, sub, act, { attrs = '', warn = false, danger = fa
     <span class="row-end">${end}${icon('chevron-right')}</span>
   </button>`;
 
+/** Erklärung zum Aufklappen: Seiten zeigen Zahlen, der Text dahinter kommt erst auf Tipp. */
+export const howBox = (title, text) => html`<details class="how" data-key="how"><summary>${title}${icon('chevron-down')}</summary><p class="hint">${text}</p></details>`;
+
 /** Mehrfachauswahl-Dialog: options = [{ value, label, kind: primary|soft|danger|ghost }] */
 export function choiceDialog({ title, message = '', details = null, options, iconName = null, danger = false }) {
   return new Promise((resolve) => {
@@ -143,8 +146,8 @@ const unitField = (value, note = '') => ({
         ${[['kg', 'Kilogramm'], ['pin', 'Pin / Stufe']].map(([v, label]) => html`
           <label class="unit-opt"><input type="radio" name="unit" value="${v}" ${v === value ? raw('checked') : ''}><span>${label}</span></label>`)}
       </div>
-      <p class="field-hint unit-kg">Für freie Gewichte, Scheiben und Kurzhanteln.</p>
-      <p class="field-hint unit-pin">Für Steckgewichte: Du trägst die Stufe ein, nicht die Kilos.</p>
+      <p class="field-hint unit-kg">Freie Gewichte, Scheiben, Kurzhanteln.</p>
+      <p class="field-hint unit-pin">Du trägst die Stufe ein, nicht die Kilos.</p>
       ${note ? html`<p class="field-hint">${note}</p>` : ''}
     </fieldset>`,
   read(form, values) { values.unit = (form.querySelector('input[name="unit"]:checked') || { value }).value; }
@@ -165,7 +168,7 @@ function bwFormBlock(cfg, { hasUnit = false } = {}) {
         return html`
           <div class="field bw-block">
             <label class="switch-row">
-              <span class="switch-text"><b>Körpergewicht mitrechnen</b><small>Für Dips oder Klimmzüge: Du trägst nur noch das Zusatzgewicht ein</small></span>
+              <span class="switch-text"><b>Körpergewicht mitrechnen</b><small>Du trägst nur das Zusatzgewicht ein</small></span>
               <input type="checkbox" class="switch" name="bodyweight" ${enabled ? raw('checked') : ''}>
             </label>
             <div class="bw-subfields" data-bw-subfields ${enabled ? '' : raw('hidden')}>
@@ -314,7 +317,7 @@ export async function openCreateExercise(name = '', cat = '') {
       { name: 'name', label: 'Name', value: name, placeholder: 'z. B. Schrägbankdrücken', required: true, autofocus: true },
       { name: 'category', label: 'Muskelgruppe', type: 'select', options: CATEGORY_OPTIONS, value: category },
       sec.field,
-      { name: 'machineName', label: 'Erstes Gerät', value: 'Standard-Gerät', hint: 'Weitere kannst du später ergänzen.' },
+      { name: 'machineName', label: 'Erstes Gerät', value: 'Standard-Gerät', hint: '' },
       unitField('kg'),
       bw.field
     ],
@@ -421,7 +424,7 @@ export async function openEditMachine(machineId, { focusNote = false, allowDelet
     fields: [
       { name: 'name', label: 'Name', value: m.name, required: true },
       { name: 'setupNote', label: 'Einstellung', value: m.setupNote || '', placeholder: 'z. B. Sitz 4, Griff eng', maxlength: 120, autofocus: focusNote ? 'select' : false,
-        hint: 'Wird im Training bei diesem Gerät angezeigt.' },
+        hint: '' },
       unitField(m.unit === 'pin' ? 'pin' : 'kg', refs ? `Gilt auch für ${plural(refs, 'gespeicherte Einheit', 'gespeicherte Einheiten')}. Die Zahlen selbst bleiben unverändert.` : ''),
       bw.field
     ],

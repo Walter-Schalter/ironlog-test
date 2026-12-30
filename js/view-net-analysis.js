@@ -100,7 +100,7 @@ export function openNetAnalysis({ food: source = null, date = nutriDate(), thenT
         </div>
         <p class="field-hint">${st.netTouched && String(st.net).trim()
           ? html`${loss > 0.05 ? `Koch-/Wasserverlust ${fmtNum(r1(loss), 1)} %. ` : loss < -0.05 ? `Gewichtszunahme ${fmtNum(r1(-loss), 1)} % (z. B. Wasser beim Kochen). ` : ''}<button type="button" class="text-btn" data-n="net-reset">Wieder Brutto übernehmen</button>`
-          : 'Nach dem Kochen wiegen: Wasser verdampft oder kommt dazu. Leer lassen, wenn sich nichts ändert.'}</p>
+          : 'Nach dem Kochen wiegen. Leer: unverändert.'}</p>
         ${c.gross > 0 ? html`<div class="nnet-result">
           <p class="field-label">100 g vom fertigen Gericht</p>
           ${fiveValues(c.per100)}
@@ -134,7 +134,6 @@ export function openNetAnalysis({ food: source = null, date = nutriDate(), thenT
 
   handleRef = Sheets.open({
     title: food ? 'Netto-Analyse bearbeiten' : (duplicate ? 'Netto-Analyse (Kopie)' : 'Netto-Analyse'),
-    subtitle: 'Zutaten roh wiegen, fertiges Gericht wiegen',
     className: 'layer--tall',
     body: body(),
     onClose() { saveDraftNow(); if (draftMode) netDraftFlush = null; },

@@ -493,11 +493,11 @@ describe('Körpergewicht: Trend, Verbrauch und g/kg', () => {
   });
   test('Tagesstand danach: was mit diesem Eintrag noch fehlt oder drüber liegt', () => {
     const text = (...x) => String(app.goalTile(...x)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-    assert.equal(text('kcal', 750, 2700, { add: 250 }), 'Noch 1.700 kcal 37 % 1.000 von 2.700');
-    assert.equal(text('protein', 70, 160, { add: 25 }), 'Noch 65 g Eiweiß 59 % 95 von 160');
-    assert.equal(text('kcal', 2600, 2700, { add: 300 }), 'Über dem Ziel 200 kcal 107 % 2.900 von 2.700');
-    assert.equal(text('protein', 150, 160, { add: 20 }), 'Erreicht 170 g Eiweiß 106 % Ziel 160');
-    assert.equal(text('kcal', 100, null, { add: 50 }), 'Gegessen 150 kcal kein Ziel festgelegt');
+    assert.equal(text('kcal', 750, 2700, { add: 250 }), 'Kalorien 1.700 37 % übrig von 2.700');
+    assert.equal(text('protein', 70, 160, { add: 25 }), 'Eiweiß 65 g 59 % übrig von 160');
+    assert.equal(text('kcal', 2600, 2700, { add: 300 }), 'Kalorien 200 107 % über 2.700');
+    assert.equal(text('protein', 150, 160, { add: 20 }), 'Eiweiß 170 g 106 % Ziel 160 erreicht');
+    assert.equal(text('kcal', 100, null, { add: 50 }), 'Kalorien 150 gegessen');
   });
   test('Mahlzeiten: Tageszeit, jüngste zuerst, Summen', () => {
     const e = (id, time, kcal) => ({ id, time, grams: 100, per100: { kcal } });

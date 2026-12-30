@@ -72,8 +72,7 @@ export const SessionsPage = {
             <div><dt>Offen</dt><dd class="${cls(cal.open && 'is-warn')}">${cal.open}</dd></div>
             <div><dt>Quote</dt><dd>${cal.rate}<small> %</small></dd></div>
           </dl>
-          ${cal.missed.length ? html`<p class="hint month-hint">${cal.missed.length === 1 ? 'Offen ist' : 'Offen sind'} auch ${cal.missed.map((x) => `${x.name} vom ${fmtDate(x.date, 'dayMonth')}`).join(', ')}, da hast du etwas anderes trainiert.</p>` : ''}
-          ${cal.sick ? html`<p class="hint month-hint">Krank und Pausen zählen nicht gegen die Quote.</p>` : ''}`}
+          ${cal.missed.length ? html`<p class="hint month-hint">${cal.missed.length === 1 ? 'Offen ist' : 'Offen sind'} auch ${cal.missed.map((x) => `${x.name} vom ${fmtDate(x.date, 'dayMonth')}`).join(', ')}, da hast du etwas anderes trainiert.</p>` : ''}`}
       </section>
       ${list.length ? html`
         <section class="box flist srecs" aria-label="Einträge im ${MONTHS[m]}">
@@ -83,7 +82,7 @@ export const SessionsPage = {
               <span class="row-text"><span class="row-title">${sessionTitle(s)}${s.demo ? html` <span class="badge">Demo</span>` : ''}</span><span class="row-sub">${sessionFacts(s)}</span></span>
               <span class="row-end">${icon('chevron-right')}</span>
             </button>`)}
-        </section>` : html`<p class="hint">In diesem Monat ist nichts eingetragen. Tippe auf einen Tag, um etwas nachzutragen.</p>`}`;
+        </section>` : html`<p class="hint">Nichts eingetragen. Tippe auf einen Tag zum Nachtragen.</p>`}`;
   }
 };
 

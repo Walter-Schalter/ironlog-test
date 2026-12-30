@@ -163,12 +163,12 @@ export function openGoalPlan() {
         <tbody>${NUTRI_KEYS.map((k) => html`<tr data-k="${k}"><th scope="row">${NUTRI_META[k].label}</th>${cell(k, p.base[k], false)}${p.train ? cell(k, p.train[k], true) : ''}</tr>`)}</tbody>
       </table>
       <p class="hint gp-note">${when}${macroNote(p)}</p>
-      ${t.source === 'prior' || !t.confidence || t.confidence.days < 18 ? html`<p class="hint">Noch ein grober Startwert. Nach vier Wochen Essen und Wiegen wird er genau.</p>` : ''}
+      ${t.source === 'prior' || !t.confidence || t.confidence.days < 18 ? html`<p class="hint">Noch ein grober Startwert.</p>` : ''}
       ${p.floored ? html`<p class="hint gp-low">Weniger als ${fmtNum(MIN_KCAL, 0)} kcal schlägt IRONLOG nicht vor. Damit ${pace >= 0.07 ? `verlierst du etwa ${fmtNum(pace, 1)} kg pro Woche` : 'hältst du dein Gewicht etwa'}.</p>` : ''}
       ${p.over ? html`<p class="hint gp-low">Dein Eiweiß und Fett ergeben schon ${fmtNum(p.over, 0)} kcal mehr als das Ziel.</p>` : ''}
       ${p.low ? html`<p class="hint gp-low">Das ist sehr wenig, etwa so viel, wie dein Körper im Liegen braucht.${st.dir === 'lose' && st.pace > 0 ? ' Nimm lieber ein ruhigeres Tempo.' : ''}</p>` : ''}
       ${t.train !== null ? html`
-        <label class="switch-row gp-switch"><span class="switch-text"><b>An Trainingstagen mehr essen</b><small>Im Schnitt der Woche bleibt es gleich viel.</small></span>
+        <label class="switch-row gp-switch"><span class="switch-text"><b>An Trainingstagen mehr essen</b></span>
           <input type="checkbox" class="switch" data-gp-split ${st.split ? raw('checked') : ''}></label>` : ''}
       <button type="button" class="btn btn--primary btn--lg btn--block btn--stick" data-gp="take" style="margin-top:14px">Als Ziel übernehmen</button>`;
   };
@@ -209,5 +209,5 @@ export function openGoalPlan() {
 Actions['goal-plan'] = () => openGoalPlan();
 
 /** Zeile, die zur Rechnung führt (Ziele und Tagesverbrauch). */
-export const goalPlanRow = (sub) => html`
-  <button type="button" class="row" data-act="goal-plan"><span class="row-icon">${icon('target')}</span><span class="row-text"><span class="row-title">Ziel ausrechnen</span><span class="row-sub">${sub}</span></span><span class="row-end">${icon('chevron-right')}</span></button>`;
+export const goalPlanRow = (sub = '') => html`
+  <button type="button" class="row" data-act="goal-plan"><span class="row-icon">${icon('target')}</span><span class="row-text"><span class="row-title">Ziel ausrechnen</span>${sub ? html`<span class="row-sub">${sub}</span>` : ''}</span><span class="row-end">${icon('chevron-right')}</span></button>`;

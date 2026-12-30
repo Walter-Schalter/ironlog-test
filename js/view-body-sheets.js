@@ -260,7 +260,7 @@ export async function openWeightGoals() {
       title: s.hasTarget ? 'Zielgewicht ändern' : 'Zielgewicht festlegen',
       subtitle: s.currentKg !== null ? `Aktuell ${fmtKg(s.currentKg)}` : 'Noch kein Gewicht erfasst',
       fields: [{ name: 'kg', label: 'Zielgewicht in kg', value: s.hasTarget ? numToInput(s.targetKg) : '', placeholder: 'z. B. 80', inputmode: 'decimal', required: true, autofocus: 'select', maxlength: 6,
-        hint: 'Ob Ab- oder Zunahme, ergibt sich aus deinem aktuellen Gewicht. Wann du es erreichst, schätzt IRONLOG aus deinem Trend.' }],
+        hint: '' }],
       extra: s.hasTarget ? html`<button type="button" class="btn btn--ghost btn--lg btn--block" style="color:var(--danger)" data-form-extra="delete">${icon('trash')}Ziel löschen</button>` : null,
       validate: (vals) => {
         const kg = parseNum(vals.kg);
@@ -322,7 +322,6 @@ export async function openWeightGoals() {
 
   Sheets.open({
     title: 'Gewichtsziele',
-    subtitle: 'Antippen zum Ändern',
     body: body(),
     onMount(el, handle) {
       const refresh = () => { if (!handle.closed) handle.setBody(body()); renderView(); };

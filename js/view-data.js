@@ -111,10 +111,10 @@ export function backupState() {
 function storageInfo() {
   if (Storage.mode === 'memory') return { bad: true, text: 'Dieser Browser speichert nichts dauerhaft. Eingaben gehen beim Schließen verloren.' };
   if (Storage.mode === 'ls') return { bad: true, text: 'Nur eingeschränkter Ersatzspeicher. Sichere regelmäßig ein Backup.' };
-  if (App.persisted === true) return { text: 'Auf diesem Gerät, vor automatischem Löschen geschützt' };
+  if (App.persisted === true) return { text: 'Auf diesem Gerät, geschützt' };
   if (App.isStandalone || App.persisted === null) return { text: 'Auf diesem Gerät' };
   if (App.isIos) return { bad: true, text: 'Safari löscht die Daten nach 7 Tagen ohne Besuch. Auf dem Home-Bildschirm sind sie geschützt.' };
-  return { text: 'In diesem Browser. Als installierte App sind deine Daten besser geschützt.' };
+  return { text: 'In diesem Browser. Als App besser geschützt.' };
 }
 
 function dataMarkup() {
@@ -122,8 +122,8 @@ function dataMarkup() {
   const store = storageInfo();
   const theme = activeTheme();
   const install = App.isStandalone ? '' : App.installPrompt
-    ? lineRow('Als App installieren', 'Startet vom Home-Bildschirm, auch ohne Internet', 'install-app', { ic: 'phone' })
-    : lineRow('Zum Home-Bildschirm', 'So wird IRONLOG zur App', 'install-help', { ic: 'phone' });
+    ? lineRow('Als App installieren', '', 'install-app', { ic: 'phone' })
+    : lineRow('Zum Home-Bildschirm', '', 'install-help', { ic: 'phone' });
   return html`
     ${App.updateReady ? html`<button type="button" class="btn btn--tonal btn--lg btn--block" data-act="app-reload">${icon('refresh')}Neue Version laden</button>` : ''}
     ${orphans() ? html`
@@ -134,17 +134,14 @@ function dataMarkup() {
       </div>` : ''}
     <section class="${cls('box safe', b.due && 'is-due', b.left > 0 && 'is-fresh')}" aria-labelledby="sec-backup">
       <h2 class="safe-title" id="sec-backup">${b.ago ? html`<span>Zuletzt gesichert</span> <b>${b.ago}</b>` : b.title === 'Backup' ? 'Noch nichts zu sichern' : b.title}</h2>
-      ${b.ago ? html`${bandMarkup([{ total: b.limit, done: b.left }], { className: 'safe-band' })}
-        <p class="safe-left">${b.left ? `Frisch genug für noch ${plural(b.left, 'Tag', 'Tage')}` : 'Zeit für ein neues Backup'}</p>` : ''}
-      <p class="safe-text">${b.iosTab && b.due
-        ? 'Safari löscht Website-Daten nach 7 Tagen ohne Besuch. Sichere ein Backup oder leg IRONLOG auf den Home-Bildschirm.'
-        : 'Training, Ernährung, Gewicht und Plan liegen nur auf diesem Gerät, ohne Konto. Mit einem Backup ziehst du auch auf ein neues Handy um.'}</p>
+      ${b.ago ? html`${bandMarkup([{ total: b.limit, done: b.left }], { className: 'safe-band' })}` : ''}
+      ${b.iosTab && b.due ? html`<p class="safe-text">Safari löscht Website-Daten nach 7 Tagen ohne Besuch. Sichere ein Backup oder leg IRONLOG auf den Home-Bildschirm.</p>` : b.ago && !b.left ? html`<p class="safe-text">Zeit für ein neues Backup</p>` : ''}
       <button type="button" class="btn btn--primary btn--lg btn--block" data-act="backup-export">${icon('download')}Backup sichern</button>
     </section>
     <div class="box lines">
       <label class="row file-row">
         <span class="row-icon">${icon('upload')}</span>
-        <span class="row-text"><span class="row-title">Backup laden</span><span class="row-sub">Du siehst vorher, was sich ändert</span></span>
+        <span class="row-text"><span class="row-title">Backup laden</span></span>
         <span class="row-end">${icon('chevron-right')}</span>
         <input type="file" ${App.isIos ? '' : raw('accept=".json,.txt,application/json,text/plain"')} data-change="backup-file" aria-label="Backup-Datei auswählen">
       </label>
@@ -165,12 +162,10 @@ function dataMarkup() {
 
     <section class="box lines">
       <div class="lines-head"><h2>Daten</h2></div>
-      ${lineRow('Ernährung und Gewicht übernehmen', 'Aus Samsung Health (CSV), JSON oder einem Backup. Vorhandenes bleibt.', 'nutri-import', { ic: 'download' })}
-      ${hasDemoSessions() ? lineRow('Beispiel-Trainings entfernen', 'Deine eigenen bleiben', 'demo-toggle', { ic: 'flask' }) : lineRow('Beispiel-Trainings laden', 'Zum Ausprobieren, jederzeit wieder weg', 'demo-toggle', { ic: 'flask' })}
-      ${lineRow('Daten löschen', 'Training, Ernährung oder alles', 'delete-menu', { ic: 'trash', danger: true })}
-    </section>
-
-    <p class="app-foot">${plural(S.sessions.filter(isWorkoutSession).length, 'Training', 'Trainings')} · ${plural(S.exercises.length, 'Übung', 'Übungen')} · ${Nutri.foods.length} Lebensmittel</p>`;
+      ${lineRow('Ernährung übernehmen', 'Samsung Health, JSON, Backup', 'nutri-import', { ic: 'download' })}
+      ${hasDemoSessions() ? lineRow('Beispiel-Trainings entfernen', '', 'demo-toggle', { ic: 'flask' }) : lineRow('Beispiel-Trainings laden', '', 'demo-toggle', { ic: 'flask' })}
+      ${lineRow('Daten löschen', '', 'delete-menu', { ic: 'trash', danger: true })}
+    </section>`;
 }
 
 Actions['delete-menu'] = async () => {
@@ -335,7 +330,7 @@ function openBackupSaveSheet({ json, filename, title = 'Backup sichern', subtitl
             ${st.copied.has(i) ? icon('check') : ''}Teil ${i + 1}/${parts.length}</button>`)}
         </div>
       </div>` : ''}
-    <button type="button" class="text-btn text-btn--muted bk-showtext" data-bk="text">${st.showText ? 'Text ausblenden' : 'Backup-Text anzeigen (zum manuellen Markieren)'}</button>
+    <button type="button" class="text-btn text-btn--muted bk-showtext" data-bk="text">${st.showText ? 'Text ausblenden' : 'Backup-Text anzeigen'}</button>
     ${st.showText ? html`<textarea class="backup-area" readonly aria-label="Backup als Text">${json.length > 400000 ? json.slice(0, 400000) + '\n… (gekürzt, bitte „Als Text kopieren“ oder eine Datei nutzen)' : json}</textarea>` : ''}`;
 
   Sheets.open({
@@ -498,8 +493,8 @@ Actions['backup-export'] = () => {
   openBackupSaveSheet({
     json, filename,
     title: 'Backup erstellen',
-    subtitle: `${plural(S.sessions.length, 'Eintrag', 'Einträge')} im Verlauf · ${plural(Nutri.log.length, 'Ernährungseintrag', 'Ernährungseinträge')} · ${fmtNum(sizeKb, 0)} KB`,
-    intro: (Nutri.loaded ? '' : 'Achtung: Die Ernährungsdaten konnten gerade nicht gelesen werden und fehlen in diesem Backup. ') + 'Das Backup enthält Verlauf, Trainingsplan, Übungen, Geräte, Ziele, Ernährung und Körper-Check-ins. Bewahre es außerhalb dieses Geräts auf, z. B. in Google Drive oder per Nachricht an dich selbst. Als gesichert zählt es erst, wenn das Speichern bestätigt ist.'
+    subtitle: `${plural(S.sessions.filter(isWorkoutSession).length, 'Training', 'Trainings')} · ${fmtNum(sizeKb, 0)} KB`,
+    intro: (Nutri.loaded ? '' : 'Achtung: Die Ernährungsdaten konnten gerade nicht gelesen werden und fehlen in diesem Backup. ') + 'Enthält alles. Bewahre es außerhalb dieses Geräts auf, z. B. in Google Drive.'
   });
 };
 

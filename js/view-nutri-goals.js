@@ -10,6 +10,7 @@ import { NUTRI_KEYS, NUTRI_META, fmtN, nonNeg, isTrainingDay, kcalFromMacros } f
 import { weightOn } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { goalPlanRow } from './goal-plan.js';
+import { howBox } from './dialogs.js';
 
 const goalLine = (src) => NUTRI_KEYS.filter((k) => src[k]).map((k) => `${NUTRI_META[k].short} ${fmtN(k, src[k])}${k === 'kcal' ? '' : ' g'}`).join(' · ') || 'kein Ziel';
 
@@ -55,15 +56,15 @@ export function nutriGoalsMarkup() {
   const check = (v, label) => {
     const c = macroCheck(v);
     if (!c) return '';
-    const near = Math.abs(c.diff) <= Math.max(60, v.kcal * 0.03);
-    return html`<p class="${cls('goal-check', !near && 'is-off')}">${label}die Makros ergeben zusammen <b>${fmtNum(c.sum, 0)} kcal</b>${near ? ', das passt.' : `, ${fmtNum(Math.abs(c.diff), 0)} kcal ${c.diff > 0 ? 'mehr' : 'weniger'} als dein Kalorienziel.`}</p>`;
+    if (Math.abs(c.diff) <= Math.max(60, v.kcal * 0.03)) return '';      // passt: kein Wort nötig
+    return html`<p class="goal-check is-off">${label}Makros ergeben <b>${fmtNum(c.sum, 0)} kcal</b>, ${fmtNum(Math.abs(c.diff), 0)} ${c.diff > 0 ? 'mehr' : 'weniger'} als das Ziel</p>`;
   };
   const hist = Nutri.goals.slice().reverse();
   const open = S.ui.nutri.goalHistOpen;
 
   const isTrain = trainOn && isTrainingDay(today);
   return html`
-    ${splitMarkup(isTrain ? eff : base, trainOn ? (isTrain ? 'Dein Ziel heute, Trainingstag' : 'Dein Ziel heute, Ruhetag') : 'Dein Ziel an jedem Tag')}
+    ${splitMarkup(isTrain ? eff : base, trainOn ? (isTrain ? 'Heute, Trainingstag' : 'Heute, Ruhetag') : 'Jeden Tag')}
     <section class="box goals" aria-label="Tagesziele">
       <div class="${cls('goal-grid', trainOn && 'has-train')}">
         <span class="goal-cap"></span><span class="goal-cap">${trainOn ? 'Ruhetag' : 'Jeden Tag'}</span>${trainOn ? html`<span class="goal-cap">Trainingstag</span>` : ''}
@@ -73,19 +74,16 @@ export function nutriGoalsMarkup() {
       </div>
       <div class="goal-notes">
         ${trainOn ? html`${check(base, 'Ruhetag: ')}${check(eff, 'Trainingstag: ')}` : check(base, '')}
-        <p class="hint">Leer heißt: kein Ziel.${trainOn ? ' Am Trainingstag gilt für leere Felder der Ruhetag-Wert.' : ''}</p>
       </div>
     </section>
 
-    <section class="box goal-plan">${goalPlanRow('Aus deinem Verbrauch und dem Tempo, das du willst')}</section>
+    <section class="box goal-plan">${goalPlanRow()}</section>
 
     <label class="switch-row goal-switch">
-      <span class="switch-text"><b>Eigenes Ziel an Trainingstagen</b>
-        <small>Gilt an Tagen, an denen du trainierst. Heute: ${isTrainingDay(today) ? 'Trainingstag' : 'Ruhetag'}.</small></span>
+      <span class="switch-text"><b>Eigenes Ziel an Trainingstagen</b></span>
       <input type="checkbox" class="switch" data-change="nutri-goal-train" ${trainOn ? raw('checked') : ''}>
     </label>
 
-    <p class="hint goal-since">${cur ? `Gültig seit ${cur.from === today ? 'heute' : fmtDate(cur.from, 'numeric')}. ` : (Nutri.goals.length ? '' : 'Noch keine Ziele festgelegt. ')}Änderungen gelten ab heute, frühere Tage behalten ihr damaliges Ziel.</p>
 
     ${hist.length ? html`
       <section class="box fold">
@@ -98,7 +96,8 @@ export function nutriGoalsMarkup() {
             <span>${goalLine(g)}</span>
             ${g.trainOn ? html`<span>Trainingstag: ${goalLine(Object.fromEntries(NUTRI_KEYS.map((k) => [k, g.train[k] || g[k]])))}</span>` : ''}</li>`;
         })}</ul>` : ''}
-      </section>` : ''}`;
+      </section>` : ''}
+    ${howBox('Wie Ziele gelten', `${cur ? `Gültig seit ${cur.from === today ? 'heute' : fmtDate(cur.from, 'numeric')}. ` : (Nutri.goals.length ? '' : 'Noch keine Ziele festgelegt. ')}Änderungen gelten ab heute, frühere Tage behalten ihr damaliges Ziel. Ein leeres Feld heißt: kein Ziel.${trainOn ? ' Am Trainingstag gilt dafür der Ruhetag-Wert.' : ''}`)}`;
 }
 
 Actions['nutri-goal-hist'] = () => { S.ui.nutri.goalHistOpen = !S.ui.nutri.goalHistOpen; renderView('nutrition'); };
@@ -137,4 +136,3 @@ Changes['nutri-goal-train'] = (el) => {
   haptic();
   renderView('nutrition');
 };
-

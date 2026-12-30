@@ -13,31 +13,28 @@ export function barMarkup(value, goal, { add = 0, tone = '' } = {}) {
     ? html`<i class="is-add" style="width:${pct(value + add)}%"></i>` : ''}<i style="width:${pct(value)}%"></i></span>`;
 }
 
-/** Was steht da? Noch offen, erreicht oder drüber: Beschriftung, Zahl und „x von y“ für Kalorien und Eiweiß. */
-function reading(key, total, goal, live = false) {
+/** Was steht da? Noch offen, erreicht oder drüber: Zahl und ein kurzer Zusatz für Kalorien und Eiweiß. */
+function reading(key, total, goal) {
   const gap = goalGap(key, total, goal);
   const good = key === 'protein';
   const over = gap.state === 'over' && !good;
   const val = gap.state === 'open' || over ? gap.value : total;
   return {
     state: gap.state, over, val,
-    head: gap.state === 'nogoal' ? 'Gegessen' : gap.state === 'open' ? 'Noch' : over ? (live ? 'Über dem Ziel' : 'Drüber') : 'Erreicht',
-    foot: !goal ? 'kein Ziel festgelegt' : val === total && gap.state !== 'open' ? `Ziel ${fmtN(key, goal)}` : `${fmtN(key, total)} von ${fmtN(key, goal)}`
+    foot: gap.state === 'nogoal' ? 'gegessen' : gap.state === 'open' ? `übrig von ${fmtN(key, goal)}` : over ? `über ${fmtN(key, goal)}` : `Ziel ${fmtN(key, goal)} erreicht`
   };
 }
 
 /** Kachel für Kalorien oder Eiweiß: links, was noch fehlt, rechts der Stufenring. Mit add (Dialoge) zeigt der Ring heller, was gerade dazukommt. */
-export function goalTile(key, eaten, goal, { add = null } = {}) {
-  const live = add !== null;
+export function goalTile(key, eaten, goal, { add = 0 } = {}) {
   const total = eaten + (add || 0);
-  const r = reading(key, total, goal, live);
+  const r = reading(key, total, goal);
   const kcal = key === 'kcal';
   return html`
     <span class="${cls('gtile', r.over && 'is-over')}" data-state="${r.state}" data-c="${key}">
       <span class="gtile-text">
-        <span class="overline">${r.head}</span>
-        <span class="gtile-val"><b>${fmtN(key, r.val)}</b></span>
-        <span class="gtile-unit">${kcal ? 'kcal' : 'g Eiweiß'}</span>
+        <span class="overline">${NUTRI_META[key].label}</span>
+        <span class="gtile-val"><b>${fmtN(key, r.val)}</b>${kcal ? '' : html`<small> g</small>`}</span>
       </span>
       ${goal ? stepRing(eaten / goal, { add: (add || 0) / goal, over: kcal && total > goal * 1.05 }) : ''}
       <span class="gtile-foot">${r.foot}</span>

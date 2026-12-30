@@ -10,6 +10,7 @@ import { S, Idx } from './state.js';
 import { renderView } from './ui.js';
 import { bandMarkup } from './glut.js';
 import { Actions } from './registry.js';
+import { howBox } from './dialogs.js';
 import { openStatsPage, setsText, signed } from './stats-parts.js';
 
 const PAGE = 20;
@@ -57,14 +58,14 @@ export function strengthRow(x) {
   const val = t.state === 'idle' ? 'Pause' : t.state === 'noload' ? 'ohne Gewicht' : t.pct === null ? (x.group.points[0].date > addDays(todayIso(), -56) ? 'neu' : 'wenig Daten') : t.state === 'same' ? 'gleich' : unit === 'pin' ? WORD[t.state] : signed(t.pct, 1, ' %');
   return html`
     <button type="button" class="row srow" data-act="stats-exercise" data-ex="${x.id}" data-mach="${x.group.machineId}" data-key="s-${x.id}">
-      <span class="row-text"><span class="row-title">${x.name}</span><span class="row-sub">${unit === 'pin' ? `Pin ${fmtSetShort(t.last.topSet)}` : fmtSetShort(t.last.topSet).replace(/^[\d.,]+/, '$& kg')} · ${fmtDate(t.last.date, 'short')}</span></span>
+      <span class="row-text"><span class="row-title">${x.name}</span><span class="row-sub">${unit === 'pin' ? `Pin ${fmtSetShort(t.last.topSet)}` : fmtSetShort(t.last.topSet).replace(/^[\d.,]+/, '$& kg')}</span></span>
       ${spark(x.group.points)}
       <span class="${cls('srow-val', `is-${t.state}`)}">${val}</span>
     </button>`;
 }
 
 export const ExercisesPage = {
-  header() { return { title: 'Übungen', subtitle: '4 Wochen gegen die 4 davor' }; },
+  header() { return { title: 'Übungen', subtitle: 'In vier Wochen' }; },
   markup() {
     const list = strengthList();
     const rated = list.filter((x) => x.trend.pct !== null);
@@ -128,18 +129,17 @@ export const ExercisePage = {
         <button type="button" class="${cls('chip', g === group && 'is-active')}" data-act="stats-machine" data-v="${g.machineId}" aria-pressed="${g === group ? 'true' : 'false'}">${g.name}</button>`)}</div>` : ''}
       <section class="box fchart" aria-labelledby="chart-title">
           <h2 class="fstate" id="chart-title">${title}</h2>
-          <p class="fsub">${t.state === 'new' ? 'Dafür braucht es je zwei Einheiten in den letzten vier Wochen und davor.' : t.state === 'noload' ? 'Trag ein Gewicht oder dein Körpergewicht ein, dann schätzt IRONLOG deine Kraft. Deine Wiederholungen vergleicht die Wochenseite.' : t.pct === null ? METRICS[metric].long : `Die zwei besten aus gleich vielen Einheiten: ${fmtMetric('e1rm', t.cur, unit)}${t.until < addDays(todayIso(), -35) ? `. Davor (bis ${fmtDate(t.until, 'dayMonth')}):` : ', in den vier Wochen davor'} ${fmtMetric('e1rm', t.prev, unit)}`}</p>
+          <p class="fsub">${t.state === 'new' ? 'Braucht zwei Einheiten in vier Wochen und zwei davor.' : t.state === 'noload' ? 'Dafür braucht es ein Gewicht.' : t.pct === null ? METRICS[metric].long : `${fmtMetric('e1rm', t.cur, unit)}, davor ${fmtMetric('e1rm', t.prev, unit)}`}</p>
         <div class="mtabs" role="group" aria-label="Messwert">${Object.entries(METRICS).map(([v, m]) => html`
           <button type="button" class="${cls('mtab', v === metric && 'is-active')}" data-act="prog-metric" data-v="${v}" aria-pressed="${v === metric ? 'true' : 'false'}"><span>${m.label}</span><b>${fmtMetric(v, all[all.length - 1][v], unit)}</b></button>`)}</div>
         <div class="chart" id="prog-chart" data-morph-skip></div>
         <div class="rtabs" role="group" aria-label="Zeitraum">${[['3M', '3 Monate'], ['1Y', '1 Jahr'], ['ALL', 'Alles']].map(([v, label]) => html`
           <button type="button" class="${cls('rtab', S.ui.prog.range === v && 'is-active')}" data-act="prog-range" data-v="${v}" aria-pressed="${S.ui.prog.range === v ? 'true' : 'false'}">${label}</button>`)}</div>
-        <p class="hint">${METRICS[metric].info || `${METRICS[metric].long}${metric === 'volume' ? ', samt Dropstufen' : ''}.`}${points.length > 1 ? ` Im Zeitraum ${signed(points[points.length - 1][metric] - points[0][metric], METRICS[metric].digits)}${unit === 'pin' ? '' : ' kg'}.` : ''}${metric !== 'volume' && isBwTotalSet(t.last && t.last.topSet) ? ' Rechnet mit Körpergewicht, Abnehmen senkt die Kurve.' : ''}</p>
       </section>
       ${mach && mach.setupNote ? html`<p class="note-line">${icon('sliders')}<span>${mach.setupNote}</span></p>` : ''}
       <section class="box fgroup">
         <div class="fgroup-head"><h2>Bestwerte</h2></div>
-        <div class="flist">${bests.map(([k, label]) => { const p = top(k); return html`<div class="best"><span>${label}</span><b>${fmtMetric(k, p[k], unit)}</b><small>${fmtDate(p.date, 'medium')}${k !== 'volume' && isBwTotalSet(p.bestSet) ? ` · Körpergewicht zählte ${fmtNum(Number(p.bestSet.bwBase), 1)} kg` : ''}</small></div>`; })}</div>
+        <div class="flist">${bests.map(([k, label]) => { const p = top(k); return html`<div class="best"><span>${label}</span><b>${fmtMetric(k, p[k], unit)}</b><small>${fmtDate(p.date, 'medium')}${k !== 'volume' && isBwTotalSet(p.bestSet) ? ` · mit Körper ${fmtNum(Number(p.bestSet.bwBase), 1)} kg` : ''}</small></div>`; })}</div>
       </section>
       <section class="box fgroup">
         <div class="fgroup-head"><h2>${plural(all.length, 'Einheit', 'Einheiten').replace(/^1 .*/, 'Einheiten')}</h2><span>Kraft, Volumen</span></div>
@@ -150,9 +150,9 @@ export const ExercisePage = {
             <span class="unit-sets">${setsText(p.sets, unit)}</span>
             <span class="unit-val">${fmtNum(p.e1rm, unit === 'pin' ? 1 : 0)}<small>${fmtNum(p.volume, 0)}</small></span>
           </div>`)}</div>
-        <p class="hint">Rechts: geschätztes Maximum${unit === 'pin' ? ' als Pin' : ' in kg'}, darunter das Volumen der Einheit</p>
         ${all.length > rows.length ? html`<button type="button" class="btn btn--ghost btn--block" data-act="prog-more">${plural(all.length - rows.length, 'ältere Einheit', 'ältere Einheiten')} zeigen</button>` : ''}
-      </section>`;
+      </section>
+      ${howBox('So wird gerechnet', html`${METRICS[metric].info || `${METRICS[metric].long}${metric === 'volume' ? ', samt Dropstufen' : ''}.`}${points.length > 1 ? ` Im Zeitraum ${signed(points[points.length - 1][metric] - points[0][metric], METRICS[metric].digits)}${unit === 'pin' ? '' : ' kg'}.` : ''}${metric !== 'volume' && isBwTotalSet(t.last && t.last.topSet) ? ' Rechnet mit Körpergewicht, Abnehmen senkt die Kurve.' : ''}${t.pct !== null ? ' Verglichen werden die zwei besten aus gleich vielen Einheiten, die letzten vier Wochen gegen davor.' : ''}`)}`;
   },
   after() {
     const st = progressState();

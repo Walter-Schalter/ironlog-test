@@ -116,7 +116,7 @@ function entryRow(e) {
           <span class="nrow-title">${e.name}${e.kind === 'recipe' ? html` <span class="badge">Netto</span>` : ''}</span>
           <span class="nrow-sub">${amountText(e)}</span>
         </span>
-        <span class="nrow-end"><b>${fmtN('kcal', v.kcal)}<i> kcal</i></b><small>${fmtN('protein', v.protein)} g Eiweiß</small></span>
+        <span class="nrow-end"><b>${fmtN('kcal', v.kcal)}<i> kcal</i></b><small>${fmtN('protein', v.protein)} g E</small></span>
       </button>
     </div>`;
 }
@@ -158,25 +158,24 @@ function dayMarkup() {
 
     ${usual.length ? html`
       <section class="often" data-key="often">
-        <p class="often-cap" id="often-cap">Isst du sonst um diese Zeit</p>
+        <p class="often-cap" id="often-cap">Gewohnt</p>
         <div class="usual" role="group" aria-labelledby="often-cap">
           ${usual.map((e) => html`<button type="button" class="usual-btn" data-act="nutri-usual" data-id="${e.id}" data-key="u-${e.id}" aria-label="${e.name}, ${amountText(e)} eintragen">
-            <span><b>${e.name}</b><small>${fmtN('kcal', entryValues(e).kcal)} kcal · ${amountText(e)}</small></span>${icon('plus')}</button>`)}
+            <span><b>${e.name}</b><small>${fmtN('kcal', entryValues(e).kcal)} kcal</small></span>${icon('plus')}</button>`)}
         </div>
       </section>` : ''}
 
     ${meals.length ? html`<div class="box meals" data-key="meals">${meals.map((m) => html`
       <section class="meal" data-key="m-${m.id}">
         <button type="button" class="meal-head" data-act="nutri-meal" data-id="${m.id}" aria-label="${m.label}: ${fmtN('kcal', m.totals.kcal)} kcal. Aktionen für die ganze Mahlzeit">
-          <b>${m.label}</b><span>${fmtN('kcal', m.totals.kcal)} kcal · ${fmtN('protein', m.totals.protein)} g Eiweiß</span>${icon('more')}
+          <b>${m.label}</b><span>${fmtN('kcal', m.totals.kcal)} kcal</span>${icon('more')}
         </button>
         <div class="nlist">${m.entries.map(entryRow)}</div>
       </section>`)}</div>` : ''}
 
     ${entries.length ? '' : html`
       <div class="box day-empty">
-        <p class="empty-title">${date === today ? 'Heute noch nichts eingetragen' : 'An diesem Tag ist nichts eingetragen'}</p>
-        <p class="empty-text">${before ? 'Such ein Lebensmittel, scanne eine Packung oder hol dir Einträge vom Vortag.' : 'Such ein Lebensmittel, scanne eine Packung oder trag nur die Werte ein.'}</p>
+        <p class="empty-title">${date === today ? 'Heute noch nichts' : 'Nichts eingetragen'}</p>
         ${before ? html`<button type="button" class="btn" data-act="nutri-copy">${icon('copy')}Vom Vortag übernehmen</button>` : ''}
       </div>`}
 `;
@@ -259,7 +258,7 @@ export function openDayInfo(date, { full = false } = {}) {
   const done = Nutri.doneDailiesOn(date);
   Sheets.open({
     title: relativeDay(date) || fmtDate(date, 'weekday'),
-    subtitle: `${fmtDate(date, 'dayMonth')} · ${plural(entries.length, 'Eintrag', 'Einträge')}${goal && goal.trainDay ? ' · Trainingstag-Ziel' : ''}`,
+    subtitle: `${fmtDate(date, 'dayMonth')} · ${plural(entries.length, 'Eintrag', 'Einträge')}`,
     className: 'layer--day',
     body: html`
       ${valueTable(sumEntries(entries), goal, { kg: weightOn(Nutri.weights, date) })}
@@ -286,8 +285,8 @@ Actions['nutri-more'] = async () => {
     title: 'Ernährung',
     actions: [
       { value: 'goals', label: 'Tagesziele', icon: 'target' },
-      { value: 'dailies', label: 'Dailys', icon: 'check-circle', hint: 'Creatine, Vitamine und andere tägliche Haken' },
-      { value: 'paste', label: 'Nährwerte aus Text', icon: 'clipboard', hint: 'Zum Beispiel aus einem Chat oder Rezept einfügen' },
+      { value: 'dailies', label: 'Dailys', icon: 'check-circle', hint: '' },
+      { value: 'paste', label: 'Nährwerte aus Text', icon: 'clipboard', hint: '' },
       { value: 'copy', label: 'Vom Vortag übernehmen', icon: 'copy', disabled: !before, hint: before ? plural(before, 'Eintrag', 'Einträge') : 'Am Vortag ist nichts eingetragen' }
     ]
   });
@@ -309,7 +308,7 @@ Actions['nutri-meal'] = async (el) => {
     title: meal.label,
     subtitle: `${plural(meal.entries.length, 'Eintrag', 'Einträge')} · ${fmtN('kcal', meal.totals.kcal)} kcal · ${fmtN('protein', meal.totals.protein)} g Eiweiß`,
     actions: [
-      { value: 'again', label: date === today ? 'Nochmal eintragen' : 'Heute nochmal eintragen', icon: 'copy', hint: 'Mit der Uhrzeit von jetzt' },
+      { value: 'again', label: date === today ? 'Nochmal eintragen' : 'Heute nochmal eintragen', icon: 'copy', hint: '' },
       { value: 'time', label: 'Uhrzeit für alle ändern', icon: 'history' },
       { value: 'delete', label: 'Mahlzeit löschen', icon: 'trash', danger: true }
     ]

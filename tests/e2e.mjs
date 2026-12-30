@@ -348,7 +348,7 @@ check('Training: unveränderter Satz = genau ein Tipp, nächste Übung klappt vo
   assert.equal(await p.locator('.ex').nth(1).evaluate((e) => e.classList.contains('is-open')), true, 'nächste ist offen');
   // zugeklappte Übung: Haken trägt den nächsten Satz ein, ohne sie zu öffnen (Supersatz)
   await p.locator('.ex').nth(2).locator('[data-act="quick-set"]').click(); await p.waitForTimeout(300);
-  assert.match(await p.locator('.ex').nth(2).locator('.ex-sub').innerText(), /Satz 2 von/);
+  assert.match(await p.locator('.ex').nth(2).locator('.ex-tile').innerText().then((x) => x.replace(/\s+/g, '')), /^1\/\d$/);
   assert.equal(await p.locator('.ex').nth(1).evaluate((e) => e.classList.contains('is-open')), true);
   await p.clock.setFixedTime(new Date(new Date(DEMO_NOW).getTime() + (total * 90 + 75) * 1000));
   await p.locator('.ex').nth(1).locator('.set-chip').first().click(); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
@@ -364,7 +364,7 @@ check('Bestwert mit Körpergewicht: die Zeile unter dem Satz bricht um, statt au
   await dips.locator('[data-field="weight"]').first().fill('5'); await dips.locator('[data-field="reps"]').first().fill('14');
   await dips.locator('.set-check').first().click(); await p.waitForTimeout(300);
   const note = dips.locator('.set-note.is-pr span').first();
-  assert.match(await note.innerText(), /Stärkster Satz bisher.*zusammen/s);
+  assert.match(await note.innerText(), /Stärkster Satz bisher.*= [\d,]+ kg/s);
   assert.ok(await note.evaluate((e) => e.getBoundingClientRect().right <= innerWidth), 'nichts abgeschnitten');
   if (process.env.BILD) await p.screenshot({ path: process.env.BILD });
 });
@@ -569,7 +569,7 @@ check('Körperprofil: Größe & Geschlecht bleiben gespeichert, Verbrauch ersche
   await top(p).locator('[data-change="body-height"]').blur(); await p.waitForTimeout(250);
   await top(p).locator('[data-change="body-sex"]').selectOption('m'); await p.waitForTimeout(400);
   await p.keyboard.press('Escape'); await p.waitForTimeout(350);
-  assert.match(await p.locator('#view-body').innerText(), /verbrauchst am Tag etwa[\s\S]*Ruhetagen/);
+  assert.match(await p.locator('#view-body').innerText(), /Tagesverbrauch[\s\S]*\d kcal[\s\S]*Ruhetag/i);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(400);
   await toTab(p, 'body');
   await p.locator('[data-act="body-info"]').click(); await p.waitForTimeout(350);
@@ -641,7 +641,7 @@ check('Plan: Woche, Tag bearbeiten, Wochentag wechselt den Besitzer, Übungen hi
   await toTab(p, 'plan');
   const row = (t) => p.locator('.pday', { hasText: t });
   assert.ok(await p.locator('.pday').count() >= 5);
-  assert.match((await p.locator('.pday').first().innerText()).replace(/\s+/g, ' '), /Mo Push .*5 Übungen, 11 Sätze/);
+  assert.match((await p.locator('.pday').first().innerText()).replace(/\s+/g, ' '), /Mo Push .*5 Übungen/);
   assert.match(await p.locator('#plan-woche').innerText(), /Plan reicht für \d von \d Zielen/);
 
   // Tag öffnen, Dienstag dazu: Dienstag gehörte Pull und wechselt
@@ -1296,7 +1296,7 @@ check('Nur angespannt gemessen: steht dabei, mit Änderung und Verlauf', async (
   await p.reload(); await p.waitForSelector('html.is-ready'); await toTab(p, 'body'); await p.waitForTimeout(300);
   const arm = p.locator('.mline[data-k="arm"]');
   assert.match((await arm.innerText()).replace(/\s+/g, ' '), /Oberarm angespannt L 39,4 R 39,6 \+1,3/);
-  assert.match(await p.locator('.box-sub', { hasText: 'In cm' }).innerText(), /entspannt, wenn nichts dabeisteht/);
+  assert.match(await p.locator('.box-sub', { hasText: 'cm' }).innerText(), /^cm · seit Beginn$/, 'gemischt gemessen: angespannt steht nur an der Zeile');
   assert.match((await p.locator('.mline[data-k="chest"]').innerText()).replace(/\s+/g, ' '), /Brust angespannt 110 \+2,0/, 'einmal entspannt, danach nur angespannt');
   assert.doesNotMatch(await p.locator('.mline[data-k="waist"]').innerText(), /angespannt/);
   if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}m1.png`, fullPage: true });
@@ -1433,6 +1433,20 @@ for (const [w, h] of [[320, 640], [390, 844], [1024, 768]]) {
     }
   }, { viewport: { width: w, height: h } });
 }
+
+check('Zahlenkacheln (320 px): Verbrauch, Körperfett und Durchschnitt laufen nie über ihren Rand', async (p) => {
+  await openDemo(p);
+  const over = (view) => p.evaluate((v) => [...document.querySelectorAll(`${v} .figs > div`)].filter((d) => {
+    const box = d.getBoundingClientRect(); const card = d.closest('.box').getBoundingClientRect();
+    return box.right > card.right || [...d.children].some((c) => { const r = document.createRange(); r.selectNodeContents(c); return r.getBoundingClientRect().right > box.right; });
+  }).map((d) => d.textContent), view);
+  await toTab(p, 'body'); await p.waitForTimeout(400);
+  assert.ok(await p.locator('#view-body .figs > div').count() >= 3);
+  assert.deepEqual(await over('#view-body'), []);
+  await toTab(p, 'nutrition'); await p.locator('[data-act="nutri-page"][data-v="overview"]').first().click(); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.avgs .figs > div').count(), 2);
+  assert.deepEqual(await over('#view-nutrition'), []);
+}, { viewport: { width: 320, height: 700 } });
 
 for (const w of [320, 390, 412]) {
   check(`Breite Handy-Schrift (${w} px): Reiter ungekürzt, die Ringe überdecken keine Zahl`, async (p) => {
@@ -1751,7 +1765,7 @@ check('Unterarm und Unterschenkel: im Check-in erfassen (L/R, entspannt/angespan
   // Erste Messung: beide Werte stehen ganz in der Karte, und von einer Änderung ist noch keine Rede
   const over = await p.evaluate(() => [...document.querySelectorAll('.mline b')].filter((b) => b.getBoundingClientRect().right > b.closest('.mline').getBoundingClientRect().right).map((b) => b.textContent));
   assert.deepEqual(over, [], 'L und R nicht abgeschnitten');
-  assert.match(await p.locator('.box', { has: p.locator('#m-title') }).locator('.box-sub').innerText(), /Ab der zweiten Messung/);
+  assert.match(await p.locator('.box', { has: p.locator('#m-title') }).locator('.box-sub').innerText(), /^cm$/, 'erste Messung: noch kein Vergleich');
   // Verlauf eines Maßes nennt auch die angespannten Werte
   await p.locator('.mline[data-k="forearm"]').click(); await p.waitForTimeout(400);
   assert.match((await top(p).innerText()).replace(/\s+/g, ' '), /32,8/);
@@ -2198,10 +2212,10 @@ check('Kalorien mit Tausenderpunkt: Tagesziel „2.500“ und Schnell-Eintrag �
   await p.goBack(); await p.waitForTimeout(250);           // Zurück-Taste führt von den Zielen zum Tag
   await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(300);
   await top(p).locator('input[data-k="kcal"]').fill('1.200'); await p.waitForTimeout(200);
-  assert.match(await top(p).locator('.after').innerText(), /Noch\s+1\.300\s+kcal\s+48\s?%\s+1\.200 von 2\.500/i);
+  assert.match(await top(p).locator('.after').innerText(), /Kalorien\s+1\.300\s+48\s?%\s+übrig von 2\.500/i);
   await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(300);
   assert.equal(await p.locator('.nrow-end b').first().innerText(), '1.200 kcal', 'gespeichert wie angezeigt');
-  assert.match(await p.locator('.stand').innerText(), /1\.200 von 2\.500/);
+  assert.match(await p.locator('.stand').innerText(), /1\.300[\s\S]*übrig von 2\.500/);
 });
 
 check('Ernährung: Daily-Menü ersetzt Vorlagen (Alle 2 Tage sperrt Zwischentag) & Mahlzeiten-Serie zählt mit', async (p) => {
@@ -2302,7 +2316,7 @@ check('Ernährung › Verlauf: heute zählt im Durchschnitt noch nicht, Tag anse
   await openDemo(p);
   await p.click('.tab[data-tab="nutrition"]'); await p.waitForTimeout(300);
   await p.click('[data-act="nutri-page"][data-v="overview"]'); await p.waitForTimeout(300);
-  assert.match(await p.locator('.avgs-head').innerText(), /6 Tage, heute zählt noch nicht/);
+  assert.match(await p.locator('.avgs-head').innerText(), /6 Tage ohne heute/);
   await p.click('.avg[data-v="protein"]'); await p.waitForTimeout(350);                  // länger als der Schutz vor Doppeltipps: der nächste Tipp trifft nach dem Scrollen dieselbe Stelle
   assert.equal(await p.locator('#nchart-title').innerText(), 'Eiweiß');
   const day = p.locator('.dval').nth(2);
@@ -2464,14 +2478,14 @@ check('Körpergewicht-Übungen: nachträglich bearbeiten, variable Prozente, Bas
   const card = p.locator('.ex').filter({ hasText: 'Push-Ups' }).first();
   if (!(await card.locator('.set').count())) { await card.locator('[data-act="toggle-entry"]').click(); await p.waitForTimeout(300); }
   await card.scrollIntoViewIfNeeded();
-  assert.match(await card.locator('.ex-bw').innerText(), /zählt mit: 53 kg \(65 % von 81,5\)/);
+  assert.match(await card.locator('.ex-bw').innerText(), /Körpergewicht 53 kg \(65 % von 81,5\)/);
   assert.match(await card.locator('.set-head').innerText(), /\+ KG|\+ kg/i);
 
   const s0 = card.locator('.set').nth(0);
   await s0.locator('[data-field="weight"]').fill('10');
   await s0.locator('[data-field="reps"]').fill('12');
   await p.waitForTimeout(250);
-  assert.match(await s0.locator('.set-note').innerText(), /zusammen 63 kg/);
+  assert.match(await s0.locator('.set-note').innerText(), /^= 63 kg/);
   await s0.locator('.set-check').click(); await p.waitForTimeout(250);
 
   const s1 = card.locator('.set').nth(1);
@@ -2667,7 +2681,7 @@ check('Suche mit Menge: „skyr 250“ im Dialog übernommen, „250 g skyr“ m
   await p.click('[data-act="nutri-add"]'); await p.waitForTimeout(450);
   await top(p).locator('[data-n-input="q"]').fill('skyr 250'); await p.waitForTimeout(150);
   const row = top(p).locator('.pick-row').first();
-  assert.match((await row.innerText()).replace(/\s+/g, ' '), /Skyr Natur.*250 g · 158 kcal · 27,5 g Eiweiß/);
+  assert.match((await row.innerText()).replace(/\s+/g, ' '), /Skyr Natur.*250 g · 158 kcal/);
   await row.locator('.pick-food').click(); await p.waitForTimeout(500);
   assert.equal(await top(p).locator('#namount-g').inputValue(), '250');
   await top(p).locator('[data-act="layer-close"]').first().click(); await p.waitForTimeout(450);
@@ -2734,7 +2748,9 @@ check('Kalorienziel geändert: Körper rechnet sofort mit dem neuen Ziel, nicht 
   await p.clock.setFixedTime(new Date('2026-12-17T17:42:00+01:00'));                    // Donnerstag: Mo bis Mi galt noch das alte Ziel
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(400);
   await toTab(p, 'body');
-  assert.match(await p.locator('#view-body').innerText(), /Dein Kalorienziel liegt im Schnitt bei 2\.000 kcal/);
+  assert.match(await p.locator('#view-body').innerText(), /Mit Ziel\s+[−-]\d/, 'weniger Kalorien heißt abnehmen');
+  await p.locator('[data-act="body-info"]').click(); await p.waitForTimeout(350);
+  assert.match(await top(p).innerText(), /Im Schnitt 2\.000 kcal am Tag/);
 });
 
 check('Netto-Analyse: Nettogewicht wieder geleert → Rohgewicht gilt, Speichern geht', async (p) => {
@@ -2750,7 +2766,7 @@ check('Netto-Analyse: Nettogewicht wieder geleert → Rohgewicht gilt, Speichern
   await top(p).locator('[data-n-input="grams"]').last().fill('500');
   await top(p).locator('#nn-net').fill('400'); await p.waitForTimeout(100);
   await top(p).locator('#nn-net').fill(''); await p.waitForTimeout(100);
-  assert.match(await top(p).innerText(), /Leer lassen, wenn sich nichts ändert/);
+  assert.match(await top(p).innerText(), /Leer: unverändert/);
   await top(p).locator('[data-submit="save"]').click(); await p.waitForTimeout(400);
   assert.equal(await p.locator('#nn-net').count(), 0, 'gespeichert und geschlossen');
 });
@@ -3279,7 +3295,14 @@ check('Nach Trainingspause: Wirkung des Kalorienziels bleibt gleich, Fortschritt
     await toTab(p, tab); await p.waitForTimeout(300);
     return (await p.locator(`#view-${tab}`).innerText()).replace(/\s+/g, ' ');
   };
-  for (const days of [0, 9, 18, 24]) assert.match(await at(days, 'body'), /Trainierst du nach Plan, verlierst du etwa 0,2 kg pro Woche/, `${days} Tage`);
+  for (const days of [0, 9, 18, 24]) assert.match(await at(days, 'body'), /Mit Ziel −0,2 kg\/Wo\./, `${days} Tage`);
+  const how = async () => {                                                  // die Erklärung steht hinter „So wird gerechnet“
+    await p.locator('[data-act="body-info"]').click(); await p.waitForTimeout(350);
+    const text = (await top(p).innerText()).replace(/\s+/g, ' ');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(350);
+    return text;
+  };
+  assert.match(await how(), /Trainierst du nach Plan, verlierst du etwa 0,2 kg pro Woche/);
   assert.match(await at(18, 'body'), /Am 14\. Dez\./i);
   assert.match(await at(420, 'body'), /Am 14\.12\.2026/i);                   // über ein Jahr her: mit Jahr
   // Plan ohne feste Wochentage: gleiche Aussage, der Anteil kommt aus den letzten Wochen
@@ -3290,7 +3313,8 @@ check('Nach Trainingspause: Wirkung des Kalorienziels bleibt gleich, Fortschritt
     for (const [i, x] of all.entries()) st.put({ ...x, name: x.isRest ? 'Frei' : `Tag ${i + 1}`, weekdays: [] });
     await new Promise((ok) => { st.transaction.oncomplete = ok; });
   });
-  assert.match(await at(0, 'body'), /Trainierst du wie zuletzt, verlierst du etwa 0,2 kg pro Woche/);
+  assert.match(await at(0, 'body'), /Mit Ziel −0,2 kg\/Wo\./);
+  assert.match(await how(), /Trainierst du wie zuletzt, verlierst du etwa 0,2 kg pro Woche/);
   const woche = await at(0, 'stats');
   assert.match(woche, /4 Trainings 52 Sätze/);
   assert.doesNotMatch(woche, /von \d+ Trainings/);
@@ -3320,7 +3344,7 @@ check('Nach Trainingspause: Wirkung des Kalorienziels bleibt gleich, Fortschritt
     assert.ok(rows.length > 5 && rows.every((x) => x.gap >= 0), JSON.stringify(rows.slice(0, 5)));
     assert.equal(rows.some((x) => /2026/.test(x.text)), year);
   }
-  assert.match(await at(40, 'stats'), /Dafür brauchst du Training in den letzten vier Wochen/);
+  assert.match(await at(40, 'stats'), /Zu wenig Training in den letzten acht Wochen/);
 });
 
 check('Zugeklappte Übung mit verschiedenen Pins nennt „Pin“ einmal', async (p) => {

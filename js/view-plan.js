@@ -109,7 +109,7 @@ function weekMarkup() {
       ${S.splits.map((sp) => {
         const { days, title } = splitParts(sp);
         const full = days.length > 3;                                          // mehr als drei Tage passen nicht untereinander
-        const facts = [full && (days.length === 7 ? 'jeden Tag' : daysText(days)), title !== 'Pause' && dayFacts(sp).replace(/(\d) /g, '$1\u00a0')].filter(Boolean);
+        const facts = [full && (days.length === 7 ? 'jeden Tag' : daysText(days)), !sp.isRest && plural(sp.items.length, 'Übung', 'Übungen')].filter(Boolean);
         const today = sp.isRest ? days.includes(wd) && !now : Boolean(now) && now.id === sp.id;
         const groups = sp.isRest ? [] : dayGroups(sp, today);
         const done = groups.reduce((n, g) => n + g.done, 0);
@@ -128,8 +128,8 @@ function weekMarkup() {
     </section>
     ${coverageBox()}
     <div class="box lines">
-      ${lineRow('Übungen und Geräte', `${plural(S.exercises.length, 'Übung', 'Übungen')}, ${plural(S.machines.length, 'Gerät', 'Geräte')}`, 'plan-library', { ic: 'dumbbell' })}
-      ${lineRow('Einstellungen und Backup', backup.title === 'Backup' ? 'Farben, Sicherung, Speicher' : backup.title, 'open-data', { ic: 'gear', warn: backup.due })}
+      ${lineRow('Übungen und Geräte', '', 'plan-library', { ic: 'dumbbell' })}
+      ${lineRow('Einstellungen und Backup', backup.due ? backup.title : '', 'open-data', { ic: 'gear', warn: backup.due })}
     </div>`;
 }
 
@@ -143,16 +143,15 @@ function coverageBox() {
   if (!rows.some((r) => r.count)) return '';
   const aimed = rows.filter((r) => r.target > 0);
   const short = aimed.filter((r) => r.count < r.target).sort((a, b) => (b.target - b.count) - (a.target - a.count));
-  const gap = short[0] && short[0].target - short[0].count;
+  const row = (r) => html`<div class="${cls('cover-row', r.target > 0 && r.count >= r.target && 'is-enough')}" data-key="m-${r.id}">
+    <span>${r.name}</span>${r.target ? planPieces(r.count, r.target) : html`<span></span>`}<span class="cover-val"><b>${fmtNum(r.count, 1)}</b>${r.target ? `/${r.target}` : ''}</span></div>`;
+  // Sichtbar ist nur, wo der Plan zu wenig hat. Der Rest klappt auf.
+  const rest = rows.filter((r) => !short.includes(r));
   return html`
     <section class="box cover" aria-labelledby="plan-woche">
-      <h2 class="cover-title" id="plan-woche">${!aimed.length ? 'Sätze je Woche' : short.length ? `Plan reicht für ${aimed.length - short.length} von ${aimed.length} ${aimed.length === 1 ? 'Ziel' : 'Zielen'}` : 'Plan reicht für alle Wochenziele'}</h2>
-      <p class="cover-sub">${short.length ? html`Am meisten fehlt ${short[0].name}: ${fmtNum(gap, 1)} ${gap === 1 ? 'Satz' : 'Sätze'} pro Woche.` : 'So viele Arbeitssätze macht eine Woche genau nach Plan.'}</p>
-      <div class="cover-rows">
-        ${rows.map((r) => html`<div class="${cls('cover-row', r.target > 0 && r.count >= r.target && 'is-enough')}" data-key="m-${r.id}">
-          <span>${r.name}</span>${r.target ? planPieces(r.count, r.target) : html`<span></span>`}<span class="cover-val"><b>${fmtNum(r.count, 1)}</b>${r.target ? ` von ${r.target}` : ''}</span></div>`)}
-      </div>
-      <button type="button" class="text-btn text-btn--muted cover-edit" data-act="volume-targets">Wochenziele ändern${icon('chevron-right')}</button>
+      <div class="cover-head"><h2 class="cover-title" id="plan-woche">${!aimed.length ? 'Sätze je Woche' : short.length ? `Plan reicht für ${aimed.length - short.length} von ${aimed.length} ${aimed.length === 1 ? 'Ziel' : 'Zielen'}` : 'Plan reicht für alle Wochenziele'}</h2><button type="button" class="icon-btn" data-act="volume-targets" aria-label="Wochenziele ändern">${icon('pencil')}</button></div>
+      ${short.length ? html`<div class="cover-rows">${rows.filter((r) => short.includes(r)).map(row)}</div>` : ''}
+      ${rest.length ? html`<details class="how cover-more" data-key="cover-more"><summary>${short.length ? `${plural(rest.length, 'weiterer Muskel', 'weitere Muskeln')}` : 'Sätze je Muskel'}${icon('chevron-down')}</summary><div class="cover-rows">${rest.map(row)}</div></details>` : ''}
     </section>`;
 }
 
@@ -188,8 +187,8 @@ function dayMarkup() {
   const sp = splitById(S.ui.plan.splitId);
   return html`
     ${sp.isRest ? sp.items.length
-        ? html`<p class="box plan-rest">Ein Pausentag. Seine Übungen kommen im Training nicht vor, bis du ihn über ⋯ wieder zum Trainingstag machst.</p>`
-        : emptyState({ iconName: 'moon', title: 'Pause', text: 'Hier ist kein Training geplant. Fügst du eine Übung hinzu, wird ein Trainingstag daraus.' }) : ''}
+        ? html`<p class="box plan-rest">Pausentag. Die Übungen ruhen.</p>`
+        : emptyState({ iconName: 'moon', title: 'Pause', text: '' }) : ''}
     ${sp.items.length ? html`
       ${sp.isRest ? '' : dayMuscles(sp)}
       <ol class="box plan-items" data-sortable="${sp.id}">
@@ -200,13 +199,13 @@ function dayMarkup() {
             <li class="plan-item" data-index="${k}">
               <button type="button" class="plan-item-main" data-act="plan-item" data-id="${sp.id}" data-index="${k}">
                 <span class="row-text"><span class="row-title">${name}</span><span class="row-sub">${mach ? machineName(mach) : 'Kein Gerät'}</span></span>
-                <span class="plan-item-sets">${plural(it.targetSets, 'Satz', 'Sätze')}<span class="plan-item-band" aria-hidden="true">${Array.from({ length: it.targetSets }, () => html`<i></i>`)}</span></span>
+                <span class="plan-item-sets">${plural(it.targetSets, 'Satz', 'Sätze')}</span>
               </button>
               <button type="button" class="drag-handle" data-drag aria-label="${name} verschieben: ziehen, oder antippen und „Nach oben“ wählen">${icon('grip')}</button>
             </li>`;
         })}
       </ol>`
-      : sp.isRest ? '' : emptyState({ iconName: 'dumbbell', title: 'Noch leer', text: 'Füge die Übungen in der Reihenfolge hinzu, in der du sie trainierst. Verschieben geht jederzeit.' })}
+      : sp.isRest ? '' : emptyState({ iconName: 'dumbbell', title: 'Noch leer', text: '' })}
     <button type="button" class="${cls('btn btn--lg btn--block', !sp.isRest && 'btn--tonal')}" data-act="plan-add-item" data-id="${sp.id}">${icon('plus')}Übung hinzufügen</button>`;
 }
 
@@ -237,7 +236,7 @@ async function editSplitForm(split = null) {
           </fieldset>`,
         read(form, values) { values.days = [...form.querySelectorAll('input[name="wd"]:checked')].map((x) => Number(x.value)); }
       },
-      { name: 'isRest', label: 'Pausentag', type: 'switch', value: split ? split.isRest : false, hint: 'Kein Training geplant' }
+      { name: 'isRest', label: 'Pausentag', type: 'switch', value: split ? split.isRest : false, hint: '' }
     ],
     onMount(form) {
       const hint = form.querySelector('[data-wd-hint]');

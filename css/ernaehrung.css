@@ -38,14 +38,15 @@
 .gtile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 4px; min-width: 0; padding: 14px 12px 13px 14px; border-radius: 18px; background: var(--s2) var(--card-sheen); box-shadow: inset 0 0 0 1px var(--line); container-type: inline-size; }
 .gtile-text { min-width: 0; }
 .gtile .overline, .gtile-val { display: block; }
+.gtile .overline { font-size: 0.75rem; font-weight: 550; letter-spacing: 0; text-transform: none; }
 .gtile-val { white-space: nowrap; line-height: 1.2; }
 .gtile-val b { font-size: min(1.5rem, 16cqw); font-weight: 700; letter-spacing: -0.04em; line-height: 1.2; }
-.gtile-unit { color: var(--ink2); font-size: 0.8125rem; line-height: 1.3; display: block; }
+.gtile-val small { color: var(--ink2); font-size: 0.8125rem; font-weight: 550; }
 .gtile-foot { grid-column: 1 / -1; color: var(--ink2); font-size: min(0.8125rem, 9.4cqw); font-weight: 600; line-height: 1.35; white-space: nowrap; }
 .gtile .ring-steps { width: min(60px, 40cqw); }
 .gtile .ring-steps .gauge-body { font-size: min(0.8125rem, 9cqw); }
-.gtile.is-over .overline { color: var(--warn); }
-.gtile:is([data-state="over"]:not(.is-over), [data-state="exact"]) .overline { color: var(--acc-ink); }
+.gtile.is-over .gtile-foot { color: var(--warn); }
+.gtile:is([data-state="over"]:not(.is-over), [data-state="exact"]) .gtile-foot { color: var(--acc-ink); }
 .gtile .gauge line.is-add { stroke: var(--ink); }
 .view.is-entering .stand .gauge line.is-on { animation: tick-on 420ms var(--ease) backwards; animation-delay: calc(var(--i) * 18ms); }
 @keyframes tick-on { 0% { stroke: var(--s3); } }
@@ -351,8 +352,6 @@ fieldset.field > legend { margin-bottom: 5px; }
 .avg.is-on .avg-name { color: var(--ink); font-weight: 700; }
 .avg-val { color: var(--ink2); font-size: min(0.8125rem, 4.5vw); }
 .avg-val b { color: var(--ink); font-family: var(--font-num); font-size: min(1.0625rem, 5.6vw); font-weight: 700; letter-spacing: -0.02em; }
-.facts { display: flex; flex-direction: column; gap: 4px; padding: 15px var(--pad); color: var(--ink2); font-size: 0.875rem; line-height: 1.5; }
-.facts b { color: var(--ink); }
 .dvals { padding: 14px var(--pad) 4px; }
 .dvals .box-title { padding-bottom: 6px; }
 .dval { display: grid; grid-template-columns: 7em minmax(0, 1fr) 5.4em 3.6em; gap: 6px; align-items: center; width: 100%; min-height: 50px; padding: 0; border-top: 1px solid var(--line); color: var(--ink2); font-size: min(0.9375rem, 4.9vw); }
@@ -442,3 +441,4 @@ fieldset.field > legend { margin-bottom: 5px; }
 .ni-preview .confirm-list li { padding: 12px 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
 
 @media (max-width: 21.5em) { .goals { padding-inline: 14px; } .goal-grid .goal-name { font-size: 0.875rem; letter-spacing: -0.03em; } }
+.avgs .figs { margin: 6px 0 10px; }

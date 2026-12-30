@@ -52,7 +52,7 @@ export const WeekPage = {
         <button type="button" class="week-base" data-act="week-base"><span>Vergleich: ${baseName(r)}</span>${icon('chevron-down')}</button>
       </div>
       ${!t.workouts ? html`
-        <section class="box fempty"><h2 class="fsec-title">Kein Training in dieser Woche</h2><p class="fsub">${isNow ? 'Nach dem ersten Training steht hier der Vergleich.' : 'Blättere mit den Pfeilen weiter.'}</p></section>` : html`
+        <section class="box fempty"><h2 class="fsec-title">Kein Training in dieser Woche</h2><p class="fsub">${isNow ? 'Der Vergleich kommt nach dem ersten.' : ''}</p></section>` : html`
         <section class="box fhero" aria-label="Ergebnis">
           <div class="score">
             ${FILTERS.filter(([v, n]) => v === 'up' || n).map(([v, n, label]) => html`
@@ -62,8 +62,8 @@ export const WeekPage = {
           </div>
           ${compared ? html`<div class="${cls('band ratio', compared > 24 && 'band--fine')}" aria-hidden="true">${FILTERS.flatMap(([v, n]) => Array.from({ length: n }, () => v)).map((v, i) => html`<i class="${cls(`is-${v}`, v === 'up' && 'is-on')}" style="--i:${i}"></i>`)}</div>` : ''}
           <p class="fsub">${[
-            t.comparedCount && volPct !== null && html`Volumen <b>${signed(volPct, 1, ' %')}</b>${kg ? ` (${signed(t.compKgDelta, 0, ' kg')})` : ''}`,
-            html`${plural(t.totalWeekSets, 'Satz', 'Sätze').replace(' ', '\u00a0')}${t.weekSetsDelta && !r.isPartial ? ` (${signed(t.weekSetsDelta, 1)})` : ''}`,
+            t.comparedCount && volPct !== null && html`Volumen <b>${signed(volPct, 1, ' %')}</b>`,
+            html`${plural(t.totalWeekSets, 'Satz', 'Sätze').replace(' ', '\u00a0')}`,
             t.weightPrCount > 0 && html`<b>${plural(t.weightPrCount, 'neue Bestlast', 'neue Bestlasten').replace(' ', '\u00a0')}</b>`,
             t.newCount > 0 && `${t.newCount} neu`,
             t.noBaselineCount > 0 && `${t.noBaselineCount} ohne Vergleich`

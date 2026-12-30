@@ -215,10 +215,10 @@ function resultMarkup(d) {
       <div class="result-sum">
         <span><b>${sum.exercises}</b>${sum.exercises === 1 ? 'Übung' : 'Übungen'}</span>
         <span><b>${sum.sets}</b>${sum.sets === 1 ? 'Satz' : 'Sätze'}</span>
-        ${sum.volumeKg > 0 ? html`<span><b>${fmtNum(sum.volumeKg, 0)}<small> kg</small></b>bewegt${usesPin(sess) ? ', ohne Pin-Geräte' : ''}</span>` : ''}
+        ${sum.volumeKg > 0 ? html`<span><b>${fmtNum(sum.volumeKg, 0)}<small> kg</small></b>${usesPin(sess) ? 'ohne Pin' : 'bewegt'}</span>` : ''}
       </div>
       <div class="result-foot">
-        ${names.length ? html`<p class="result-pr">${icon('trophy')}<span><b>${names.length === 1 ? 'Bestwert' : `${names.length} Bestwerte`}:</b> ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' …' : ''}</span></p>` : ''}
+        ${names.length ? html`<p class="result-pr">${icon('trophy')}<span><b>${plural(names.length, 'Bestwert', 'Bestwerte')}</b></span></p>` : ''}
         <button type="button" class="btn btn--sm" data-act="open-recap" ${d.editDirty ? raw('disabled') : ''}>${icon('share')}Teilen</button>
       </div>
     </div>`;
@@ -410,7 +410,7 @@ function exerciseItem(entry, i, d, open) {
   else {
     const v = nextValues(entry, nextJ, unit, bwBase);
     const warm = entry.sets[nextJ].type === 'warmup';
-    sub = `${warm ? 'Aufwärmen' : `Satz ${nDone + 1} von ${work.length}`}${v ? ` · ${v}` : ''}`;
+    sub = [warm ? 'Aufwärmen' : '', v].filter(Boolean).join(' · ') || `Satz ${nDone + 1} von ${work.length}`;
   }
   const best = done && work.some((s) => setPr(entry, s, entry.sets.indexOf(s), bwBase).isPR);
   return html`
@@ -441,9 +441,9 @@ function openExercise(entry, i, d, { name, unit, bw, bwBase, done }) {
 
   const bwLine = !bw.enabled ? '' : (bw.hasBodyKg ? html`
     <button type="button" class="ex-bw" data-act="bw-edit" ${machine ? '' : raw('disabled')}>
-      <span>Körpergewicht zählt mit: <b>${fmtNum(bw.baseKg, 1)} kg</b>${bw.pct !== 100 && bw.rawTotalKg !== null ? ` (${fmtNum(bw.pct, 1)} % von ${fmtNum(bw.rawTotalKg, 1)})` : (bw.bodyKg !== null ? ` (${fmtNum(bw.bodyKg, 1)} + ${fmtNum(bw.gearKg, 2)} Kleidung${bw.belt ? '/Gürtel' : ''})` : '')}</span>
+      <span>Körpergewicht <b>${fmtNum(bw.baseKg, 1)} kg</b>${bw.pct !== 100 && bw.rawTotalKg !== null ? ` (${fmtNum(bw.pct, 1)} % von ${fmtNum(bw.rawTotalKg, 1)})` : ''}</span>
     </button>` : html`
-    <button type="button" class="ex-bw is-missing" data-act="bw-add-weight">${icon('alert')}<span>Körpergewicht fehlt, es zählt nur das Zusatzgewicht. <b>Eintragen</b></span></button>`);
+    <button type="button" class="ex-bw is-missing" data-act="bw-add-weight">${icon('alert')}<span>Körpergewicht fehlt. <b>Eintragen</b></span></button>`);
 
   return html`
     <article class="${cls('ex is-open', done && 'is-done')}" data-key="${entry.entryId}" data-entry="${i}" id="entry-${entry.entryId}">
@@ -551,7 +551,7 @@ function setRow(entry, s, j, chipText, unit, bw = null, isNext = false) {
   if (bwBase !== null) {
     const typedExtra = parseNum(s.weight);
     const extra = typedExtra !== null ? typedExtra : (ghostExtra !== null ? ghostExtra : 0);
-    if (extra !== 0) bwLine = `zusammen ${fmtNum(calcBodyweightTotal(bwBase, extra), 2)} kg`;
+    if (extra !== 0) bwLine = `= ${fmtNum(calcBodyweightTotal(bwBase, extra), 2)} kg`;
   }
   const d = S.draft;
   const last = s.completed && !prInfo.isPR ? lastPerformance(entry.exerciseId, entry.machineId, d.date, d.editingSessionId || null) : null;
@@ -765,7 +765,7 @@ Actions['choose-split'] = async () => {
   const isFree = !isRestView(d) && (d.free || d.isRest || Boolean((splitById(d.splitId) || {}).isRest));
   const id = await actionSheet({
     title: 'Was trainierst du?',
-    subtitle: `${d.date === todayIso() ? 'Heute' : fmtDate(d.date, 'full')}, dein Plan bleibt, wie er ist`,
+    subtitle: `${d.date === todayIso() ? 'Heute' : fmtDate(d.date, 'full')}`,
     actions: [
       ...S.splits.filter((s) => !s.isRest).map((s) => {
         const l = lastDone(s.id, d.date);
@@ -774,7 +774,7 @@ Actions['choose-split'] = async () => {
           hint: `${logged.has(s.id) ? 'An diesem Tag eingetragen' : l ? `Zuletzt ${agoText(l, d.date)}` : 'Noch nie trainiert'} · ${plural(s.items.length, 'Übung', 'Übungen')}`
         };
       }),
-      { value: 'free', label: 'Freies Training', selected: isFree, hint: 'Leer anfangen und Übungen selbst hinzufügen' }
+      { value: 'free', label: 'Freies Training', selected: isFree, hint: '' }
     ]
   });
   if (!id || S.draft !== d || (!d.editingSessionId && (id === 'free' ? isFree : id === d.splitId))) return;
@@ -879,7 +879,7 @@ Actions['ex-history'] = (el) => {
       const work = p.sets.filter(isWork);
       const best = unit === 'pin' ? 0 : Math.max(...work.map((s) => calcE1RM(Number(s.weight) || 0, s.reps, s.partials)));
       return html`<div class="hist-row"><span>${fmtDate(p.date, 'short')}</span><span>${setList(work)}</span><span>${best > 0 ? `≈ ${fmtNum(best, 0)}` : ''}</span></div>`;
-    })}</div>${unit === 'pin' ? '' : html`<p class="hint" style="margin-top:10px">Rechts: geschätztes Maximum für eine Wiederholung in kg.</p>`}`
+    })}</div>${unit === 'pin' ? '' : html`<p class="hint" style="margin-top:10px">Rechts: geschätztes Maximum in kg</p>`}`
   });
 };
 
@@ -931,11 +931,11 @@ Actions['entry-menu'] = async (el) => {
   const choice = await actionSheet({
     title: exerciseName(entry.exerciseId, entry),
     actions: [
-      last && { value: 'fill', label: 'Vorwerte übernehmen', icon: 'copy', hint: `Werte vom ${fmtDate(last.date, 'day')} in alle Sätze eintragen` },
-      hasEx && { value: 'swap', label: 'Übung tauschen', icon: 'swap', hint: 'Nur für diese Einheit' },
-      hasEx && { value: 'exercise', label: 'Übung bearbeiten', icon: 'pencil', hint: 'Name, Muskelgruppe, Körpergewicht' },
-      hasMachine && !(Idx.mach(entry.machineId).setupNote) && { value: 'note', label: 'Einstellung notieren', icon: 'sliders', hint: 'Sitz, Polster. Steht dann unter dem Gerät' },
-      hasMachine && { value: 'machine', label: 'Gerät bearbeiten', icon: 'sliders', hint: 'Name, Einheit (kg/Pin), Körpergewicht, Einstellung' },
+      last && { value: 'fill', label: 'Vorwerte übernehmen', icon: 'copy', hint: `Vom ${fmtDate(last.date, 'day')}` },
+      hasEx && { value: 'swap', label: 'Übung tauschen', icon: 'swap', hint: 'Nur heute' },
+      hasEx && { value: 'exercise', label: 'Übung bearbeiten', icon: 'pencil', hint: '' },
+      hasMachine && !(Idx.mach(entry.machineId).setupNote) && { value: 'note', label: 'Einstellung notieren', icon: 'sliders', hint: '' },
+      hasMachine && { value: 'machine', label: 'Gerät bearbeiten', icon: 'sliders', hint: '' },
       hasEx && { value: 'new-machine', label: 'Neues Gerät anlegen', icon: 'plus' },
       { separator: true },
       { value: 'up', label: 'Nach oben', icon: 'arrow-up', disabled: i === 0 },
@@ -1061,8 +1061,8 @@ Actions['toggle-unit'] = async (el) => {
     title: 'Was steht auf dem Gerät?',
     subtitle: `${m.name}${used ? `. Gilt auch für ${plural(used, 'frühere Einheit', 'frühere Einheiten')}: Die Zahlen bleiben, nur die Einheit ändert sich.` : ''}`,
     actions: [
-      { value: 'kg', label: 'Kilogramm', hint: 'Zählt für bewegtes Gewicht und geschätztes Maximum', selected: prev === 'kg' },
-      { value: 'pin', label: 'Pin-Stufen', hint: 'Stufe am Gewichtsblock ohne Kilo-Angabe', selected: prev === 'pin' }
+      { value: 'kg', label: 'Kilogramm', hint: '', selected: prev === 'kg' },
+      { value: 'pin', label: 'Pin-Stufen', hint: 'Stufe am Gewichtsblock', selected: prev === 'pin' }
     ]
   });
   if (!next || next === prev || changedInOtherWindow()) return;
@@ -1250,13 +1250,13 @@ Actions['set-menu'] = async (el) => {
   const d = S.draft;
   const choice = await actionSheet({
     title: set.type === 'warmup' ? 'Aufwärmsatz' : `Satz ${entry.sets.slice(0, j + 1).filter(isWork).length}`,
-    subtitle: 'Part. sind Teilwiederholungen am Ende des Satzes, sie zählen halb.',
+    subtitle: 'Part. sind Teilwiederholungen',
     actions: [
-      { value: 'type:normal', label: 'Arbeitssatz', icon: 'dumbbell', selected: set.type === 'normal', hint: 'Zählt für Volumen, Wochenziel und Bestwerte' },
-      { value: 'type:warmup', label: 'Aufwärmsatz', icon: 'bolt', selected: set.type === 'warmup', hint: 'Wird protokolliert, zählt aber nicht mit' },
-      { value: 'type:dropset', label: 'Dropsatz', icon: 'arrow-down', selected: set.type === 'dropset', hint: 'Mit zusätzlichen Drop-Stufen' },
+      { value: 'type:normal', label: 'Arbeitssatz', icon: 'dumbbell', selected: set.type === 'normal', hint: '' },
+      { value: 'type:warmup', label: 'Aufwärmsatz', icon: 'bolt', selected: set.type === 'warmup', hint: 'Zählt nicht mit' },
+      { value: 'type:dropset', label: 'Dropsatz', icon: 'arrow-down', selected: set.type === 'dropset', hint: '' },
       { separator: true },
-      { value: 'copy', label: 'Nach unten kopieren', icon: 'copy', hint: j + 1 < entry.sets.length ? 'Werte in den nächsten Satz übernehmen' : 'Als neuen Satz anhängen' },
+      { value: 'copy', label: 'Nach unten kopieren', icon: 'copy', hint: '' },
       { value: 'remove', label: 'Satz entfernen', icon: 'trash', danger: true }
     ]
   });

@@ -13,6 +13,12 @@ Vorher: 5.0.0 „unordentlich und chaotisch, da herrscht keine Harmonie“. Fest
 - Auswahl immer als Umschalter mit Kapsel (`segmented`, `.rtabs`), nie als bloße Wörter.
 - Keine Karte in der Karte. Erlaubt sind Kacheln auf `--s2` für zwei bis drei gleichrangige Zahlen.
 
+## Wenig Text (Leon, 30.12.2026: „noch zu viel Text, mache es übersichtlicher“)
+- Zahl vor Satz: Werte stehen als Zahl mit kurzer Beschriftung (`.figs`), nie als Fließtext.
+- Höchstens eine kurze Nebenzeile je Zeile, und nur, wenn sie etwas Neues sagt. Menüzeilen brauchen meist keine.
+- Nichts doppelt zeigen. Was in Ordnung ist, braucht kein Wort.
+- Erklärungen erst auf Tipp (`howBox` in `js/dialogs.js` oder ein Dialog). Warnungen, Löschfragen und Fehler bleiben ausführlich.
+
 ## Eigener Stil
 - **Stufenring** `stepRing(frac, { add, over })`: 20 Stücke, Prozent in der Mitte, Verlauf von Orange nach Amber. In Dialogen zeigen helle Stufen, was der Eintrag dazugibt.
 - **Stufenband** `bandMarkup(groups, { next })`: ein Stück je Satz, Training oder Tag. Dieselbe Sprache wie der Ring, auch bei Sätzen je Muskel, Wochen und Kaloriensäulen.

@@ -13,6 +13,7 @@ import { weightOn, proteinPerKg } from './body-logic.js';
 import { Nutri } from './nutrition-store.js';
 import { openDayInfo } from './view-nutrition.js';
 import { barMarkup } from './nutri-parts.js';
+import { signed } from './stats-parts.js';
 import { bodyTeaserMarkup } from './view-body.js';
 
 /* ---------- Übersicht / Statistik ---------------------------------------------------------- */
@@ -83,7 +84,7 @@ export function nutriOverviewMarkup() {
     return html`
       <div>${emptyState({
         iconName: 'chart', title: 'Noch keine Daten',
-        text: 'Sobald du Lebensmittel einträgst, siehst du hier Durchschnitte, Verlauf und Tageswerte.',
+        text: '',
         action: html`<button type="button" class="btn btn--primary" data-act="nutri-page" data-v="track">Zum Tag</button>`
       })}</div>
       ${bodyTeaserMarkup()}`;
@@ -109,21 +110,19 @@ export function nutriOverviewMarkup() {
         ${goalAvg[k] && tracked.length ? barMarkup(avg[k], goalAvg[k], { tone: k === metric ? '' : 'quiet' }) : ''}
       </button>`;
   });
-  const both = balance.days < tracked.length ? `An ${plural(balance.days, 'Tag', 'Tagen')} mit Ziel zusammen` : 'Zusammen';
-  const perDay = balance.days ? balance.sum / balance.days : 0;
 
   return html`
     ${rangeCtl}
     ${nutriChartMarkup(days, avg, goalAvg, tracked.length)}
 
     <section class="box avgs" aria-label="Durchschnitt je Tag">
-      <p class="avgs-head"><b>Durchschnitt je Tag</b><span>${plural(tracked.length, 'Tag', 'Tage')}${skipsToday ? ', heute zählt noch nicht' : ' mit Einträgen'}</span></p>
+      <p class="avgs-head"><b>Durchschnitt je Tag</b><span>${plural(tracked.length, 'Tag', 'Tage')}${skipsToday ? ' ohne heute' : ''}</span></p>
       ${rows}
+      ${balance.days || perKgAvg ? html`<dl class="figs">
+        ${balance.days ? html`<div><dt>${balance.days < tracked.length ? `Zum Ziel, ${plural(balance.days, 'Tag', 'Tage')}` : 'Zum Ziel'}</dt><dd>${signed(balance.sum, 0)}<small> kcal</small></dd></div>` : ''}
+        ${perKgAvg ? html`<div><dt>Eiweiß je Kilo</dt><dd>${fmtNum(perKgAvg, 2)}<small> g${goalAvg.protein && kgEnd ? ` von ${fmtNum(goalAvg.protein / kgEnd, 2)}` : ''}</small></dd></div>` : ''}
+      </dl>` : ''}
     </section>
-    ${tracked.length ? html`<div class="box facts">
-      ${balance.days ? html`<p>${Math.abs(balance.sum) < 0.5 ? `${both} genau am Kalorienziel.` : html`${both} <b>${fmtNum(Math.abs(Math.round(balance.sum)), 0)} kcal ${balance.sum > 0 ? 'über' : 'unter'} dem Ziel</b>${balance.days > 1 ? `, ${fmtNum(Math.abs(Math.round(perDay)), 0)} je Tag` : ''}.`}</p>` : ''}
-      ${perKgAvg ? html`<p>Eiweiß: <b>${fmtNum(perKgAvg, 2)} g je Kilo</b> Körpergewicht${goalAvg.protein && kgEnd ? `, Ziel ${fmtNum(goalAvg.protein / kgEnd, 2)} g` : ''}.</p>` : ''}
-    </div>` : ''}
 
     ${nutriDayListMarkup(days)}
     ${bodyTeaserMarkup()}`;
@@ -252,7 +251,7 @@ function nutriChartMarkup(days, avg, goalAvg, count) {
           <p class="nchart-big">${selB ? (selB.val === null ? html`<span>nichts eingetragen</span>` : html`<b>${fmtN(metric, selB.val)}</b> ${m.unit}`) : count ? html`<b>${fmtN(metric, avg[metric])}</b> ${m.unit}` : html`<b>–</b>`}</p>
           <p class="nchart-cap">${selB
             ? `${selB.sub}${selB.goal ? ` · Ziel ${fmtN(metric, selB.goal)}` : ''}`
-            : `${weekly ? 'Schnitt je Tag, Säulen je Woche' : 'Im Schnitt je Tag'}${goalAvg[metric] ? ` · Ziel ${fmtN(metric, goalAvg[metric])}` : ''}`}</p>
+            : `${weekly ? 'Schnitt je Tag, Säule je Woche' : 'Schnitt'}${goalAvg[metric] ? ` · Ziel ${fmtN(metric, goalAvg[metric])}` : ''}`}</p>
         </div>
       </div>
       ${anyVal ? html`

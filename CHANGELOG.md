@@ -2,6 +2,14 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 7.1.0 – 30.12.2026 (Weniger Text)
+Funktionen, Rechnungen, Datenbank und Backup sind unverändert.
+- **Alle Seiten und Dialoge:** Erklärsätze, doppelte Angaben und Nebenzeilen gestrichen oder gekürzt. Warnungen, Löschfragen und Fehlermeldungen sind geblieben.
+- **Zahlen statt Sätze:** Verbrauch, Körperfett, Abstand zum Kalorienziel und Eiweiß je Kilo stehen als Kacheln.
+- **Erklärungen auf Tipp:** „So wird gerechnet“ (Körper, Übung) und „Wie Ziele gelten“ (Ernährungsziele).
+- **Plan:** Die Wochenziele zeigen nur Muskeln, denen Sätze fehlen, der Rest klappt auf. Ziele ändern über den Stift.
+- **Einstellungen:** Die Zeile mit der Anzahl von Trainings, Übungen und Lebensmitteln am Seitenende ist weg.
+
 ## 7.0.0 – 30.12.2026 (Harmonie wie in Gym Tracker, eigener Stil)
 Alle fünf Reiter, Unterseiten und Dialoge folgen jetzt derselben Ordnung, Grundlage ist `docs/umbau/RICHTUNG.md`. Funktionen, Rechnungen, Datenbank und Backup sind unverändert.
 - **Gemeinsam:** Alles liegt in Karten einer einzigen Art mit gleichen Abständen, jede Zeile hat denselben Aufbau, keine schwebende Knopfleiste mehr. Schrift Inter (lokal, OFL), Verlauf von Amber nach Orange.

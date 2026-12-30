@@ -33,7 +33,7 @@ export const LibraryPage = {
             const machines = Idx.machinesOf(ex.id).map((m) => m.name);
             return html`
               <button type="button" class="row" data-act="lib-open" data-id="${ex.id}" data-key="${ex.id}" data-find="${[ex.name, g.c.name, ...machines, ...(ex.secondaryCategories || [])].join(' ').toLowerCase()}">
-                <span class="row-text"><span class="row-title">${ex.name}</span><span class="row-sub">${machines.join(', ')}</span></span>
+                <span class="row-text"><span class="row-title">${ex.name}</span><span class="row-sub">${machines.length > 1 ? `${machines.length} Geräte` : machines[0] || 'Kein Gerät'}</span></span>
                 <span class="row-end">${icon('chevron-right')}</span>
               </button>`;
           })}
@@ -85,7 +85,7 @@ export const ExerciseCard = {
     return html`
       <section class="box works" aria-label="Trainierte Muskeln">
         <b>${(CATEGORIES.find((c) => c.id === catOf(ex)) || { name: catOf(ex) }).name}</b>
-        ${half.length ? html`<p>${half.length > 1 ? `${half.slice(0, -1).join(', ')} und ${half[half.length - 1]} arbeiten mit und zählen halb` : `${half[0]} arbeitet mit und zählt halb`}</p>` : ''}
+        ${half.length ? html`<p>${half.length > 1 ? `${half.slice(0, -1).join(', ')} und ${half[half.length - 1]} zählen halb` : `${half[0]} zählt halb`}</p>` : ''}
       </section>
       <section class="box lines">
         <div class="lines-head"><h2>Geräte</h2></div>
@@ -101,7 +101,7 @@ export const ExerciseCard = {
         <button type="button" class="row row--add" data-act="lib-add-machine" data-id="${ex.id}" data-key="add">${icon('plus')}<span>Gerät hinzufügen</span></button>
       </section>
       <section class="box lines">
-        ${tracked ? lineRow('Verlauf und Bestwerte', `${plural(n, 'Einheit', 'Einheiten')}, zuletzt ${fmtDate(last, 'numeric')}`, 'lib-history', { ic: 'chart', attrs: `data-id="${ex.id}"` })
+        ${tracked ? lineRow('Verlauf und Bestwerte', plural(n, 'Einheit', 'Einheiten'), 'lib-history', { ic: 'chart', attrs: `data-id="${ex.id}"` })
           : html`<div class="row"><span class="row-text"><span class="row-sub">Noch nicht trainiert</span></span></div>`}
       </section>
       <div class="btn-row">
