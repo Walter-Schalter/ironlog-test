@@ -7,6 +7,8 @@
 .lines > .list-head { padding-top: 8px; }
 .lines .row-end .icon { color: var(--ink3); }
 .row-sub.is-warn { color: var(--warn); }
+.row-sub.is-acc { color: var(--acc-ink); }
+.row.is-busy .row-icon .icon { animation: nspin 1s linear infinite; }                          /* nspin: ernaehrung.css */
 .row--add { justify-content: center; color: var(--ink2); font-size: 0.9375rem; font-weight: 600; }
 .row--add .icon { flex: none; width: 20px; height: 20px; }
 

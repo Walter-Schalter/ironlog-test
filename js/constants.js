@@ -5,8 +5,8 @@
    Datenbanken und Backups bleiben dadurch vollständig kompatibel.
    ========================================================================== */
 
-export const APP_VERSION = '8.0.2';
-export const APP_BUILD = '8.0.2-pulse';
+export const APP_VERSION = '8.1.0';
+export const APP_BUILD = '8.1.0-pulse';
 export const BACKUP_APP_ID = 'IRONLOG_GYM_TRACKER';
 export const BACKUP_VERSION = 10;
 
@@ -57,6 +57,11 @@ export const THEMES = [
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 export const CHANGELOG = [
+  {
+    v: '8.1.0',
+    date: '2026-12-30',
+    items: ['Einstellungen: „Nach Updates suchen“ steht jetzt immer da. Ein Tipp sieht sofort nach und sagt dir, ob du die neueste Version hast.']
+  },
   {
     v: '8.0.2',
     date: '2026-12-30',

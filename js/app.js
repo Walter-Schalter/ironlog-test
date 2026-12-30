@@ -250,6 +250,35 @@ function setupServiceWorker() {
   });
 }
 
+/**
+ * „Nach Updates suchen“ in den Einstellungen: jetzt sofort beim Server nachsehen. onState meldet jeden Schritt:
+ * search → current | offline | failed | none, bei einer neuen Fassung load, danach App.updateReady (UPDATE_READY) oder failed.
+ */
+export async function checkForUpdate(onState) {
+  onState('search');
+  if (navigator.onLine === false) return onState('offline');
+  const reg = SwLink.reg;
+  if (!reg) return onState('none');
+  const wait = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
+  SwLink.lastCheck = Date.now();
+  // Schon während der Suche mitschreiben: Reißt das Netz gleich beim Laden ab, ist die neue Fassung danach wieder weg
+  let fresh = reg.installing || reg.waiting;
+  const found = () => { fresh = reg.installing || fresh; };
+  reg.addEventListener('updatefound', found);
+  // Ohne Frist hinge die Suche in einem WLAN ohne Internet; die halbe Sekunde zeigt, dass etwas passiert ist
+  const update = Promise.race([reg.update().then(() => true, () => false), wait(20000).then(() => false)]);
+  const [reached] = await Promise.all([update, wait(500)]);
+  reg.removeEventListener('updatefound', found);
+  if (App.updateReady) return onState('');
+  if (!reached && !fresh) return onState(navigator.onLine === false ? 'offline' : 'failed');
+  if (!fresh) return onState('current');
+  const lost = () => { if (!App.updateReady) onState('failed'); };
+  if (fresh.state === 'redundant') return lost();
+  onState('load');
+  fresh.addEventListener('statechange', () => { if (fresh.state === 'redundant') lost(); });
+  return wait(90000).then(() => { if (App.updateCheck.state === 'load') lost(); });
+}
+
 /** Manifest & Icons: liegen sie als Dateien neben der index.html? Sonst Ersatz erzeugen,
     damit die App auch als einzelne Datei installierbar bleibt. Ohne Netz bleibt alles, wie es ist. */
 async function setupManifest() {

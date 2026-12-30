@@ -20,7 +20,7 @@ import { bandMarkup, ringMarkup } from './glut.js';
 import { choiceDialog, lineRow } from './dialogs.js';
 import { Nutri } from './nutrition-store.js';
 import { openNutritionImport } from './view-nutri-import.js';
-import { restartApp } from './app.js';
+import { restartApp, checkForUpdate } from './app.js';
 
 /* ---------- Farbschema --------------------------------------------------------------------
    Reine Geräte-Einstellung (localStorage „ironlogtest_theme“), kein Teil des Backups. Die Farben selbst stehen
@@ -76,7 +76,8 @@ export const App = {
   isStandalone: false,
   persisted: null,
   updateReady: false,      // eine neue Fassung liegt bereit (Service Worker)
-  updateAnnounced: false
+  updateAnnounced: false,
+  updateCheck: { state: '', at: 0 }      // letzte Suche von Hand
 };
 
 export function detectStandalone() {
@@ -117,6 +118,33 @@ function storageInfo() {
   return { text: 'In diesem Browser. Als App besser geschützt.' };
 }
 
+/** Feste Zeile „Nach Updates suchen“: Das Ergebnis steht direkt darunter und verfällt nach fünf Minuten. */
+const UPDATE_TEXT = {
+  search: 'Suche läuft', load: 'Neue Version wird geladen', current: 'Du hast die neueste Version',
+  offline: 'Kein Internet', failed: 'Hat nicht geklappt, versuch es später nochmal', none: 'Hier nicht möglich, öffne IRONLOG neu'
+};
+const updateBusy = () => ['search', 'load'].includes(App.updateCheck.state);
+function updateRow() {
+  const { state, at } = App.updateCheck;
+  const text = App.updateReady ? 'Neue Version ist da, tippe zum Neustart' : updateBusy() || Date.now() - at < 300000 ? UPDATE_TEXT[state] : '';
+  const busy = updateBusy() && !App.updateReady;
+  return html`
+    <button type="button" class="${cls('row', busy && 'is-busy')}" data-act="update-check" aria-busy="${busy ? 'true' : 'false'}">
+      <span class="row-icon">${icon('refresh')}</span>
+      <span class="row-text"><span class="row-title">Nach Updates suchen</span><span class="${cls('row-sub', App.updateReady && 'is-acc', ['offline', 'failed', 'none'].includes(state) && !App.updateReady && 'is-warn')}" role="status">${text || ''}</span></span>
+      <span class="row-end">${busy ? '' : state === 'current' && text && !App.updateReady ? icon('check') : icon('chevron-right')}</span>
+    </button>`;
+}
+Actions['update-check'] = () => {
+  if (App.updateReady) return restartApp();
+  if (updateBusy()) return undefined;
+  haptic();
+  return checkForUpdate((state) => {
+    App.updateCheck = { state, at: Date.now() };
+    if (S.ui.tab === 'data') renderView('data');
+  });
+};
+
 function dataMarkup() {
   const b = backupState();
   const store = storageInfo();
@@ -153,6 +181,7 @@ function dataMarkup() {
       <div class="list-head"><h2>App</h2></div>
       ${lineRow('Farbschema', '', 'theme-open', { ic: 'sliders', end: html`<span>${theme.name}</span><i class="theme-dot"></i>` })}
       ${lineRow('Was ist neu?', '', 'changelog', { ic: 'info', end: html`<span>${APP_VERSION}</span>` })}
+      ${updateRow()}
       ${install}
       <div class="row">
         <span class="row-icon">${icon('shield')}</span>

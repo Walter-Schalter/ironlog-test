@@ -310,6 +310,7 @@ Bestandsliste für den Umbau (siehe `BAUPLAN.md`). Grundlage ist der Code von 4.
 | B18 | Ernährung & Körper löschen | Mit Rückfrage (`nutri-clear`). | ja | geändert | Einstellungen › Daten löschen | 4.57.0 |
 | B19 | Werkseinstellungen | Zwei Stufen, alles zurück auf Start-Plan (`factory-reset`). | nein | geändert | Einstellungen › Daten löschen | – |
 | B20 | Version und Neuigkeiten | „Was ist neu?“ und Datenzahlen (`changelog`). | nein | bleibt | Einstellungen › App | – |
+| B21 | Nach Updates suchen | Feste Zeile, sieht sofort nach; Ergebnis darunter, bei neuer Version Tipp zum Neustart (`update-check`). | nein | neu | Einstellungen › App | 8.1.0 |
 
 
 ## App-weit

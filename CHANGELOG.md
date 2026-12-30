@@ -2,6 +2,10 @@
 
 In der App: **Plan › Zahnrad › Version · Was ist neu?**
 
+## 8.1.0 – 30.12.2026 (Nach Updates suchen)
+- **Einstellungen › App:** feste Zeile „Nach Updates suchen“ (`update-check`). Sie sieht sofort beim Server nach und zeigt das Ergebnis direkt darunter: neueste Version, wird geladen, bereit zum Neustart, kein Internet.
+- Die automatische Suche beim Start und beim Zurückkehren bleibt unverändert.
+
 ## 8.0.2 – 30.12.2026 (Ohne „Gewohnt“)
 - **Ernährung:** Die Vorschläge „Gewohnt“ sind auf Leons Wunsch weg (`usualFoods`, `nutri-usual`). „+“ in der Suche trägt weiter die zuletzt genutzte Menge ein.
 

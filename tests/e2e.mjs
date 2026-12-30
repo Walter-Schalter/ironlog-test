@@ -3175,6 +3175,38 @@ check('Update: Reißt das Netz ab, bleibt die bisherige Fassung vollständig; sp
   } finally { srv.closeAllConnections(); srv.close(); }
 }, { serviceWorkers: 'allow' });
 
+check('Einstellungen: „Nach Updates suchen“ ist immer da, findet die neue Version und sagt sonst, was los ist', async (_, ctx) => {
+  const build = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
+  let next = false; let broken = false; let dead = false;
+  const srv = createServer(async (req, res) => {
+    const path = new URL(req.url, 'http://x').pathname;
+    if (dead || (next && broken && path === '/js/utils.js')) { req.socket.destroy(); return; }
+    try {
+      let body = await readFile(join(root, path === '/' ? 'index.html' : path));
+      if (next && ['/', '/sw.js', '/js/constants.js'].includes(path)) body = body.toString().replaceAll(`${build}-pulse`, '99.0.0-pulse');
+      res.writeHead(200, { 'Content-Type': TYPES[extname(path === '/' ? 'index.html' : path)] || 'application/octet-stream' }).end(body);
+    } catch (_e) { res.writeHead(404).end(); }
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  try {
+    const p = await ctx.newPage();
+    await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForSelector('html.is-ready');
+    await p.waitForFunction(() => navigator.serviceWorker.controller); await p.waitForTimeout(300);
+    await closeChangelog(p); await openData(p);
+    const row = p.locator('[data-act="update-check"]');
+    const says = (text) => row.locator('.row-sub', { hasText: text }).waitFor({ timeout: 20000 });
+    assert.equal((await row.innerText()).trim(), 'Nach Updates suchen');
+    await row.click(); await says('Suche läuft'); await says('Du hast die neueste Version');
+    await ctx.setOffline(true); await row.click(); await says('Kein Internet'); await ctx.setOffline(false);
+    dead = true; await row.click(); await says('Hat nicht geklappt'); dead = false;                 // WLAN da, Server nicht erreichbar
+    next = true; broken = true; await row.click(); await says('Hat nicht geklappt');                 // beim Laden abgerissen
+    broken = false; await row.click(); await says('Neue Version ist da');
+    assert.equal(await p.evaluate(() => window.IRONLOG.build), `${build}-pulse`, 'wechselt nie ungefragt');
+    await Promise.all([p.waitForNavigation(), row.click()]); await p.waitForSelector('html.is-ready');
+    assert.equal(await p.evaluate(() => window.IRONLOG.build), '99.0.0-pulse');
+  } finally { srv.closeAllConnections(); srv.close(); }
+}, { serviceWorkers: 'allow' });
+
 const logOf = (p) => p.evaluate(() => new Promise((res) => {
   const rq = indexedDB.open('IronlogTestDB', 1);
   rq.onsuccess = () => { const db = rq.result; const g = db.transaction('meta').objectStore('meta').getAll(); g.onsuccess = () => { db.close(); const m = Object.fromEntries(g.result.map((x) => [x.key, x.value])); res({ log: m.nutriLog || [], goals: m.nutriGoals || [] }); }; };
