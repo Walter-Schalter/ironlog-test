@@ -657,6 +657,86 @@ check('Erstes Gewicht: Plus ohne Vorwert setzt den Cursor ins Zahlenfeld', async
   assert.equal(await top(p).locator('#bc-kg').inputValue(), '');
 });
 
+// keine zusätzlichen Importe (nutzt check, openDemo, toTab, openData, top, assert aus e2e.mjs)
+check('Plan-Tag: Unterzeile und Titel bleiben zwischen den Kopfknöpfen, der Stift bleibt tippbar', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'plan');
+  await p.locator('.pday', { hasText: 'Push' }).first().click(); await p.waitForTimeout(300);
+  for (const title of ['Push', 'Oberkörper Brust und Trizeps schwer']) {
+    for (const days of [[1], [1, 3, 5], [1, 2, 3, 4, 5, 6, 7]]) {
+      await p.evaluate(async ([title, days]) => {
+        const { S } = await import('/js/state.js'); const { joinSplitName } = await import('/js/workout-math.js'); const { renderView } = await import('/js/ui.js');
+        const sp = S.splits.find((x) => x.id === S.ui.plan.splitId); sp.name = joinSplitName(days, title); delete sp.weekdays; renderView('plan');
+      }, [title, days]);
+      for (const width of [320, 360, 412]) {
+        await p.setViewportSize({ width, height: 844 }); await p.waitForTimeout(150);
+        const bad = await p.evaluate(() => {
+          const out = [];
+          const bar = document.querySelector('#appbar').getBoundingClientRect();
+          const lead = document.querySelector('#bar-lead button').getBoundingClientRect();
+          const act = document.querySelector('#bar-actions button').getBoundingClientRect();
+          const texts = (sel) => { const r = document.createRange(); r.selectNodeContents(document.querySelector(sel)); return [...r.getClientRects()]; };
+          const pen = document.querySelector('#bar-sub .icon').getBoundingClientRect();
+          for (const r of [...texts('#bar-title'), ...texts('#bar-sub .bar-day'), pen]) {
+            if (r.left < lead.right - 0.5 || r.right > act.left + 0.5) out.push(`x ${Math.round(r.left)}..${Math.round(r.right)} (frei ${Math.round(lead.right)}..${Math.round(act.left)})`);
+            if (r.bottom > bar.bottom + 0.5 || r.top < bar.top - 2) out.push(`y ${Math.round(r.top)}..${Math.round(r.bottom)}`);
+          }
+          for (const s of document.querySelectorAll('#bar-sub .bar-day > span')) if (s.getClientRects().length !== 1 || s.offsetHeight > 27) out.push(`umgebrochen: ${s.textContent}`);
+          const hit = document.elementFromPoint(pen.x + pen.width / 2, pen.y + pen.height / 2);
+          if (!pen.width || !hit || !hit.closest('[data-act="plan-day-edit"]')) out.push('Stift verdeckt');
+          return out;
+        });
+        assert.deepEqual(bad, [], `${title}, ${days.length} Tage, ${width}px`);
+      }
+    }
+  }
+});
+
+check('Plan: Der Hinweis sagt, dass ein Pausentag ohne Wochentag wegfällt', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'plan');
+  await p.click('[data-act="plan-add-day"]'); await p.waitForTimeout(400);
+  for (let i = 0; i < 7; i++) await top(p).locator('.wdays-opt').nth(i).click();
+  const hint = await top(p).locator('[data-wd-hint]').innerText();
+  assert.match(hint, /„Pause“ fällt dann weg\./);
+  assert.match(hint, /„Push“ hat dann keinen festen Tag mehr\./);
+  assert.doesNotMatch(hint, /„Pause“ hat dann/);
+});
+
+check('Übungsliste: Die Zahl im Gruppenkopf zählt nur die gefundenen Übungen', async (p) => {
+  await openDemo(p);
+  await toTab(p, 'plan'); await p.click('[data-act="plan-library"]'); await p.waitForTimeout(300);
+  const heads = () => p.evaluate(() => [...document.querySelectorAll('#view-plan [data-lib-group]:not([hidden])')].map((b) => [b.querySelector('.list-head span').textContent, b.querySelectorAll('[data-find]:not([hidden])').length]));
+  const full = await heads();
+  await p.fill('#lib-search', 'press'); await p.waitForTimeout(150);
+  const found = await heads();
+  assert.ok(found.length && found.some(([, n]) => n === 1));
+  for (const [text, n] of found) assert.equal(text, n === 1 ? '1 Übung' : `${n} Übungen`);
+  await p.fill('#lib-search', ''); await p.waitForTimeout(150);
+  assert.deepEqual(await heads(), full);
+});
+
+check('Backup bestätigen: nur ein voller Hauptknopf', async (p) => {
+  await openDemo(p);
+  await openData(p);
+  await p.click('[data-act="backup-export"]'); await p.waitForTimeout(300);
+  const full = () => top(p).locator('.btn--primary').evaluateAll((els) => els.map((e) => e.dataset.bk));
+  await top(p).locator('[data-bk="download"]').click(); await p.waitForTimeout(300);
+  assert.deepEqual(await full(), ['dl-yes']);
+  await top(p).locator('[data-bk="dl-yes"]').click(); await p.waitForTimeout(300);
+  assert.equal((await full()).length, 1, 'danach ist der erste Weg wieder der Hauptknopf');
+  await top(p).locator('[data-bk="copy"]').click(); await p.waitForTimeout(300);
+  assert.deepEqual(await full(), ['copy-yes']);
+}, { permissions: ['clipboard-read', 'clipboard-write'] });
+
+check('Anleitung „IRONLOG als App“: Die Zahlenkreise haben Abstand', async (p) => {
+  await openDemo(p);
+  await p.evaluate(async () => { const { Actions } = await import('/js/registry.js'); Actions['install-help'](); }); await p.waitForTimeout(400);
+  const gaps = await top(p).locator('.steps li').evaluateAll((li) => li.slice(1).map((e, i) => e.getBoundingClientRect().top - li[i].getBoundingClientRect().top - parseFloat(getComputedStyle(li[i], '::before').height)));
+  assert.ok(gaps.length >= 2);
+  for (const g of gaps) assert.ok(g >= 6, `Abstand ${g}px`);
+});
+
 check('Netto-Analyse: Enter im Grammfeld speichert nicht ungewollt', async (p) => {
   await open(p);
   await putMeta(p, [['seenChangelogV2', true], ['nutriFoods', [{ id: 'f1', name: 'Reis', per100: { kcal: 350 } }]]]);
