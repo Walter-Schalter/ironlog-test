@@ -81,6 +81,13 @@ async function run(name, fn, ctxOptions) {
 }
 
 const top = (p) => p.locator('#sheet-root .layer.is-open').last();
+/** Ernährung: zum Tag davor. Montags liegt er in der Woche davor, ein Wischen führt genau dorthin. */
+async function foodYesterday(p) {
+  const wd = await p.evaluate(() => new Date().getDay());
+  if (wd !== 1) { await p.locator(`.week--food .wday`).nth((wd + 6) % 7 - 1).click(); return; }
+  const w = await p.locator('.week--food').boundingBox();
+  await p.mouse.move(w.x + 60, w.y + 30); await p.mouse.down(); await p.mouse.move(w.x + 220, w.y + 34, { steps: 6 }); await p.mouse.up();
+}
 const TABS = ['workout', 'nutrition', 'body', 'stats', 'plan'];
 /** Reiter öffnen und auf seine Hauptseite zurück (ein zweiter Tipp verlässt Unterseiten). */
 async function toTab(p, tab, wait = 250) { await p.click(`.tab[data-tab="${tab}"]`); await p.waitForTimeout(120); if (await p.locator('#appbar .bar-back').count()) await p.click(`.tab[data-tab="${tab}"]`); await p.waitForTimeout(wait); }
@@ -126,13 +133,16 @@ check('Fortschritt mit Demo-Daten: Unterseiten, Woche, Vergleich, Übung, Muskel
   await openDemo(p);
   await toTab(p, 'stats');
   const main = (await p.locator('#view-stats').innerText()).replace(/\s+/g, ' ');
-  assert.match(main, /Letzte Woche.*4 von 4 Trainings/, 'montags ohne Training zählt die letzte Woche');
+  assert.match(main, /Letzte Woche.*Trainings 4\/4.*Stärker \d+.*Sätze \d+\/\d+/, 'montags ohne Training zählt die letzte Woche');
   assert.match(main, /\d+ von \d+ Übungen stärker/);
-  // Muskelzeilen: Lichtband und Zahl passen zusammen (ein Stück je Satz, halbe Sätze ein halbes; voll ab dem Wochenziel, der Rest hängt daran)
-  const rows = await p.evaluate(() => [...document.querySelectorAll('#view-stats .mrows .mrow')].map((r) => [(() => { const goal = [...r.querySelectorAll('.sband i:not(.is-more)')]; return goal.reduce((n, i) => n + (i.getBoundingClientRect().height < 4 ? NaN : i.classList.contains('is-on') ? 1 : (parseFloat(i.style.getPropertyValue('--part')) || 0) / 100), 0) / goal.length; })(), ...r.querySelector('.mrow-val').textContent.split('/').map((x) => parseFloat(x.replace(',', '.')))]));
-  assert.ok(rows.length >= 6 && rows.every(([a, b, z]) => Math.abs(a - Math.min(1, b / z)) < 0.01), JSON.stringify(rows));
+  // Muskelzeilen: Balken und Zahl passen zusammen, voll ab dem Wochenziel, alle gleich lang
+  const rows = await p.evaluate(() => [...document.querySelectorAll('#view-stats .mrows .mu')].filter((r) => r.querySelector('b s')).map((r) => {
+    const band = r.querySelector('.band'); const num = (x) => Number(x.replace(',', '.'));
+    return [parseFloat(band.firstElementChild.style.width) / 100, num(r.querySelector('b').firstChild.data), num(r.querySelector('b s').textContent.slice(1)), Math.round(band.offsetWidth)];
+  }));
+  assert.ok(rows.length >= 6 && rows.every(([a, b, z, w]) => Math.abs(a - Math.min(1, b / z)) < 0.01 && w === rows[0][3]), JSON.stringify(rows));
   // Woche: Filter, Vergleichsbasis, Dialog zu einer Übung und weiter in deren Verlauf
-  await p.locator('[data-act="stats-page"][data-v="week"]').click(); await p.waitForTimeout(300);
+  await p.locator('[data-act="stats-page"][data-v="week"]').first().click(); await p.waitForTimeout(300);
   const n = Number(await p.locator('.score .is-up b').innerText());
   assert.ok(n > 0);
   await p.locator('.score .is-up').click(); await p.waitForTimeout(200);
@@ -225,7 +235,7 @@ check('Körper mit Demo-Daten: Diagramm, Tagesverbrauch, Maße mit Verlauf, Chec
   await p.locator('.bteaser').click(); await p.waitForTimeout(400);
   assert.equal(await p.locator('.tab.is-active').getAttribute('data-tab'), 'body');
   assert.equal(await p.locator('#weight-chart svg').count(), 1);
-  assert.match(await p.locator('#view-body').innerText(), /2\.\d\d\d\s*kcal/);
+  assert.match(await p.locator('#view-body').innerText(), /Tagesverbrauch in kcal[\s\S]*2\.\d\d\d/i);
   await p.locator('.mline').first().scrollIntoViewIfNeeded();
   await p.locator('.mline[data-k="arm"]').click(); await p.waitForTimeout(400);
   assert.equal(await top(p).locator('.chart svg').count(), 1, 'Verlauf je Maß');
@@ -608,7 +618,7 @@ check('Körperprofil: Größe & Geschlecht bleiben gespeichert, Verbrauch ersche
   await top(p).locator('[data-change="body-height"]').blur(); await p.waitForTimeout(250);
   await top(p).locator('[data-change="body-sex"]').selectOption('m'); await p.waitForTimeout(400);
   await p.keyboard.press('Escape'); await p.waitForTimeout(350);
-  assert.match(await p.locator('#view-body').innerText(), /Tagesverbrauch[\s\S]*\d kcal[\s\S]*Ruhetag/i);
+  assert.match(await p.locator('#view-body').innerText(), /Tagesverbrauch in kcal[\s\S]*Ruhetag\s*\d/i);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(400);
   await toTab(p, 'body');
   await p.locator('[data-act="body-info"]').click(); await p.waitForTimeout(350);
@@ -631,8 +641,8 @@ check('Plan: vier und sieben Tage passen in die Kachel, Meldung im Dialog verdec
     return (await row.innerText()).replace(/\s+/g, ' ');
   };
   assert.match(await days(['Mi', 'Sa']), /Mo Mi Sa/);
-  assert.match(await days(['So']), /4× Push Heute · Mo, Mi, Sa, So · 6 Übungen/);
-  assert.match(await days(['Di', 'Do', 'Fr']), /7× Push Heute · jeden Tag · 6 Übungen/);
+  assert.match(await days(['So']), /4× Push Heute, Mo, Mi, Sa, So · 6 Übungen/);
+  assert.match(await days(['Di', 'Do', 'Fr']), /7× Push Heute, jeden Tag · 6 Übungen/);
   await p.locator('[data-act="plan-add-day"]').click(); await p.waitForTimeout(450);
   const frei = await p.evaluate(async () => {
     const { toast } = await import('/js/ui.js'); toast('Bitte zuerst die Last eintragen.', { type: 'warn' });
@@ -666,12 +676,14 @@ check('Plan: schon gemachtes Training verlegt gilt ab nächster Woche, „Heute�
 check('Plan: Die Woche leuchtet, soweit sie geschafft ist; geplante Sätze bleiben dunkel', async (p) => {
   await openDemo(p); await toTab(p, 'plan');
   const push = p.locator('.pday', { hasText: 'Push' });
-  assert.equal(await push.locator('.band i').count(), 13, 'ein Stück je geplantem Satz');
-  assert.equal(await p.locator('.pday .band i.is-on').count(), 0, 'geplant heißt noch nicht geschafft');
+  const ring = () => push.locator('.pday-wd').evaluate((e) => parseFloat(e.style.getPropertyValue('--p')) || 0);
+  assert.match((await push.innerText()).replace(/\s+/g, ' '), /13 Sätze/);
+  assert.equal(await p.locator('.pday.has-done').count(), 0, 'geplant heißt noch nicht geschafft');
   await toTab(p, 'workout'); for (let i = 0; i < 2; i++) { await p.locator('.set:not(.is-done) [data-act="set-toggle"]').first().click(); await p.waitForTimeout(250); }   // erst Aufwärmen, dann ein Arbeitssatz
   await toTab(p, 'plan');
-  assert.equal(await push.locator('.band i.is-on').count(), 1, 'der abgehakte Satz leuchtet');
-  assert.equal(await p.locator('.pday .band i.is-on').count(), 1, 'nur beim Tag, an dem trainiert wurde');
+  assert.ok(Math.abs(await ring() - 1 / 13) < 0.001, 'der Ring zeigt den abgehakten Satz');
+  assert.match(await push.innerText(), /1 von 13 Sätzen geschafft/);
+  assert.equal(await p.locator('.pday.has-done').count(), 1, 'nur beim Tag, an dem trainiert wurde');
 });
 
 check('Plan: Woche, Tag bearbeiten, Wochentag wechselt den Besitzer, Übungen hinzufügen, Sätze, Reihenfolge, Zurück', async (p) => {
@@ -681,7 +693,7 @@ check('Plan: Woche, Tag bearbeiten, Wochentag wechselt den Besitzer, Übungen hi
   const row = (t) => p.locator('.pday', { hasText: t });
   assert.ok(await p.locator('.pday').count() >= 5);
   assert.match((await p.locator('.pday').first().innerText()).replace(/\s+/g, ' '), /Mo Push .*5 Übungen/);
-  assert.match(await p.locator('#plan-woche').innerText(), /Plan reicht für \d von \d Zielen/);
+  assert.match(await p.locator('.cover').innerText(), /Gedeckt\s*\d\/\d/);
 
   // Tag öffnen, Dienstag dazu: Dienstag gehörte Pull und wechselt
   await row('Push').click(); await p.waitForTimeout(300);
@@ -981,7 +993,7 @@ check('Hauptknöpfe sind ohne Scrollen da, und der letzte Eintrag jeder Seite ko
     await p.click('.tabbar [data-tab="plan"]'); await p.waitForTimeout(300);
     await p.locator('#view-plan .row', { hasText: 'Schultern & Arme' }).first().click(); await p.waitForTimeout(350); await frei('Plan-Tag');
     await p.goBack(); await p.waitForTimeout(300);
-    await p.locator('#view-plan .row', { hasText: 'Übungen und Geräte' }).first().click(); await p.waitForTimeout(350); await frei('Übungen und Geräte', '[data-act="lib-add-ex"]');
+    await p.click('[data-act="plan-library"]'); await p.waitForTimeout(350); await frei('Übungen und Geräte', '[data-act="lib-add-ex"]');
     await p.goBack(); await p.waitForTimeout(300);
   }
 });
@@ -1210,7 +1222,7 @@ check('Kleines iPhone (375 × 667): nichts abgeschnitten, Tippflächen ≥ 44 pt
   // Menge: Chips groß genug, „Eintragen“ sichtbar
   await top(p).locator('[data-n="pick"]', { hasText: 'Skyr' }).first().click(); await p.waitForTimeout(400);
   await atLeast44('#sheet-root .layer.is-open [data-n="grams-chip"]', 'Mengen-Chip');
-  const visible = () => p.evaluate(() => { const L = [...document.querySelectorAll('#sheet-root .layer.is-open')].pop(); const b = L.querySelector('form > button[type="submit"]'); const r = b.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { bottom: Math.round(r.bottom), ih: innerHeight, onTop: t === b || b.contains(t) }; });
+  const visible = () => p.evaluate(() => { const L = [...document.querySelectorAll('#sheet-root .layer.is-open')].pop(); const b = L.querySelector('form button[type="submit"]'); const r = b.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { bottom: Math.round(r.bottom), ih: innerHeight, onTop: t === b || b.contains(t) }; });
   let v = await visible();
   assert.ok(v.bottom <= v.ih && v.onTop, `„Eintragen“ sichtbar und antippbar (${v.bottom} von ${v.ih})`);
   await p.keyboard.press('Escape'); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
@@ -1224,12 +1236,12 @@ check('Kleines iPhone (375 × 667): nichts abgeschnitten, Tippflächen ≥ 44 pt
   v = await visible();
   assert.ok(v.bottom <= v.ih && v.onTop, `„Speichern“ ohne Scrollen sichtbar (${v.bottom} von ${v.ih})`);
   await top(p).locator('form > button[type="submit"]').click(); await p.waitForTimeout(250);
-  const err = await p.evaluate(() => { const L = [...document.querySelectorAll('#sheet-root .layer.is-open')].pop(); const e = L.querySelector('.form-error'); const b = L.querySelector('form > button[type="submit"]'); const r = e.getBoundingClientRect(); return { hidden: e.hidden, top: r.top, bottom: r.bottom, btnTop: b.getBoundingClientRect().top, bodyTop: L.querySelector('.panel-body').getBoundingClientRect().top }; });
+  const err = await p.evaluate(() => { const L = [...document.querySelectorAll('#sheet-root .layer.is-open')].pop(); const e = L.querySelector('.form-error'); const b = L.querySelector('form button[type="submit"]'); const r = e.getBoundingClientRect(); return { hidden: e.hidden, top: r.top, bottom: r.bottom, btnTop: b.getBoundingClientRect().top, bodyTop: L.querySelector('.panel-body').getBoundingClientRect().top }; });
   assert.equal(err.hidden, false);
   assert.ok(err.top >= err.bodyTop && err.bottom <= err.btnTop + 1, `Fehlermeldung sichtbar über dem Knopf (${Math.round(err.top)}–${Math.round(err.bottom)}, Knopf ab ${Math.round(err.btnTop)})`);
   // am Ende der Liste liegt der Knopf an seinem normalen Platz und verdeckt nichts
   await p.evaluate(() => { const b = [...document.querySelectorAll('#sheet-root .layer.is-open')].pop().querySelector('.panel-body'); b.scrollTop = b.scrollHeight; }); await p.waitForTimeout(150);
-  const last = await p.evaluate(() => { const L = [...document.querySelectorAll('#sheet-root .layer.is-open')].pop(); const inputs = [...L.querySelectorAll('input')].filter((i) => i.getClientRects().length); const r = inputs[inputs.length - 1].getBoundingClientRect(); return { inputBottom: r.bottom, btnTop: L.querySelector('form > button[type="submit"]').getBoundingClientRect().top }; });
+  const last = await p.evaluate(() => { const L = [...document.querySelectorAll('#sheet-root .layer.is-open')].pop(); const inputs = [...L.querySelectorAll('input')].filter((i) => i.getClientRects().length); const r = inputs[inputs.length - 1].getBoundingClientRect(); return { inputBottom: r.bottom, btnTop: L.querySelector('form button[type="submit"]').getBoundingClientRect().top }; });
   assert.ok(last.inputBottom <= last.btnTop, 'letztes Feld liegt über dem Knopf');
 }, { viewport: { width: 375, height: 667 }, hasTouch: true });
 
@@ -1317,11 +1329,11 @@ check('Einmal pro Woche gewogen: Trend, Tempo und Prognose sind da', async (p) =
     return (await p.locator('#view-body').innerText()).replace(/\s+/g, ' ');
   };
   const weekly = await run(7, 14);
-  assert.match(weekly, /Trend 81,\d kg −0,4 kg pro Woche/i);
-  assert.match(weekly, /ca\. \d+–\d+ (Wochen|Monate)/);
+  assert.match(weekly, /Trend 81,\d kg Woche −0,4/i);
+  assert.match(weekly, /etwa \d+ bis \d+ (Wochen|Monate)/);
   await p.click('[data-act="weight-goals"]'); await p.waitForTimeout(350);
   assert.match(await top(p).innerText(), /Trend aus 8 Check-ins der letzten acht Wochen: −0,4\d kg/);
-  assert.match(await run(14, 7), /Trend 7\d,\d kg −0,4 kg pro Woche/i, 'alle zwei Wochen, zuletzt vor zehn Tagen');
+  assert.match(await run(14, 7), /Trend 7\d,\d kg Woche −0,4/i, 'alle zwei Wochen, zuletzt vor zehn Tagen');
   const rare = await run(30, 14 - 50);
   assert.match(rare, /Trend nach der nächsten Wiegung/i);
   assert.match(rare, /Prognose nach der nächsten Wiegung/);
@@ -1335,7 +1347,7 @@ check('Nur angespannt gemessen: steht dabei, mit Änderung und Verlauf', async (
   await p.reload(); await p.waitForSelector('html.is-ready'); await toTab(p, 'body'); await p.waitForTimeout(300);
   const arm = p.locator('.mline[data-k="arm"]');
   assert.match((await arm.innerText()).replace(/\s+/g, ' '), /Oberarm angespannt L 39,4 R 39,6 \+1,3/);
-  assert.match(await p.locator('.box-sub', { hasText: 'cm' }).innerText(), /^cm · seit Beginn$/, 'gemischt gemessen: angespannt steht nur an der Zeile');
+  assert.match(await p.locator('#m-title').innerText(), /^Maße in cm · seit Beginn$/, 'gemischt gemessen: angespannt steht nur an der Zeile');
   assert.match((await p.locator('.mline[data-k="chest"]').innerText()).replace(/\s+/g, ' '), /Brust angespannt 110 \+2,0/, 'einmal entspannt, danach nur angespannt');
   assert.doesNotMatch(await p.locator('.mline[data-k="waist"]').innerText(), /angespannt/);
   if (process.env.BILD) await p.screenshot({ path: `${process.env.BILD}m1.png`, fullPage: true });
@@ -1394,7 +1406,7 @@ check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansi
   let sheet = await top(p).innerText();
   assert.match(sheet, /Start[\s\S]*89,6 kg[\s\S]*Ziel[\s\S]*82 kg/, 'Start = aktuelles Gewicht');
   assert.match(sheet, /Trend aus \d+ Check-ins der letzten vier Wochen: −0,49 kg\/Woche/);
-  assert.match(sheet, /82 kg\s*Zielgewicht\s+noch 7,6 kg · ca\. \d+–\d+ Wochen/, 'Prognose als Spanne');
+  assert.match(sheet, /82 kg\s*Zielgewicht\s+noch 7,6 kg · etwa \d+ bis \d+ Wochen/, 'Prognose als Spanne');
   assert.match(sheet, /(Anfang|Mitte|Ende) \S+ 20\d\d/, 'voraussichtliches Datum');
 
   // Zwischenziel: außerhalb wird abgelehnt, gültiges erscheint als nächstes Ziel
@@ -1403,7 +1415,7 @@ check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansi
   assert.match(await top(p).locator('.form-error').innerText(), /zwischen Start \(89,6 kg\) und Ziel \(82 kg\)/);
   await fillKg('88');
   sheet = await top(p).innerText();
-  assert.match(sheet, /88 kg\s+noch 1,6 kg · ca\. \d+(–\d+)? Wochen/);
+  assert.match(sheet, /88 kg\s+noch 1,6 kg · etwa \d+( bis \d+)? Wochen/);
   assert.equal(await top(p).locator('.wg-row').count(), 2);
   assert.equal(await top(p).locator('.wg-tick').count(), 1, 'Marke im Fortschrittsbalken');
   // Quelle unter dem Info-Symbol
@@ -1413,7 +1425,7 @@ check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansi
 
   // Kachel: nächstes Zwischenziel, Restabstand, ungefähre Restzeit
   let txt = (await tile.innerText()).replace(/\s+/g, ' ');
-  assert.match(txt, /88 kg noch 1,6 kg ca\. \d+(–\d+)? Wochen/);
+  assert.match(txt, /Nächstes Ziel 88,0 kg.*noch 1,6 kg · etwa \d+( bis \d+)? Wochen/);
   // passt auch auf ein schmales iPhone
   assert.equal(await p.evaluate(() => { const t = document.querySelector('[data-act="weight-goals"]'); return [...t.querySelectorAll('span')].every((s) => s.getBoundingClientRect().right <= t.getBoundingClientRect().right + 1); }), true, 'Kachel-Text ragt nicht hinaus');
 
@@ -1423,13 +1435,13 @@ check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansi
   await putMeta(p, [['bodyWeights', [...weights.filter((w) => w.date !== today), { id: 'now', date: today, kg: 87.8 }]]]);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
   await toBody();
-  assert.match((await tile.innerText()).replace(/\s+/g, ' '), /88 kg.*sobald der Trend dort ist/, 'eine Wiegung reicht nicht');
+  assert.match((await tile.innerText()).replace(/\s+/g, ' '), /88,0 kg.*sobald der Trend dort ist/, 'eine Wiegung reicht nicht');
   const lower = await Promise.all([-12, -10, -8, -6, -4, -2, 0].map(async (o, k) => ({ id: `u${k}`, date: await dayAt(o), kg: 87.8 })));
   await putMeta(p, [['bodyWeights', [...weights.filter((w) => w.date < lower[0].date), ...lower]]]);
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(300);
   await toBody();
   txt = (await tile.innerText()).replace(/\s+/g, ' ');
-  assert.match(txt, /82 kg noch 5,8 kg/, 'nächstes Ziel ist jetzt das Zielgewicht');
+  assert.match(txt, /Ziel 82,0 kg noch 5,8 kg/, 'nächstes Ziel ist jetzt das Zielgewicht');
   await tile.click(); await p.waitForTimeout(350);
   assert.match(await top(p).locator('.wg-row.is-done').innerText(), /88 kg\s+erreicht am \d\d\.\d\d\.20\d\d/);
 
@@ -1455,7 +1467,7 @@ check('Gewichtsziele: Ziel und Zwischenziel anlegen, Prognose in Kachel und Ansi
   await top(p).locator('[data-confirm="yes"]').click(); await p.waitForTimeout(900);
   await toBody();
   txt = (await p.locator('[data-act="weight-goals"]').innerText()).replace(/\s+/g, ' ');
-  assert.match(txt, /85 kg noch 4,6 kg/, 'Ziele aus dem Backup: 90 kg ist erreicht, 85 kg das nächste');
+  assert.match(txt, /Nächstes Ziel 85,0 kg.*noch 4,6 kg/, 'Ziele aus dem Backup: 90 kg ist erreicht, 85 kg das nächste');
   assert.deepEqual(await p.evaluate(() => new Promise((res) => { const rq = indexedDB.open('IronlogTestDB', 1); rq.onsuccess = () => { const g = rq.result.transaction(['meta']).objectStore('meta').get('weightGoals'); g.onsuccess = () => res(g.result.value.milestones.map((m) => m.kg)); }; })), [90, 85]);
 }, { viewport: { width: 375, height: 667 }, hasTouch: true });
 
@@ -1475,12 +1487,12 @@ for (const [w, h] of [[320, 640], [390, 844], [1024, 768]]) {
 
 check('Zahlenkacheln (320 px): Verbrauch, Körperfett und Durchschnitt laufen nie über ihren Rand', async (p) => {
   await openDemo(p);
-  const over = (view) => p.evaluate((v) => [...document.querySelectorAll(`${v} .figs > div`)].filter((d) => {
+  const over = (view) => p.evaluate((v) => [...document.querySelectorAll(`${v} :is(.figs > div, .nums > *)`)].filter((d) => {
     const box = d.getBoundingClientRect(); const card = d.closest('.box').getBoundingClientRect();
-    return box.right > card.right || [...d.children].some((c) => { const r = document.createRange(); r.selectNodeContents(c); return r.getBoundingClientRect().right > box.right; });
+    return box.right > card.right || [...d.children].filter((c) => !c.classList.contains('sr-only')).some((c) => { const r = document.createRange(); r.selectNodeContents(c); return r.getBoundingClientRect().right > box.right; });
   }).map((d) => d.textContent), view);
   await toTab(p, 'body'); await p.waitForTimeout(400);
-  assert.ok(await p.locator('#view-body .figs > div').count() >= 3);
+  assert.ok(await p.locator('#view-body .nums > *').count() >= 6);
   assert.deepEqual(await over('#view-body'), []);
   await toTab(p, 'nutrition'); await p.locator('[data-act="nutri-page"][data-v="overview"]').first().click(); await p.waitForTimeout(400);
   assert.equal(await p.locator('.avgs .figs > div').count(), 2);
@@ -1498,9 +1510,11 @@ for (const w of [320, 390, 412]) {
       const tiles = [...document.querySelectorAll('.stand .gtile')];
       if (tiles.length !== 2) out.push('zwei Kacheln erwartet');
       tiles.forEach((g) => {
-        const ring = g.querySelector('.ring-steps').getBoundingClientRect();
-        for (const el of g.querySelectorAll('.overline, .gtile-val b, .gtile-unit')) { const n = box(el); if (n.right > ring.left) out.push(`${el.textContent}: endet bei ${n.right}, der Ring beginnt bei ${ring.left}`); }
-        const inner = box(g.querySelector('.ring-steps .gauge-body')); if (inner.width > ring.width * 0.72) out.push(`Prozent zu breit: ${inner.width} von ${ring.width}`);
+        const ring = g.querySelector('.ringo').getBoundingClientRect(); const mid = ring.top + ring.height / 2; const free = ring.width / 2 * (63 / 74);   // Innenkante der Bahn
+        for (const el of g.querySelectorAll('.ringo-in > *')) {
+          const n = box(el); const dy = Math.max(Math.abs(n.top - mid), Math.abs(n.bottom - mid)) * (el.tagName === 'B' ? 0.6 : 0.9);
+          if (n.width / 2 > Math.sqrt(Math.max(0, free * free - dy * dy))) out.push(`${el.textContent}: ${n.width} breit im Ring von ${ring.width}`);
+        }
       });
       return out;
     });
@@ -1804,7 +1818,7 @@ check('Unterarm und Unterschenkel: im Check-in erfassen (L/R, entspannt/angespan
   // Erste Messung: beide Werte stehen ganz in der Karte, und von einer Änderung ist noch keine Rede
   const over = await p.evaluate(() => [...document.querySelectorAll('.mline b')].filter((b) => b.getBoundingClientRect().right > b.closest('.mline').getBoundingClientRect().right).map((b) => b.textContent));
   assert.deepEqual(over, [], 'L und R nicht abgeschnitten');
-  assert.match(await p.locator('.box', { has: p.locator('#m-title') }).locator('.box-sub').innerText(), /^cm$/, 'erste Messung: noch kein Vergleich');
+  assert.match(await p.locator('#m-title').innerText(), /^Maße in cm$/, 'erste Messung: noch kein Vergleich');
   // Verlauf eines Maßes nennt auch die angespannten Werte
   await p.locator('.mline[data-k="forearm"]').click(); await p.waitForTimeout(400);
   assert.match((await top(p).innerText()).replace(/\s+/g, ' '), /32,8/);
@@ -1954,7 +1968,7 @@ check('Workout-Recap: Karte in drei Stilen, Export als PNG, im Verlauf erreichba
   await closeChangelog(p);
   await finishUnit(p);
   const banner = p.locator('#view-workout .result');
-  assert.match(await banner.innerText(), /1\s*Übung\s+1\s*Satz/);
+  assert.match(await banner.innerText(), /Übung\s*1\s+Satz\s*1/);
   await banner.locator('[data-act="open-recap"]').click(); await p.waitForTimeout(600);
   const sheet = top(p);
   assert.deepEqual(await sheet.locator('[data-recap-style]').allInnerTexts(), ['Dunkel', 'Hell', 'Für Fotos']);
@@ -2202,7 +2216,7 @@ for (const width of [320, 390, 440]) {
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
 
     // Anderer Tag: Eintrag landet dort
-    await p.locator('.week--food .wday').nth(5).click(); await p.waitForTimeout(300);
+    await foodYesterday(p); await p.waitForTimeout(300);
     assert.equal(await p.locator('.nrow').count(), 0);
     await foodMenu(p, 'paste');
     await top(p).locator('[data-n="clip"]').click(); await p.waitForTimeout(400);
@@ -2251,10 +2265,11 @@ check('Kalorien mit Tausenderpunkt: Tagesziel „2.500“ und Schnell-Eintrag �
   await p.goBack(); await p.waitForTimeout(250);           // Zurück-Taste führt von den Zielen zum Tag
   await p.click('[data-act="nutri-quick"]'); await p.waitForTimeout(300);
   await top(p).locator('input[data-k="kcal"]').fill('1.200'); await p.waitForTimeout(200);
-  assert.match(await top(p).locator('.after').innerText(), /Kalorien\s+1\.300\s+48\s?%\s+übrig von 2\.500/i);
+  assert.match(await top(p).locator('.after').innerText(), /noch\s+1\.300\s+kcal\s+\+1\.200 kcal/i);
   await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(300);
   assert.equal(await p.locator('.nrow-end b').first().innerText(), '1.200 kcal', 'gespeichert wie angezeigt');
-  assert.match(await p.locator('.stand').innerText(), /1\.300[\s\S]*übrig von 2\.500/);
+  await p.waitForTimeout(450);                                              // die Zahl läuft beim Öffnen hoch
+  assert.match(await p.locator('.stand').innerText(), /1\.300[\s\S]*1\.200 von 2\.500/);
 });
 
 check('Ernährung: Daily-Menü ersetzt Vorlagen (Alle 2 Tage sperrt Zwischentag) & Mahlzeiten-Serie zählt mit', async (p) => {
@@ -2294,7 +2309,7 @@ check('Ernährung: Daily-Menü ersetzt Vorlagen (Alle 2 Tage sperrt Zwischentag)
   await top(p).locator('[data-act="layer-close"]').first().click(); await p.waitForTimeout(250);
 
   // Gestern (Tag +1) ist Omega 3 gesperrt & nicht abhakbar
-  await p.locator('.week--food .wday').nth(5).click(); await p.waitForTimeout(250);
+  await foodYesterday(p); await p.waitForTimeout(250);
   await p.click('[data-act="nutri-dailies"]'); await p.waitForTimeout(300);
   const om3Locked = top(p).locator('.ndaily-row.is-locked', { hasText: 'Omega 3' });
   assert.equal(await om3Locked.count(), 1);
@@ -2647,7 +2662,7 @@ check('Nährwerte: „221,2 / 240 g“ und „49,4 / 70 g“ berühren sich auf 
   for (const width of [320, 343, 360, 375, 384, 393, 412, 440]) {
     await p.setViewportSize({ width, height: 800 }); await p.waitForTimeout(60);
     const gaps = await p.evaluate(() => {
-      const els = [...document.querySelectorAll('.stand-mac .mac-val')]; els.forEach((el, i) => { el.querySelector('b').textContent = ['221,2', '149,4', '38,5'][i]; });
+      const els = [...document.querySelectorAll('.stand-mac .mac-val')]; els.forEach((el, i) => { el.firstChild.data = ['221,2', '149,4', '38,5'][i]; });
       const box = els.map((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); });
       return [box[1].left - box[0].right, box[2].left - box[1].right, els[2].closest('.stand').getBoundingClientRect().right - box[2].right].map((x) => Math.round(x * 10) / 10);
     });
@@ -2787,7 +2802,7 @@ check('Kalorienziel geändert: Körper rechnet sofort mit dem neuen Ziel, nicht 
   await p.clock.setFixedTime(new Date('2026-12-17T17:42:00+01:00'));                    // Donnerstag: Mo bis Mi galt noch das alte Ziel
   await p.reload(); await p.waitForSelector('html.is-ready'); await p.waitForTimeout(400);
   await toTab(p, 'body');
-  assert.match(await p.locator('#view-body').innerText(), /Mit Ziel\s+[−-]\d/, 'weniger Kalorien heißt abnehmen');
+  assert.match(await p.locator('#view-body').innerText(), /Dein Kalorienziel:\s+[−-]\d/, 'weniger Kalorien heißt abnehmen');
   await p.locator('[data-act="body-info"]').click(); await p.waitForTimeout(350);
   assert.match(await top(p).innerText(), /Im Schnitt 2\.000 kcal am Tag/);
 });
@@ -2816,9 +2831,9 @@ check('Kopf an anderen Tagen: Name bricht nur zwischen Wörtern, Datum steht gan
     await p.setViewportSize({ width, height: 780 });
     await p.locator('.wday').nth(4).click(); await p.waitForTimeout(250);                // Freitag: Schultern & Arme
     const m = await p.evaluate(() => {
-      const el = document.querySelector('.bar-pick > span'); const node = [...el.childNodes].find((n) => n.nodeType === 3 && n.data.trim()); const day = document.querySelector('.bar-day > span'); const box = document.querySelector('.bar-day');
+      const el = document.querySelector('.bar-pick > span'); const node = [...el.childNodes].find((n) => n.nodeType === 3 && n.data.trim()); const day = document.querySelector('.bar-date').getBoundingClientRect(); const box = document.querySelector('#bar-sub').getBoundingClientRect();
       const top = (i) => { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); return Math.round(r.getBoundingClientRect().top); };
-      return { text: node.data, first: top(0), last: top(8), cut: el.scrollHeight > el.clientHeight + 4, day: day.scrollWidth <= box.clientWidth + 1 };
+      return { text: node.data, first: top(0), last: top(8), cut: el.scrollHeight > el.clientHeight + 4, day: day.left >= box.left - 1 && day.right <= box.right + 1 };
     });
     assert.equal(m.text, 'Schultern & Arme');
     assert.equal(m.first, m.last, `${width}: „Schultern“ steht in einer Zeile`);
@@ -2856,7 +2871,7 @@ check('Fortschritt: lange Übungsnamen stehen als Titel ganz da', async (p) => {
     await p.locator('#view-stats .row', { hasText: name }).first().click(); await p.waitForTimeout(350);
     for (const width of [412, 320]) {
       await p.setViewportSize({ width, height: 780 }); await p.waitForTimeout(100);
-      const m = await p.locator('.bar-back span').evaluate((e) => [e.textContent, e.scrollHeight <= e.clientHeight + 4 && e.scrollWidth <= e.clientWidth + 1]);
+      const m = await p.locator('#bar-title').evaluate((e) => [e.textContent, e.scrollHeight <= e.clientHeight + 4 && e.scrollWidth <= e.clientWidth + 1]);
       assert.deepEqual(m, [name, true], `${width}`);
     }
     await p.setViewportSize({ width: 390, height: 844 });
@@ -2897,7 +2912,7 @@ check('Papier: Knöpfe und Suchfeld auf dem Grund heben sich ab', async (p) => {
   const white = (sel) => p.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundColor);
   assert.equal(await white('#lib-search'), 'rgb(255, 255, 255)');
   await p.locator('#view-plan .row', { hasText: 'Brustpresse' }).first().click(); await p.waitForTimeout(300);
-  assert.equal(await white('#view-plan .btn-row .btn'), 'rgb(255, 255, 255)');
+  assert.equal(await white('#view-plan .acts .btn:not(.btn--tonal)'), 'rgb(255, 255, 255)');
 });
 
 check('Vergessen abzuschließen: Hinweis am nächsten Tag führt zum Training, Zeit endet beim letzten Haken', async (p) => {
@@ -3125,7 +3140,7 @@ check('Einheiten: Erledigt, Offen und Quote des Monats', async (p) => {
   await openDemo(p);
   await openStats(p, 'sessions');
   await p.click('[data-act="cal-shift"][data-dir="-1"]'); await p.waitForTimeout(250);
-  const [done, open_, rate] = (await p.locator('.month-sum dd').allInnerTexts()).map((x) => parseInt(x, 10));
+  const [done, rate, open_] = (await p.locator('.month-sum b').allInnerTexts()).map((x) => parseInt(x, 10));
   const n = (kind) => p.locator(`#view-stats .cal-day.is-${kind}`).count();
   assert.equal(done, await n('workout'));
   assert.equal(open_, await n('open'));
@@ -3153,23 +3168,25 @@ check('Ernährung: Eintragen mit Rückgängig, Chip „Text“, Netto-Marke; Por
   assert.equal(await top(p).locator('.nfood-portion').count(), 12);
   assert.equal(await add.isDisabled(), true);
   await top(p).locator('[data-act="layer-close"]').click(); await p.waitForTimeout(350);
-  await p.locator('#view-nutrition .wday').nth(5).click(); await p.waitForTimeout(300);
+  await foodYesterday(p); await p.waitForTimeout(300);
   assert.match(await p.locator('.nrow', { hasText: 'Chili con Carne' }).first().innerText(), /Netto/);
 });
 
 check('Plan: Zeile unter dem Titel öffnet „Tag bearbeiten“; Kopfzeile und Woche bei 320 px groß genug zum Tippen', async (p) => {
   await openDemo(p);
+  const cal = await p.locator('#bar-lead [data-act="open-calendar"]').boundingBox();
+  assert.ok(cal.width >= 44 && cal.height >= 44, `Kalender: ${cal.width} × ${cal.height}`);
+  const w = await p.locator('.week .wday').first().evaluate((el) => el.getBoundingClientRect().width);
+  assert.ok(w >= 43.5, `Wochentag: ${w} px breit`);
+  await toTab(p, 'plan');
+  await p.locator('.pday').first().click(); await p.waitForTimeout(300);
   const hit = await p.evaluate(() => {
     const d = document.querySelector('.bar-date').getBoundingClientRect();
     const x = d.left + 20; let n = 0;
     for (let y = d.top - 20; y < d.bottom + 40; y++) if (document.elementFromPoint(x, y)?.closest('.bar-date')) n++;
     return n;
   });
-  assert.ok(hit >= 40, `Datumszeile: ${hit} px hoch`);
-  const w = await p.locator('.week .wday').first().evaluate((el) => el.getBoundingClientRect().width);
-  assert.ok(w >= 43.5, `Wochentag: ${w} px breit`);
-  await toTab(p, 'plan');
-  await p.locator('.pday').first().click(); await p.waitForTimeout(300);
+  assert.ok(hit >= 40, `Zeile unter dem Titel: ${hit} px hoch`);
   await p.click('#bar-sub button'); await p.waitForTimeout(350);
   assert.match(await top(p).innerText(), /Tag bearbeiten/);
 }, { viewport: { width: 320, height: 640 } });
@@ -3295,7 +3312,7 @@ check('Neuer Trainingstag für heute steht nach der ersten Übung sofort im Trai
   assert.match(await p.locator('#view-workout').innerText(), /Heute ist Pause/);
   const add = async (name) => {
     await toTab(p, 'plan');
-    await p.getByText('Trainingstag hinzufügen').first().click(); await p.waitForTimeout(400);
+    await p.getByRole('button', { name: 'Trainingstag hinzufügen' }).click(); await p.waitForTimeout(400);
     await top(p).locator('input[type="text"]').first().fill(name);
     await top(p).locator('.wdays-opt', { hasText: 'Mi' }).click(); await p.waitForTimeout(100);
     await top(p).locator('button[type="submit"]').click(); await p.waitForTimeout(500);
@@ -3334,7 +3351,7 @@ check('Nach Trainingspause: Wirkung des Kalorienziels bleibt gleich, Fortschritt
     await toTab(p, tab); await p.waitForTimeout(300);
     return (await p.locator(`#view-${tab}`).innerText()).replace(/\s+/g, ' ');
   };
-  for (const days of [0, 9, 18, 24]) assert.match(await at(days, 'body'), /Mit Ziel −0,2 kg\/Wo\./, `${days} Tage`);
+  for (const days of [0, 9, 18, 24]) assert.match(await at(days, 'body'), /Dein Kalorienziel: −0,2 kg pro Woche/, `${days} Tage`);
   const how = async () => {                                                  // die Erklärung steht hinter „So wird gerechnet“
     await p.locator('[data-act="body-info"]').click(); await p.waitForTimeout(350);
     const text = (await top(p).innerText()).replace(/\s+/g, ' ');
@@ -3342,8 +3359,8 @@ check('Nach Trainingspause: Wirkung des Kalorienziels bleibt gleich, Fortschritt
     return text;
   };
   assert.match(await how(), /Trainierst du nach Plan, verlierst du etwa 0,2 kg pro Woche/);
-  assert.match(await at(18, 'body'), /Am 14\. Dez\./i);
-  assert.match(await at(420, 'body'), /Am 14\.12\.2026/i);                   // über ein Jahr her: mit Jahr
+  assert.match(await at(18, 'body'), /14\. Dez\. 80,9/i);
+  assert.match(await at(420, 'body'), /14\.12\.2026 80,9/i);                   // über ein Jahr her: mit Jahr
   // Plan ohne feste Wochentage: gleiche Aussage, der Anteil kommt aus den letzten Wochen
   await p.evaluate(async () => {
     const db = await new Promise((ok) => { const r = indexedDB.open('IronlogTestDB'); r.onsuccess = () => ok(r.result); });
@@ -3352,21 +3369,21 @@ check('Nach Trainingspause: Wirkung des Kalorienziels bleibt gleich, Fortschritt
     for (const [i, x] of all.entries()) st.put({ ...x, name: x.isRest ? 'Frei' : `Tag ${i + 1}`, weekdays: [] });
     await new Promise((ok) => { st.transaction.oncomplete = ok; });
   });
-  assert.match(await at(0, 'body'), /Mit Ziel −0,2 kg\/Wo\./);
+  assert.match(await at(0, 'body'), /Dein Kalorienziel: −0,2 kg pro Woche/);
   assert.match(await how(), /Trainierst du wie zuletzt, verlierst du etwa 0,2 kg pro Woche/);
   const woche = await at(0, 'stats');
-  assert.match(woche, /4 Trainings 52 Sätze/);
-  assert.doesNotMatch(woche, /von \d+ Trainings/);
+  assert.match(woche, /Trainings 4 .*Sätze 52/);
+  assert.doesNotMatch(woche, /Trainings \d+\//);
   // Über ein Jahr her: Wochen aus der Liste wählen, und überall steht das Jahr dabei
   assert.match(await at(420, 'stats'), /Diese Woche/);
   await p.click('#week-title [data-act="week-choose"]'); await p.waitForTimeout(350);
   assert.ok(await top(p).locator('.menu-item').count() > 12, 'alle Wochen mit Training, dazu die laufende');
-  await top(p).locator('.menu-item', { hasText: /7\.–13\. Dez\. 2026/ }).click(); await p.waitForTimeout(350);
-  assert.match(await p.locator('#week-title').innerText(), /7\.–13\. Dez\. 2026/);
+  await top(p).locator('.menu-item', { hasText: /7\. bis 13\. Dez\. 2026/ }).click(); await p.waitForTimeout(350);
+  assert.match(await p.locator('#week-title').innerText(), /7\. bis 13\. Dez\. 2026/);
   await p.locator('[data-act="stats-page"][data-v="week"]').first().click(); await p.waitForTimeout(350);
   await p.click('[data-act="week-base"]'); await p.waitForTimeout(350);
   await top(p).locator('.menu-item', { hasText: /Nov\. 2026/ }).first().click(); await p.waitForTimeout(350);
-  assert.match(await p.locator('[data-act="week-base"]').innerText(), /Vergleich: Woche \d+\/26/);
+  assert.match(await p.locator('[data-act="week-base"]').innerText(), /gegen Woche \d+\/26/);
   await at(420, 'body');
   await p.locator('[data-act="body-part"][data-k="waist"]').first().click(); await p.waitForTimeout(350);
   assert.match(await top(p).innerText(), /seit \d+\. \S+ 2026/);

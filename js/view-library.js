@@ -102,7 +102,7 @@ export const ExerciseCard = {
       </section>
       <section class="box lines">
         ${tracked ? lineRow('Verlauf und Bestwerte', plural(n, 'Einheit', 'Einheiten'), 'lib-history', { ic: 'chart', attrs: `data-id="${ex.id}"` })
-          : html`<div class="row"><span class="row-text"><span class="row-sub">Noch nicht trainiert</span></span></div>`}
+          : html`<p class="ctr" style="padding:20px 0">Noch nicht trainiert</p>`}
       </section>
       <div class="acts">
         <button type="button" class="btn btn--tonal" data-act="lib-edit-ex" data-id="${ex.id}">${icon('pencil')}Bearbeiten</button>

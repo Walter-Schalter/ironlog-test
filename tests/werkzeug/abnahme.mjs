@@ -1,5 +1,6 @@
 /* Abnahme: node tests/werkzeug/abnahme.mjs ORDNER. Braucht vorher: git worktree add /home/user/alt472 origin/sicherung-4.7.2 */
-/* Abnahme: Update 4.7.2 → neu mit Service Worker, Offline-Start, Backup aus 4.7.2 */
+/* Anderer alter Stand: ALT=/pfad/zum/worktree node tests/werkzeug/abnahme.mjs ORDNER */
+/* Abnahme: Update alter Stand (4.7.2, 7.2.0 …) → neu mit Service Worker, Offline-Start, Backup aus 4.7.2 */
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
@@ -7,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { DEMO_NOW, putDemo } from '../demo-daten.mjs';
-const ALT = '/home/user/alt472'; const NEU = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, ''); const OUT = process.argv[2];
+const ALT = process.env.ALT || '/home/user/alt472'; const NEU = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, ''); const OUT = process.argv[2];
 await mkdir(OUT, { recursive: true });
 let root = ALT; let down = false; const served = [];
 const T = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -31,7 +32,7 @@ const ctx = await br.newContext(ctxOpt); const p = await ctx.newPage(); const er
 await p.goto(BASE); await ready(p);
 await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(1500);
 await putDemo(p, { }); await p.reload(); await ready(p);
-assert.equal(await p.evaluate(() => window.IRONLOG.version), '4.7.2'); console.log('✓ 4.7.2 läuft mit Service Worker');
+const V0 = await p.evaluate(() => window.IRONLOG.version); console.log(`✓ ${V0} läuft mit Service Worker`);
 const before = await dump(p);
 /* Backup aus 4.7.2 selbst erzeugen */
 const goData = async (q) => { if (await q.locator('.tabbar [data-tab="data"]').count()) await q.click('.tabbar [data-tab="data"]'); else { await q.click('.tabbar [data-tab="plan"]'); await q.waitForTimeout(300); await q.click('[data-act="open-data"]'); } await q.waitForTimeout(400); };
@@ -39,14 +40,14 @@ await goData(p); await p.locator('[data-act="backup-export"]').first().click(); 
 await p.locator('[data-bk="text"]').click(); await p.waitForTimeout(300);
 const json = await p.evaluate(async () => { const t = document.querySelector('.backup-area').value; return t; });
 console.log('Backup-Text', json.length, json.slice(0, 80), json.includes('gekürzt') ? 'GEKÜRZT' : '');
-await writeFile(join(OUT, 'backup-472.json'), json);
+await writeFile(join(OUT, 'backup-alt.json'), json);
 
 root = NEU; await p.reload(); await ready(p);
 let v = await p.evaluate(() => window.IRONLOG.version); console.log('nach 1. Neuladen:', v);
 const toast = p.locator('.toast', { hasText: 'Neue Version' });
-for (let i = 0; i < 40 && v === '4.7.2' && !(await toast.count()); i++) await p.waitForTimeout(250);
-if (v === '4.7.2') { console.log('Hinweis sichtbar:', await toast.count()); await p.screenshot({ path: join(OUT, 'update-hinweis.png') }); await Promise.all([p.waitForNavigation(), toast.locator('button').click()]); await ready(p); }
-v = await p.evaluate(() => window.IRONLOG.version); console.log('danach:', v); assert.notEqual(v, '4.7.2');
+for (let i = 0; i < 40 && v === V0 && !(await toast.count()); i++) await p.waitForTimeout(250);
+if (v === V0) { console.log('Hinweis sichtbar:', await toast.count()); await p.screenshot({ path: join(OUT, 'update-hinweis.png') }); await Promise.all([p.waitForNavigation(), toast.locator('button').click()]); await ready(p); }
+v = await p.evaluate(() => window.IRONLOG.version); console.log('danach:', v); assert.notEqual(v, V0);
 await p.screenshot({ path: join(OUT, 'nach-update.png') });
 const after = await dump(p);
 for (const n of ['exercises', 'machines', 'splits', 'sessions']) same(`Update: ${n} unverändert (${before[n].length})`, sort(before[n]), sort(after[n]));
@@ -78,6 +79,6 @@ async function load(r, name) {
   const d = await dump(q); assert.deepEqual(e3, []); await c3.close(); return d;
 }
 const da = await load(ALT, 'alt'); const dn = await load(NEU, 'neu'); const ma3 = meta(da); const mn3 = meta(dn);
-for (const n of ['exercises', 'machines', 'splits', 'sessions']) { assert.equal(da[n].length, before[n].length); same(`Backup: ${n} wie in 4.7.2 (${da[n].length})`, sort(da[n]), sort(dn[n])); }
+for (const n of ['exercises', 'machines', 'splits', 'sessions']) { assert.equal(da[n].length, before[n].length); same(`Backup: ${n} wie in ${V0} (${da[n].length})`, sort(da[n]), sort(dn[n])); }
 for (const k of [...new Set([...Object.keys(ma3), ...Object.keys(mn3)])]) { try { same(`Backup: ${k}`, ma3[k], mn3[k]); } catch (e) { console.log('✗', k, JSON.stringify(ma3[k])?.slice(0, 120), JSON.stringify(mn3[k])?.slice(0, 120)); } }
 await br.close(); srv.close();

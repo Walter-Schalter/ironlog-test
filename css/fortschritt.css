@@ -9,7 +9,7 @@
 .fweek, .fhero, .fchart, .fcal, .fsec { display: flex; flex-direction: column; gap: 16px; }
 .fsec-title + .fsub, .fstate + .fsub { margin-top: -14px; }
 .fcap { padding: 10px 0 2px; color: var(--ink2); font-size: 0.8125rem; font-weight: 500; line-height: 18px; text-align: center; }
-.flist > .row { margin-inline: calc(-1 * var(--pad)); width: calc(100% + 2 * var(--pad)); padding-inline: 20px; }
+.flist > .row { margin-inline: calc(-1 * var(--pad)); width: calc(100% + 2 * var(--pad)); padding-inline: var(--pad); }
 .fsec > .flist { margin: -6px 0 -8px; }
 .fsec > .flist > .fcap:first-child { padding-top: 0; }
 .box.flist { padding: 8px 0; }
@@ -28,7 +28,7 @@
 .week-choose small { color: var(--ink2); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; line-height: 18px; }
 .week-choose:active { opacity: 0.65; }
 /* Weiter zu einer Unterseite: nur Text und Pfeil */
-.go { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 60px; padding: 0 16px 0 20px; border-radius: var(--r-box); font-size: 0.9375rem; text-align: left; }
+.go { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 60px; padding: 0 16px; border-radius: var(--r-box); font-size: 0.9375rem; text-align: left; }
 .go-title { flex: 1 1 auto; font-weight: 600; letter-spacing: -0.01em; }
 .go-sub { flex: 0 1 auto; max-width: 50%; color: var(--ink2); font-size: 0.8125rem; line-height: 18px; text-align: right; }
 .go .icon { width: 20px; height: 20px; color: var(--ink2); }
@@ -88,7 +88,7 @@
 .mu b s { color: var(--ink2); font-size: 0.8125rem; font-weight: 500; text-decoration: none; }
 .mu.is-done b { color: var(--acc-ink); }
 .mu .band { grid-column: 1 / -1; }
-.mrow { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr) 3.1rem; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 20px; font-size: 0.9375rem; font-weight: 500; text-align: left; }
+.mrow { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr) 3.1rem; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 var(--pad); font-size: 0.9375rem; font-weight: 500; text-align: left; }
 .mrow-val { color: var(--ink2); font-size: 0.8125rem; font-weight: 500; text-align: right; white-space: nowrap; }
 .mrow-val b { color: var(--ink); font-size: 0.9375rem; font-weight: 600; }
 .mrow.is-done .mrow-val b { color: var(--acc-ink); }
@@ -230,4 +230,4 @@ span.sets small { color: var(--ink2); font-size: 0.8125rem; font-weight: 500; }
 .recap-canvas[hidden] { display: none; }
 .recap-img { -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
 .recap-hint { max-width: 330px; margin: 0 auto; color: var(--ink2); font-size: 0.9375rem; line-height: 1.4; text-align: center; }
-
+@media (max-width: 23em) { .mrows, .mus { column-gap: 16px; } .mu { column-gap: 4px; } .mu-name, .mu b { font-size: 0.8125rem; letter-spacing: -0.02em; } }

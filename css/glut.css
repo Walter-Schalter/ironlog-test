@@ -25,7 +25,7 @@
 .ringw-foot { display: block; margin-top: 8px; white-space: nowrap; }
 .ringw.is-good .ringw-foot { color: var(--acc-ink); }
 .ringw.is-over .ringw-foot, .ringw.is-over .ringo-in b { color: var(--warn); }
-.view.is-entering .ring-on path { animation: ring-in 120ms ease backwards; animation-delay: calc(var(--i) * 7ms); }
+.ring-on path { animation: ring-in 120ms ease backwards; animation-delay: calc(var(--i) * 7ms); }
 @keyframes ring-in { from { opacity: 0; } }
 
 /* ---------- Karten und Listen, gemeinsam für alle Ansichten ---------------------

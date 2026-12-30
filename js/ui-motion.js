@@ -1,32 +1,32 @@
-/* Zahlen laufen weich vom alten auf den neuen Wert. */
+/* Große Zahlen laufen weich hoch: beim Öffnen der Seite von null, sonst vom alten auf den neuen Wert. */
 
-import { fmtNum, prefersReducedMotion } from './utils.js';
+import { fmtNum, parseNum, prefersReducedMotion } from './utils.js';
 
-const lastAnimated = new WeakMap();
+const BIG = '.ringo-in b, .tri-big b, .gs-big b, .nchart-big b';
+const shown = new WeakMap();
 
-/**
- * Interpoliert Elemente mit [data-anim-num] weich von ihrem Vorwert zum Zielwert.
- */
 export function animateNumbers(root) {
-  if (!root || prefersReducedMotion()) return;
-  const nodes = root.querySelectorAll('[data-anim-num]');
-  for (const el of nodes) {
-    const target = Number(el.dataset.animNum);
-    const digits = Number(el.dataset.animDigits) || 0;
-    if (!Number.isFinite(target)) continue;
-    const prev = lastAnimated.has(el) ? lastAnimated.get(el) : null;
-    if (prev === target) continue;
-    lastAnimated.set(el, target);
-    if (prev === null || Math.abs(target - prev) < 0.01) continue;
-
+  if (!root || !root.querySelectorAll || prefersReducedMotion()) return;
+  const entering = root.classList.contains('is-entering');
+  for (const el of root.querySelectorAll(BIG)) {
+    const node = el.firstChild;
+    const [, num, rest] = (node && node.nodeType === 3 && node.data.match(/^(\d[\d.]*(?:,\d+)?)([\s\S]*)$/)) || [];
+    if (!num) { shown.delete(el); continue; }
+    const target = parseNum(num.replace(/\./g, ''));
+    const before = shown.get(el);
+    const from = entering ? 0 : before ? before.target : target;
+    const run = { target };
+    shown.set(el, run);
+    if (!Number.isFinite(target) || Math.abs(target - from) < 0.01) continue;
+    const digits = (num.split(',')[1] || '').length;
+    const final = node.data;
     const start = performance.now();
-    const dur = 360;
     const step = (now) => {
-      if (!el.isConnected) return;
-      const t = Math.min(1, (now - start) / dur);
-      const ease = 1 - (1 - t) ** 4;
-      const val = prev + (target - prev) * ease;
-      el.textContent = fmtNum(digits ? Math.round(val * 10 ** digits) / 10 ** digits : Math.round(val), digits);
+      // Neu gezeichnet oder schon wieder ein anderer Wert: der neue Lauf übernimmt
+      if (!node.isConnected || shown.get(el) !== run) return;
+      const t = Math.min(1, Math.max(0, (now - start) / 380));
+      const val = from + (target - from) * (1 - (1 - t) ** 3);
+      node.data = t < 1 ? fmtNum(Number(val.toFixed(digits)), digits) + rest : final;
       if (t < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);

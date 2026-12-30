@@ -2,7 +2,7 @@
 
 /* ---------- Kopf ------------------------------------------------------------ */
 .bar-pick { position: relative; display: inline-block; max-width: 100%; font: inherit; letter-spacing: inherit; vertical-align: top; }
-.bar-pick::after { content: ""; position: absolute; inset: -14px -10px 0; }
+.bar-pick::after { content: ""; position: absolute; inset: -14px 0 0; }
 .bar-pick .icon { display: inline-block; width: 18px; height: 18px; margin: 0 -20px 0 2px; vertical-align: -1px; color: var(--ink2); }
 .appbar-title:has(.bar-pick .icon) { padding-right: 20px; padding-left: 20px; margin-right: -20px; margin-left: -20px; max-width: calc(100% + 40px); }
 .is-measuring .bar-pick .icon, .is-measuring .bar-pick::after { display: none; }
@@ -59,7 +59,7 @@ button.bar-date::after, .bar-date button::after { content: ""; position: absolut
 .workout-more { align-self: center; }
 .no-train { display: grid; gap: 10px; margin-top: 4px; color: var(--ink2); font-size: 0.8125rem; text-align: center; }
 .save-bar { position: sticky; bottom: calc(var(--tabbar-h) + var(--tab-bottom) + 10px); z-index: 20; }
-.madeup-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 14px 20px; }
+.madeup-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
 .madeup-note .box-title { color: var(--ink); font-size: 0.9375rem; font-weight: 600; text-align: left; }
 .madeup-note .box-text { margin: 0; font-size: 0.8125rem; line-height: 18px; }
 
@@ -213,3 +213,5 @@ div.sets { display: grid; gap: 8px; }
 
 /* Schmale Handys: Die Woche reicht näher an den Rand, damit jeder Tag 44 px breit bleibt */
 @media (max-width: 350px) { .week { margin-inline: -8px; padding-inline: 0; } }
+/* Schmale Handys: Die Tippflächen der Tage überlappen einen halben Punkt, so bleiben sie 44 breit */
+@media (max-width: 21.5em) { .week .wday { margin-inline: -0.5px; } }

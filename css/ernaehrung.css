@@ -403,3 +403,4 @@ fieldset.field > legend { margin-bottom: 5px; }
 
 @media (max-width: 21.5em) { .goals { padding-inline: 14px; } .goal-grid .goal-name { font-size: 0.8125rem; letter-spacing: -0.03em; } }
 .avgs .figs { margin: 6px 0 10px; }
+@media (max-width: 23em) { .dailies { gap: 8px; } .daily:not(.daily--edit) { gap: 6px; padding: 0 10px; font-size: 0.8125rem; } }

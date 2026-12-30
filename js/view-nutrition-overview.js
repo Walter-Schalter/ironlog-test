@@ -206,14 +206,14 @@ function nutriChartMarkup(days, avg, goalAvg, count) {
   const labelEvery = Math.max(1, Math.ceil(n / (weekly ? 5 : 7)));       // „KW 38“ ist breiter als „1.12.“
   const sel = S.ui.nutri.bar;
   /** Eine Säule mit runden Enden von null bis v. */
-  const pillar = (c, x, v) => (v > 0 ? `<path class="${c}" d="M${(x + barW / 2).toFixed(1)},${(base - barW / 2).toFixed(1)}V${Math.min(base - barW / 2 - 0.1, y(v) + barW / 2).toFixed(1)}"/>` : '');
+  const pillar = (c, x, v, from = 0) => (v > 0 ? `<path class="${c}" d="M${(x + barW / 2).toFixed(1)},${(y(from) - (from ? 0 : barW / 2)).toFixed(1)}V${Math.min(base - barW / 2 - 0.1, y(v) + barW / 2).toFixed(1)}"/>` : '');
 
   const bars = buckets.map((b, i) => {
     const x = padL + slot * i + (slot - barW) / 2;
     const val = b.val || 0;
     const over = metric === 'kcal' && b.goal && val > b.goal * 1.05;
     return raw(`<g class="${cls('nbar', over && 'is-over', b.val === null && 'is-none', sel === b.key && 'is-sel')}" style="--i:${i}">${
-      pillar('nb-rest', x, b.goal || 0)}${over ? pillar('nb-over', x, val) : ''}${pillar('nb-on', x, over ? b.goal : val)}</g>`);
+      pillar('nb-rest', x, b.goal || 0)}${over ? pillar('nb-over', x, val, b.goal) : ''}${pillar('nb-on', x, over ? b.goal : val)}</g>`);
   });
   const hits = buckets.map((b, i) => raw(`<rect class="nbar-hit" data-act="nutri-bar" data-k="${esc(b.key)}" x="${(padL + slot * i).toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${innerH + padB}"><title>${esc(b.sub)}</title></rect>`));
   // Ist eine Säule höher als ihr Ziel, zeigt eine feine Kerbe, wo es liegt. Sonst zeigt es der dunkle Rest darüber.

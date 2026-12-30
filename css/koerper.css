@@ -82,7 +82,7 @@
 .cmonth { padding-bottom: 8px; }
 .cmonth h2 { padding: 16px var(--pad) 4px; text-align: center; font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.02em; }
 .cmonth h2 span { color: var(--ink2); font-weight: 500; }
-.crow { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 20px; text-align: left; }
+.crow { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px var(--pad); text-align: left; }
 .crow:active { opacity: 0.6; }
 .crow-day { color: var(--ink2); font-size: 0.8125rem; white-space: nowrap; }
 .crow-day b { display: inline-block; min-width: 1.55em; color: var(--ink2); font-size: 0.9375rem; font-weight: 600; }
@@ -116,7 +116,7 @@
 .bkg { text-align: center; }
 .bc-line { min-height: 1.4em; margin-top: 10px; color: var(--ink2); font-size: 0.9375rem; }
 /* Weitere Angaben: je eine Kapsel, Wort links, Wert rechts */
-.blines { display: grid; gap: 8px; }
+.blines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .bline { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 56px; padding: 0 20px; border-radius: var(--r-full); background: var(--field); font-size: 0.9375rem; font-weight: 600; text-align: left; }
 .bline > :is(label, span:first-child) { flex: none; }
 .bline label small { display: block; color: var(--ink2); font-size: 0.8125rem; font-weight: 500; }
@@ -205,3 +205,4 @@
   .mline { grid-template-columns: minmax(0, 1fr) auto 2.4rem; gap: 5px; }
   .mline--pair { gap: 0 5px; }
 }
+@media (max-width: 24em) { .goal-row .nums { grid-auto-columns: minmax(max-content, 1fr); gap: 8px; } }

@@ -740,7 +740,8 @@ function renderAppBar() {
   // Passt der Name nicht in eine Zeile, bekommt er zwei kleinere
   const inner = title.querySelector('.bar-pick') || title;
   title.classList.add('is-measuring');                                 // der Pfeil hängt über den Rand und zählt nicht mit
-  const long = inner.scrollWidth > inner.clientWidth + 1 || title.scrollWidth > title.clientWidth + 1;
+  const arrow = title.querySelector('.bar-pick .icon') ? 40 : 0;          // Platz für den Pfeil, links wie rechts
+  const long = inner.scrollWidth > inner.clientWidth + 1 || title.scrollWidth > title.clientWidth + 1 || (arrow > 0 && inner.offsetWidth + arrow > title.parentElement.clientWidth);
   title.classList.remove('is-measuring');
   title.classList.toggle('is-long', long);
   const bar = $('#appbar');

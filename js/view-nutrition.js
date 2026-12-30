@@ -190,7 +190,8 @@ export function setNutriDate(date) {
 Actions['nutri-today'] = () => { haptic(); setNutriDate(todayIso()); };
 Actions['nutri-pick'] = (el) => { haptic(); setNutriDate(el.dataset.date); };
 Actions['nutri-week'] = (el, ev, dir) => {
-  const next = addDays(nutriDate(), 7 * dir);
+  // Zurück zum letzten Tag der Woche davor: montags ist das gestern
+  const next = addDays(mondayOf(nutriDate()), dir < 0 ? -1 : 13);
   if (dir > 0 && nutriDate() === todayIso()) return;
   haptic();
   setNutriDate(next);
